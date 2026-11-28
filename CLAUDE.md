@@ -11,3 +11,20 @@ Standing rules:
 - Every game or atlas change bumps its version and its README's version list.
 - Smooth comes before sharp; the head comes before the hand; the hand gives orders, it does not hold the view.
 - Never claim something was tested on a phone: the test rig is a desktop browser with a stand-in hand.
+
+## Not breaking what works
+
+The games and the home screen load the engine straight from the site, so a push to `v1/` or `v2/` reaches every
+player on their next load. Before pushing:
+
+1. **v1 only grows.** Add to it; never change what an existing part does or returns. A change that would is a new folder.
+2. **Run everything**: `node tests/engine.test.cjs`, `node tests/engine-v2.test.cjs`, and each game's driver in gaze
+   and hand modes (they use this checkout's engine when it sits beside the game as `../vr-portal`).
+3. **Engine first, games second.** Push the engine, wait for its checks and its deploy, then push a game that needs
+   the new part. Games refuse to start, with a plain message, if the engine they got is older than they need.
+4. **A check must fail without the fix.** Take the fix out, see the check fail, put it back.
+5. **Checks that pass here can fail on a faster machine.** Read the result on GitHub after every push, not only the deploy.
+6. **Tag what the owner has confirmed on the phone** (`phone-ok-YYYY-MM-DD`, the same tag in each repo), so there is
+   always a named state to go back to: `git revert` back to it, or reset a branch to the tag and push that.
+7. **The site deploys whether or not the checks pass.** Until that is changed (Pages set to deploy from a workflow that
+   runs the checks first), a red check after a push means: fix or revert at once.

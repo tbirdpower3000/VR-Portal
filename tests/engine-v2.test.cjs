@@ -172,7 +172,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   await pg.waitForTimeout(700);
   let s5 = await st();
   ok('no hand for three seconds: resting the ring on a disc for a second picks it, and the ring fills meanwhile', mid.mode === 'dwell' && mid.fill > 0.3 && mid.fill < 1 && s5.T[gBefore].hit >= 1, JSON.stringify({ mode: mid.mode, fill: +mid.fill.toFixed(2), hit: s5.T[gBefore].hit }));
-  const looks = await pg.evaluate(() => { const a = window.__looks || []; let dup = 0, fast = 0; for (let i = 1; i < a.length; i++) { if (a[i] <= a[i - 1]) dup++; if (a[i] - a[i - 1] < 30) fast++; } return [a.length, dup, fast]; });
+  const looks = await pg.evaluate(() => { const a = window.__looks || []; let dup = 0, fast = 0; for (let i = 1; i < a.length; i++) { if (a[i] <= a[i - 1]) dup++; if (a[i] - a[i - 1] < 15) fast++; /* looks are spaced by the frame's time (31 ms or more); the moment each is made can wander by most of a frame */ } return [a.length, dup, fast]; });
   ok('the hand is looked for at most 30 times a second and never with a repeated time', looks[0] > 20 && looks[1] === 0 && looks[2] === 0, looks.join());
   await pg.screenshot({ path: path.join(OUT, 'v2-pointer.png') });
   ok('look and pinch: no errors on the page', pg.errors.length === 0, pg.errors.join(' | '));

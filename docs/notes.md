@@ -158,3 +158,15 @@ Measured first: 174 longer lines were word for word the same in the two games. M
 How it was checked: both games through their drivers in three modes each (hand with practice, gaze, gaze without lens fitting), the three opened-from-home cases, and both real games run inside the home with the three repos served as one site. Same results as before the move.
 
 Not moved, and why: start and stop (36 lines alike, but threaded through each game's own flow; a shared version would need the games to agree on more than they do), the page's CSS (moving it into the script would let the page flash unstyled), the first lines of hand tracking (they differ after ten lines).
+
+## 28 Nov 2026: a fault only a faster machine showed; safety nets (engine 2.7.1)
+
+Pushed 2.7.0: checks green here, red on GitHub. The lent hand finder took its time from `performance.now()`; two looks inside the same thousandth of a second got the same time, and the finder (and the stand-in, which behaves like it) refuses everything after that. This machine is too slow to make two looks that close. Fix: one clock for every caller, nudged on when it would repeat. The stand-in game now makes forty looks as fast as it can, so the check fails without the fix on any machine (checked: 68 of 70 with the fault put back).
+
+The site deployed anyway, because GitHub Pages publishes `main` whatever the checks say. Nothing was hurt this time (the fault needs two looks in one millisecond; a game looks once a picture). But it showed the gap. Added:
+- the engine's checks now fetch both real games and play them, gaze and hand, on the engine being pushed;
+- each game has its own checks on every push;
+- `phone-ok-2026-11-28` tags the last state confirmed on the phone (engine 2.5.0 and v1 1.6.2, Skeet v0.24, Fruit Slicer v0.19);
+- games refuse to start with an engine older than they need;
+- the rules are written down in `CLAUDE.md`.
+Not done: making the deploy wait for the checks. That needs the site's Pages setting changed to deploy from a workflow.

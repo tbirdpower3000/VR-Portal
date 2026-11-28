@@ -9,7 +9,7 @@ permissions:
 jobs:
   engine:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +23,25 @@ jobs:
         run: node tests/engine.test.cjs --out test-output
       - name: Run the v2 checks
         run: node tests/engine-v2.test.cjs --out test-output
+      # The games load this engine straight from the site, so a change here reaches them at once. Before it does, the
+      # real games are fetched and played through, in both ways of aiming, against this very copy of the engine.
+      - name: Fetch Skeet VR
+        uses: actions/checkout@v4
+        with:
+          repository: tbirdpower3000/Skeet-Game
+          path: _games/skeet-game
+      - name: Fetch Fruit Slicer VR
+        uses: actions/checkout@v4
+        with:
+          repository: tbirdpower3000/VR-FruitSlicer
+          path: _games/vr-fruitslicer
+      - name: Play the games on this engine
+        run: |
+          ln -s "$GITHUB_WORKSPACE" _games/vr-portal
+          node _games/skeet-game/.claude/skills/run-skeet-game/driver.cjs --mode gaze --out test-output/skeet-gaze
+          node _games/skeet-game/.claude/skills/run-skeet-game/driver.cjs --mode hand --practice --out test-output/skeet-hand
+          node _games/vr-fruitslicer/.claude/skills/run-vr-fruitslicer/driver.cjs --mode gaze --out test-output/fruit-gaze
+          node _games/vr-fruitslicer/.claude/skills/run-vr-fruitslicer/driver.cjs --mode hand --out test-output/fruit-hand
       - uses: actions/upload-artifact@v4
         if: always()
         with:

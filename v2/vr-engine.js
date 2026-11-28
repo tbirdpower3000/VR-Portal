@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.7.0' };
+  const VRE = { version: '2.7.1' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1529,11 +1529,16 @@
       $('vreMid').hidden = !STEREO || !S.ready;
     }
     addEventListener('resize', () => S.on && layout());
+    // The time handed to the hand finder with each look. It must always be later than the last, or the finder refuses
+    // every picture after. One clock serves every caller (this page, and a game it has lent the finder to), and if two
+    // looks fall in the same thousandth of a second (a fast machine; seen in the checks, 28 Nov) the second is nudged on.
+    let lastStamp = 0;
+    const stamp = () => (lastStamp = Math.max(performance.now(), lastStamp + 0.05));
     // one look for the hand: at most 30 a second, never with a repeated time, fewer when the view runs slow
     function lookForHand(now) {
       if (!hands || !hands.lm || vid.readyState < 2 || !gate(now, vid.currentTime, perf.ft > 22)) return;
       let res = null;
-      try { res = hands.lm.detectForVideo(hands.roiSource(), now); hands.handSys.fails = 0; }
+      try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
       const lm = res && res.landmarks && res.landmarks[0];
@@ -1657,7 +1662,7 @@
           let took = 0;
           lent = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource, looks: 0,
             roiAfter(lm) { hands.roiAfter(lm); dev.saw(lm, 'game', took); } }; // (the dev view is told what each look found, whoever asked for it)
-          Object.defineProperty(lent, 'lm', { get() { const real = hands.lm; return real ? { detectForVideo(src) { lent.looks++; const t0 = performance.now(); try { return real.detectForVideo(src, t0); } finally { took = performance.now() - t0; } }, close() {} } : null; } });
+          Object.defineProperty(lent, 'lm', { get() { const real = hands.lm; return real ? { detectForVideo(src) { lent.looks++; const t0 = performance.now(); try { return real.detectForVideo(src, stamp()); } finally { took = performance.now() - t0; } }, close() {} } : null; } });
         }
         window.VRE_HOST = {
           hands: lent,
