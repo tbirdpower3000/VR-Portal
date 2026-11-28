@@ -18,6 +18,9 @@
   sound.wake();
   T.audioIsHosts = !!(VRE.host && sound.ac === VRE.host.audio);
   try { T.stream = await cam.startCamera(); T.streamIsHosts = !!(VRE.host && T.stream === VRE.host.stream); } catch (e) { T.err = String(e && e.message); }
+  const hands = VRE.hands({ vid: document.getElementById('vid'), MP: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14' });
+  T.handsAreHosts = !!(VRE.host && hands === VRE.host.hands);
+  try { if (!hands.lm) await hands.loadHands(); const res = hands.lm.detectForVideo(hands.roiSource(), 5); T.sawHand = !!(res.landmarks && res.landmarks[0]); const again = hands.lm.detectForVideo(hands.roiSource(), 1); T.secondLook = !!again; } catch (e) { T.handErr = String(e && e.message); }
   T.ready = true;
   document.getElementById('say').textContent = 'running';
   if (VRE.host) VRE.host.ready();

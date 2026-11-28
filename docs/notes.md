@@ -123,3 +123,14 @@ A wrong figure in the last entry, corrected. I wrote "about 16 pixels to a degre
 Changed: the home screen draws at up to 3 and never under 2.5 (`VRE.screen(playing, { max, min })`; the eye pictures' size cap went from 1500 to 2200 for it). Words 2.3 degrees. Tiles 15 by 10.5 degrees, three to a row, names 2.1 degrees. Lowering sharpness does not help when the lateness comes from the hand finder, which is the likely case here, so the floor costs little.
 
 If it is still hard to read after this, the next things to try, in order: words at 3 degrees; the lens fitting's softening (its second pass samples the eye picture once per pixel; drawing the words after the fitting, straight to the screen, would keep them as sharp as the screen can show); and the "Picture size" setting, if the two eyes' pictures are not coming together, which blurs everything however sharp it is drawn.
+
+## 28 Nov 2026: a game inside the home, on the phone (engine 2.4.1, v1 1.6.1)
+
+A screenshot from the iPhone of Fruit Slicer running inside the home screen. What it shows:
+- **The frame works on iPhone Safari.** The game is running, drawn for both eyes, with the line between them in the right place and its Exit button.
+- **The lent camera works.** The room is behind the game ("See my room"), from the stream the home opened. So a frame may use its parent's camera stream.
+- **The hand was not seen.** "Hold a hand out in front" stayed up through a round. The game had made its own second hand finder. Why that one saw nothing is not known (two finders on the graphics chip at once is the first suspect) and was not chased: the home's finder is now lent, so there is only ever one.
+
+One catch handled: a finder must never be given a time earlier than one it has had, and a frame's clock starts again from nothing. The lent finder ignores the time the game gives and uses the home page's clock.
+
+Still unknown: whether the home's own finder sees the hand on the phone (the ring should turn blue). If it does not, the game will not either, and the thing to look at is the home's camera choice and the hand's size in the widest lens, not the frame.

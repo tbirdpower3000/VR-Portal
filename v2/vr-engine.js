@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.4.0' };
+  const VRE = { version: '2.4.1' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -439,6 +439,9 @@
   // ---------- the hand finder ----------
   // vid: the page's <video>; MP: the address of MediaPipe Tasks Vision
   VRE.hands = function ({ vid, MP }) {
+    // Inside the home screen its hand finder is lent as well, already loaded and already working on this very camera
+    // picture. A second one, made here, cost seconds and memory, and on the phone (28 Nov) it did not see the hand.
+    if (VRE.host && VRE.host.hands) return VRE.host.hands;
     let landmarker = null;
     // The hand finder. It is tried on the phone's graphics chip first, which is quickest. If that cannot be set up, or it
     // is set up but then fails on picture after picture, the same hand finder is made on the ordinary processor instead:
@@ -1498,7 +1501,15 @@
           try { const w = fr.contentWindow; if (w && w.DeviceOrientationEvent && e.alpha != null) w.dispatchEvent(new w.DeviceOrientationEvent('deviceorientation', { alpha: e.alpha, beta: e.beta, gamma: e.gamma, absolute: e.absolute })); } catch (x) {}
         };
         window.addEventListener('deviceorientation', pass);
+        // The hand finder, lent. It must never be handed a time earlier than one it has had, and a frame keeps its own
+        // clock, which starts again from nothing; so whatever time the game gives, this page's own clock is used.
+        let lent = null;
+        if (hands && hands.lm) {
+          lent = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource, roiAfter: hands.roiAfter, looks: 0 };
+          Object.defineProperty(lent, 'lm', { get() { const real = hands.lm; return real ? { detectForVideo(src) { lent.looks++; return real.detectForVideo(src, performance.now()); }, close() {} } : null; } });
+        }
         window.VRE_HOST = {
+          hands: lent,
           stream: S.stream, audio: sound.ac, info,
           ready: show,
           back() {

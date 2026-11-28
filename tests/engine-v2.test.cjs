@@ -278,14 +278,18 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const early = await pg.evaluate(() => { const S = window.__home.sh.S; return { paused: !!S.paused, opacity: S.game.frame.style.opacity }; });
     await pg.waitForFunction(() => { const g = window.__home.sh.S.game; return g && g.shown; }, null, { timeout: 15000 });
     await pg.evaluate(() => { for (let i = 0; i < 5; i++) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 10 + i, beta: 90, gamma: 0 })); });
-    const during = await pg.evaluate(() => { const S = window.__home.sh.S, w = S.game.frame.contentWindow, T = w.__game; return { hosted: T.hosted, gumInGame: w.__gum, gumHome: window.__gum, sameStream: T.streamIsHosts, sameAudio: T.audioIsHosts, orient: T.orient, paused: S.paused, opacity: S.game.frame.style.opacity, shown: window.__shown, err: T.err || '', cam: T.info.cam === window.__home.sh.info.cam }; });
+    const during = await pg.evaluate(() => { const S = window.__home.sh.S, w = S.game.frame.contentWindow, T = w.__game; return { hosted: T.hosted, gumInGame: w.__gum, gumHome: window.__gum, sameStream: T.streamIsHosts, sameAudio: T.audioIsHosts, hands: [T.handsAreHosts, T.sawHand, T.secondLook, T.handErr || ''], orient: T.orient, paused: S.paused, opacity: S.game.frame.style.opacity, shown: window.__shown, err: T.err || '', cam: T.info.cam === window.__home.sh.info.cam }; });
     ok('a game opened from home runs inside the same page; the home keeps drawing until the game says it is running', early.paused === false && early.opacity === '0' && during.hosted && during.paused === true && during.opacity === '1' && during.shown === 1, JSON.stringify({ early, during }));
     ok('the camera is lent, not opened again: the game never asks for it, and gets the very same picture', during.gumInGame === 0 && during.gumHome === before.gum && during.sameStream && during.cam && !during.err, JSON.stringify(during));
     ok('the sound is the home\'s own (already awake), and the motion sensors are passed on to the game', during.sameAudio && during.orient >= 5, during.sameAudio + ' ' + during.orient);
+    ok('the hand finder is lent too: the game makes none of its own, sees the hand at once, and may give any time it likes (its clock starts again from nothing) without breaking it', during.hands[0] === true && during.hands[1] === true && during.hands[2] === true && during.hands[3] === '', JSON.stringify(during.hands));
     await pg.frameLocator('iframe').locator('#leave').click();
     await pg.waitForTimeout(300);
     const after = await pg.evaluate(() => { const S = window.__home.sh.S; return { game: !!S.game, frames: document.querySelectorAll('iframe').length, paused: !!S.paused, track: S.stream.getVideoTracks()[0].readyState, back: window.__back, host: !!window.VRE_HOST, tiles: window.__home.home.shown }; });
     ok('the game\'s Exit comes back to the home screen: the frame is gone, the home is drawing again, the camera is still open', !after.game && after.frames === 0 && !after.paused && after.track === 'live' && after.back === 1 && !after.host, JSON.stringify(after));
+    await pg.evaluate(() => (window.__fake.on = true)); await pg.waitForTimeout(700);
+    const stillSees = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.hand.seen, sh.hands.handSys.fails]; });
+    ok('back home, the home\'s own looking for the hand carries on with the same finder, unbroken', stillSees[0] === true && stillSees[1] === 0, stillSees.join());
     const far = await pg.evaluate(() => [window.__home.sh.canHost('../Skeet-Game/'), window.__home.sh.canHost('https://example.org/game/')]);
     ok('only a page of this same site is run inside; any other is opened the ordinary way', far[0] === true && far[1] === false, far.join());
   }

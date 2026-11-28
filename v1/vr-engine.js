@@ -24,7 +24,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.6.0' };
+  const VRE = { version: '1.6.1' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -426,6 +426,9 @@
   // ---------- the hand finder ----------
   // vid: the page's <video>; MP: the address of MediaPipe Tasks Vision
   VRE.hands = function ({ vid, MP }) {
+    // Inside the home screen its hand finder is lent as well, already loaded and already working on this very camera
+    // picture. A second one, made here, cost seconds and memory, and on the phone (28 Nov) it did not see the hand.
+    if (VRE.host && VRE.host.hands) return VRE.host.hands;
     let landmarker = null;
     // The hand finder. It is tried on the phone's graphics chip first, which is quickest. If that cannot be set up, or it
     // is set up but then fails on picture after picture, the same hand finder is made on the ordinary processor instead:
