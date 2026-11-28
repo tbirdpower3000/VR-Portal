@@ -288,3 +288,18 @@ The owner confirmed the sideways-load fix on the phone ("it's been fine now"). A
 ## 28 Nov 2026: the YouTube tile goes to YouTube's VR videos (apps.json only)
 
 Asked: "specifically open the youtube vr". The tile is now "YouTube VR" and opens `https://www.youtube.com/360`, YouTube's channel of VR and 360 videos. The address is from memory: this session's network would not let it be opened to check. On an iPhone there is no separate YouTube VR app; the two-lens picture is the YouTube app's own "Watch in VR" choice in a video's menu, which the web page in Safari does not offer. Grade: 85% (asked 10 of 20: the address is unchecked and the two-lens view takes a tap in YouTube's app; safe 20; smooth 15; owner 5 of 10; house 10; over 70).
+
+## 28 Nov 2026: 2.16.0 (branch video-screen): a video screen in the room, "like a headset does"
+
+Asked: "can we run it like meta", "there is no youtube vr for iphone". Read as: YouTube on a screen inside the VR home, not a link out.
+
+What a web page can and cannot do here:
+- It cannot put YouTube's video into the 3D picture: the video is another site's, and the browser will not let a page read its pixels (nor does YouTube allow the stream to be taken another way).
+- It can lay YouTube's own player (the IFrame Player) over the picture. So: two players, one per eye, each placed where the lens will show the same spot in the room. `lens.place(vx, vy, side)` undoes the lens stretch (Newton's method on r(1 + k1 r^2 + k2 r^4)) to find the page position for a direction, and says how much smaller things are drawn there. The player is 320 by 180 points, scaled to 48 degrees across at the lens centre, turned with the head's roll. It is not bent as the lens bends the 3D picture, so its edges are about 7% off; the middle is true.
+- The right player is silent and follows the left (state every half second; pulled back when a quarter of a second out).
+- It starts silent, as a phone will only start a video by itself without sound. Whether `unMute()` from a pinch is allowed on the iPhone is not known; the report says "sound on" or "refused".
+- 360 and VR videos: the embedded player does not do them on an iPhone. Not attempted.
+
+Checks (with a stand-in for YouTube's player; the real one cannot be reached from here): link reading; a direction placed on the page comes back through Google's lens figures as the same direction to a thousandth; two players, same film, silent; straight ahead each sits at its lens centre, nudged towards the nose; 15 degrees right moves both right; behind is hidden; pause, play and drift are followed; Close removes everything.
+
+Grade: 73%, so NOT pushed to main (asked 10 of 20: flat videos only, and never run against the real YouTube; safe 20; smooth 7 of 15: two video players at once, cost unmeasured; body 10; owner 5 of 10: a link has to be pasted, sound may need a tap; clear 5 of 10; rules 5; house 10). On branch `video-screen`. What would raise it: a phone trial showing it plays, in step, with sound, at a fair picture rate.
