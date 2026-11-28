@@ -328,8 +328,8 @@
     const P0 = () => { const a = VID.players[0]; return a && a.playVideo ? a : null; };
     const B = (id, col, row, label, select) => ({ id, x: 30 + col * 312, y: 30 + row * 120, w: 290, h: 100, label, select });
     const from = () => { const v = REC.st.cur, c = v && REC.T.ch[v.ch]; return VID.auto && c ? 'From ' + (c.name || 'this channel') + (c.follow ? ' (following)' : '') : ''; };
-    const win = wins.open({ id: 'video', title: 'Video', w: 1.3, h: auto ? 0.58 : 0.45,
-      draw(x, W) { wins.text(x, W, [VID.log.err || (VID.ready < VID.eyes.length ? 'Loading the video' : VID.title || ''), from()], { px: 44, y: auto ? 395 : 280 }); },
+    const win = wins.open({ id: 'video', title: 'Video', w: 1.3, h: 0.58,
+      draw(x, W) { wins.text(x, W, [VID.log.err || (VID.ready < VID.eyes.length ? 'Loading the video' : VID.title || ''), from()], { px: 44, y: 395 }); },
       spots: [
         B('play', 0, 0, () => (VID.playing ? 'Pause' : 'Play'), () => { const a = P0(); if (!a) return; if (VID.playing) a.pauseVideo(); else a.playVideo(); }),
         B('back', 1, 0, 'Back 10 s', () => { const a = P0(); if (a) a.seekTo(Math.max(0, a.getCurrentTime() - 10), true); }),
@@ -340,9 +340,12 @@
         B('size', 2, 1, () => 'Size ' + (VID.half < 0.5 ? 'S' : VID.half < 0.65 ? 'M' : 'L'), () => { VID.half = VID.half < 0.5 ? 0.56 : VID.half < 0.65 ? 0.7 : 0.42; VRE.store.set('vrHomeVideoSize2', VID.half); }),
         B('close', 3, 1, 'Close', () => closeVideo()),
       ].concat(auto ? [
-        Object.assign(B('more', 0, 2, 'More like this', () => { const v = REC.st.cur; REC.went('more', 1); sh.note(v && v.chName ? ['Following', v.chName] : 'Noted', 1800); win.redraw(); }), { w: 602 }),
-        Object.assign(B('less', 2, 2, 'Less like this', () => { sh.note('Noted: less of that', 1500); advance('less'); }), { w: 602 }),
-      ] : []) });
+        Object.assign(B('more', 0, 2, 'More like this', () => { const v = REC.st.cur; REC.went('more', 1); sh.note(v && v.chName ? ['Following', v.chName] : 'Noted', 1800); win.redraw(); }), { w: 446 }),
+        Object.assign(B('less', 2, 2, 'Less like this', () => { sh.note('Noted: less of that', 1500); advance('less'); }), { x: 498, w: 446 }),
+      ] : []).concat([
+        // the room round the screen, changed from here: your own room, your room dimmed, or the dusk sky (the Surroundings window has the fine dial)
+        B('room', 3, 2, () => 'Room: ' + (!pass.state.live ? 'sky' : pass.value < 0.25 ? 'mine' : pass.value < 0.75 ? 'dim' : 'sky'), () => { if (!pass.state.live) { sh.note(['No camera', 'Sky only'], 1500); return; } setDial(pass.value < 0.25 ? 0.5 : pass.value < 0.75 ? 1 : 0); sh.note(pass.value < 0.25 ? 'Your room' : pass.value < 0.75 ? 'Your room, dimmed' : 'Dusk sky', 1300); win.redraw(); }),
+      ]) });
     VID.win = win;
     const make = () => {
       if (!VID.on) return;

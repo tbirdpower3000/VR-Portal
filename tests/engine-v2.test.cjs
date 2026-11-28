@@ -383,6 +383,9 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       ok('the buttons are small while not in use, leaving the room to the screen, and grow to full size when the ring comes to them', small.gs < 0.5 && small.gs > 0.35 && near(grown[0], grown[1], 0.05), JSON.stringify({ small: small.gs, grown }));
       const v1 = await aim(15), v2 = await aim(120);
       ok('a screen 15 degrees to the right is drawn to the right in both eyes; one behind you is not drawn', v1.at[0].x > v0.at[0].x + 20 && v1.at[1].x > v0.at[1].x + 20 && v2.vis.every((s) => s === 'hidden'), JSON.stringify({ a: v1.at, hidden: v2.vis }));
+      // the Room button in the video's window steps the surroundings: own room, dimmed, sky, and round again
+      const rooms = await pg.evaluate(() => { const K = window.__home, s = K.wins.get('video').spec.spots.find((x) => x.id === 'room'), out = [K.pass.state.live]; K.pass.set(0); for (let i = 0; i < 3; i++) { s.select(); out.push(+K.pass.value.toFixed(2), s.label()); } return out; });
+      ok('the Room button at the video steps the surroundings from your room to dimmed to sky and back', rooms[0] === true && rooms.slice(1).join() === '0.5,Room: dim,1,Room: sky,0,Room: mine', rooms.join());
       await pg.evaluate(() => window.__yt[0].pauseVideo()); await pg.waitForTimeout(700);
       const follow = await pg.evaluate(() => window.__yt.map((p) => p.state));
       await pg.evaluate(() => { window.__yt[0].playVideo(); window.__yt[0].t = 30; }); await pg.waitForTimeout(700);
@@ -395,7 +398,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       const pl1 = await pg.evaluate(() => ({ idx: window.__yt.map((p) => p.idx), title: window.__vid.VID.title }));
       await pg.evaluate(() => window.__home.wins.get('video').spec.spots.find((s) => s.id === 'size').select()); await pg.waitForTimeout(200);
       const big = await pg.evaluate(() => window.__vid.VID.half);
-      ok('a playlist link is read; the window has Play, Back, On, Sound, Previous, Next, Size and Close; Next moves both eyes to the next film and shows its name; Size changes the screen', pl0.list === 'PLabcdefghij012345' && pl0.lists.every((l) => l === pl0.list) && pl0.spots.join() === 'play,back,fwd,sound,prev,next,size,close' && pl1.idx.join() === '1,1' && pl1.title === 'Film 1' && big > 0.5, JSON.stringify({ pl0, pl1, big }));
+      ok('a playlist link is read; the window has Play, Back, On, Sound, Previous, Next, Size, Close and Room; Next moves both eyes to the next film and shows its name; Size changes the screen', pl0.list === 'PLabcdefghij012345' && pl0.lists.every((l) => l === pl0.list) && pl0.spots.join() === 'play,back,fwd,sound,prev,next,size,close,room' && pl1.idx.join() === '1,1' && pl1.title === 'Film 1' && big > 0.5, JSON.stringify({ pl0, pl1, big }));
       await pg.evaluate(() => { VRE.store.set('vrHomeVideo', ''); VRE.store.set('vrHomeVideoSize2', 0.56); });
       await pg.evaluate(() => window.__vid.closeVideo()); await pg.waitForTimeout(100);
       const shut = await pg.evaluate(() => [!!document.getElementById('vidBox'), window.__yt.every((p) => p.calls.includes('destroy')), !!window.__home.wins.get('video')]);

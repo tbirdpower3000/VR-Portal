@@ -364,3 +364,7 @@ Asked: "remove that black bar and have it take up a larger space", "make the but
 First try moved the screen as the window changed size (the screen sat "above the window, whatever its size"): caught by the existing check that the screen is dead ahead when aimed at. Now the screen is placed above the small window always, and the window grows downwards from a fixed top edge. If "the black bar" meant bars inside YouTube's own picture (a video that is not 16 by 9), that is not touched.
 
 Check: the window's drawn scale is 0.4 with the head on the screen and the full size with the ring on the buttons; fails with the shrinking taken out. Grade: 90% (asked 15 of 20: one reading of "black bar"; safe 20; smooth 15; body 10; owner 10; clear 5 of 10: the small buttons are under 3 degrees until grown, by design, unseen on the phone; rules 5; house 10; 90 of 100).
+
+## 28 Nov 2026: a Room button in the video's window (home page only)
+
+Asked: a button to change the room from the video player's view. It steps the same dial the Surroundings window sets (0, 0.5, 1) and says which in a note; with no camera it says so. The window is three rows always now. Check: three presses give dimmed, sky, own room. Grade: 95% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5 of 10, rules 5, house 10).
