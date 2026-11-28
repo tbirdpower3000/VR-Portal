@@ -6,10 +6,10 @@ game design, hand-control research, builder, fractal-symmetry) and how to hand o
 
 Standing rules:
 - The user is not a programmer and wants little effort on their side: plain words, few questions, working results.
-- Atlas (planetary-atlas-v15mk2) changes wait on a branch until the user says "merge". Games (Skeet-Game,
-  VR-FruitSlicer) and this engine may go straight to main. No pull requests unless asked.
+- Changes go to main once they pass the 85% rule below (until 28 Nov 2026 the atlas waited for the word "merge"; the owner replaced that with the grade). No pull requests unless asked.
 - Every game or atlas change bumps its version and its README's version list.
 - Smooth comes before sharp; the head comes before the hand; the hand gives orders, it does not hold the view.
+- **The 85% rule (28 Nov 2026).** Before every push, grade the change with the `grader` skill (`.claude/skills/grader/SKILL.md`). 85% or more with no hard stop: push without asking, the atlas included. Less: it waits on a branch and the owner is told what is missing.
 - Never claim something was tested on a phone: the test rig is a desktop browser with a stand-in hand.
 
 ## Not breaking what works

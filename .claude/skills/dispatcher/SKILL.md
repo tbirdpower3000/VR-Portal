@@ -53,3 +53,8 @@ fractal-symmetry-design-bot, hand-control-research-bot, planetary-maps-bot.
 ## Rules
 
 Never mention defence or military agencies. Refer to the project as tbirdpower3000's.
+
+
+## Before any push: the grader
+
+Every finished change is graded with the `grader` skill before it is pushed. 85% or more and no hard stop: push. Less: branch, and tell the owner what is missing.
