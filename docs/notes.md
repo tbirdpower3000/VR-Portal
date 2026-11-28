@@ -386,3 +386,13 @@ The owner, from the phone: "the sound works and the shrinking buttons feel good"
 The bar is a slider spot like the Surroundings dial: pinch on it, and the head's turn slides it (the hand gives the order, the head does the moving, so no arm travel). While it slides, the player is told to seek at most every 220 ms, and once more 260 ms after the last move so it ends exactly where the winding stopped; the bar shows the place being wound to rather than the player's lagging time. The right-eye player is pulled along by the existing follower. The window redraws twice a second while the ring is near, so the bar keeps time.
 
 Check: label and fill at 10 s of 100; ten quick slides tell the player once or twice, not ten times; both eyes end at 59 s. Grade: 90% (asked 20; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10: the video code in home.html is now large enough to want moving into the engine; 90 of 100).
+
+## 28 Nov 2026: 2.17.0: VRE.video (the video screen moved into the engine); a black room
+
+Asked: "move it into the shared engine"; "can we add a completely black background". The move is word for word: REC, VID, open, close and place went into `VRE.video(opts)` with two names bound later (`attach(shell, windows)`), and the Room button's two lines replaced by `opts.room.label()` / `opts.room.step()` so the engine does not reach into a page's own surroundings. home.html went from 570 to 290 lines. All 111 checks passed unchanged after the move, which is the proof that nothing changed.
+
+Black: `passthrough.dark(on)` hides both the camera's picture and the sky; the dial's own setting is kept underneath and comes back when black is switched off. Check: with black on, neither is drawn; fails with the hiding taken out. An older check aimed at the Sky button by its place on the window; the buttons were narrowed to make room for Black, and the check's aim moved with them.
+
+Also said by the owner in the same minutes: "I am getting that black bar again". Still no picture of it, and the guess of earlier (the window of buttons) was wrong or is not the whole of it. Asked for a screenshot.
+
+Grade: 92% (asked 20; safe 20; smooth 15; body 10; owner 10; clear 7 of 10; rules 5; house 10; minus the unknown black bar, which this does not claim to fix).

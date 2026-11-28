@@ -291,7 +291,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   let h1 = await H();
   const aside = await pg.evaluate(() => [window.__home.home.shown, window.__home.dock.shown]);
   ok('picking a window icon opens its window, and the icons step aside for it', h1.wins === 'surroundings' && aside[0] === false && aside[1] === true, h1.wins + ' ' + aside.join());
-  await lookAt(pg, '__home', "K.wins.get('surroundings').panel", (600 + 125) / 1000 - 0.45, 0.25 - (84 + 80 + 45) / 1000); await pinch(pg, true); await pinch(pg, false);
+  await lookAt(pg, '__home', "K.wins.get('surroundings').panel", (450 + 97) / 1000 - 0.45, 0.25 - (84 + 80 + 45) / 1000); await pinch(pg, true); await pinch(pg, false);
   let h2 = await H();
   ok('"Sky" swaps the room for the scene: the camera picture is hidden, the sky fully shown', near(h2.v, 1, 1e-9) && !h2.plane && h2.sky && near(h2.skyOp, 1, 1e-9), JSON.stringify(h2));
   await lookAt(pg, '__home', "K.wins.get('surroundings').panel", (40 + 125) / 1000 - 0.45, 0.25 - (84 + 80 + 45) / 1000); await pinch(pg, true); await pinch(pg, false);
@@ -387,8 +387,10 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       const wind = await pg.evaluate(async () => { const s = window.__home.wins.get('video').spec.spots.find((x) => x.id === 'wind'), P = window.__yt[0]; P.t = 10; const l0 = s.label(), v0 = s.value(); const n0 = P.calls.filter((c) => c === 'seekTo').length; for (let i = 0; i < 10; i++) s.slide(0.5 + i * 0.01); const burst = P.calls.filter((c) => c === 'seekTo').length - n0; await new Promise((r) => setTimeout(r, 900)); return { l0, v0, burst, t: P.t, other: window.__yt[1].t, label: s.label() }; });
       ok('the bar shows how far through the video is; sliding it winds the video there (the player told a few times, not at every move), and the other eye follows', wind.l0 === '0:10 of 1:40' && near(wind.v0, 0.1, 0.01) && wind.burst >= 1 && wind.burst <= 2 && near(wind.t, 59, 0.5) && near(wind.other, 59, 0.5) && wind.label === '0:59 of 1:40', JSON.stringify(wind));
       // the Room button in the video's window steps the surroundings: own room, dimmed, sky, and round again
-      const rooms = await pg.evaluate(() => { const K = window.__home, s = K.wins.get('video').spec.spots.find((x) => x.id === 'room'), out = [K.pass.state.live]; K.pass.set(0); for (let i = 0; i < 3; i++) { s.select(); out.push(+K.pass.value.toFixed(2), s.label()); } return out; });
-      ok('the Room button at the video steps the surroundings from your room to dimmed to sky and back', rooms[0] === true && rooms.slice(1).join() === '0.5,Room: dim,1,Room: sky,0,Room: mine', rooms.join());
+      const rooms = await pg.evaluate(() => { const K = window.__home, s = K.wins.get('video').spec.spots.find((x) => x.id === 'room'), out = [K.pass.state.live]; K.pass.set(0); for (let i = 0; i < 4; i++) { s.select(); out.push(+K.pass.value.toFixed(2), s.label(), !!K.pass.state.dark); } out.push(VRE.store.get('vrHomeDark', null)); return out; });
+      ok('the Room button at the video steps the surroundings from your room to dimmed to sky to all black and back, and black is remembered while it is on', rooms[0] === true && rooms.slice(1).join() === '0.5,Room: dim,false,1,Room: sky,false,1,Room: black,true,0,Room: mine,false,false', rooms.join());
+      const blk = await pg.evaluate(() => { const p = window.__home.pass; p.set(0.5); p.dark(true); const on = [p.sky.visible, p.plane.visible]; p.dark(false); return on.concat([p.sky.visible || p.plane.visible]); });
+      ok('black is black: neither the room nor the sky is drawn; switched off, the surroundings are back', blk[0] === false && blk[1] === false && blk[2] === true, blk.join());
       await pg.evaluate(() => window.__yt[0].pauseVideo()); await pg.waitForTimeout(700);
       const follow = await pg.evaluate(() => window.__yt.map((p) => p.state));
       await pg.evaluate(() => { window.__yt[0].playVideo(); window.__yt[0].t = 30; }); await pg.waitForTimeout(700);
