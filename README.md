@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.10.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.11.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -82,6 +82,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 **2.10.0 (28 Nov 2026): a tile to switch hand control off at home.** With it off the hand is not looked for on the home screen (the picture gets all its time), and things are picked with the viewer's button or by resting the ring. The hand finder stays loaded, so a game opened from home still gets it. The choice is remembered.
 
 **28 Nov 2026: the Planetary Atlas opens inside the home screen too** (atlas v15mk2.68): straight into VR, on the home's camera, picture and hand finder, with Exit VR, looking down or holding the button to come back. While it is borrowed the home's finder sees one hand, so the atlas's two-hand zoom is not available there.
+
+**2.11.0 (28 Nov 2026): both hands at once.** The home screen's hand finder now finds two hands (`VRE.hands({ count: 2 })`). The ring follows one, and keeps to that one even when the finder lists them the other way round. A game is still lent a single hand, the same one from look to look; a borrower that can use two (the atlas, for its two-hand zoom) is lent both through `VRE.host.hands2`, and while it is, the search widens: the part of the picture being looked at is set to hold both hands, and every eighth look is at the whole picture so that a second hand can be noticed. Limit: through the widest lens a hand is small, and two hands far apart may not both be found.
 
 **Adding an app** is a line in `apps.json`: `{ "name", "icon", "kind": "page", "url" }` for a game or page, or
 `"kind": "window", "app"` for a window the home page provides.

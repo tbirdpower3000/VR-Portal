@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.10.0' };
+  const VRE = { version: '2.11.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -441,7 +441,9 @@
 
   // ---------- the hand finder ----------
   // vid: the page's <video>; MP: the address of MediaPipe Tasks Vision
-  VRE.hands = function ({ vid, MP }) {
+  // count: how many hands to find at once (1, or 2 for the home screen, which lends two-hand finding to the atlas).
+  VRE.hands = function ({ vid, MP, count }) {
+    const COUNT = count === 2 ? 2 : 1;
     // Inside the home screen its hand finder is lent as well, already loaded and already working on this very camera
     // picture. A second one, made here, cost seconds and memory, and on the phone (28 Nov) it did not see the hand.
     if (VRE.host && VRE.host.hands) return VRE.host.hands;
@@ -460,7 +462,7 @@
       const fs = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
       handSys.make = (delegate) => mod.HandLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate },
-        runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
+        runningMode: 'VIDEO', numHands: COUNT, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
       });
       try { landmarker = await handSys.make('GPU'); handSys.on = 'GPU'; }
       catch (e) { handSys.err = 'graphics chip: ' + errText(e); landmarker = await handSys.make('CPU'); handSys.on = 'CPU'; }
@@ -477,6 +479,10 @@
     function roiSource() {
       const vw = vid.videoWidth, vh = vid.videoHeight;
       if (roi.s >= 1 || !vw || !vh) { roi.sUsed = 1; roi.lUsed = roi.tUsed = 0; return vid; }
+      // Looking for two hands (roi.two): the part follows one hand, and the other may be anywhere. So every eighth look
+      // is at the whole picture, where a second hand can be noticed if it is large enough to find there.
+      roi.n = (roi.n || 0) + 1;
+      if (roi.two && roi.n % 8 === 0) { roi.sUsed = 1; roi.lUsed = roi.tUsed = 0; return vid; }
       const s = roi.s, l = Math.max(0, Math.min(1 - s, roi.cx - s / 2)), t = Math.max(0, Math.min(1 - s, roi.cy - s / 2)), w = 640, h = Math.max(2, Math.round((640 * vh) / vw));
       if (roi.cv.width !== w || roi.cv.height !== h) { roi.cv.width = w; roi.cv.height = h; }
       roi.x.drawImage(vid, l * vw, t * vh, s * vw, s * vh, 0, 0, w, h);
@@ -484,12 +490,24 @@
       return roi.cv;
     }
     // after a look: put the hand's points back into whole-picture terms, and decide where to look next
-    function roiAfter(lm) {
+    // lm: the hand being followed. all: every hand found in this look (when two are wanted); the others' points are put
+    // back into whole-picture terms too, and with two hands in sight the part is set to hold them both.
+    function roiAfter(lm, all) {
+      const others = (all || []).filter((h) => h && h !== lm);
+      if (others.length) { const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed; for (const h of others) for (const q of h) { q.x = l + q.x * s; q.y = t + q.y * s; } }
+      roi.count = lm ? 1 + others.length : 0;
       if (lm) {
         let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
         for (const q of lm) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
         const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed, size = Math.max(x1 - x0, y1 - y0);
         for (const q of lm) { q.x = l + q.x * s; q.y = t + q.y * s; }
+        if (others.length) { // two hands: the part is the box round both, with room to spare, and never under half the picture
+          let a0 = 1, a1 = 0, b0 = 1, b1 = 0;
+          for (const h of [lm].concat(others)) for (const q of h) { if (q.x < a0) a0 = q.x; if (q.x > a1) a1 = q.x; if (q.y < b0) b0 = q.y; if (q.y > b1) b1 = q.y; }
+          roi.lost = 0; roi.found++;
+          roi.s = Math.max(0.5, Math.min(1, Math.max(a1 - a0, b1 - b0) * 1.4)); roi.cx = (a0 + a1) / 2; roi.cy = (b0 + b1) / 2;
+          return;
+        }
         const mx = l + ((x0 + x1) / 2) * s, my = t + ((y0 + y1) / 2) * s;
         roi.lost = 0; roi.found++;
         if (s < 1 && size > 0.7) roi.s = 1;                                                        // held close: the whole picture
@@ -509,7 +527,14 @@
       catch (x) { handSys.err += '; processor: ' + errText(x); }
       handSys.swapping = false;
     }
-    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, get lm() { return landmarker; } };
+    // which of the hands found is the one already being followed: the nearest to where it was last seen (a point in
+    // whole-picture terms), so the two do not swap places from one look to the next
+    function pick(all, last) {
+      if (!all || all.length < 2 || !last) return 0;
+      const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed, d = (h) => Math.hypot(l + h[9].x * s - last.x, t + h[9].y * s - last.y);
+      return d(all[1]) < d(all[0]) ? 1 : 0;
+    }
+    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; } };
   };
 
   // ---------- the head ----------
@@ -1582,8 +1607,10 @@
       try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
-      const lm = res && res.landmarks && res.landmarks[0];
-      hands.roiAfter(lm);
+      const all = (res && res.landmarks) || [], pi = hands.pick(all, hand.at), lm = all[pi];
+      hands.roiAfter(lm, all);
+      hand.count = all.length;
+      if (lm) hand.at = { x: lm[9].x, y: lm[9].y };
       const took = performance.now() - t0;
       hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
       dev.saw(lm, 'home', took);
@@ -1591,7 +1618,7 @@
       const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
       if (how === 'doubt') return; // a sighting that jumped: not believed, the hand is where it was
       hand.found++; hand.seen = true; hand.t = now;
-      hand.pinch = pinch.feed((res.worldLandmarks && res.worldLandmarks[0]) || lm);
+      hand.pinch = pinch.feed((res.worldLandmarks && res.worldLandmarks[pi]) || lm);
     }
     function frame(now) {
       if (!S.on) return;
@@ -1655,7 +1682,7 @@
             try { S.stream = await cam.startCamera(); } catch (e) { S.why = 'The camera was not allowed or did not open'; }
           }
           if (S.stream && wantHands) {
-            hands = hands || VRE.hands({ vid, MP });
+            hands = hands || VRE.hands({ vid, MP, count: 2 }); // both hands are found; the ring follows one, and a borrower (the atlas) may use both
             try { if (!hands.lm) await hands.loadHands(); S.hands = true; } catch (e) { S.why = 'The hand finder could not be loaded'; }
           }
           if (S.why && answer !== 'refused') say(S.why + '. Rest the ring on a thing for a second to pick it, or press the viewer\'s button.');
@@ -1721,13 +1748,34 @@
         // clock, which starts again from nothing; so whatever time the game gives, this page's own clock is used.
         let lent = null;
         if (hands && hands.lm) {
-          let took = 0;
-          lent = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource, looks: 0,
-            roiAfter(lm) { hands.roiAfter(lm); dev.saw(lm, 'game', took); } }; // (the dev view is told what each look found, whoever asked for it)
-          Object.defineProperty(lent, 'lm', { get() { const real = hands.lm; return real ? { detectForVideo(src) { lent.looks++; const t0 = performance.now(); try { return real.detectForVideo(src, stamp()); } finally { took = performance.now() - t0; } }, close() {} } : null; } });
+          let took = 0, lastAt = null;
+          const look = (src, both) => {
+            lent.looks++;
+            const t0 = performance.now();
+            try {
+              const res = real().detectForVideo(src, stamp());
+              // a game is lent one hand, and the same one from look to look: with two in sight, the one it had
+              if (!both && res && res.landmarks && res.landmarks.length > 1) {
+                const i = hands.pick(res.landmarks, lastAt), one = (a) => (a && a[i] ? [a[i]] : []);
+                return { landmarks: one(res.landmarks), worldLandmarks: one(res.worldLandmarks), handednesses: one(res.handednesses) };
+              }
+              return res;
+            } finally { took = performance.now() - t0; }
+          };
+          const real = () => hands.lm;
+          const mk = (both) => {
+            const L = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource,
+              roiAfter(lm, all) { if (both) hands.roi.two = true; hands.roiAfter(lm, both ? all : null); if (lm) lastAt = { x: lm[9].x, y: lm[9].y }; dev.saw(lm, 'game', took); } }; // (the dev view is told what each look found, whoever asked for it)
+            Object.defineProperty(L, 'lm', { get() { return real() ? { detectForVideo: (src) => look(src, both), close() {} } : null; } });
+            Object.defineProperty(L, 'looks', { get: () => lent.looks });
+            return L;
+          };
+          lent = { looks: 0 };
+          lent.one = mk(false); lent.two = mk(true);
         }
         window.VRE_HOST = {
-          hands: lent,
+          hands: lent ? lent.one : null,   // one hand, for a game
+          hands2: lent ? lent.two : null,  // both hands, for a borrower that can use them (the atlas's two-hand zoom)
           // the home's own video element, playing the camera. A game uses this very element as its picture; a second
           // element showing the same camera, inside the frame, may sit frozen on a phone, and then nothing is looked for
           video: vid,
@@ -1742,6 +1790,7 @@
             if (S.game !== G) return;
             window.removeEventListener('deviceorientation', pass);
             clearInterval(G.watch); clearTimeout(G.timer); way.hidden = true;
+            if (hands) hands.roi.two = false;
             S.game = null; window.VRE_HOST = null;
             const real = S.stream;
             fr.remove();
