@@ -260,3 +260,13 @@ Already on a par: targets by angle (3 degrees), head aims and pinch picks with t
 Check for coasting: with coast set to 0 the new check fails (the pinch is gone a tenth of a second into the loss); with 200 it passes.
 
 Game design bot, same day (read-only review; gaze rounds played in the desktop rig, hand rounds say nothing as the stand-in hand does not aim). First pick for both games: a saved best score with "New best!". Then: hit sounds that differ from misses and a streak chime (Skeet), lower effort to cut, 40 to 20 degrees a second and fruit within 22 degrees not 38 (Fruit Slicer), "Easy on the arm" as Skeet's default with a rest at clay 10, difficulty that follows the player, saying when the hand in use changed. Next ideas: gold targets after 5 in a row, a third game "Bell Garden" (look at a bell, drop the thumb to ring it, repeat a growing tune; almost no arm movement), Calm and Doubles modes for Skeet, a lifetime tally.
+
+## 28 Nov 2026: 2.14.1 / 1.7.2: the view stuck a quarter-turn round (screenshot from the phone)
+
+Seen: a sideways page (2000 by 923 in the screenshot) with the view drawn for an upright page with the phone on its side: narrow, turned, the two eyes one above the other, the line between them lying across. So `fit` had last run while the page was upright, and was not run again when the page went sideways. The only caller on a change of shape was the page's `resize` listener. Either that event did not come (the page was running from the home screen icon) or it came before the page's width and height had changed; which of the two is not known. The fix does not depend on which: `onOrient` compares the page's size with the size last fitted and calls `onTurn` when they differ.
+
+Check: the page's width and height are changed under it with no resize event; before the fix the view stays turned (`turned: true, rot: 90, 393 by 852`), after it the next sensor reading refits it (852 by 393).
+
+Grade: 87% (asked 10 of 20, as the cause on the phone is inferred from one screenshot; safe 20; smooth 15; owner 10; house 10; body, clear and rules not affected).
+
+Same day, the grader skill was added (85% rule), and the games got a best score (Skeet v0.28, 94%; Fruit Slicer v0.22, 90%, with a gentler cut).

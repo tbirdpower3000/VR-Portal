@@ -443,6 +443,13 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const box = await pt.evaluate(() => { const m = document.getElementById('vreMid').getBoundingClientRect(), v = document.getElementById('vreView').getBoundingClientRect(), S = window.__home.sh.S; return { turned: S.turned, rot: S.rot, mw: m.width, mh: m.height, my: m.top + m.height / 2, vy: v.top + v.height / 2, vw: v.width, vh: v.height }; });
     ok('rotation lock: the view is turned a quarter, and the line between the eyes turns with it (across the page, at its middle)', box.turned && Math.abs(box.rot) === 90 && box.mw > 300 && box.mh < 4 && near(box.my, 426, 2) && near(box.vw, 393, 1) && near(box.vh, 852, 1), JSON.stringify(box));
     fs.mkdirSync(OUT, { recursive: true }); await pt.waitForTimeout(3600); await pt.screenshot({ path: path.join(OUT, 'v2-home-turned.png') });
+    // the page then goes sideways and the browser does not say so (no "resize" reaches the page): the view must still be refitted
+    await pt.evaluate(() => { Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 852 }); Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => 393 }); });
+    await pt.waitForTimeout(300);
+    const stuck = await pt.evaluate(() => window.__home.sh.S.turned);
+    await pt.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 0, gamma: -90 }))); await pt.waitForTimeout(200);
+    const refit = await pt.evaluate(() => { const v = document.getElementById('vreView').getBoundingClientRect(), S = window.__home.sh.S; return { turned: S.turned, rot: S.rot, vw: v.width, vh: v.height }; });
+    ok('a page that goes sideways without the browser saying so is refitted at the next sensor reading: not turned, full width', stuck === true && refit.turned === false && refit.rot === 0 && near(refit.vw, 852, 1) && near(refit.vh, 393, 1), JSON.stringify({ stuck, refit }));
     const sharp = await pt.evaluate(() => { const sh = window.__home.sh, L = sh.lens; return { pr: sh.perf.pr, eye: [L.ew, L.eh], perDeg: +(L.ew / (2 * Math.atan(1) * 57.29578) * 1).toFixed(1) }; });
     // at the middle of the view: points of screen to the unit of tangent (237 on this phone) times the sharpness, per degree
     const perDegree = 237 * sharp.pr * Math.PI / 180;

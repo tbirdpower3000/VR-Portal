@@ -26,7 +26,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.7.1' };
+  const VRE = { version: '1.7.2' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -522,7 +522,7 @@
   VRE.head = function (o_) {
     const camera = o_.camera, el = o_.el;
     const TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    let rot = 0;
+    let rot = 0, fitW = 0, fitH = 0; // (fitW, fitH: the page's size when the view was last fitted)
     const devQ = new THREE.Quaternion(), yawQ = new THREE.Quaternion();
     const q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q0 = new THREE.Quaternion();
     let haveMotion = false, drag = { yaw: 0, pitch: 0 }, recentre = true, listening = false;
@@ -533,6 +533,11 @@
       eul.set(e.beta * D, e.alpha * D, -e.gamma * D, 'YXZ');
       devQ.setFromEuler(eul).multiply(q1);
       let o = (screen.orientation && screen.orientation.angle) != null ? screen.orientation.angle : window.orientation || 0;
+      // The page changed shape since the view was last fitted (the phone was turned, rotation lock was let go) and
+      // nothing said so: a page saved to the home screen does not always get the browser's "resize". Seen on the
+      // phone, 28 Nov 2026: a sideways page still drawing the quarter-turned view, the two eyes one above the other.
+      // The sensors tick many times a second, so the mismatch is caught here and the page told to fit again.
+      if (fitW && (innerWidth !== fitW || innerHeight !== fitH)) { fitW = innerWidth; fitH = innerHeight; if (innerWidth > innerHeight) rot = 0; if (o_.onTurn) o_.onTurn(rot); }
       if (TOUCH && innerHeight > innerWidth) {
         // the page is upright: is the phone itself on its side? Its right-hand edge points up or down when it is.
         const ry = fwd.set(1, 0, 0).applyQuaternion(devQ).y, nr = ry > 0.6 ? 90 : ry < -0.6 ? -90 : Math.abs(ry) < 0.3 ? 0 : rot;
@@ -593,6 +598,7 @@
       // the view's size and turn for the phone as it is held now (the page's size, and the quarter turn if rotation lock is on)
       fit(view, renderer) {
         const pw = innerWidth, ph = innerHeight, pageLand = !TOUCH || pw > ph;
+        fitW = pw; fitH = ph;
         if (pageLand) rot = 0;
         const turned = !pageLand && rot !== 0, w = turned ? ph : pw, h = turned ? pw : ph;
         const st = view.style;
