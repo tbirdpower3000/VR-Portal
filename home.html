@@ -89,6 +89,7 @@
       'A picture takes ' + (LOG.withLook[0] ? (LOG.withLook[1] / LOG.withLook[0]).toFixed(0) : '-') + ' ms when the hand is looked for in it (' + LOG.withLook[0] + ' of them) and ' + (LOG.without[0] ? (LOG.without[1] / LOG.without[0]).toFixed(0) : '-') + ' ms when it is not (' + LOG.without[0] + '); the room was sent to the graphics chip ' + (pass.state.sent || 0) + ' times',
       held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
       heat,
+      'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
       VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; auto-play ' + (REC.on() ? 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '') : 'off (no key)') : 'Video screen: not opened',
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
       'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
@@ -111,7 +112,7 @@
   const setDial = (v) => { pass.set(v); VRE.store.set('vrHomeSurround', +v.toFixed(2)); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 400 + v * 400, 420 + v * 400, 0.06, 0.1, 0); };
   const APPS = {
     surroundings: () => wins.open({ id: 'surroundings', title: 'Surroundings', w: 0.9, h: 0.5,
-      draw(x, W) { if (!pass.state.live) wins.text(x, W, ['No camera: sky only'], { px: 50, y: 8 }); },
+      draw(x, W) { if (!pass.state.live) wins.text(x, W, ['No camera: ' + (!sh.S.camAsked ? 'its box was not ticked at Start' : sh.S.camErr ? 'the phone said ' + sh.S.camErr : 'sky only')], { px: 44, y: 8 }); },
       spots: [
         { id: 'room', x: 40, y: 80, w: 250, h: 90, label: 'My room', select() { setDial(0); } },
         { id: 'dim', x: 320, y: 80, w: 250, h: 90, label: 'Dimmed', select() { setDial(0.5); } },
@@ -247,7 +248,7 @@
   const VID_FIRST = 'aqz-KE-bpKQ'; // a free film (Big Buck Bunny, from the Blender Foundation), until the owner pastes a link
   function closeVideo() {
     if (!VID.on) return;
-    VID.on = false; clearInterval(VID.timer);
+    VID.on = false; VID.closedAt = performance.now(); clearInterval(VID.timer);
     VID.players.forEach((p) => { try { p.destroy(); } catch (e) {} });
     VID.players = []; VID.eyes = []; VID.ready = 0;
     if (VID.box) { VID.box.remove(); VID.box = null; }
@@ -398,10 +399,17 @@
   async function build() {
     const list = await VRE.loadApps('apps.json');
     sh = VRE.shell({ hands: () => $('useCam').checked, camera: () => $('useCam').checked, status: $('status'),
-      onStart() { sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '' }); lastNow = 0; sh.dev.set($('devOn').checked); },
+      onStart() { if (!sh.S.stream) setTimeout(() => sh.note(['No camera this time', !sh.S.camAsked ? 'Its box was not ticked at Start' : sh.S.camErr ? 'The phone said: ' + sh.S.camErr : 'It did not open', 'Exit and press Start to try again'], 6000), 4200); // (said in the room, where it will be seen)
+        sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '', camStory: [], camState: '', camAt: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit(x) { report(x); closeVideo(); tasteShow(); },
       onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
       onFrame(now) {
+        // the camera's story, for the report: every change in its state, with what was going on at the time (a game in front, the video screen open or just closed)
+        if (now > (LOG.camAt || 0)) {
+          LOG.camAt = now + 500;
+          const tr = sh.S.stream && sh.S.stream.getVideoTracks()[0], state = !sh.S.stream ? 'no camera' + (sh.S.why ? ' (' + sh.S.why + ')' : '') : !tr ? 'no picture track' : tr.readyState === 'ended' ? 'ended' : tr.muted ? 'quiet' : 'live';
+          if (state !== LOG.camState) { LOG.camState = state; LOG.camStory = LOG.camStory || []; if (LOG.camStory.length < 24) LOG.camStory.push(Math.round((now - LOG.t0) / 1000) + ' s: ' + state + (sh.S.game ? ', a game in front' : '') + (VID.on ? ', video screen open' : VID.closedAt && now - VID.closedAt < 15000 ? ', video screen just closed' : '') + (sh.cameraFace() ? ', front camera' : '')); }
+        }
         if (VID.on) placeVideo();
         if (lastNow) {
           const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
@@ -463,6 +471,12 @@
     await ready; sh.start();
   };
   $('tidyTiles').onclick = (e) => { e.preventDefault(); VRE.store.set('vrHomeOrder', []); $('status').textContent = 'Done. Reload the page to see it.'; };
+  // The camera box is ticked afresh every time the page is shown. A browser puts a page's boxes back as they were
+  // when it reloads the page, so a box unticked once by a stray tap on its words stayed unticked through every
+  // reload, and the home came up with no camera and no word of why (the phone, 28 Nov 2026). Unticking it now
+  // lasts for the one visit.
+  const camBox = () => { $('useCam').checked = true; };
+  camBox(); addEventListener('pageshow', camBox); addEventListener('load', () => setTimeout(camBox, 0));
   $('devOn').checked = !!VRE.store.get('vrDev', false);
   $('ytKey').value = VRE.store.get('vrHomeYtKey', ''); $('ytKey').onchange = () => { VRE.store.set('vrHomeYtKey', $('ytKey').value.trim()); $('status').textContent = $('ytKey').value.trim() ? 'Key saved on this phone. The Video tile will now play on by itself.' : 'Key removed.'; };
   const tasteShow = () => { $('tasteNote').textContent = REC.on() ? REC.summary() : 'Auto-play is off until a key is added.'; }; tasteShow();

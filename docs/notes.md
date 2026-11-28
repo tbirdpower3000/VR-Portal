@@ -316,6 +316,17 @@ Not done: search in the viewer (YouTube's search is a keyed service), thumbnails
 
 Grade: 87% for this change (asked 15 of 20: no free choice of video in the viewer yet, and playlists are unproved against the real YouTube; safe 20; smooth 15: nothing added to the picture loop; body 10; owner 7 of 10; clear 5 of 10; rules 5; house 10).
 
+## 28 Nov 2026: "the camera isn't activating any more" (screenshot: the phone's camera question over "Opening Fruit Slicer VR")
+
+Not reproduced in the rig: both real games, run inside the home, ask for no camera (askedCamera 0, lent stream, home asked once, no restarts). So on the phone the home's camera was either never opened in that visit, or had ended and was being opened again (by the health check, or by the game because nothing live was on offer). Suspects, none proved: the video screen's players taking the phone's media session and ending the camera; the page opened from the home screen icon, where the phone asks afresh on every request; the camera box unticked. The report now has a "Camera story" line: each change of the camera's state (live, quiet, ended, none) with the second it happened and what was in front (a game, the video screen open or just closed, the front camera). Grade for this change: 100% of what applies (a report line; asked 20, safe 20, smooth 15, owner 10, house 10).
+
+## 28 Nov 2026: 2.16.1: the home had no camera (two more screenshots: Surroundings says "No camera: sky only")
+
+So the fault is at Start, not at the hand-over to a game: the home never had a camera in that visit, and the game, offered nothing, asked for one itself (the question in the earlier screenshot). Two ways that happens: the box "Use the rear camera" was not ticked, or the camera was asked for and did not open. The first fits best: the box's label is a whole paragraph and a tap anywhere on it unticks the box; browsers restore form boxes on reload; and the new "Get the newest version" button reloads the page. The second cannot be ruled out, and until now the page kept no word of why a camera failed.
+
+Changes: the box is ticked on load, on `pageshow` and just after `load` (after the browser's own restoring); the engine keeps `S.camAsked` and `S.camErr` (the browser's name for the failure); with no camera a note in the room says so and why four seconds after the count, the Surroundings window says why, and the report's Camera story carries both.
+
+Check: unticking the box and showing the page again leaves it ticked. Grade: 87% (asked 10 of 20: the cause on the phone is the likeliest, not proved; safe 20; smooth 15; owner 10; clear 10; house 10; 75 of 85).
 ## 28 Nov 2026: our own "what plays next" for the video screen (branch video-autoplay); YouTube VR tile removed
 
 Asked: remove the YouTube VR tile; auto-play videos from the creator of the pasted link; ask for other channels like it; "could we make our own recommendation and auto play algorithm".
