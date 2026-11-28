@@ -315,3 +315,7 @@ The owner: "but we can't interact with it in vr right?" It could be played, paus
 Not done: search in the viewer (YouTube's search is a keyed service), thumbnails to pick from.
 
 Grade: 87% for this change (asked 15 of 20: no free choice of video in the viewer yet, and playlists are unproved against the real YouTube; safe 20; smooth 15: nothing added to the picture loop; body 10; owner 7 of 10; clear 5 of 10; rules 5; house 10).
+
+## 28 Nov 2026: "the camera isn't activating any more" (screenshot: the phone's camera question over "Opening Fruit Slicer VR")
+
+Not reproduced in the rig: both real games, run inside the home, ask for no camera (askedCamera 0, lent stream, home asked once, no restarts). So on the phone the home's camera was either never opened in that visit, or had ended and was being opened again (by the health check, or by the game because nothing live was on offer). Suspects, none proved: the video screen's players taking the phone's media session and ending the camera; the page opened from the home screen icon, where the phone asks afresh on every request; the camera box unticked. The report now has a "Camera story" line: each change of the camera's state (live, quiet, ended, none) with the second it happened and what was in front (a game, the video screen open or just closed, the front camera). Grade for this change: 100% of what applies (a report line; asked 20, safe 20, smooth 15, owner 10, house 10).
