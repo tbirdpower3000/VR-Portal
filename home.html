@@ -284,7 +284,7 @@
   // the same place in the room. Left alone by this: 360 and VR videos (the player shows them flat on a phone).
   // The left player carries the sound; the right one is silent. It starts silent: a phone lets a video start by
   // itself only without sound, and Sound is then tried from the window's button.
-  const VID = { on: false, box: null, eyes: [], players: [], ready: 0, timer: 0, W: 320, H: 180, half: +VRE.store.get('vrHomeVideoSize', 0.42) || 0.42, log: { opened: 0, ready: 0, played: false, sound: '', err: '' } };
+  const VID = { on: false, box: null, eyes: [], players: [], ready: 0, timer: 0, W: 480, H: 270, shrink: 1, half: +VRE.store.get('vrHomeVideoSize2', 0.56) || 0.56 /* half the screen's width as a tangent: 0.56 is 58 degrees across */, log: { opened: 0, ready: 0, played: false, sound: '', err: '' } };
   const vidId = (text) => { const t = String(text || '').trim(), m = /(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(t); return m ? m[1] : /^[\w-]{11}$/.test(t) ? t : ''; };
   const vidList = (text) => { const m = /[?&]list=([\w-]{10,})/.exec(String(text || '')); return m ? m[1] : ''; }; // a playlist link: Next and Previous then work in the viewer
   const VID_FIRST = 'aqz-KE-bpKQ'; // a free film (Big Buck Bunny, from the Blender Foundation), until the owner pastes a link
@@ -337,7 +337,7 @@
         B('sound', 3, 0, () => (VID.sound ? 'Sound off' : 'Sound on'), () => { const a = P0(); if (!a) return; VID.sound = !VID.sound; if (VID.sound) { a.unMute(); a.setVolume(100); a.playVideo(); VID.log.sound = 'asked'; } else a.mute(); }),
         B('prev', 0, 1, 'Previous', () => { const a = P0(); if (!a) return; if (VID.list) a.previousVideo(); else a.seekTo(0, true); }),
         B('next', 1, 1, 'Next', () => { const a = P0(); if (!a) return; if (VID.list) a.nextVideo(); else if (VID.auto) advance('skip'); else sh.note(['One video only', 'Paste a playlist link, or add a', 'YouTube key for auto-play'], 2600); }),
-        B('size', 2, 1, () => 'Size ' + (VID.half < 0.36 ? 'S' : VID.half < 0.5 ? 'M' : 'L'), () => { VID.half = VID.half < 0.36 ? 0.42 : VID.half < 0.5 ? 0.56 : 0.3; VRE.store.set('vrHomeVideoSize', VID.half); }),
+        B('size', 2, 1, () => 'Size ' + (VID.half < 0.5 ? 'S' : VID.half < 0.65 ? 'M' : 'L'), () => { VID.half = VID.half < 0.5 ? 0.56 : VID.half < 0.65 ? 0.7 : 0.42; VRE.store.set('vrHomeVideoSize2', VID.half); }),
         B('close', 3, 1, 'Close', () => closeVideo()),
       ].concat(auto ? [
         Object.assign(B('more', 0, 2, 'More like this', () => { const v = REC.st.cur; REC.went('more', 1); sh.note(v && v.chName ? ['Following', v.chName] : 'Noted', 1800); win.redraw(); }), { w: 602 }),
@@ -386,7 +386,16 @@
   function placeVideo() {
     const w = wins.get('video');
     if (!w) { closeVideo(); return; }
-    VID.off = Math.atan(((w.h || 0.45) * (w.s || 1)) / 2 / 1.5) + Math.atan(VID.half * 0.5625) + 0.08; // (half the window, half the screen, and a gap)
+    // The window of buttons is small while it is not being used, so the screen has the room, and grows to full size as
+    // the ring comes near it (within 13 degrees; it stays grown until the ring is 20 degrees off). It grows downwards:
+    // its top edge stays where it was, so the screen above it never moves.
+    const halfH = (k) => Math.atan(((w.h || 0.45) * (w.s || 1) * k) / 2 / 1.5), pd = w.pitch - (halfH(VID.shrink) - halfH(0.4)); // (pd: where the window is drawn)
+    sh.camera.getWorldDirection(vu);
+    const wd = Math.acos(Math.max(-1, Math.min(1, vu.x * Math.sin(w.yaw) * Math.cos(pd) + vu.y * Math.sin(pd) - vu.z * Math.cos(w.yaw) * Math.cos(pd))));
+    VID.near = wd < (VID.near ? 20 : 13) * Math.PI / 180;
+    VID.shrink += ((VID.near ? 1 : 0.4) - VID.shrink) * 0.18;
+    if (w.g) { w.g.position.set(Math.sin(w.yaw) * Math.cos(pd) * 1.5, Math.sin(pd) * 1.5, -Math.cos(w.yaw) * Math.cos(pd) * 1.5); w.g.lookAt(0, 0, 0); w.g.scale.setScalar((w.s || 1) * VID.shrink); w.g.updateMatrixWorld(true); }
+    VID.off = halfH(0.4) + Math.atan(VID.half * 0.5625) + 0.035; // (the small window's half, half the screen, and a gap: fixed, whatever the window is doing)
     const yaw = w.yaw, pitch = w.pitch + VID.off, dir = (p, out) => out.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), -Math.cos(yaw) * Math.cos(p));
     vq.copy(sh.camera.quaternion).invert();
     dir(pitch, vc).applyQuaternion(vq); dir(pitch + 0.05, vu).applyQuaternion(vq);

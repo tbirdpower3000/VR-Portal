@@ -356,3 +356,11 @@ The file (`REC.toText` / `REC.fromText`): one line a thing, fields split by ` | 
 Checks: with no key the watched video enters the profile with name and maker; the text goes out and comes back the same and two added links are lined up as new; a video that plays out moves both eyes to one of them. With the learning and the link reading taken out, all three fail.
 
 Grade: 87% (asked 15 of 20: never run against the real YouTube, and new recommendations from outside the profile still need a key; safe 20; smooth 15; body 10; owner 7 of 10; clear 5 of 10; rules 5; house 10).
+
+## 28 Nov 2026: a larger video screen; buttons small until wanted (home page only)
+
+Asked: "remove that black bar and have it take up a larger space", "make the buttons smaller when they aren't interacted". No picture came with it; "that black bar" is taken to be the dark window of buttons under the screen. The screen's default goes from 48 to 58 degrees across (sizes 46, 58, 70; the player is now 480 by 270 points so the larger picture is not coarser). The window is drawn at 0.4 of its size until the ring is within 13 degrees of it (20 to let go), eased over about a third of a second.
+
+First try moved the screen as the window changed size (the screen sat "above the window, whatever its size"): caught by the existing check that the screen is dead ahead when aimed at. Now the screen is placed above the small window always, and the window grows downwards from a fixed top edge. If "the black bar" meant bars inside YouTube's own picture (a video that is not 16 by 9), that is not touched.
+
+Check: the window's drawn scale is 0.4 with the head on the screen and the full size with the ring on the buttons; fails with the shrinking taken out. Grade: 90% (asked 15 of 20: one reading of "black bar"; safe 20; smooth 15; body 10; owner 10; clear 5 of 10: the small buttons are under 3 degrees until grown, by design, unseen on the phone; rules 5; house 10; 90 of 100).
