@@ -26,7 +26,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.7.0' };
+  const VRE = { version: '1.7.1' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -362,7 +362,7 @@
       if (host && host.stream && host.stream.active) {
         // (a game that took the home's own video element as its picture has nothing to set up: it is already playing)
         if (vid !== host.video) {
-          vid.srcObject = host.stream;
+          vid.srcObject = (host.video && host.video.srcObject) || host.stream;
           const pl = vid.play();
           if (pl && pl.catch) pl.catch(() => {});
         }

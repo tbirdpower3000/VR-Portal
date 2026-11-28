@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.7.1' };
+  const VRE = { version: '2.7.2' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -373,7 +373,7 @@
       if (host && host.stream && host.stream.active) {
         // (a game that took the home's own video element as its picture has nothing to set up: it is already playing)
         if (vid !== host.video) {
-          vid.srcObject = host.stream;
+          vid.srcObject = (host.video && host.video.srcObject) || host.stream;
           const pl = vid.play();
           if (pl && pl.catch) pl.catch(() => {});
         }
@@ -1558,6 +1558,20 @@
       pace(now, gap);
       if (S.counting && now >= S.count) { S.counting = false; head.recenter(); noteM.visible = false; if (o.onReady) o.onReady(sh); }
       head.apply();
+      // the camera's own health: if it has ended (a game switched it off, the phone took it back), it is opened again,
+      // quietly, at most once every five seconds. Within one visit the phone does not ask a second time.
+      if (S.stream && cam && now > (S.camCheck || 0)) {
+        S.camCheck = now + 1000;
+        const tr = S.stream.getVideoTracks()[0];
+        // a camera that has gone quiet (the phone "mutes" it when the page was out of sight, and does not always wake it):
+        // first the picture is told to play again; if it is still quiet four seconds on, it is opened afresh
+        if (tr && tr.readyState === 'live' && tr.muted) { S.mutedSince = S.mutedSince || now; if (vid.paused) { const pl = vid.play(); if (pl && pl.catch) pl.catch(() => {}); } } else S.mutedSince = 0;
+        if ((!tr || tr.readyState === 'ended' || (S.mutedSince && now - S.mutedSince > 4000)) && now > (S.camRetry || 0)) {
+          S.mutedSince = 0;
+          S.camRetry = now + 5000; S.camRestarts = (S.camRestarts || 0) + 1;
+          cam.startCamera().then((st) => { S.stream = st; }).catch(() => {});
+        }
+      }
       if (S.hands) { lookForHand(now); if (hand.seen && now - hand.t > 500) { hand.seen = false; hand.pinch = pinch.feed(null); } }
       if (S.counting) VRE.drawText(noteM, ['Put the phone in the viewer', 'Starting in ' + Math.max(1, Math.ceil((S.count - now) / 1000))]);
       else { pointer.update(now, { pinch: hand.pinch, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
@@ -1669,14 +1683,23 @@
           // the home's own video element, playing the camera. A game uses this very element as its picture; a second
           // element showing the same camera, inside the frame, may sit frozen on a phone, and then nothing is looked for
           video: vid,
-          stream: S.stream, audio: sound.ac, info,
+          // What a game is given as "the camera" is a stand-in that cannot be switched off. A game stops its camera
+          // when its page goes out of sight, and being taken away by the home is going out of sight: on the phone
+          // (28 Nov) that switched the home's own camera off, and the home had to ask for it again. The picture
+          // itself the game gets from the video element above.
+          stream: S.stream ? { active: true, id: S.stream.id, lent: true, getTracks: () => [], getAudioTracks: () => [], getVideoTracks: () => S.stream.getVideoTracks().map((t) => ({ label: t.label, kind: t.kind, readyState: t.readyState, getSettings: () => t.getSettings(), getCapabilities: () => (t.getCapabilities ? t.getCapabilities() : {}), applyConstraints: async () => {}, stop() {} })) } : null,
+          audio: sound.ac, info,
           ready: show,
           back() {
             if (S.game !== G) return;
             window.removeEventListener('deviceorientation', pass);
             clearInterval(G.watch); clearTimeout(G.timer); way.hidden = true;
             S.game = null; window.VRE_HOST = null;
+            const real = S.stream;
             fr.remove();
+            // whatever the game did on its way out, this page's picture is put back as it was
+            if (real && vid.srcObject !== real) { vid.srcObject = real; const pl = vid.play(); if (pl && pl.catch) pl.catch(() => {}); }
+            else if (real && vid.paused) { const pl = vid.play(); if (pl && pl.catch) pl.catch(() => {}); }
             S.paused = false; pinch.reset(); guard.reset(); gate.reset(); head.recenter();
             if (opt && opt.onBack) opt.onBack();
           },

@@ -19,6 +19,7 @@ what each found. Calling the right one unasked is the job; asking "shall I use t
 | A new feature, a spec in plain words, tests, tidy code | **builder-dev-bot** | Any feature bigger than a setting |
 | Where code should live, shared engine, repeated code, new repo or module | **fractal-symmetry-design-bot** | When the same thing now exists in two places, or a new piece is being added to the engine |
 | Maps and planetary data sources, licences | **planetary-maps-bot** | Before adding any data |
+| The camera: opening, lending, sharing, stopping; a game asking for it again; black or frozen picture; hand lost after a switch | **camera-handoff-bot** | Before any change that touches a camera, and before adding a game to the home screen |
 | Running or screenshotting a game | **run-skeet-game**, **run-vr-fruitslicer** | Every game change, before pushing |
 
 More than one row usually applies. Typical chains:
@@ -46,7 +47,7 @@ QC bot once did not), say so, do the job the plain way, and offer to create it. 
 ## 4. Keep this list true
 
 When a bot is added, renamed or retired, update the table. Bots that live in this repo (`.claude/skills/`):
-game-design-bot, qc-bot, efficiency-bot, dispatcher. Bots on the user's account: builder-dev-bot,
+game-design-bot, qc-bot, efficiency-bot, camera-handoff-bot, dispatcher. Bots on the user's account: builder-dev-bot,
 fractal-symmetry-design-bot, hand-control-research-bot, planetary-maps-bot.
 
 ## Rules

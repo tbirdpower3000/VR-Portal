@@ -293,6 +293,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const after = await pg.evaluate(() => { const S = window.__home.sh.S; return { game: !!S.game, frames: document.querySelectorAll('iframe').length, paused: !!S.paused, track: S.stream.getVideoTracks()[0].readyState, back: window.__back, host: !!window.VRE_HOST, tiles: window.__home.home.shown }; });
     ok('the game\'s Exit comes back to the home screen: the frame is gone, the home is drawing again, the camera is still open', !after.game && after.frames === 0 && !after.paused && after.track === 'live' && after.back === 1 && !after.host, JSON.stringify(after));
     await pg.evaluate(() => (window.__fake.on = true)); await pg.waitForTimeout(700);
+    const rude = await pg.evaluate(() => { const sh = window.__home.sh; return { rude: window.__rude || 0, track: sh.S.stream.getVideoTracks()[0].readyState, video: sh.vid.srcObject === sh.S.stream, playing: !sh.vid.paused, restarts: sh.S.camRestarts || 0, asked: window.__gum }; });
+    ok('a game that switches off every camera it can reach as it leaves does the home no harm: same camera, still live, never asked for again', rude.rude >= 1 && rude.track === 'live' && rude.video && rude.playing && rude.restarts === 0 && rude.asked === before.gum, JSON.stringify(rude));
     const stillSees = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.hand.seen, sh.hands.handSys.fails]; });
     ok('back home, the home\'s own looking for the hand carries on with the same finder, unbroken', stillSees[0] === true && stillSees[1] === 0, stillSees.join());
     // the way home from inside a game: look down and keep looking, or hold the button
@@ -313,6 +315,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await tilt(60); await pg.waitForTimeout(1900);
     const home1 = await inGame();
     ok('keep looking at your feet for a second and a half and you are home', !home1.game && !home1.card && (await pg.evaluate(() => document.querySelectorAll('iframe').length)) === 0, JSON.stringify(home1));
+    const camAfter = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.S.stream.getVideoTracks()[0].readyState, sh.vid.srcObject === sh.S.stream, window.__gum]; });
+    ok('...with the camera still on, and not asked for again', camAfter[0] === 'live' && camAfter[1] === true && camAfter[2] === before.gum, camAfter.join());
     await tilt(0); await goIn();
     await pg.frameLocator('iframe').locator('body').dispatchEvent('pointerdown'); await pg.waitForTimeout(600);
     await pg.frameLocator('iframe').locator('body').dispatchEvent('pointerup'); await pg.waitForTimeout(300);

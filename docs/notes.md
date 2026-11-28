@@ -170,3 +170,11 @@ The site deployed anyway, because GitHub Pages publishes `main` whatever the che
 - games refuse to start with an engine older than they need;
 - the rules are written down in `CLAUDE.md`.
 Not done: making the deploy wait for the checks. That needs the site's Pages setting changed to deploy from a workflow.
+
+## 28 Nov 2026: the camera went off on the way home (engine 2.7.2, v1 1.7.1)
+
+From the phone: Skeet works well, the way home works, but after backing out of a game the camera is off and has to be allowed again. Cause found by reading, then reproduced: both games have `visibilitychange: if hidden and running, stop()`, and `stop()` stops the stream's tracks and empties the video element. When the home removes the frame the game's page is hidden, the game is still "running" (the way home does not tell it), and the stream and the element are the home's. With the Exit button the game set itself to "not running" first, so that way did no harm, which is why it was not seen before the way home existed.
+
+Fixed on both sides, on the rule that a lender must not rely on a borrower's manners: the stand-in stream, putting the picture back, a watchdog; and the games remember at load that their camera is lent (the home's note is already gone by the time they are taken away). The stand-in game in the checks now stops every track it can reach as it leaves: with the protections taken out, four checks fail.
+
+Web search (links in the camera-handoff-bot skill): nothing found on sharing a camera between a page and a same-site frame on iPhone, so what we know of that is our own. Plenty on neighbours of it, all agreeing with what the phone showed: one capture at a time, a second element can freeze, a second ask can end the first, out-of-sight capture is muted or ended and does not always return. The watchdog now also handles "muted".

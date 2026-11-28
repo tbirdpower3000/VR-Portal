@@ -27,6 +27,11 @@
   document.getElementById('say').textContent = 'running';
   if (VRE.host) VRE.host.ready();
   document.getElementById('leave').onclick = () => VRE.host && VRE.host.back();
+  // On its way out this stand-in does what the real games once did, and worse: it stops every camera track it can
+  // reach and empties the video element. The home screen has to come through that untouched.
+  const rude = () => { T.rude = (T.rude || 0) + 1; try { if (T.stream) T.stream.getTracks().forEach((t) => t.stop()); T.stream.getVideoTracks().forEach((t) => t.stop()); vid.srcObject = null; } catch (e) {} try { window.parent.__rude = (window.parent.__rude || 0) + 1; } catch (e) {} };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) rude(); });
+  addEventListener('pagehide', rude);
 })();
 </script>
 </body>

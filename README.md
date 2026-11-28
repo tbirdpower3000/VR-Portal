@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.7.1) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.7.2) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -72,6 +72,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 - **One camera picture.** Inside the home, both games still asked the player to hold a hand out, even with the hand in view, after the hand finder was lent. A game now uses the home's own video element too; before, it showed the lent camera in a second element inside the frame, and the likeliest cause is that this second picture did not keep moving on the phone, so the game never looked again. Not confirmed: the dev view is how to find out.
 
 **2.6.0 (28 Nov 2026): the way home from inside a game.** Hand tracking inside the games works on the phone (confirmed after 2.5.0). But once a round ended there was no way back to the home screen without taking the viewer off. Now, in any game run inside the home and at any moment: **look down at your feet for a second and a half, or hold the viewer's button for as long**, and you are home. A card in each eye says so for five seconds when a game starts, and shows "Going home…" with a filling bar while you do either; looking up or letting go cancels it. It is done by the home screen, not by the games, so every game gets it and none had to change.
+
+**2.7.2 and v1 1.7.1 (28 Nov 2026): leaving a game no longer switches the camera off.** Confirmed on the phone: the way home works. But back at the home screen the camera was off and the phone asked for it again. Each game stops its camera when its page goes out of sight, and being taken away by the home is going out of sight; the camera it stopped was the home's. Now what a game is handed as "the camera" is a stand-in that cannot be switched off, the home puts its picture back as it was when a game leaves, and it watches its camera at all times: ended, or quiet for four seconds, and it is opened again without a word. The games (Skeet v0.26, Fruit Slicer v0.21) also no longer try. A new skill, `camera-handoff-bot`, holds the rules for lending a camera and what the web says about iPhone Safari on the subject.
 
 **Adding an app** is a line in `apps.json`: `{ "name", "icon", "kind": "page", "url" }` for a game or page, or
 `"kind": "window", "app"` for a window the home page provides.
