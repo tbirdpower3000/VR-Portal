@@ -397,6 +397,9 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       const shut = await pg.evaluate(() => [!!document.getElementById('vidBox'), window.__yt.every((p) => p.calls.includes('destroy')), !!window.__home.wins.get('video')]);
       ok('Close takes the players and the window away', shut[0] === false && shut[1] === true && shut[2] === false, shut.join());
     }
+    // the camera box cannot stay unticked from one showing of the page to the next
+    const box = await pg.evaluate(async () => { const b = document.getElementById('useCam'); b.checked = false; window.dispatchEvent(new Event('pageshow')); return [b.checked, window.__home.sh.S.camAsked]; });
+    ok('the camera box is ticked afresh each time the page is shown (a stray untick does not outlive the visit), and the room knows a camera was asked for at Start', box[0] === true && box[1] === true, box.join());
     // getting the newest version: the site is asked what it has, and a refresh fetches every part anew
     const fr = await pg.evaluate(async () => {
       const n = await window.__fresh.newest(), seen = [], f = window.fetch; let reloaded = 0;

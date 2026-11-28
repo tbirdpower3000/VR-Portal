@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.16.0' };
+  const VRE = { version: '2.16.1' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1747,13 +1747,14 @@
         const answer = await head.ask();
         S.motion = answer;
         say(answer === 'refused' ? 'Motion was not allowed, so the view cannot follow your head. You can drag the picture to look around. To be asked again, reload the page.' : '');
-        S.hands = false; S.why = '';
+        S.hands = false; S.why = ''; S.camErr = ''; S.camAsked = false;
         const yes = (v) => (typeof v === 'function' ? !!v() : !!v), wantHands = yes(o.hands), wantCam = yes(o.camera); // asked at Start, so a tick box on the page counts
+        S.camAsked = wantHands || wantCam; // (was a camera asked for at all at this Start?)
         if (wantHands || wantCam) {
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) S.why = 'This browser gives no camera here';
           else {
             cam = cam || VRE.camera({ vid, plainKey: o.plainKey || 'vrHomePlainCam', info, lens: o.camLens || (() => 'auto') });
-            try { S.stream = await cam.startCamera(); } catch (e) { S.why = 'The camera was not allowed or did not open'; }
+            try { S.stream = await cam.startCamera(); } catch (e) { S.why = 'The camera was not allowed or did not open'; S.camErr = String((e && (e.name || e.message)) || e).slice(0, 80); } // (camErr: the browser's own word for it, for the report)
           }
           if (S.stream && wantHands) {
             hands = hands || VRE.hands({ vid, MP, count: 2 }); // both hands are found; the ring follows one, and a borrower (the atlas) may use both
