@@ -77,6 +77,14 @@
       "about": "Show what the hand finder sees."
     },
     {
+      "name": "Front camera",
+      "icon": "🤳",
+      "kind": "window",
+      "app": "frontcam",
+      "color": "#5a4a8a",
+      "about": "Dev: use the camera that faces you, to watch your hand being found."
+    },
+    {
       "name": "Hands on/off",
       "icon": "✋",
       "kind": "window",

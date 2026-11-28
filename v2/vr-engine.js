@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.11.0' };
+  const VRE = { version: '2.12.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1560,6 +1560,7 @@
           F.perSec.toFixed(0) + ' looks/s, found ' + F.foundPct + '%, ' + F.ms.toFixed(0) + ' ms each',
           'finder: ' + (F.finder === 'GPU' ? 'graphics chip' : F.finder === 'CPU' ? 'processor' : F.finder) + (F.fails ? ', failing x' + F.fails : '') + ', part ' + (F.part < 1 ? 'half' : 'whole'),
           'palm ' + (F.palm * 100).toFixed(0) + '% of picture, pinch gap ' + F.gap.toFixed(2) + (F.pinch ? ' PINCHED' : ''),
+          S.front ? 'FRONT camera: left and right are swapped' : 'back camera',
         ];
         dev.el.querySelector('pre').textContent = lines.join('\n');
         const twin = dev.el.nextSibling; // the same panel for the other eye
@@ -1593,6 +1594,27 @@
     // The time handed to the hand finder with each look. It must always be later than the last, or the finder refuses
     // every picture after. One clock serves every caller (this page, and a game it has lent the finder to), and if two
     // looks fall in the same thousandth of a second (a fast machine; seen in the checks, 28 Nov) the second is nudged on.
+    // The front camera (the one that faces the player), for trying the hand finder with the phone out of the viewer:
+    // prop the phone up, turn the dev view on, and watch your own hand being found. It is a testing aid: seen from the
+    // front, left and right are swapped. A phone gives a page one camera at a time, so the back one is closed first.
+    async function openFront() {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      vid.srcObject = st; const pl = vid.play(); if (pl && pl.catch) pl.catch(() => {});
+      const tr = st.getVideoTracks()[0];
+      info.cam = tr.label || 'front camera'; info.camFps = (tr.getSettings && Math.round(tr.getSettings().frameRate || 0)) || 0;
+      return st;
+    }
+    // cameraFace() answers at once which is in use (true: the front); cameraFace(true or false) switches, and answers when done
+    function cameraFace(front) { return front == null ? !!S.front : faceTo(!!front); }
+    async function faceTo(front) {
+      if (!S.on || !S.stream || !cam || S.game || S.facing || front === !!S.front) return !!S.front;
+      S.facing = true; S.camRetry = performance.now() + 20000; // (the camera's health check stands back meanwhile)
+      S.stream.getTracks().forEach((t) => t.stop());
+      try { if (front) { S.stream = await openFront(); S.front = true; } else { S.front = false; S.stream = await cam.startCamera(); } }
+      catch (err) { S.front = false; try { S.stream = await cam.startCamera(); } catch (e2) {} }
+      S.facing = false; S.camRetry = performance.now() + 3000; S.mutedSince = 0;
+      return !!S.front;
+    }
     let lastStamp = 0;
     const stamp = () => (lastStamp = Math.max(performance.now(), lastStamp + 0.05));
     // one look for the hand: at most 30 a second, never with a repeated time, fewer when the view runs slow
@@ -1639,7 +1661,7 @@
         if ((!tr || tr.readyState === 'ended' || (S.mutedSince && now - S.mutedSince > 4000)) && now > (S.camRetry || 0)) {
           S.mutedSince = 0;
           S.camRetry = now + 5000; S.camRestarts = (S.camRestarts || 0) + 1;
-          cam.startCamera().then((st) => { S.stream = st; }).catch(() => {});
+          (S.front ? openFront() : cam.startCamera()).then((st) => { S.stream = st; }).catch(() => {});
         }
       }
       // (hand control can be switched off here at home: then the hand is not looked for, which leaves the picture all
@@ -1665,6 +1687,7 @@
       renderer, scene, camera, stereo, lens, head, sound, pointer, vid, hand, info, perf, pace, S, STEREO, TOUCH, note, say, root, dev,
       get hands() { return hands; },
       // hand control at home, on or off (kept for next time under the key given, if any)
+      cameraFace, // cameraFace(true): the front camera; (false): the back one; (): which is in use. Answers once the switch is made.
       handControl(on, key) { if (on != null) { S.handsOff = !on; if (key) store.set(key, !!on); } return !!S.hands && !S.handsOff; },
       // Start. The sound is woken and the motion question asked at once, from the press itself; the camera comes after.
       async start() {
@@ -1814,6 +1837,7 @@
         head.stop();
         root.hidden = true;
         if (S.stream) { S.stream.getTracks().forEach((t) => t.stop()); S.stream = null; vid.srcObject = null; }
+        S.front = false; // the next Start opens the back camera again
         try { if (wake) wake.release(); } catch (e) {}
         wake = null;
         if (o.onExit) o.onExit(sh);

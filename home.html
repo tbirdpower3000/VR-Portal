@@ -24,7 +24,7 @@
   <label><input type="checkbox" id="lensOn" checked /> Fit the picture to the Cardboard's lenses</label>
   <label>Picture size <output id="lensSizeO">100%</output><br /><input type="range" id="lensSize" min="80" max="125" step="1" value="100" style="width: 100%" /></label>
   <label><input type="checkbox" id="useCam" checked /> Use the rear camera (for your hand, and to see your room). Without it, rest the ring on an icon for a second to pick it.</label>
-  <label><input type="checkbox" id="devOn" /> <b>Dev view.</b> A small panel in each eye shows the camera's picture with your hand's points drawn on it, and the tracking figures. It stays on inside the games. (There is a Dev view tile in the room, too.)</label>
+  <label><input type="checkbox" id="devOn" /> <b>Dev view.</b> A small panel in each eye shows the camera's picture with your hand's points drawn on it, and the tracking figures. It stays on inside the games. (There is a Dev view tile in the room, too, and a Front camera tile beside it: prop the phone up facing you and watch your own hand being found.)</label>
   <h2>Report</h2>
   <p class="muted">After you press Exit, what happened is written here. Press Copy and paste it to Claude: it says more than a description can.</p>
   <pre id="report" class="muted" style="white-space:pre-wrap;font:13px/1.4 ui-monospace,Menlo,monospace;background:rgba(233,238,245,.06);padding:10px;border-radius:8px">Nothing yet.</pre>
@@ -53,7 +53,7 @@
   $('ver').textContent = 'engine ' + VRE.version;
   let sh = null, wins = null, pass = null, home = null, lastTick = 0, fps = 60, lastNow = 0;
   // what went wrong and what was done, kept for the report
-  const LOG = { errors: [], games: [], picks: 0, misses: 0, slow: 0, frames: 0, t0: 0, worstMs: 0, sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [] };
+  const LOG = { errors: [], games: [], picks: 0, misses: 0, slow: 0, frames: 0, t0: 0, worstMs: 0, sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '' };
   addEventListener('error', (e) => LOG.errors.push(String(e.message).slice(0, 140)));
   addEventListener('unhandledrejection', (e) => LOG.errors.push(String(e.reason && e.reason.message || e.reason).slice(0, 140)));
   function report() {
@@ -66,12 +66,25 @@
     const same = LOG.withLook[0] > 20 && LOG.without[0] > 20 && Math.abs(LOG.withLook[1] / LOG.withLook[0] - LOG.without[1] / LOG.without[0]) < 6;
     const held = LOG.frames > 120 && mid > 30 && mid < 37 && LOG.quick < LOG.frames * 0.03 && same;
     LOG.held = held;
+    // Heat. No browser tells a page the phone's temperature (an iPhone tells it nothing at all: not heat, not battery).
+    // What a page can see is the phone slowing itself down as it warms: the same work taking longer at the end of a
+    // visit than at the start. A look for the hand is the best measure, as it is the same job every time and is not
+    // held to the screen's beat. So the first third of the visit is set against the last third.
+    const T = LOG.trend, third = Math.floor(T.length / 3), avg = (rows, k) => rows.reduce((s, r) => s + r[k], 0) / Math.max(1, rows.length);
+    const early = T.slice(0, third), late = T.slice(T.length - third);
+    const lookA = avg(early, 1), lookB = avg(late, 1), picA = avg(early, 0), picB = avg(late, 0);
+    const warm = third >= 2 && ((lookA > 1 && lookB > lookA * 1.3 && lookB - lookA > 4) || (picB > picA * 1.25 && picB - picA > 5));
+    const heat = 'Heat: a web page is not told the phone\'s temperature. ' + (third < 2 ? 'This visit was too short to look for signs of it (it needs about 15 seconds).'
+      : 'Signs of it: ' + (lookA > 1 ? 'a look for the hand took ' + lookA.toFixed(0) + ' ms early on and ' + lookB.toFixed(0) + ' ms at the end; ' : '') + 'a picture took ' + picA.toFixed(0) + ' ms, then ' + picB.toFixed(0) + ' ms. ' + (warm ? 'The phone got slower as the visit went on, which is what a phone does when it is hot.' : 'No sign of the phone slowing down from heat.'))
+      + (LOG.strain ? ' The browser called the load on the processor "' + LOG.strain + '" at its worst.' : '');
+    LOG.warm = warm;
     const lines = [
       'VR Portal home report, engine ' + VRE.version + ', ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
       'Screen ' + innerWidth + 'x' + innerHeight + ' points, ' + devicePixelRatio + ' pixels a point; view ' + (sh.S.turned ? 'turned ' + sh.S.rot + ' (rotation lock)' : 'not turned') + '; ' + secs + ' s in the room',
       'Pictures: ' + Math.round(fps) + ' a second at the end, ' + (LOG.sumMs ? ((1000 * LOG.frames) / LOG.sumMs).toFixed(0) : 0) + ' on average; ' + (LOG.frames ? Math.round((100 * LOG.slow) / LOG.frames) : 0) + '% of them late (over 25 ms); worst gap ' + Math.round(LOG.worstMs) + ' ms; sharpness ' + sh.perf.pr + ' (of ' + sh.perf.min + ' to ' + sh.perf.max + ')',
       'A picture takes ' + (LOG.withLook[0] ? (LOG.withLook[1] / LOG.withLook[0]).toFixed(0) : '-') + ' ms when the hand is looked for in it (' + LOG.withLook[0] + ' of them) and ' + (LOG.without[0] ? (LOG.without[1] / LOG.without[0]).toFixed(0) : '-') + ' ms when it is not (' + LOG.without[0] + '); the room was sent to the graphics chip ' + (pass.state.sent || 0) + ' times',
       held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
+      heat,
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
       'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
       'Hand finder: ' + (sh.S.hands ? (sh.handControl() ? '' : 'switched off at home; ') + (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a hand was in sight ' + (LOG.frames ? Math.round((100 * LOG.seenFrames) / LOG.frames) : 0) + '% of the time; a look takes ' + (sh.hand.lookMs || 0).toFixed(0) + ' ms; camera reopened ' + (sh.S.camRestarts || 0) + ' times' : 'off'),
@@ -84,7 +97,7 @@
     // the figures are also kept on this phone (the last 30 visits), so that settings can be chosen from what really
     // happened here and not from guesses: see docs/notes.md, "what the numbers are for"
     const runs = VRE.store.get('vrHomeRuns', []);
-    runs.push({ t: Date.now(), engine: VRE.version, secs, held: !!LOG.held, fps: LOG.sumMs ? +((1000 * LOG.frames) / LOG.sumMs).toFixed(1) : 0, late: LOG.frames ? +(LOG.slow / LOG.frames).toFixed(3) : 0, msLook: LOG.withLook[0] ? +(LOG.withLook[1] / LOG.withLook[0]).toFixed(1) : null, msNoLook: LOG.without[0] ? +(LOG.without[1] / LOG.without[0]).toFixed(1) : null, sharp: sh.perf.pr, lookMs: +(sh.hand.lookMs || 0).toFixed(1), handSeen: LOG.frames ? +(LOG.seenFrames / LOG.frames).toFixed(3) : 0, picks: LOG.picks, misses: LOG.misses, camRestarts: sh.S.camRestarts || 0, games: LOG.games.map((g) => ({ name: g.name, readyMs: g.readyMs, secs: g.secs, looks: g.looks, found: g.foundPct })), errors: LOG.errors.length });
+    runs.push({ t: Date.now(), engine: VRE.version, secs, held: !!LOG.held, warm: !!LOG.warm, fps: LOG.sumMs ? +((1000 * LOG.frames) / LOG.sumMs).toFixed(1) : 0, late: LOG.frames ? +(LOG.slow / LOG.frames).toFixed(3) : 0, msLook: LOG.withLook[0] ? +(LOG.withLook[1] / LOG.withLook[0]).toFixed(1) : null, msNoLook: LOG.without[0] ? +(LOG.without[1] / LOG.without[0]).toFixed(1) : null, sharp: sh.perf.pr, lookMs: +(sh.hand.lookMs || 0).toFixed(1), handSeen: LOG.frames ? +(LOG.seenFrames / LOG.frames).toFixed(3) : 0, picks: LOG.picks, misses: LOG.misses, camRestarts: sh.S.camRestarts || 0, games: LOG.games.map((g) => ({ name: g.name, readyMs: g.readyMs, secs: g.secs, looks: g.looks, found: g.foundPct })), errors: LOG.errors.length });
     VRE.store.set('vrHomeRuns', runs.slice(-30));
   }
   $('copyReport').onclick = async () => { try { await navigator.clipboard.writeText($('report').textContent); $('copyReport').textContent = 'Copied'; } catch (e) { $('copyReport').textContent = 'Select the text and copy it'; } setTimeout(() => ($('copyReport').textContent = 'Copy report'), 2000); };
@@ -110,6 +123,13 @@
     about: () => wins.open({ id: 'about', title: 'About', w: 1.25, h: 0.86, draw: (x, W) => wins.text(x, W, ['Your head aims. Your hand picks, held low.', 'Windows stay put as your head turns.', 'It cannot follow your eyes, or where you walk.', 'Engine ' + VRE.version + '. Built with Claude by tbirdpower3000 and contributors.'], { gap: 8, px: 54 }) }),
     recenter: () => { sh.head.recenter(); sh.note('Straight ahead set', 1200); },
     hands: () => { const on = !sh.handControl(); sh.handControl(on, 'vrHomeHands'); sh.note(!sh.S.hands ? ['No hand finder', 'The camera is off'] : on ? ['Hand control on', 'Hold a hand out and pinch'] : ['Hand control off', 'Press the button, or rest the ring'], 1800); },
+    frontcam: () => {
+      if (!sh.S.stream) { sh.note(['No camera', 'It was not switched on at Start'], 1800); return; }
+      const to = !sh.cameraFace();
+      sh.note('Switching camera', 4000);
+      if (to && !sh.dev.on) { sh.dev.set(true); $('devOn').checked = true; } // (the front camera is for watching the hand finder, so the dev view comes on with it)
+      sh.cameraFace(to).then((f) => sh.note(f ? ['Front camera on', 'Left and right are swapped'] : f === to ? 'Back camera on' : ['The front camera did not open', 'Back camera on'], 2200));
+    },
     dev: () => { sh.dev.set(!sh.dev.on); $('devOn').checked = sh.dev.on; sh.note(sh.dev.on ? 'Dev view on' : 'Dev view off', 1200); },
   };
   // A page (a game, the atlas) does not open the moment its tile is picked. A card opens first: what it is, where it
@@ -150,12 +170,13 @@
   async function build() {
     const list = await VRE.loadApps('apps.json');
     sh = VRE.shell({ hands: () => $('useCam').checked, camera: () => $('useCam').checked, status: $('status'),
-      onStart() { sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [] }); lastNow = 0; sh.dev.set($('devOn').checked); },
+      onStart() { sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '' }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit: report,
       onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
       onFrame(now) {
         if (lastNow) {
           const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
+          if (gap < 2000) { LOG.tAcc[0]++; LOG.tAcc[1] += gap; if (LOG.tAcc[0] >= 120) { if (LOG.trend.length < 600) LOG.trend.push([LOG.tAcc[1] / 120, sh.dev.figures().ms]); LOG.tAcc = [0, 0]; } } // (every 120 pictures: how long a picture and a look for the hand are taking now, to see whether the phone slows as it warms)
           if (gap < 22) LOG.quick++; if (LOG.gaps.length < 4000 && gap < 2000) LOG.gaps.push(gap); // (how many pictures came at the full 60 a second, and every gap, for the middle one)
           if (gap < 2000) { LOG.sumMs += gap; const k = sh.hand.looks !== LOG.lastLooks ? LOG.withLook : LOG.without; k[0]++; k[1] += gap; } // was the hand looked for in this picture?
           if (sh.hand.seen) LOG.seenFrames++;
@@ -187,6 +208,8 @@
   };
   $('tidyTiles').onclick = (e) => { e.preventDefault(); VRE.store.set('vrHomeOrder', []); $('status').textContent = 'Done. Reload the page to see it.'; };
   $('devOn').checked = !!VRE.store.get('vrDev', false);
+  // Some browsers (not an iPhone's) say how hard the processor is being pushed, in four words. The worst is kept for the report.
+  try { if (window.PressureObserver) { const rank = ['nominal', 'fair', 'serious', 'critical']; new PressureObserver((rs) => rs.forEach((r) => { if (rank.indexOf(r.state) > rank.indexOf(LOG.strain)) LOG.strain = r.state; })).observe('cpu', { sampleInterval: 2000 }).catch(() => {}); } } catch (e) {}
   const ready = build().catch((e) => { $('status').textContent = 'The home screen could not be set up: ' + (e && e.message); });
 })();
 </script>

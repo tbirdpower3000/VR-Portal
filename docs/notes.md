@@ -224,3 +224,11 @@ Lesson: before treating a frame rate as a cost to cut, check that it is not a ce
 Also in this report: the atlas ran inside the home on the phone (ready in 1.0 s, 39 s, no errors, camera not reopened). First confirmation of v15mk2.68 on the phone. Its hand was found 42% of the time, lower than the games' 68 to 92%; not yet known whether that is how the hand was held or something in the atlas's use of the lent finder.
 
 The camera gives 1280x720 at 60 a second through the ultra-wide lens.
+
+## 28 Nov 2026: 2.12.0: front camera for testing; "temperature" by its effects
+
+Asked for: a button in dev mode for the front camera, and temperatures from the phone.
+
+Front camera: `shell.cameraFace(front)`. The back camera's tracks are stopped first (a phone gives a page one camera at a time), the health check is told to stand back for the length of the switch, and it reopens the right camera if the front one later ends. Not offered while a game runs inside. Left and right are swapped from the front; nothing is mirrored for it, the dev view only says so, as this is for watching the finder, not for play. Check: old track ended, new one live, the video follows, no health-check restart, and back again; the hand is still found after.
+
+Temperature: not available. Safari gives a page no thermal state, no battery level, no processor load. Chrome has the Compute Pressure API (four words for processor strain), which the report now uses where it exists. What every browser shows is the result of heat: the phone slows itself. The report compares the first third of a visit with the last: the time of a look for the hand (the same job each time, and not tied to the screen's beat, so it still shows under a 30-a-second cap) and the time of a picture. Slower by 30% and 4 ms (look) or 25% and 5 ms (picture) is called a sign of heat. These thresholds are guesses until a hot run from the phone is in hand. Each run's verdict is kept in `vrHomeRuns` (`warm`). Real temperatures would need a native app.

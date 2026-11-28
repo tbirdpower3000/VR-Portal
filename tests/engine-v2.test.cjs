@@ -138,7 +138,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('each disc on the wall covers the angle it claims', pure.degs.every(([want, got]) => near(want, got, 0.02)), JSON.stringify(pure.degs));
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 10 && pure.real[1] === 0, JSON.stringify(pure.real));
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real));
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -232,7 +232,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 10 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 11 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   // ---- two hands at home: both are found, one is followed, and it stays the same one ----
   {
@@ -343,6 +343,20 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('a game that switches off every camera it can reach as it leaves does the home no harm: same camera, still live, never asked for again', rude.rude >= 1 && rude.track === 'live' && rude.video && rude.playing && rude.restarts === 0 && rude.asked === before.gum, JSON.stringify(rude));
     const stillSees = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.hand.seen, sh.hands.handSys.fails]; });
     ok('back home, the home\'s own looking for the hand carries on with the same finder, unbroken', stillSees[0] === true && stillSees[1] === 0, stillSees.join());
+    // the front camera, for testing with the phone out of the viewer: the back one is closed, the front one opened, and back again
+    const face = await pg.evaluate(async () => {
+      const sh = window.__home.sh, old = sh.S.stream.getVideoTracks()[0];
+      const f1 = await sh.cameraFace(true); const mid = { f: f1, old: old.readyState, now: sh.S.stream.getVideoTracks()[0].readyState, video: sh.vid.srcObject === sh.S.stream, which: sh.cameraFace() };
+      await new Promise((r) => setTimeout(r, 1500)); mid.restarts = sh.S.camRestarts || 0;
+      const front = sh.S.stream.getVideoTracks()[0];
+      const f2 = await sh.cameraFace(false);
+      return { mid, f2, front: front.readyState, now: sh.S.stream.getVideoTracks()[0].readyState, video: sh.vid.srcObject === sh.S.stream };
+    });
+    ok('the camera can be switched to the front one and back: one camera open at a time, the picture follows, the health check does not interfere', face.mid.f === true && face.mid.which === true && face.mid.old === 'ended' && face.mid.now === 'live' && face.mid.video && face.mid.restarts === 0 && face.f2 === false && face.front === 'ended' && face.now === 'live' && face.video, JSON.stringify(face));
+    await pg.evaluate(() => (window.__fake.on = true)); await pg.waitForTimeout(700);
+    const sees2 = await pg.evaluate(() => window.__home.sh.hand.seen);
+    ok('after the switch back, the hand is still found', sees2 === true, String(sees2));
+    before.gum = await pg.evaluate(() => window.__gum); // (the switch asked for a camera twice, on purpose; what follows must ask no more)
     // the way home from inside a game: look down and keep looking, or hold the button
     const goIn = async () => { await pg.evaluate(() => window.__home.sh.play('tests/fixtures/hosted.html?from=home', {})); await pg.waitForFunction(() => { const g = window.__home.sh.S.game; return g && g.shown; }, null, { timeout: 15000 }); };
     const inGame = () => pg.evaluate(() => ({ game: !!window.__home.sh.S.game, card: !document.getElementById('vreWayBox').hidden, text: (document.querySelector('.vreWay span') || {}).textContent || '', bar: (document.querySelector('.vreWay b') || { style: {} }).style.width }));
