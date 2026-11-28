@@ -91,6 +91,15 @@
       "app": "hands",
       "color": "#2f7d4f",
       "about": "Switch hand control on or off here at home."
+    },
+    {
+      "name": "YouTube VR",
+      "icon": "🥽",
+      "kind": "page",
+      "url": "https://www.youtube.com/360",
+      "color": "#7a1f1a",
+      "direct": true,
+      "about": "YouTube's VR and 360 videos, in YouTube's own app. Leaves the home screen."
     }
   ]
 }
