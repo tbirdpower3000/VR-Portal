@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.14.2) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.15.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -83,6 +83,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 
 **28 Nov 2026: the Planetary Atlas opens inside the home screen too** (atlas v15mk2.68): straight into VR, on the home's camera, picture and hand finder, with Exit VR, looking down or holding the button to come back. While it is borrowed the home's finder sees one hand, so the atlas's two-hand zoom is not available there.
 
+**2.15.0 (28 Nov 2026): a tile that opens at once; YouTube in place of Hand training.** An entry in `apps.json` may say `"direct": true`: picking it opens the page straight away, with no card and Open button first. The Hand training tile is replaced by one that goes straight to YouTube. That leaves the home screen (YouTube is another site's page, or its own app, and is not drawn for the viewer's two lenses).
+
 **2.14.2 and 1.7.3 (28 Nov 2026): the page is measured, not asked.** The owner added that the quarter-turned view is how the home loads when the phone is already on its side. So the browser was calling a sideways page upright, and the engine believed it. `VRE.pageSize()` now reads the size off an unseen box that fills the page, and the head part and the view's fitting use that. In both engines.
 
 **2.14.1 and 1.7.2 (28 Nov 2026): a view left a quarter-turn round on a sideways page.** A screenshot from the phone showed the home's two eyes one above the other on a sideways screen: the view had been turned for an upright page (rotation lock), the page then went sideways, and nothing told the view to fit again. The head part now notices at its next sensor reading that the page's shape is not the one it fitted to, and has it fitted again. In both engines, so the games get it too.
@@ -108,7 +110,7 @@ The room in see-through is one flat picture in both eyes, not 3D, and is shown a
 fills the view (the Status window says by how much). Sizes are set by angle: nothing to pick is under 3 degrees across, and no word to be read under 2.3 degrees tall.
 
 **Choices made where the brief asked** (say if you want them changed): the home screen starts with Skeet VR, Fruit
-Slicer VR, the Planetary Atlas and the hand-control training page; windows use the dark Atlas look; resting the ring
+Slicer VR, the Planetary Atlas and (until 2.15.0) the hand-control training page; windows use the dark Atlas look; resting the ring
 is allowed as a fallback when no hand is seen. Dragging follows your head, not your hand, so the arm never has to move.
 
 ## Using it

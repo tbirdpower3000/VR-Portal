@@ -197,7 +197,7 @@
     const openApp = (a) => { if (!APPS[a.app]) return sh.note('That app is not here yet', 1500); const w = APPS[a.app](); if (w && w.spec && !w.spec.onClose) w.spec.onClose = () => setTimeout(tidy, 0); tidy(); };
     const dock = VRE.home({ scene: sh.scene, pointer: sh.pointer, pitch: -33, apps: VRE.readApps([{ name: 'Home', icon: '⌂', kind: 'window', app: 'home', color: '#7a5c1e' }]).apps, onWindow() { wins.closeAll(); tidy(); } });
     dock.show(false);
-    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', onWindow: openApp, onPage: (url, app) => pageCard(app, url),
+    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
       onMoved(ic, other) { LOG.moves = (LOG.moves || 0) + 1; sh.note(other ? [ic.app.name, 'swapped with ' + other.app.name] : [ic.app.name, 'put back'], 1100); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 660, 880, 0.08, 0.12, { x: ic.holder.position.x, y: ic.holder.position.y, z: ic.holder.position.z }); } });
     if (list.failed || !list.apps.length) $('status').textContent = 'The list of apps could not be read.';
     // Getting the newest version. A phone keeps its own copy of this page and its parts, and a page saved to the home

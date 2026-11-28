@@ -29,12 +29,13 @@
       "inside": true
     },
     {
-      "name": "Hand training",
-      "icon": "✋",
+      "name": "YouTube",
+      "icon": "▶",
       "kind": "page",
-      "url": "../hand-control-training/",
-      "color": "#6a4c93",
-      "about": "Practice hand control."
+      "url": "https://www.youtube.com/",
+      "color": "#b3261e",
+      "direct": true,
+      "about": "Opens YouTube. This leaves the home screen."
     },
     {
       "name": "Surroundings",

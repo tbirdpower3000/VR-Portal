@@ -129,7 +129,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const bad = VRE.readApps([{ name: 'Good', kind: 'page', url: 'https://example.org/x' }, { name: 'No kind' }, { kind: 'page', url: 'x.html' }, { name: 'Script', kind: 'page', url: 'javascript:alert(1)' }, null, { name: 'Win', kind: 'window', app: 'w' }, { name: 'Win without app', kind: 'window' }]);
     console.warn = warn;
     out.apps = [bad.apps.length, bad.skipped.length, warned, bad.apps.map((a) => a.name).join()];
-    out.real = VRE.readApps(JSON.parse(appsText)); out.real = [out.real.apps.length, out.real.skipped.length];
+    out.real = VRE.readApps(JSON.parse(appsText)); out.realApps = out.real.apps.map((x) => ({ name: x.name, direct: x.direct, inside: x.inside })); out.real = [out.real.apps.length, out.real.skipped.length];
     out.home = VRE.fromHome('https://example.org/a') + ' ' + VRE.fromHome('b.html?x=1');
     return out;
   }, fromFlag);
@@ -138,6 +138,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('each disc on the wall covers the angle it claims', pure.degs.every(([want, got]) => near(want, got, 0.02)), JSON.stringify(pure.degs));
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
+  { const yt = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps.json'), 'utf8')).apps.find((x) => x.name === 'YouTube'), read = pure.realApps.find((x) => x.name === 'YouTube'); ok('the YouTube tile goes straight to youtube.com: marked direct, and that mark survives the reading of the list', !!yt && yt.url === 'https://www.youtube.com/' && yt.direct === true && !!read && read.direct === true && read.inside === false, JSON.stringify(read)); }
   ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real));
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 

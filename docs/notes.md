@@ -280,3 +280,7 @@ So: innerWidth and innerHeight cannot be trusted there. `VRE.pageSize()` measure
 Check: a sideways phone-sized page whose innerWidth and innerHeight are made to say 393 by 852. Without the fix: `turned: true, rot: 90`, the picture in the owner's screenshot. With it: not turned, 852 by 393. The 2.14.1 check now uses a real change of shape with the resize listeners switched off, and also fails without its fix.
 
 Not known: why the phone reports it so (opened from the home screen icon is the likely case). Grade: 87% (asked 10 of 20 until the owner sees it load right; safe 20, smooth 15, owner 10, house 10).
+
+## 28 Nov 2026: 2.15.0: a direct tile; YouTube replaces Hand training
+
+The owner confirmed the sideways-load fix on the phone ("it's been fine now"). Asked: replace the hand-control game tile with one that goes straight to YouTube. `direct: true` in apps.json skips the card. YouTube cannot run inside the home (another site; it refuses to be framed) and is not stereo, so picking the tile leaves VR; the way back is the browser's back or the home screen icon. Grade: 88% (asked 20; safe 20; smooth 15; owner 5 of 10, as coming back from YouTube is a step outside the viewer; clear 5 of 10 until seen on the phone; house 10; body and rules not affected).
