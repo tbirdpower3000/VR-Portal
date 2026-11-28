@@ -307,3 +307,11 @@ Grade: 73%, so NOT pushed to main (asked 10 of 20: flat videos only, and never r
 Later the same day: the owner confirmed the link-out tile opens YouTube's Virtual Reality channel in YouTube's app, and asked again for it to "work like YouTube in Meta Quest". Taken as the go-ahead to try the video screen on the phone: merged to main as a trial, grade still 73% until a report comes back. Both tiles are kept: Video (the screen in the room, flat videos) and YouTube VR (link out). The 360 videos of that channel cannot be shown in the room by this page: see above.
 
 28 Nov 2026, later: the owner on the video screen: "I like the youtube version you did". So it stays. Re-graded 86% (asked 15 of 20: liked on the phone, flat videos only; safe 20; smooth 7 of 15, still unmeasured with a video playing; body 10; owner 7 of 10; clear 7 of 10; rules 5; house 10; of 95 counted as given, the half marks stand until a report with the Video line comes back). Still not known from the phone: whether Sound on was allowed, and the picture rate with the video playing.
+
+## 28 Nov 2026: the video screen: playlists, Next and Previous, skip on, size, title (home page only)
+
+The owner: "but we can't interact with it in vr right?" It could be played, paused, silenced, wound back, closed and moved; it could not be pointed at another video. Now a playlist link (`list=`) loads the list in both players (`listType: 'playlist'`), Next and Previous act on the left player, and the right is brought to the same film (`playVideoAt`) by the same half-second follower that keeps it in step. The title comes from the player's `getVideoData()` (not a documented call; guarded). The screen now sits above its window by half the window, half the screen and a gap, whatever their sizes.
+
+Not done: search in the viewer (YouTube's search is a keyed service), thumbnails to pick from.
+
+Grade: 87% for this change (asked 15 of 20: no free choice of video in the viewer yet, and playlists are unproved against the real YouTube; safe 20; smooth 15: nothing added to the picture loop; body 10; owner 7 of 10; clear 5 of 10; rules 5; house 10).

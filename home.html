@@ -25,7 +25,7 @@
   <label><input type="checkbox" id="lensOn" checked /> Fit the picture to the Cardboard's lenses</label>
   <label>Picture size <output id="lensSizeO">100%</output><br /><input type="range" id="lensSize" min="80" max="125" step="1" value="100" style="width: 100%" /></label>
   <label><input type="checkbox" id="useCam" checked /> Use the rear camera (for your hand, and to see your room). Without it, rest the ring on an icon for a second to pick it.</label>
-  <label>Video for the screen in the room: paste a YouTube link <input id="vidLink" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." style="box-sizing:border-box;width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(233,238,245,.3);background:rgba(233,238,245,.06);color:#e9eef5" /></label>
+  <label>Video for the screen in the room: paste a YouTube link (a playlist link gives you Next and Previous in the viewer) <input id="vidLink" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." style="box-sizing:border-box;width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(233,238,245,.3);background:rgba(233,238,245,.06);color:#e9eef5" /></label>
   <label><input type="checkbox" id="devOn" /> <b>Dev view.</b> A small panel in each eye shows the camera's picture with your hand's points drawn on it, and the tracking figures. It stays on inside the games. (There is a Dev view tile in the room, too, and a Front camera tile beside it: prop the phone up facing you and watch your own hand being found.)</label>
   <h2>Report</h2>
   <p class="muted">After you press Exit, what happened is written here. Press Copy and paste it to Claude: it says more than a description can.</p>
@@ -144,8 +144,9 @@
   // the same place in the room. Left alone by this: 360 and VR videos (the player shows them flat on a phone).
   // The left player carries the sound; the right one is silent. It starts silent: a phone lets a video start by
   // itself only without sound, and Sound is then tried from the window's button.
-  const VID = { on: false, box: null, eyes: [], players: [], ready: 0, timer: 0, W: 320, H: 180, half: 0.42, log: { opened: 0, ready: 0, played: false, sound: '', err: '' } };
+  const VID = { on: false, box: null, eyes: [], players: [], ready: 0, timer: 0, W: 320, H: 180, half: +VRE.store.get('vrHomeVideoSize', 0.42) || 0.42, log: { opened: 0, ready: 0, played: false, sound: '', err: '' } };
   const vidId = (text) => { const t = String(text || '').trim(), m = /(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(t); return m ? m[1] : /^[\w-]{11}$/.test(t) ? t : ''; };
+  const vidList = (text) => { const m = /[?&]list=([\w-]{10,})/.exec(String(text || '')); return m ? m[1] : ''; }; // a playlist link: Next and Previous then work in the viewer
   const VID_FIRST = 'aqz-KE-bpKQ'; // a free film (Big Buck Bunny, from the Blender Foundation), until the owner pastes a link
   function closeVideo() {
     if (!VID.on) return;
@@ -157,7 +158,8 @@
   }
   function openVideo() {
     if (VID.on) { closeVideo(); sh.note('Video closed', 1200); return; }
-    const id = vidId(VRE.store.get('vrHomeVideo', '')) || VID_FIRST;
+    const link = VRE.store.get('vrHomeVideo', ''), list = vidList(link), id = vidId(link) || (list ? '' : VID_FIRST);
+    VID.list = list; VID.title = '';
     VID.on = true; VID.log.opened++; VID.log.err = '';
     const box = (VID.box = document.createElement('div'));
     box.id = 'vidBox'; box.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden;z-index:1';
@@ -169,25 +171,33 @@
       hold.appendChild(slot); eye.appendChild(hold); box.appendChild(eye); VID.eyes.push({ eye, hold, slot });
     }
     document.getElementById('vreView').appendChild(box);
-    const win = wins.open({ id: 'video', title: 'Video', w: 1.3, h: 0.3,
-      draw(x, W) { wins.text(x, W, [VID.log.err || (VID.ready < VID.eyes.length ? 'Loading the video' : '')], { px: 44, y: 150 }); },
+    const P0 = () => { const a = VID.players[0]; return a && a.playVideo ? a : null; };
+    const B = (id, col, row, label, select) => ({ id, x: 30 + col * 312, y: 30 + row * 120, w: 290, h: 100, label, select });
+    const win = wins.open({ id: 'video', title: 'Video', w: 1.3, h: 0.45,
+      draw(x, W) { wins.text(x, W, [VID.log.err || (VID.ready < VID.eyes.length ? 'Loading the video' : VID.title || '')], { px: 44, y: 280 }); },
       spots: [
-        { id: 'play', x: 30, y: 30, w: 290, h: 100, label: () => (VID.playing ? 'Pause' : 'Play'), select() { const a = VID.players[0]; if (!a || !a.playVideo) return; if (VID.playing) a.pauseVideo(); else a.playVideo(); } },
-        { id: 'sound', x: 340, y: 30, w: 290, h: 100, label: () => (VID.sound ? 'Sound off' : 'Sound on'), select() { const a = VID.players[0]; if (!a || !a.unMute) return; VID.sound = !VID.sound; if (VID.sound) { a.unMute(); a.setVolume(100); a.playVideo(); VID.log.sound = 'asked'; } else a.mute(); } },
-        { id: 'back', x: 650, y: 30, w: 290, h: 100, label: 'Back 10 s', select() { const a = VID.players[0]; if (a && a.seekTo) a.seekTo(Math.max(0, a.getCurrentTime() - 10), true); } },
-        { id: 'close', x: 960, y: 30, w: 290, h: 100, label: 'Close', select() { closeVideo(); } },
+        B('play', 0, 0, () => (VID.playing ? 'Pause' : 'Play'), () => { const a = P0(); if (!a) return; if (VID.playing) a.pauseVideo(); else a.playVideo(); }),
+        B('back', 1, 0, 'Back 10 s', () => { const a = P0(); if (a) a.seekTo(Math.max(0, a.getCurrentTime() - 10), true); }),
+        B('fwd', 2, 0, 'On 10 s', () => { const a = P0(); if (a) a.seekTo(a.getCurrentTime() + 10, true); }),
+        B('sound', 3, 0, () => (VID.sound ? 'Sound off' : 'Sound on'), () => { const a = P0(); if (!a) return; VID.sound = !VID.sound; if (VID.sound) { a.unMute(); a.setVolume(100); a.playVideo(); VID.log.sound = 'asked'; } else a.mute(); }),
+        B('prev', 0, 1, 'Previous', () => { const a = P0(); if (!a) return; if (VID.list) a.previousVideo(); else a.seekTo(0, true); }),
+        B('next', 1, 1, 'Next', () => { const a = P0(); if (!a) return; if (VID.list) a.nextVideo(); else sh.note(['One video only', 'Paste a playlist link to use Next'], 2200); }),
+        B('size', 2, 1, () => 'Size ' + (VID.half < 0.36 ? 'S' : VID.half < 0.5 ? 'M' : 'L'), () => { VID.half = VID.half < 0.36 ? 0.42 : VID.half < 0.5 ? 0.56 : 0.3; VRE.store.set('vrHomeVideoSize', VID.half); }),
+        B('close', 3, 1, 'Close', () => closeVideo()),
       ] });
     VID.win = win;
     const make = () => {
       if (!VID.on) return;
       VID.eyes.forEach((E, i) => {
-        VID.players[i] = new YT.Player(E.slot, { width: VID.W, height: VID.H, videoId: id,
-          playerVars: { playsinline: 1, controls: 0, rel: 0, fs: 0, disablekb: 1, mute: 1, autoplay: 1, iv_load_policy: 3 },
+        const vars = { playsinline: 1, controls: 0, rel: 0, fs: 0, disablekb: 1, mute: 1, autoplay: 1, iv_load_policy: 3 };
+        if (list) { vars.listType = 'playlist'; vars.list = list; }
+        const opts = { width: VID.W, height: VID.H, playerVars: vars }; if (id) opts.videoId = id;
+        VID.players[i] = new YT.Player(E.slot, Object.assign(opts, {
           events: {
             onReady(ev) { VID.ready++; VID.log.ready++; try { ev.target.mute(); ev.target.playVideo(); } catch (e) {} if (win.redraw) win.redraw(); },
             onStateChange(ev) { if (i === 0) { VID.playing = ev.data === 1; if (VID.playing) VID.log.played = true; if (win.redraw) win.redraw(); } },
             onError(ev) { VID.log.err = ev.data === 101 || ev.data === 150 ? 'This video may only be played on YouTube itself' : ev.data === 100 ? 'This video was not found' : 'The video did not play (' + ev.data + ')'; if (win.redraw) win.redraw(); },
-          } });
+          } }));
       });
       // the right-hand player follows the left: same state, and pulled back in step when it drifts a quarter of a second
       VID.timer = setInterval(() => {
@@ -195,7 +205,9 @@
         if (!a || !a.getPlayerState) return;
         const st = a.getPlayerState();
         if (VID.sound && VID.log.sound === 'asked' && st === 1) VID.log.sound = a.isMuted && a.isMuted() ? 'refused' : 'on';
+        try { const t = a.getVideoData ? (a.getVideoData() || {}).title || '' : ''; if (t !== VID.title) { VID.title = t; VID.log.err = ''; if (win.redraw) win.redraw(); } } catch (e) {} // (the film's name, under the buttons)
         if (!b || !b.getPlayerState) return;
+        if (VID.list && a.getPlaylistIndex && b.playVideoAt && a.getPlaylistIndex() >= 0 && a.getPlaylistIndex() !== b.getPlaylistIndex()) { b.playVideoAt(a.getPlaylistIndex()); return; } // (the same film of the list in both eyes)
         if (st === 1) { if (b.getPlayerState() !== 1) b.playVideo(); const d = a.getCurrentTime() - b.getCurrentTime(); if (Math.abs(d) > 0.25) b.seekTo(a.getCurrentTime() + 0.05, true); }
         else if (st === 2 && b.getPlayerState() === 1) b.pauseVideo();
       }, 500);
@@ -212,7 +224,8 @@
   function placeVideo() {
     const w = wins.get('video');
     if (!w) { closeVideo(); return; }
-    const yaw = w.yaw, pitch = w.pitch + 24 * Math.PI / 180, dir = (p, out) => out.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), -Math.cos(yaw) * Math.cos(p));
+    VID.off = Math.atan(((w.h || 0.45) * (w.s || 1)) / 2 / 1.5) + Math.atan(VID.half * 0.5625) + 0.08; // (half the window, half the screen, and a gap)
+    const yaw = w.yaw, pitch = w.pitch + VID.off, dir = (p, out) => out.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), -Math.cos(yaw) * Math.cos(p));
     vq.copy(sh.camera.quaternion).invert();
     dir(pitch, vc).applyQuaternion(vq); dir(pitch + 0.05, vu).applyQuaternion(vq);
     const front = vc.z < -0.25 && vu.z < -0.2, vx = front ? vc.x / -vc.z : 0, vy = front ? vc.y / -vc.z : 0;
@@ -322,7 +335,7 @@
     $('fresh').onclick = () => fresh();
     newest().then((n) => { $('freshNote').textContent = n.failed ? '' : n.newer ? 'A newer version is ready' + (n.engine ? ' (engine ' + n.engine + ')' : '') + '. Press the button to get it.' : 'You have the newest (engine ' + VRE.version + ').'; if (n.newer) $('fresh').style.background = '#ffd88a', $('fresh').style.color = '#070b14'; });
     window.__fresh = { newest, fresh };
-    window.__vid = { VID, vidId, openVideo, closeVideo };
+    window.__vid = { VID, vidId, vidList, openVideo, closeVideo };
     window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report };
   }
   $('go').onclick = async () => {
@@ -333,7 +346,7 @@
   };
   $('tidyTiles').onclick = (e) => { e.preventDefault(); VRE.store.set('vrHomeOrder', []); $('status').textContent = 'Done. Reload the page to see it.'; };
   $('devOn').checked = !!VRE.store.get('vrDev', false);
-  $('vidLink').value = VRE.store.get('vrHomeVideo', ''); $('vidLink').onchange = () => { const t = $('vidLink').value.trim(); VRE.store.set('vrHomeVideo', t); $('status').textContent = !t ? '' : vidId(t) ? 'Video saved. Pick the Video tile in the room.' : 'That does not look like a YouTube video link.'; };
+  $('vidLink').value = VRE.store.get('vrHomeVideo', ''); $('vidLink').onchange = () => { const t = $('vidLink').value.trim(); VRE.store.set('vrHomeVideo', t); $('status').textContent = !t ? '' : vidList(t) ? 'Playlist saved. Pick the Video tile in the room; Next and Previous work there.' : vidId(t) ? 'Video saved. Pick the Video tile in the room.' : 'That does not look like a YouTube video link.'; };
   // Some browsers (not an iPhone's) say how hard the processor is being pushed, in four words. The worst is kept for the report.
   try { if (window.PressureObserver) { const rank = ['nominal', 'fair', 'serious', 'critical']; new PressureObserver((rs) => rs.forEach((r) => { if (rank.indexOf(r.state) > rank.indexOf(LOG.strain)) LOG.strain = r.state; })).observe('cpu', { sampleInterval: 2000 }).catch(() => {}); } } catch (e) {}
   const ready = build().catch((e) => { $('status').textContent = 'The home screen could not be set up: ' + (e && e.message); });
