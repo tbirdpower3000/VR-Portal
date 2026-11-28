@@ -295,6 +295,31 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await pg.evaluate(() => (window.__fake.on = true)); await pg.waitForTimeout(700);
     const stillSees = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.hand.seen, sh.hands.handSys.fails]; });
     ok('back home, the home\'s own looking for the hand carries on with the same finder, unbroken', stillSees[0] === true && stillSees[1] === 0, stillSees.join());
+    // the way home from inside a game: look down and keep looking, or hold the button
+    const goIn = async () => { await pg.evaluate(() => window.__home.sh.play('tests/fixtures/hosted.html?from=home', {})); await pg.waitForFunction(() => { const g = window.__home.sh.S.game; return g && g.shown; }, null, { timeout: 15000 }); };
+    const inGame = () => pg.evaluate(() => ({ game: !!window.__home.sh.S.game, card: !document.getElementById('vreWayBox').hidden, text: (document.querySelector('.vreWay span') || {}).textContent || '', bar: (document.querySelector('.vreWay b') || { style: {} }).style.width }));
+    // (the made-up motion sensors were used above, so the head is turned through them: beta 90 is level, less is looking down)
+    const tilt = (down) => pg.evaluate((b) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: b, gamma: 0 })), 90 - down);
+    await goIn(); await tilt(0); await pg.waitForTimeout(400);
+    const hint = await inGame();
+    ok('in a game, a card in each eye says how to get home', hint.game && hint.card && /look down at your feet, or hold the button/.test(hint.text) && (await pg.evaluate(() => document.querySelectorAll('.vreWay').length)) === 2, JSON.stringify(hint));
+    await tilt(30); await pg.waitForTimeout(1900);
+    const glance = await inGame();
+    await tilt(60); await pg.waitForTimeout(700);
+    const mid = await inGame();
+    await tilt(0); await pg.waitForTimeout(400);
+    const gaveUp = await inGame();
+    ok('looking down a little does nothing; looking at your feet starts "Going home" with a bar; looking up again cancels it', glance.game && !/Going home/.test(glance.text) && mid.game && /Going home/.test(mid.text) && parseInt(mid.bar) > 20 && parseInt(mid.bar) < 80 && gaveUp.game && !/Going home/.test(gaveUp.text), JSON.stringify([glance.text, mid.text, mid.bar, gaveUp.text]));
+    await tilt(60); await pg.waitForTimeout(1900);
+    const home1 = await inGame();
+    ok('keep looking at your feet for a second and a half and you are home', !home1.game && !home1.card && (await pg.evaluate(() => document.querySelectorAll('iframe').length)) === 0, JSON.stringify(home1));
+    await tilt(0); await goIn();
+    await pg.frameLocator('iframe').locator('body').dispatchEvent('pointerdown'); await pg.waitForTimeout(600);
+    await pg.frameLocator('iframe').locator('body').dispatchEvent('pointerup'); await pg.waitForTimeout(300);
+    const tap = await inGame();
+    await pg.frameLocator('iframe').locator('body').dispatchEvent('pointerdown'); await pg.waitForTimeout(1900);
+    const home2 = await inGame();
+    ok('a short press of the button is the game\'s own; holding it for a second and a half goes home', tap.game && !home2.game, JSON.stringify([tap.game, home2.game]));
     const far = await pg.evaluate(() => [window.__home.sh.canHost('../Skeet-Game/'), window.__home.sh.canHost('https://example.org/game/')]);
     ok('only a page of this same site is run inside; any other is opened the ordinary way', far[0] === true && far[1] === false, far.join());
   }

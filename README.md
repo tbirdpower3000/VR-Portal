@@ -39,7 +39,7 @@ hand-in-the-room aiming, the thumb trigger, and each game's own rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.5.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.6.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -68,6 +68,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 - **Dev view** (a tick box on the start page, and a tile in the room): a small panel in each eye with the camera's picture, the hand's 21 points drawn on it, the part of the picture being searched, and the figures: hand seen or not, looks a second, how often found, how long a look takes, the pinch. It lies over everything, a game running inside the home included.
 - **Report**: after Exit the start page lists what happened (engine, pictures a second and how many came late, sharpness, camera, hand finder and how often it found a hand, picks, each game run inside and how it went, errors), with a Copy button.
 - **One camera picture.** Inside the home, both games still asked the player to hold a hand out, even with the hand in view, after the hand finder was lent. A game now uses the home's own video element too; before, it showed the lent camera in a second element inside the frame, and the likeliest cause is that this second picture did not keep moving on the phone, so the game never looked again. Not confirmed: the dev view is how to find out.
+
+**2.6.0 (28 Nov 2026): the way home from inside a game.** Hand tracking inside the games works on the phone (confirmed after 2.5.0). But once a round ended there was no way back to the home screen without taking the viewer off. Now, in any game run inside the home and at any moment: **look down at your feet for a second and a half, or hold the viewer's button for as long**, and you are home. A card in each eye says so for five seconds when a game starts, and shows "Going home…" with a filling bar while you do either; looking up or letting go cancels it. It is done by the home screen, not by the games, so every game gets it and none had to change.
 
 **Adding an app** is a line in `apps.json`: `{ "name", "icon", "kind": "page", "url" }` for a game or page, or
 `"kind": "window", "app"` for a window the home page provides.

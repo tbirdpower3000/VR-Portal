@@ -142,3 +142,11 @@ After the hand finder was lent (2.4.1), both games inside the home still asked f
 Because guessing has cost two rounds, two tools were added to stop guessing: the dev view (what the finder sees, live, in the viewer, over a game too) and the report (the figures after Exit, to copy and paste).
 
 If the hand is still not seen, the dev view separates the cases: no picture in the panel (camera); picture but no blue search box moving and "0 looks/s" (the game is not looking); looks but "found 0%" (the finder cannot see the hand: too small in the widest lens, or the finder is failing, which the panel also says); found but the game still asks (the game's own use of what was found).
+
+## 28 Nov 2026: hands work in the games; the way home (engine 2.6.0)
+
+From the phone, on 2.5.0: "the hand tracking is working great" inside the games. So the last change was the one that mattered: the game using the home's own video element. The earlier guess stands as the likely cause (a second video element showing the same camera inside a frame does not keep up on iPhone Safari), though it was never seen directly. Lesson kept: on a phone, one camera means one video element; lend the element, not just the stream.
+
+Asked for next: a way back home from inside a game without taking the viewer off. After a round the games wait for another and offer nothing else. Built at the home's level so that no game needs to know: looking down past 48 degrees, or holding the button, for 1.5 s. The home is quiet while a game runs, but it still hears the motion sensors (it passes them on), so it can tell where the head points ten times a second at almost no cost. The button is heard by listening inside the frame for a press that is not let go.
+
+To watch for on the phone: whether 48 degrees is ever reached by accident in play (Fruit Slicer's fruit comes up from below); whether the card, which is not fitted to the lenses, reads well; whether a held press also fires a shot in Skeet when it begins (it will: the game sees the press too).

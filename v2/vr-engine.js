@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.5.0' };
+  const VRE = { version: '2.6.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1373,11 +1373,13 @@
         '#vreBtns button{font:500 15px system-ui,sans-serif;color:#e9eef5;background:rgba(233,238,245,.14);border:0;border-radius:10px;padding:8px 14px}' +
         '#vreTurn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(7,11,20,.92);color:#e9eef5;font:1.1rem system-ui,sans-serif;z-index:2}#vreVr [hidden]{display:none!important}#vreVid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}' +
         '#vreDevBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;pointer-events:none;display:flex;align-items:flex-end;justify-content:space-around;padding-bottom:9%;box-sizing:border-box}' +
+        '#vreWayBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:75;pointer-events:none;display:flex;align-items:center;justify-content:space-around}' +
+        '.vreWay{width:34%;max-width:200px;margin-top:-12%;background:rgba(7,11,20,.88);border:2px solid #ffd88a;border-radius:12px;padding:8px 10px;text-align:center;font:600 12px/1.3 system-ui,sans-serif;color:#e9eef5}.vreWay i{display:block;height:6px;margin-top:6px;border-radius:3px;background:rgba(233,238,245,.2);overflow:hidden}.vreWay i b{display:block;height:100%;width:0;background:#ffd88a}' +
         '.vreDev{width:36%;max-width:190px;background:rgba(0,0,0,.82);border:2px solid #c0392b;border-radius:8px;overflow:hidden;font:600 9px/1.25 ui-monospace,Menlo,monospace;color:#fff}.vreDev canvas{display:block;width:100%;height:auto}.vreDev pre{margin:0;padding:3px 5px;white-space:pre-wrap;font:inherit}';
       document.head.appendChild(st);
     }
     const root = document.createElement('div'); root.id = 'vreVr'; root.hidden = true;
-    root.innerHTML = '<div id="vreView"><div id="vreMid"></div></div><div id="vreTurn" hidden>📱↻ Turn the phone sideways and put it in the viewer.</div><div id="vreBtns"><button id="vreRecenter">Recenter</button><button id="vreExit">Exit</button></div><div id="vreDevBox" hidden></div><video id="vreVid" playsinline muted></video>';
+    root.innerHTML = '<div id="vreView"><div id="vreMid"></div></div><div id="vreTurn" hidden>📱↻ Turn the phone sideways and put it in the viewer.</div><div id="vreBtns"><button id="vreRecenter">Recenter</button><button id="vreExit">Exit</button></div><div id="vreDevBox" hidden></div><div id="vreWayBox" hidden></div><video id="vreVid" playsinline muted></video>';
     (o.mount || document.body).appendChild(root);
     // the lens fitting reads its switch and size from the page; a page without them gets them, hidden, set from what was saved
     ['lensOn', 'lensSize', 'lensSizeO'].forEach((id) => { if (!$(id)) { const e = document.createElement(id === 'lensSizeO' ? 'output' : 'input'); e.id = id; if (id === 'lensOn') { e.type = 'checkbox'; e.checked = true; } if (id === 'lensSize') { e.type = 'range'; e.min = 80; e.max = 125; e.value = 100; } e.hidden = true; root.appendChild(e); } });
@@ -1465,8 +1467,8 @@
     function layout() {
       const f = head.fit($('vreView'), renderer);
       // the dev view lies over the view, sized and turned as it is, so its two panels fall in the two eyes
-      const vs = $('vreView').style, bs = $('vreDevBox').style;
-      bs.width = vs.width; bs.height = vs.height; bs.transform = vs.transform;
+      const vs = $('vreView').style;
+      [$('vreDevBox').style, $('vreWayBox').style].forEach((bs) => { bs.width = vs.width; bs.height = vs.height; bs.transform = vs.transform; });
       S.w = f.w; S.h = f.h; S.ready = f.ready; S.turned = f.turned; S.rot = f.rot;
       $('vreTurn').hidden = !(S.on && !S.ready);
       $('vreMid').hidden = !STEREO || !S.ready;
@@ -1560,7 +1562,35 @@
         fr.allow = 'camera; microphone; gyroscope; accelerometer; magnetometer; xr-spatial-tracking; autoplay; fullscreen; screen-wake-lock';
         fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;opacity:0;pointer-events:none';
         const G = (S.game = { frame: fr, url, shown: false, t0: performance.now() });
-        const show = () => { if (G.shown || S.game !== G) return; G.shown = true; fr.style.opacity = '1'; fr.style.pointerEvents = 'auto'; S.paused = true; if (opt && opt.onShown) opt.onShown(); };
+        // The way home from inside a game, without taking the viewer off, the same in every game and at any moment:
+        // look down at your feet and keep looking for a second and a half, or hold the viewer's button for as long.
+        // A card in each eye says so when the game starts, and fills while you do either. (After a round a game waits
+        // for another; before this there was no way out but the Exit button on the glass.)
+        const way = $('vreWayBox'), LOOK_DOWN = -48, HOLD_MS = 1500, wf = new THREE.Vector3();
+        if (!way.firstChild) { const one = () => { const d = document.createElement('div'); d.className = 'vreWay'; d.innerHTML = '<span></span><i><b></b></i>'; return d; }; way.appendChild(one()); if (STEREO) way.appendChild(one()); }
+        const card = (text, part) => { way.hidden = !text; if (!text) return; way.querySelectorAll('.vreWay').forEach((d) => { d.firstChild.textContent = text; d.querySelector('b').style.width = Math.round(100 * Math.max(0, Math.min(1, part))) + '%'; d.querySelector('i').style.visibility = part == null ? 'hidden' : 'visible'; }); };
+        let downSince = 0, pressSince = 0, hintUntil = 0;
+        const watch = () => {
+          if (S.game !== G || !G.shown) return;
+          const t = performance.now();
+          head.apply(); // (nothing is drawn here meanwhile; this only reads which way the head is turned)
+          const pitch = Math.asin(Math.max(-1, Math.min(1, wf.set(0, 0, -1).applyQuaternion(camera.quaternion).y))) / D;
+          downSince = pitch < LOOK_DOWN ? downSince || t : 0;
+          const held = Math.max(downSince ? t - downSince : 0, pressSince ? t - pressSince : 0);
+          if (held >= HOLD_MS) return window.VRE_HOST && window.VRE_HOST.back();
+          if (held > 250) card('Going home\u2026', held / HOLD_MS);
+          else if (t < hintUntil) card('To go home: look down at your feet, or hold the button', null);
+          else card('', 0);
+        };
+        const press = () => { pressSince = performance.now(); }, lift = () => { pressSince = 0; };
+        const show = () => {
+          if (G.shown || S.game !== G) return;
+          G.shown = true; fr.style.opacity = '1'; fr.style.pointerEvents = 'auto'; S.paused = true;
+          hintUntil = performance.now() + 5000;
+          G.watch = setInterval(watch, 100);
+          try { const w = fr.contentWindow; w.addEventListener('pointerdown', press, true); w.addEventListener('pointerup', lift, true); w.addEventListener('pointercancel', lift, true); } catch (e) {}
+          if (opt && opt.onShown) opt.onShown();
+        };
         const pass = (e) => { // the motion sensors, passed on: a frame is not always given them itself
           try { const w = fr.contentWindow; if (w && w.DeviceOrientationEvent && e.alpha != null) w.dispatchEvent(new w.DeviceOrientationEvent('deviceorientation', { alpha: e.alpha, beta: e.beta, gamma: e.gamma, absolute: e.absolute })); } catch (x) {}
         };
@@ -1584,6 +1614,7 @@
           back() {
             if (S.game !== G) return;
             window.removeEventListener('deviceorientation', pass);
+            clearInterval(G.watch); clearTimeout(G.timer); way.hidden = true;
             S.game = null; window.VRE_HOST = null;
             fr.remove();
             S.paused = false; pinch.reset(); guard.reset(); gate.reset(); head.recenter();
