@@ -81,6 +81,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 
 **2.10.0 (28 Nov 2026): a tile to switch hand control off at home.** With it off the hand is not looked for on the home screen (the picture gets all its time), and things are picked with the viewer's button or by resting the ring. The hand finder stays loaded, so a game opened from home still gets it. The choice is remembered.
 
+**28 Nov 2026: the Planetary Atlas opens inside the home screen too** (atlas v15mk2.68): straight into VR, on the home's camera, picture and hand finder, with Exit VR, looking down or holding the button to come back. While it is borrowed the home's finder sees one hand, so the atlas's two-hand zoom is not available there.
+
 **Adding an app** is a line in `apps.json`: `{ "name", "icon", "kind": "page", "url" }` for a game or page, or
 `"kind": "window", "app"` for a window the home page provides.
 
