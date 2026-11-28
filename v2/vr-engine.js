@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.8.0' };
+  const VRE = { version: '2.9.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1310,10 +1310,20 @@
       x.fillText(app.icon, 128, 136);
       return new THREE.CanvasTexture(c);
     };
+    // Moving them about (movable: true, with a key to remember the order under). Pinch a tile and turn your head: it
+    // comes with you. Let go and it settles into the nearest place on the grid, and the tile that was there takes the
+    // place it left. A pinch without a turn of the head is still a pick. The order is kept on this phone.
+    const MOVE = !!o.movable, orderKey = o.key || 'vrHomeOrder';
+    if (MOVE) { const saved = store.get(orderKey, []); if (Array.isArray(saved) && saved.length) o.apps = o.apps.slice().sort((a, b) => { const x = saved.indexOf(a.name), y = saved.indexOf(b.name); return (x < 0 ? 1e3 : x) - (y < 0 ? 1e3 : y); }); }
     const rows = Math.ceil(o.apps.length / PER_ROW);
-    o.apps.forEach((app, i) => {
+    const slot = (i) => { // where the i-th place on the grid is
       const r = Math.floor(i / PER_ROW), inRow = Math.min(PER_ROW, o.apps.length - r * PER_ROW), k = i - r * PER_ROW;
-      const yaw = (k - (inRow - 1) / 2) * STEP, pitch = TOP - r * ROW + ((rows - 1) * ROW) / 2;
+      return { yaw: (k - (inRow - 1) / 2) * STEP, pitch: TOP - r * ROW + ((rows - 1) * ROW) / 2 };
+    };
+    const put = (ic, yaw, pitch) => { ic.yaw = yaw; ic.pitch = pitch; ic.holder.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R, -Math.cos(yaw) * Math.cos(pitch) * R); ic.holder.lookAt(0, 0, 0); ic.holder.updateMatrixWorld(true); };
+    const api = { moves: 0 };
+    o.apps.forEach((app, i) => {
+      const { yaw, pitch } = slot(i);
       const m = new THREE.Mesh(TILE ? new THREE.PlaneGeometry(TW, TH) : new THREE.CircleGeometry(ICON, 48), new THREE.MeshBasicMaterial({ map: TILE ? card(app) : disc(app), transparent: true, depthTest: false, depthWrite: false }));
       m.renderOrder = 25;
       const holder = new THREE.Group();
@@ -1331,9 +1341,29 @@
       } });
       label.material.opacity = 0.8;
       if (TILE) m.material.color.setScalar(0.9);
-      icons.push({ app, mesh: m, holder, target: t, yaw, pitch });
+      const ic = { app, mesh: m, holder, target: t, yaw, pitch, slot: i };
+      icons.push(ic);
+      if (MOVE) {
+        let y0 = 0, p0 = 0;
+        t.on.dragStart = () => { y0 = ic.yaw; p0 = ic.pitch; m.renderOrder = 27; holder.scale.setScalar(1.12); }; // lifted a little, and drawn over the others
+        t.on.drag = (d) => put(ic, y0 + d.dyaw, Math.max(-55 * D, Math.min(55 * D, p0 + d.dpitch)));
+        t.on.dragEnd = () => {
+          m.renderOrder = 25; holder.scale.setScalar(1);
+          // the nearest place on the grid; whoever is there swaps with this one
+          let best = ic.slot, bd = Infinity;
+          for (let j = 0; j < icons.length; j++) { const q = slot(j), dd = Math.hypot((q.yaw - ic.yaw) * Math.cos(ic.pitch), q.pitch - ic.pitch); if (dd < bd) { bd = dd; best = j; } }
+          const other = icons.find((x) => x.slot === best);
+          if (other && other !== ic) { other.slot = ic.slot; const q = slot(other.slot); put(other, q.yaw, q.pitch); api.moves++; }
+          ic.slot = best;
+          const q = slot(best); put(ic, q.yaw, q.pitch);
+          store.set(orderKey, icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name));
+          if (o.onMoved) o.onMoved(ic, other && other !== ic ? other : null);
+        };
+      }
     });
-    return { group: g, icons, R, show(on) { g.visible = on; }, get shown() { return g.visible; } };
+    Object.assign(api, { group: g, icons, R, slot, show(on) { g.visible = on; }, order: () => icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name) });
+    Object.defineProperty(api, 'shown', { get: () => g.visible });
+    return api;
   };
 
   // ---------- a sky to stand in, drawn here ----------

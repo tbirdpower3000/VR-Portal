@@ -234,6 +234,22 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   let h0 = await H();
   ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 9 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
+  // ---- moving the tiles about ----
+  {
+    const order0 = await pg.evaluate(() => window.__home.home.order());
+    const A = order0[0], B = order0[4]; // the first tile, and the one in the middle of the second row
+    await lookAt(pg, '__home', `K.home.icons.find((i) => i.app.name === '${A}').mesh`); await pinch(pg, true);
+    await lookAt(pg, '__home', `K.home.icons.find((i) => i.app.name === '${B}').mesh`); await pg.waitForTimeout(250);
+    const carried = await pg.evaluate((A) => { const K = window.__home, ic = K.home.icons.find((i) => i.app.name === A), f = new THREE.Vector3(0, 0, -1).applyQuaternion(K.sh.camera.quaternion), p = ic.holder.position.clone().normalize(); return [f.angleTo(p) * 57.29578, K.wins.list.length]; }, A);
+    await pinch(pg, false); await pg.waitForTimeout(300);
+    const order1 = await pg.evaluate(() => ({ order: window.__home.home.order(), saved: VRE.store.get('vrHomeOrder', []), wins: window.__home.wins.list.length, moves: window.__home.home.moves }));
+    ok('pinch a tile and turn the head: the tile is carried along under the ring, and nothing opens', carried[0] < 3 && carried[1] === 0 && order1.wins === 0, carried.map((v) => +v.toFixed(1)).join());
+    ok('let go over another tile and the two swap places; the new order is kept', order1.order[0] === B && order1.order[4] === A && order1.saved[0] === B && order1.saved[4] === A && order1.moves === 1, order1.order.join(' | '));
+    await lookAt(pg, '__home', `K.home.icons.find((i) => i.app.name === '${A}').mesh`); await pinch(pg, true);
+    await lookAt(pg, '__home', `K.home.icons.find((i) => i.app.name === '${B}').mesh`); await pg.waitForTimeout(250); await pinch(pg, false); await pg.waitForTimeout(300);
+    const order2 = await pg.evaluate(() => window.__home.home.order());
+    ok('carried back, they are as they were (so the checks below find the tiles where they expect)', order2.join() === order0.join(), order2.join(' | '));
+  }
   await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'surroundings').mesh"); await pinch(pg, true); await pinch(pg, false);
   let h1 = await H();
   const aside = await pg.evaluate(() => [window.__home.home.shown, window.__home.dock.shown]);
@@ -331,9 +347,18 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const far = await pg.evaluate(() => [window.__home.sh.canHost('../Skeet-Game/'), window.__home.sh.canHost('https://example.org/game/')]);
     ok('only a page of this same site is run inside; any other is opened the ordinary way', far[0] === true && far[1] === false, far.join());
   }
+  {
+    await pg.evaluate(() => { const o = window.__home.home.order(); VRE.store.set('vrHomeOrder', [o[2], o[0], o[1]].concat(o.slice(3))); });
+    const p2 = await pg.context().newPage();
+    await p2.route('**/three.min.js', (r) => r.fulfill({ path: threeJs(), contentType: 'text/javascript' }));
+    await p2.goto(base + '/home.html?stereo=1', { waitUntil: 'load' }); await p2.waitForFunction(() => window.__home && window.__home.home);
+    const kept = await p2.evaluate(() => [window.__home.home.order().slice(0, 3).join(' | '), VRE.store.get('vrHomeOrder', []).slice(0, 3).join(' | ')]);
+    ok('on the next visit the tiles are in the order they were left in', kept[0] === kept[1] && kept[0].length > 5, kept.join(' // '));
+    await p2.close(); await pg.evaluate(() => VRE.store.set('vrHomeOrder', []));
+  }
   await pg.click('#vreExit'); await pg.waitForTimeout(200);
   const rep = await pg.textContent('#report');
-  ok('after Exit a report is written: engine, pictures, camera, hand finder, picks, errors', /engine 2\./.test(rep) && /Pictures: \d+ a second at the end, \d+ on average/.test(rep) && /A picture takes [\d-]+ ms when the hand is looked for/.test(rep) && /Hand finder: (graphics chip|processor)/.test(rep) && /Picking: \d+ picks/.test(rep) && /Errors: none/.test(rep), rep.slice(0, 300));
+  ok('after Exit a report is written: engine, pictures, camera, hand finder, picks, errors', /engine 2\./.test(rep) && /Pictures: \d+ a second at the end, \d+ on average/.test(rep) && /A picture takes [\d-]+ ms when the hand is looked for/.test(rep) && /Hand finder: (graphics chip|processor)/.test(rep) && /Picking: \d+ tiles moved, \d+ picks/.test(rep) && /Errors: none/.test(rep), rep.slice(0, 300));
   await pg.context().close();
 
   // ---- rotation lock: an upright page with the phone on its side. The line between the eyes must turn with the view ----
