@@ -206,3 +206,21 @@ Asked: can this data feed straight back into making things better, and how can s
 3. **Smoothness against sharpness, per phone.** From the split above, over the last few visits: the median, not the mean, since one stall should not move a setting.
 4. **Target size.** The pointer wall gives a hit rate per size; the smallest size above 95% is this player's floor.
 None of this leaves the phone. Not built yet.
+
+## 28 Nov 2026: the second report: the home is not slow, the phone is holding it (home page only)
+
+```
+engine 2.11.0 · 61 s in the room
+Pictures: 30 a second at the end, 28 on average; 96% late; sharpness 2.5
+A picture takes 36 ms when the hand is looked for in it (311) and 34 ms when it is not (311)
+Camera: Back Ultra Wide Camera, 60 a second, 1280x720
+Hand finder: home looked 313 times, found a hand in 0%; a look takes 21 ms
+Games run inside: Planetary Atlas (ready in 1026 ms, 39 s, looked 515 times, hand found in 42%)
+```
+The split added in 2.8.0 paid for itself at once. If the hand finder were the cost, pictures with a look in them would take 21 ms longer than those without; they take 2 ms longer. If the drawing were the cost, there would be a spread of times; there is one time, 33 to 36 ms, which is two ticks of a 60-a-second screen. That is a cap. iPhone Safari caps `requestAnimationFrame` at 30 a second in Low Power Mode, and both screenshots from this phone show the yellow battery sign of that mode. So the "slow home" of the first report (41 a second "at the end", 97% over 25 ms) was most likely the same cap, and the changes of 2.8.0, though harmless, were not the cure.
+
+Lesson: before treating a frame rate as a cost to cut, check that it is not a ceiling. A ceiling shows as one narrow value at a round fraction of 60 that does not move with the work done.
+
+Also in this report: the atlas ran inside the home on the phone (ready in 1.0 s, 39 s, no errors, camera not reopened). First confirmation of v15mk2.68 on the phone. Its hand was found 42% of the time, lower than the games' 68 to 92%; not yet known whether that is how the hand was held or something in the atlas's use of the lent finder.
+
+The camera gives 1280x720 at 60 a second through the ultra-wide lens.

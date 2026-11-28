@@ -53,16 +53,25 @@
   $('ver').textContent = 'engine ' + VRE.version;
   let sh = null, wins = null, pass = null, home = null, lastTick = 0, fps = 60, lastNow = 0;
   // what went wrong and what was done, kept for the report
-  const LOG = { errors: [], games: [], picks: 0, misses: 0, slow: 0, frames: 0, t0: 0, worstMs: 0, sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0 };
+  const LOG = { errors: [], games: [], picks: 0, misses: 0, slow: 0, frames: 0, t0: 0, worstMs: 0, sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [] };
   addEventListener('error', (e) => LOG.errors.push(String(e.message).slice(0, 140)));
   addEventListener('unhandledrejection', (e) => LOG.errors.push(String(e.reason && e.reason.message || e.reason).slice(0, 140)));
   function report() {
     const hs = sh.hands && sh.hands.handSys, F = sh.dev.figures(), secs = Math.round((performance.now() - LOG.t0) / 1000);
+    // Is the phone itself holding the page back? If the usual gap between pictures sits at a round fraction of the
+    // screen's 60 a second (33 ms is 30 a second) and hardly any picture ever comes sooner, and it makes no difference
+    // whether the hand was looked for in a picture, then the page is not slow: the phone is limiting it. An iPhone in
+    // Low Power Mode holds every web page to 30 pictures a second.
+    const sorted = LOG.gaps.slice().sort((a, b) => a - b), mid = sorted.length ? sorted[sorted.length >> 1] : 0;
+    const same = LOG.withLook[0] > 20 && LOG.without[0] > 20 && Math.abs(LOG.withLook[1] / LOG.withLook[0] - LOG.without[1] / LOG.without[0]) < 6;
+    const held = LOG.frames > 120 && mid > 30 && mid < 37 && LOG.quick < LOG.frames * 0.03 && same;
+    LOG.held = held;
     const lines = [
       'VR Portal home report, engine ' + VRE.version + ', ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
       'Screen ' + innerWidth + 'x' + innerHeight + ' points, ' + devicePixelRatio + ' pixels a point; view ' + (sh.S.turned ? 'turned ' + sh.S.rot + ' (rotation lock)' : 'not turned') + '; ' + secs + ' s in the room',
       'Pictures: ' + Math.round(fps) + ' a second at the end, ' + (LOG.sumMs ? ((1000 * LOG.frames) / LOG.sumMs).toFixed(0) : 0) + ' on average; ' + (LOG.frames ? Math.round((100 * LOG.slow) / LOG.frames) : 0) + '% of them late (over 25 ms); worst gap ' + Math.round(LOG.worstMs) + ' ms; sharpness ' + sh.perf.pr + ' (of ' + sh.perf.min + ' to ' + sh.perf.max + ')',
       'A picture takes ' + (LOG.withLook[0] ? (LOG.withLook[1] / LOG.withLook[0]).toFixed(0) : '-') + ' ms when the hand is looked for in it (' + LOG.withLook[0] + ' of them) and ' + (LOG.without[0] ? (LOG.without[1] / LOG.without[0]).toFixed(0) : '-') + ' ms when it is not (' + LOG.without[0] + '); the room was sent to the graphics chip ' + (pass.state.sent || 0) + ' times',
+      held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
       'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
       'Hand finder: ' + (sh.S.hands ? (sh.handControl() ? '' : 'switched off at home; ') + (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a hand was in sight ' + (LOG.frames ? Math.round((100 * LOG.seenFrames) / LOG.frames) : 0) + '% of the time; a look takes ' + (sh.hand.lookMs || 0).toFixed(0) + ' ms; camera reopened ' + (sh.S.camRestarts || 0) + ' times' : 'off'),
@@ -71,10 +80,11 @@
       'Errors: ' + (LOG.errors.length ? LOG.errors.slice(0, 5).join(' | ') : 'none'),
     ];
     $('report').textContent = lines.join('\n');
+    if (held) $('status').textContent = 'Your phone held this page to 30 pictures a second. If the battery sign is yellow, Low Power Mode is on: switch it off in Settings > Battery for a smoother picture.';
     // the figures are also kept on this phone (the last 30 visits), so that settings can be chosen from what really
     // happened here and not from guesses: see docs/notes.md, "what the numbers are for"
     const runs = VRE.store.get('vrHomeRuns', []);
-    runs.push({ t: Date.now(), engine: VRE.version, secs, fps: LOG.sumMs ? +((1000 * LOG.frames) / LOG.sumMs).toFixed(1) : 0, late: LOG.frames ? +(LOG.slow / LOG.frames).toFixed(3) : 0, msLook: LOG.withLook[0] ? +(LOG.withLook[1] / LOG.withLook[0]).toFixed(1) : null, msNoLook: LOG.without[0] ? +(LOG.without[1] / LOG.without[0]).toFixed(1) : null, sharp: sh.perf.pr, lookMs: +(sh.hand.lookMs || 0).toFixed(1), handSeen: LOG.frames ? +(LOG.seenFrames / LOG.frames).toFixed(3) : 0, picks: LOG.picks, misses: LOG.misses, camRestarts: sh.S.camRestarts || 0, games: LOG.games.map((g) => ({ name: g.name, readyMs: g.readyMs, secs: g.secs, looks: g.looks, found: g.foundPct })), errors: LOG.errors.length });
+    runs.push({ t: Date.now(), engine: VRE.version, secs, held: !!LOG.held, fps: LOG.sumMs ? +((1000 * LOG.frames) / LOG.sumMs).toFixed(1) : 0, late: LOG.frames ? +(LOG.slow / LOG.frames).toFixed(3) : 0, msLook: LOG.withLook[0] ? +(LOG.withLook[1] / LOG.withLook[0]).toFixed(1) : null, msNoLook: LOG.without[0] ? +(LOG.without[1] / LOG.without[0]).toFixed(1) : null, sharp: sh.perf.pr, lookMs: +(sh.hand.lookMs || 0).toFixed(1), handSeen: LOG.frames ? +(LOG.seenFrames / LOG.frames).toFixed(3) : 0, picks: LOG.picks, misses: LOG.misses, camRestarts: sh.S.camRestarts || 0, games: LOG.games.map((g) => ({ name: g.name, readyMs: g.readyMs, secs: g.secs, looks: g.looks, found: g.foundPct })), errors: LOG.errors.length });
     VRE.store.set('vrHomeRuns', runs.slice(-30));
   }
   $('copyReport').onclick = async () => { try { await navigator.clipboard.writeText($('report').textContent); $('copyReport').textContent = 'Copied'; } catch (e) { $('copyReport').textContent = 'Select the text and copy it'; } setTimeout(() => ($('copyReport').textContent = 'Copy report'), 2000); };
@@ -140,12 +150,13 @@
   async function build() {
     const list = await VRE.loadApps('apps.json');
     sh = VRE.shell({ hands: () => $('useCam').checked, camera: () => $('useCam').checked, status: $('status'),
-      onStart() { sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
+      onStart() { sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [] }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit: report,
       onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
       onFrame(now) {
         if (lastNow) {
           const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
+          if (gap < 22) LOG.quick++; if (LOG.gaps.length < 4000 && gap < 2000) LOG.gaps.push(gap); // (how many pictures came at the full 60 a second, and every gap, for the middle one)
           if (gap < 2000) { LOG.sumMs += gap; const k = sh.hand.looks !== LOG.lastLooks ? LOG.withLook : LOG.without; k[0]++; k[1] += gap; } // was the hand looked for in this picture?
           if (sh.hand.seen) LOG.seenFrames++;
         }

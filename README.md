@@ -85,6 +85,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 
 **2.11.0 (28 Nov 2026): both hands at once.** The home screen's hand finder now finds two hands (`VRE.hands({ count: 2 })`). The ring follows one, and keeps to that one even when the finder lists them the other way round. A game is still lent a single hand, the same one from look to look; a borrower that can use two (the atlas, for its two-hand zoom) is lent both through `VRE.host.hands2`, and while it is, the search widens: the part of the picture being looked at is set to hold both hands, and every eighth look is at the whole picture so that a second hand can be noticed. Limit: through the widest lens a hand is small, and two hands far apart may not both be found.
 
+**28 Nov 2026: the report can tell when the phone is holding the page back.** A second report off the phone showed 28 pictures a second at home, but a picture took the same 34 to 36 ms whether or not the hand was looked for in it, and 33 ms is exactly 30 a second. That is not a slow page; it is a limit. An iPhone in Low Power Mode holds every web page to 30 pictures a second (both screenshots from the phone show the yellow battery). The report now says so when it sees that pattern, and so does the start page after Exit.
+
 **Adding an app** is a line in `apps.json`: `{ "name", "icon", "kind": "page", "url" }` for a game or page, or
 `"kind": "window", "app"` for a window the home page provides.
 
