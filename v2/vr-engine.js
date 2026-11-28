@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.18.0' };
+  const VRE = { version: '2.19.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2128,7 +2128,7 @@
       const win = wins.open({ id: 'video', title: 'Video', w: 1.3, h: 0.68,
         draw(x, W) { wins.text(x, W, [VID.log.err || (VID.ready < VID.eyes.length ? 'Loading the video' : VID.title || ''), from()], { px: 44, y: 490 }); },
         spots: [bar,
-          B('play', 0, 0, () => (VID.playing ? 'Pause' : 'Play'), () => { const a = P0(); if (!a) return; if (VID.playing) a.pauseVideo(); else a.playVideo(); }),
+          B('play', 0, 0, () => (VID.playing ? 'Pause' : 'Play'), () => { const a = P0(); if (!a) return; VID.userPaused = !!VID.playing; if (VID.playing) a.pauseVideo(); else a.playVideo(); }), // (userPaused: paused by the owner, not held for an advert)
           B('back', 1, 0, 'Back 10 s', () => { const a = P0(); if (a) a.seekTo(Math.max(0, a.getCurrentTime() - 10), true); }),
           B('fwd', 2, 0, 'On 10 s', () => { const a = P0(); if (a) a.seekTo(a.getCurrentTime() + 10, true); }),
           B('sound', 3, 0, () => (VID.sound ? 'Sound off' : 'Sound on'), () => { const a = P0(); if (!a) return; VID.sound = !VID.sound; if (VID.sound) { a.unMute(); a.setVolume(100); a.playVideo(); VID.log.sound = 'asked'; } else a.mute(); }),
@@ -2171,9 +2171,48 @@
           if (VID.auto && st === 1) { const v = REC.st.cur, c = v && REC.T.ch[v.ch]; if (c && !c.follow && !VID.asked[v.ch] && a.getCurrentTime() > 45) { VID.asked[v.ch] = true; sh.note(['This is from ' + (c.name || 'a new channel'), 'Pick More like this to follow it'], 4500); } }
           if (!b || !b.getPlayerState) return;
           if (VID.list && a.getPlaylistIndex && b.playVideoAt && a.getPlaylistIndex() >= 0 && a.getPlaylistIndex() !== b.getPlaylistIndex()) { b.playVideoAt(a.getPlaylistIndex()); return; } // (the same film of the list in both eyes)
-          if (st === 1) { if (b.getPlayerState() !== 1) b.playVideo(); const d = a.getCurrentTime() - b.getCurrentTime(); if (Math.abs(d) > 0.25) b.seekTo(a.getCurrentTime() + 0.05, true); }
-          else if (st === 2 && b.getPlayerState() === 1) b.pauseVideo();
-        }, 500);
+          // ---- the same picture in both eyes ----
+          // The two players are separate, and YouTube may give one of them an advert and not the other, or two
+          // different adverts (the phone, 28 Nov 2026: the video in one eye, an advert in the other). An advert shows as
+          // a different length: the two players report different durations. The video's true length is learned
+          // when both agree on it twice running. Then:
+          //   - one eye on the video, the other in an advert: the video's eye is held (paused) and blanked, and the
+          //     advert plays out in its own eye; when the lengths agree again the held one is let go and both are
+          //     set to the same moment;
+          //   - not yet known which is which, or both in adverts: both run, and only the left eye (which has the
+          //     sound) is shown until they agree.
+          // An advert is never hidden from both eyes. After two minutes apart it gives up and shows both.
+          const dur = (p) => { try { return (p.getDuration && p.getDuration()) || 0; } catch (err) { return 0; } };
+          const now2 = performance.now(), dA = dur(a), dB = dur(b), tA = a.getCurrentTime() || 0, tB = b.getCurrentTime() || 0, sB = b.getPlayerState();
+          const key = (REC.st.cur && REC.st.cur.id) || 'video', E0 = VID.eyes[0], E1 = VID.eyes[1];
+          if (dA > 0 && Math.abs(dA - dB) < 1.5) { VID.agree = (VID.agreeKey === key ? VID.agree || 0 : 0) + 1; VID.agreeKey = key; if (VID.agree >= 2) { VID.trueDur = dA; VID.trueKey = key; } } else VID.agree = 0;
+          const known = VID.trueKey === key ? VID.trueDur : 0, apart = dA > 0 && dB > 0 && Math.abs(dA - dB) >= 1.5;
+          if (apart && !(VID.apartAt && now2 - VID.apartAt > 120000)) {
+            if (!VID.apartAt) { VID.apartAt = now2; VID.log.adverts = (VID.log.adverts || 0) + 1; sh.note(['An advert is playing', 'in one eye: one moment'], 3500); }
+            const aOn = known && Math.abs(dA - known) < 1.5, bOn = known && Math.abs(dB - known) < 1.5;
+            if (aOn && !bOn) { if (st === 1) a.pauseVideo(); VID.hold = 'a'; E0.blank = true; E1.blank = false; if (sB !== 1) b.playVideo(); }       // advert in the right eye
+            else if (bOn && !aOn) { if (sB === 1) b.pauseVideo(); VID.hold = 'b'; E1.blank = true; E0.blank = false; if (st !== 1 && !VID.userPaused) a.playVideo(); } // advert in the left eye
+            else { E1.blank = true; E0.blank = false; if (st === 1 && sB !== 1) b.playVideo(); }
+            return;
+          }
+          if (VID.apartAt && !apart) { // together again
+            VID.apartAt = 0; E0.blank = false; E1.blank = false;
+            if (VID.hold === 'a' && !VID.userPaused) a.playVideo();
+            VID.hold = ''; b.seekTo((a.getCurrentTime() || 0) + 0.05, true); if (b.getPlayerState() !== 1 && !VID.userPaused) b.playVideo();
+            return;
+          }
+          if (E0) E0.blank = false; if (E1) E1.blank = false;
+          // In step to a sixteenth of a second. A small drift is closed by running the right eye a little fast or
+          // slow (it is silent, so that cannot be heard, and nothing stops to reload); only a large one is jumped.
+          const rate = (r) => { if (VID.rate !== r && b.setPlaybackRate) { try { b.setPlaybackRate(r); } catch (err) {} VID.rate = r; } };
+          if (st === 1) {
+            if (sB !== 1) b.playVideo();
+            const d = tA - tB;
+            if (Math.abs(d) > 0.6) { b.seekTo(tA + 0.05, true); rate(1); VID.log.jumps = (VID.log.jumps || 0) + 1; }
+            else if (Math.abs(d) > 0.06) rate(d > 0 ? 1.25 : 0.75);
+            else rate(1);
+          } else if (st === 2 && sB === 1) b.pauseVideo();
+        }, 250);
       };
       if (auto) (REC.on() ? REC.fill(id === VID_FIRST ? '' : id) : Promise.resolve()).then(() => { const v = REC.T.pool.find((p) => p.id === id); REC.began(v || { id }); if (VID.on && win.redraw) win.redraw(); if (REC.st.err) VID.log.err = 'Auto-play: ' + REC.st.err; });
       if (window.YT && window.YT.Player) make();
@@ -2225,7 +2264,7 @@
         let x, y, unit, s = 1, off = 0;
         if (side && L.on && L.place && L.unit) { const p = L.place(vxe, vy, side); x = p.x; y = p.y; s = p.s; unit = L.unit; off = i ? S.w / 2 : 0; }
         else { const tanH = Math.tan((sh.camera.fov * Math.PI) / 360), ew = side ? S.w / 2 : S.w; unit = S.h / 2 / tanH; x = ew / 2 + vxe * unit; y = S.h / 2 - vy * unit; }
-        const k = (2 * VID.half * unit * s) / VID.W, show = front && Math.hypot(vxe, vy) < 1.0 && VID.ready > i;
+        const k = (2 * VID.half * unit * s) / VID.W, show = front && Math.hypot(vxe, vy) < 1.0 && VID.ready > i && !E.blank; // (blank: this eye is held back while the other plays out an advert)
         E.hold.style.visibility = show ? 'visible' : 'hidden';
         if (show) E.hold.style.transform = 'translate(' + (x - off - VID.W / 2).toFixed(1) + 'px,' + (y - VID.H / 2).toFixed(1) + 'px) rotate(' + roll.toFixed(4) + 'rad) scale(' + k.toFixed(4) + ')';
         E.at = show ? { x: x, y: y, k: k } : null;

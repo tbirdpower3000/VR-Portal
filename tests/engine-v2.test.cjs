@@ -365,7 +365,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
           P.calls = []; P.state = -1; P.t = 0; P.muted = true; P.id = o.videoId;
           P.idx = 0; P.list = (o.playerVars || {}).list || ''; P.getPlaylistIndex = () => (P.list ? P.idx : -1); P.getVideoData = () => ({ title: 'Film ' + P.idx, author: 'Stub Author', video_id: P.id });
           ['playVideo', 'pauseVideo', 'mute', 'unMute', 'setVolume', 'seekTo', 'destroy', 'nextVideo', 'previousVideo', 'playVideoAt'].forEach((k) => (P[k] = function (a) { P.calls.push(k); if (k === 'nextVideo') P.idx++; if (k === 'previousVideo') P.idx = Math.max(0, P.idx - 1); if (k === 'playVideoAt') P.idx = a; if (k === 'playVideo') { P.state = 1; o.events.onStateChange({ data: 1 }); } if (k === 'pauseVideo') { P.state = 2; o.events.onStateChange({ data: 2 }); } if (k === 'unMute') P.muted = false; if (k === 'mute') P.muted = true; if (k === 'seekTo') P.t = a; }));
-          P.getIframe = () => f; P.setSize = (w, h2) => { P.size = [w, h2]; }; P.getPlayerState = () => P.state; P.getCurrentTime = () => P.t; P.isMuted = () => P.muted; P.getDuration = () => 100; P.loadVideoById = (v) => { P.calls.push('load:' + v); P.id = v; P.t = 0; P.state = 1; }; P.finish = () => { P.t = 100; P.state = 0; o.events.onStateChange({ data: 0 }); }; (window.__yt = window.__yt || []).push(P); setTimeout(() => o.events.onReady({ target: P }), 30); } };
+          P.getIframe = () => f; P.setSize = (w, h2) => { P.size = [w, h2]; }; P.getPlayerState = () => P.state; P.getCurrentTime = () => P.t; P.isMuted = () => P.muted; P.dur = 100; P.getDuration = () => P.dur; P.setPlaybackRate = (r) => { P.rate = r; }; P.loadVideoById = (v) => { P.calls.push('load:' + v); P.id = v; P.t = 0; P.state = 1; }; P.finish = () => { P.t = 100; P.state = 0; o.events.onStateChange({ data: 0 }); }; (window.__yt = window.__yt || []).push(P); setTimeout(() => o.events.onReady({ target: P }), 30); } };
         if (window.onYouTubeIframeAPIReady) window.onYouTubeIframeAPIReady();` }));
       const ids = await pg.evaluate(() => [window.__vid.vidId('https://www.youtube.com/watch?v=abcdefghijk&t=3'), window.__vid.vidId('https://youtu.be/ABCDEFGHIJK'), window.__vid.vidId('nonsense')]);
       ok('a pasted YouTube link is read for its video (long and short forms), and nonsense is not', ids[0] === 'abcdefghijk' && ids[1] === 'ABCDEFGHIJK' && ids[2] === '', ids.join());
@@ -383,6 +383,21 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       ok('the buttons are small while not in use, leaving the room to the screen, and grow to full size when the ring comes to them', small.gs < 0.5 && small.gs > 0.35 && near(grown[0], grown[1], 0.05), JSON.stringify({ small: small.gs, grown }));
       const v1 = await aim(15), v2 = await aim(120);
       ok('a screen 15 degrees to the right is drawn to the right in both eyes; one behind you is not drawn', v1.at[0].x > v0.at[0].x + 20 && v1.at[1].x > v0.at[1].x + 20 && v2.vis.every((s) => s === 'hidden'), JSON.stringify({ a: v1.at, hidden: v2.vis }));
+      // ---- the same picture in both eyes: an advert in one eye is waited out, and a small drift is closed without a jump ----
+      {
+        const eyes = () => pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; return { st: Y.map((p) => p.state), t: Y.map((p) => +p.t.toFixed(2)), blank: V.eyes.map((E) => !!E.blank), vis: V.eyes.map((E) => E.hold.style.visibility), rate: Y[1].rate || 1, hold: V.hold || '', ads: V.log.adverts || 0 }; });
+        await pg.evaluate(() => { const Y = window.__yt; Y[0].playVideo(); Y[0].t = 40; Y[1].t = 40; Y[0].dur = Y[1].dur = 100; }); await aim(0); await pg.waitForTimeout(900);
+        const e0 = await eyes();
+        await pg.evaluate(() => { const Y = window.__yt; Y[1].dur = 15; Y[1].t = 2; }); await pg.waitForTimeout(700); // an advert begins in the right eye
+        const e1 = await eyes();
+        await pg.evaluate(() => { const Y = window.__yt; Y[1].dur = 100; Y[1].t = 0; }); await pg.waitForTimeout(900);     // it ends
+        const e2 = await eyes();
+        ok('an advert in one eye only: the other eye is held and blanked while the advert plays out in view; when it ends both eyes carry on from the same moment', e0.blank.join() === 'false,false' && e1.st[0] === 2 && e1.st[1] === 1 && e1.blank.join() === 'true,false' && e1.vis.join() === 'hidden,visible' && e1.hold === 'a' && e1.ads === e0.ads + 1 && e2.st.join() === '1,1' && e2.blank.join() === 'false,false' && e2.vis.join() === 'visible,visible' && Math.abs(e2.t[1] - e2.t[0]) < 0.1 && e2.hold === '', JSON.stringify({ e1, e2 }));
+        await pg.evaluate(() => { const Y = window.__yt; Y[0].t = 50; Y[1].t = 49.8; }); await pg.waitForTimeout(450); const d1 = await eyes();
+        await pg.evaluate(() => { const Y = window.__yt; Y[1].t = 50.3; }); await pg.waitForTimeout(450); const d2 = await eyes();
+        await pg.evaluate(() => { const Y = window.__yt; Y[1].t = 50; }); await pg.waitForTimeout(450); const d3 = await eyes();
+        ok('a small drift is closed by running the silent eye a little fast (when behind) or slow (when ahead), with no jump; in step it runs at its own speed', d1.rate === 1.25 && d1.t[1] === 49.8 && d2.rate === 0.75 && d3.rate === 1, JSON.stringify({ d1: [d1.rate, d1.t], d2: d2.rate, d3: d3.rate }));
+      }
       // left alone with the video playing, the buttons fade away (and the page's Home button with them) and cannot be picked; looking at their place brings them back as they were
       {
         const peek = () => pg.evaluate(() => { const K = window.__home, w = K.wins.get('video'), V = window.__vid.VID; let op = 0, n = 0; w.g.traverse((o) => { if (o.material && o.material.opacity != null) { op += o.material.opacity; n++; } }); return { vis: w.g.visible, fade: V.fade, op: +(op / n).toFixed(3), dock: K.dock.shown }; });

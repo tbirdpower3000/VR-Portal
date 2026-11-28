@@ -410,3 +410,17 @@ Not known: whether the player keeps a right or bottom margin too (the screenshot
 Asked: "can all the buttons go invisible in the youtube player view after a few seconds of no interaction, maybe a slow fade out". Idle is counted from the last moment the ring was near the window, a pinch was held, or the video was not playing. After 4 s the window's materials are eased to nothing (time constant 0.7 s, so two to three seconds to the eye), then the group is hidden, which also takes it out of the pointer's reach (the pointer skips what is not shown). Back in a tenth of a second on a look or a pinch, each material given back the opacity and the see-through flag it had. `opts.onFade(shown)` tells the page, and the home hides its Home button with them.
 
 Check: fade is part way at 4.5 s, the group hidden and the Home button gone at 8.5 s, and after a look everything is back with the same average opacity as before. Grade: 90% (asked 20; safe 20; smooth 15; body 10; owner 10; clear 5 of 10: finding buttons that are not there relies on remembering where they were, untried on the phone; rules 5; house 5 of 10: pushed together with 2.17.1).
+
+## 28 Nov 2026: 2.19.0: an advert in one eye; drift between the eyes
+
+The owner: "they seem to be out of sync too; it started playing the video in one eye and the ad in the other; can we have a check to fix that automatically". (The first screenshot of the black strip shows it: the podcast on the left, a pizza advert on the right.)
+
+Two players means two visits to YouTube, and each is given adverts on its own. The player's API says nothing about adverts as such. What does show: `getDuration()` is the advert's length while one plays. So: different durations = apart. Which eye has the video is known once both have agreed on a length twice running for this video (kept per video id). The eye on the video is paused and its holder blanked; the advert stays in view in its own eye (an advert is never hidden from both eyes: hiding adverts is against the player's terms); when the lengths agree again the held player is released and the right is set to the left's time. Before the true length is known (adverts at the very start in one or both), both run and only the left eye, which has the sound, is shown. After two minutes apart it stops trying and shows both. A pause by the owner is kept apart from a hold (`userPaused`).
+
+Drift: the follower used to jump the right eye whenever it was a quarter of a second out, and a jump makes the player stop and reload, which itself puts it out. Now 0.06 to 0.6 s is closed by playback rate (1.25 or 0.75 on the silent eye), and only more than 0.6 s is jumped. Checked four times a second, not two.
+
+Not known until tried on the phone: whether `getDuration()` really reports the advert's length in the embedded player on an iPhone (it is the documented behaviour of the value during an advert only by observation, not by promise). If it does not, nothing changes from before; the report's count of "adverts in one eye waited out" will say.
+
+Checks (stand-in players): an advert's length in the right eye holds and blanks the left, the advert's eye stays visible, and on its end both play from the same moment; behind by 0.2 s gives rate 1.25 with no jump, ahead 0.75, in step 1. Both fail with the detection and the rate step taken out.
+
+Grade: 85% (asked 15 of 20: the detection rests on one signal unproved on the phone; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10; 85 of 100).
