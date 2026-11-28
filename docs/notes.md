@@ -327,3 +327,32 @@ So the fault is at Start, not at the hand-over to a game: the home never had a c
 Changes: the box is ticked on load, on `pageshow` and just after `load` (after the browser's own restoring); the engine keeps `S.camAsked` and `S.camErr` (the browser's name for the failure); with no camera a note in the room says so and why four seconds after the count, the Surroundings window says why, and the report's Camera story carries both.
 
 Check: unticking the box and showing the page again leaves it ticked. Grade: 87% (asked 10 of 20: the cause on the phone is the likeliest, not proved; safe 20; smooth 15; owner 10; clear 10; house 10; 75 of 85).
+## 28 Nov 2026: our own "what plays next" for the video screen (branch video-autoplay); YouTube VR tile removed
+
+Asked: remove the YouTube VR tile; auto-play videos from the creator of the pasted link; ask for other channels like it; "could we make our own recommendation and auto play algorithm".
+
+Why a key: the player alone will not say who made a video or what else they made. YouTube's Data API does, free, with a key from a Google account (10,000 points a day; a channel's uploads cost 1, a search 100). The key is typed on the start page and kept in the phone's storage; it is in no file of this site.
+
+How it works (REC in home.html; the comment there has the full rule):
+- sources: `videos` (who made the pasted one), `playlistItems` on the channel's uploads list (the channel id with UU for UC), one `search` on the first words of the title (embeddable videos only)
+- score = 2 if followed + channel weight + 0.5 x title-word weights + freshness (1 fading to 0 over 30 days); seen videos are out
+- choice: best; 1 time in 7 the 2nd or 3rd
+- learning: end +1, left before 30% -1, More +2 and follow, Less -3 and unfollow; words of the title get 0.3 of the same
+- thrift: uploads re-asked at most every 6 h a channel, search every 12 h unless fewer than 8 are lined up; a refill when fewer than 5 remain
+- a video that will not play in an embedded player is set aside and the next tried
+
+Checks (YouTube's answers are stood in for): the order of the three requests and the UU list; a followed channel beats a stranger; a seen video is never chosen; a video that plays out moves both eyes on and credits the creator; Less moves on, takes 3 and unfollows; all saved. With the scoring and the move-on removed, two checks fail.
+
+Grade: 80%, so not pushed (asked 10 of 20: never run against the real YouTube, and it does nothing until a key is added; safe 20; smooth 15; body 10; owner 5 of 10: getting a key is several steps on Google's site; clear 5 of 10; rules 5; house 10). The tile removal alone was pushed to main (100%).
+
+## 28 Nov 2026: the video profile as a text file; auto-play without a key (merged to main with the auto-play work)
+
+Asked: "can we have it build a text file so it can make a profile of my youtube shows and recommendations". With the three asks before it (auto-play from the creator, channels like it, our own algorithm) taken as the word to put the auto-play work live.
+
+Without a key the page knows only what the player tells it of the video now playing: its name and its maker's name (`getVideoData`, not a documented call; guarded, and checked against the video's id). That is enough to keep a profile: each video watched, with a made-up channel id `name:<maker>`, and the same points as before. Auto-play without a key chooses from the profile alone: first links not yet seen (pasted into the file), then, when those run out, something that went down well before and has not played in this visit.
+
+The file (`REC.toText` / `REC.fromText`): one line a thing, fields split by ` | `: `channel | points | follow or - | name | id`, `video | seen or new | id | channel id | date | title`, `word | points | word`; lines beginning `#` are notes, among them "what would play next, as things stand"; any other line holding a YouTube link is a video to line up. Saved through the phone's share sheet where it will take a file, else as a download. Loading a file replaces the profile.
+
+Checks: with no key the watched video enters the profile with name and maker; the text goes out and comes back the same and two added links are lined up as new; a video that plays out moves both eyes to one of them. With the learning and the link reading taken out, all three fail.
+
+Grade: 87% (asked 15 of 20: never run against the real YouTube, and new recommendations from outside the profile still need a key; safe 20; smooth 15; body 10; owner 7 of 10; clear 5 of 10; rules 5; house 10).
