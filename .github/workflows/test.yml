@@ -37,11 +37,16 @@ jobs:
           path: _games/vr-fruitslicer
       - name: Play the games on this engine
         run: |
+          # each game is played from its own folder (the driver serves the folder it is run in), with this engine
+          # beside it as ../vr-portal, which is where the driver looks for a local copy
           ln -s "$GITHUB_WORKSPACE" _games/vr-portal
-          node _games/skeet-game/.claude/skills/run-skeet-game/driver.cjs --mode gaze --out test-output/skeet-gaze
-          node _games/skeet-game/.claude/skills/run-skeet-game/driver.cjs --mode hand --practice --out test-output/skeet-hand
-          node _games/vr-fruitslicer/.claude/skills/run-vr-fruitslicer/driver.cjs --mode gaze --out test-output/fruit-gaze
-          node _games/vr-fruitslicer/.claude/skills/run-vr-fruitslicer/driver.cjs --mode hand --out test-output/fruit-hand
+          OUT="$GITHUB_WORKSPACE/test-output"
+          cd "$GITHUB_WORKSPACE/_games/skeet-game"
+          node .claude/skills/run-skeet-game/driver.cjs --mode gaze --out "$OUT/skeet-gaze"
+          node .claude/skills/run-skeet-game/driver.cjs --mode hand --practice --out "$OUT/skeet-hand"
+          cd "$GITHUB_WORKSPACE/_games/vr-fruitslicer"
+          node .claude/skills/run-vr-fruitslicer/driver.cjs --mode gaze --out "$OUT/fruit-gaze"
+          node .claude/skills/run-vr-fruitslicer/driver.cjs --mode hand --out "$OUT/fruit-hand"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
