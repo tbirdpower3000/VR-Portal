@@ -139,7 +139,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
   { const v = pure.realApps.find((x) => x.name === 'Video'); ok('the Video tile is in the list, as a window of the home itself', !!v && v.inside === false, JSON.stringify(v)); }
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 12 && pure.real[1] === 0, JSON.stringify(pure.real));
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real));
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -247,7 +247,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 12 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 11 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   // ---- two hands at home: both are found, one is followed, and it stays the same one ----
   {
@@ -365,7 +365,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
           P.calls = []; P.state = -1; P.t = 0; P.muted = true; P.id = o.videoId;
           P.idx = 0; P.list = (o.playerVars || {}).list || ''; P.getPlaylistIndex = () => (P.list ? P.idx : -1); P.getVideoData = () => ({ title: 'Film ' + P.idx });
           ['playVideo', 'pauseVideo', 'mute', 'unMute', 'setVolume', 'seekTo', 'destroy', 'nextVideo', 'previousVideo', 'playVideoAt'].forEach((k) => (P[k] = function (a) { P.calls.push(k); if (k === 'nextVideo') P.idx++; if (k === 'previousVideo') P.idx = Math.max(0, P.idx - 1); if (k === 'playVideoAt') P.idx = a; if (k === 'playVideo') { P.state = 1; o.events.onStateChange({ data: 1 }); } if (k === 'pauseVideo') { P.state = 2; o.events.onStateChange({ data: 2 }); } if (k === 'unMute') P.muted = false; if (k === 'mute') P.muted = true; if (k === 'seekTo') P.t = a; }));
-          P.getPlayerState = () => P.state; P.getCurrentTime = () => P.t; P.isMuted = () => P.muted; (window.__yt = window.__yt || []).push(P); setTimeout(() => o.events.onReady({ target: P }), 30); } };
+          P.getPlayerState = () => P.state; P.getCurrentTime = () => P.t; P.isMuted = () => P.muted; P.getDuration = () => 100; P.loadVideoById = (v) => { P.calls.push('load:' + v); P.id = v; P.t = 0; P.state = 1; }; P.finish = () => { P.t = 100; P.state = 0; o.events.onStateChange({ data: 0 }); }; (window.__yt = window.__yt || []).push(P); setTimeout(() => o.events.onReady({ target: P }), 30); } };
         if (window.onYouTubeIframeAPIReady) window.onYouTubeIframeAPIReady();` }));
       const ids = await pg.evaluate(() => [window.__vid.vidId('https://www.youtube.com/watch?v=abcdefghijk&t=3'), window.__vid.vidId('https://youtu.be/ABCDEFGHIJK'), window.__vid.vidId('nonsense')]);
       ok('a pasted YouTube link is read for its video (long and short forms), and nonsense is not', ids[0] === 'abcdefghijk' && ids[1] === 'ABCDEFGHIJK' && ids[2] === '', ids.join());
@@ -396,6 +396,31 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       await pg.evaluate(() => window.__vid.closeVideo()); await pg.waitForTimeout(100);
       const shut = await pg.evaluate(() => [!!document.getElementById('vidBox'), window.__yt.every((p) => p.calls.includes('destroy')), !!window.__home.wins.get('video')]);
       ok('Close takes the players and the window away', shut[0] === false && shut[1] === true && shut[2] === false, shut.join());
+      // ---- our own "what plays next": with a key, the screen plays on from the pasted video's creator and channels like it, and learns ----
+      {
+        const asked = [];
+        await pg.route('**/youtube/v3/**', (r) => {
+          const u = new URL(r.request().url()), what = u.pathname.split('/').pop(), now = new Date().toISOString(); asked.push([what, u.searchParams.get('playlistId') || u.searchParams.get('q') || u.searchParams.get('id'), u.searchParams.get('key')]);
+          const vid = (id, ch, name, title) => ({ id: { videoId: id }, snippet: { resourceId: { videoId: id }, channelId: ch, channelTitle: name, title, publishedAt: now } });
+          const body = what === 'videos' ? { items: [{ snippet: { channelId: 'UCseedseedseedseedseed00', channelTitle: 'Seed Flyer', title: 'Wingsuit flying over mountains', publishedAt: now } }] }
+            : what === 'playlistItems' ? { items: [vid('seedup00001', 'UCseedseedseedseedseed00', 'Seed Flyer', 'Wingsuit valley run'), vid('seedup00002', 'UCseedseedseedseedseed00', 'Seed Flyer', 'Balloon jump'), vid('seedup00003', 'UCseedseedseedseedseed00', 'Seed Flyer', 'Cliff flight')] }
+            : { items: [vid('other000001', 'UCotherotherotherother00', 'Other Pilot', 'Mountains from a glider'), vid('other000002', 'UCotherotherotherother00', 'Other Pilot', 'Glider landing')] };
+          r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+        });
+        const pureRec = await pg.evaluate(() => { const R = window.__vid.REC, now = Date.now(); R.forget(); R.T.ch.A = { name: 'A', w: 0, follow: true }; R.T.ch.B = { name: 'B', w: 0, follow: false }; R.T.pool.push({ id: 'a1', ch: 'A', title: 'x', at: '' }, { id: 'b1', ch: 'B', title: 'x', at: '' }, { id: 'a2', ch: 'A', title: 'x', at: '' }); R.T.seen.push('a2');
+          const first = R.pick(now, 1).id; R.began(R.T.pool[1]); R.went('more', 1); const followed = R.T.ch.B.follow, wB = R.T.ch.B.w; R.went('less', 0); const out = { first, followed, wB, after: [R.T.ch.B.follow, R.T.ch.B.w], on: R.on() }; R.forget(); return out; });
+        ok('choosing what plays next: a followed channel\'s unseen video beats a stranger\'s, a seen one is never chosen; More follows a channel (+2), Less unfollows it (-3); with no key it is off', pureRec.first === 'a1' && pureRec.followed === true && pureRec.wB === 2 && pureRec.after[0] === false && pureRec.after[1] === -1 && pureRec.on === false, JSON.stringify(pureRec));
+        await pg.evaluate(() => { window.__yt = []; VRE.store.set('vrHomeYtKey', 'TESTKEY'); VRE.store.set('vrHomeVideo', 'https://youtu.be/seedvideo01'); window.__home.APPS.video(); }); await pg.waitForTimeout(1200);
+        const r0 = await pg.evaluate(() => { const R = window.__vid.REC; return { pool: R.T.pool.map((v) => v.id), follow: Object.keys(R.T.ch).filter((k) => R.T.ch[k].follow), cur: R.st.cur && R.st.cur.id, playing: window.__yt.map((p) => p.id), spots: window.__home.wins.get('video').spec.spots.map((s) => s.id), err: R.st.err }; });
+        ok('with a key, opening a pasted video asks YouTube who made it, for that creator\'s uploads (the UU list of the channel) and once for videos like it; the creator is followed and everything is lined up', asked.map((q) => q[0]).join() === 'videos,playlistItems,search' && asked[1][1] === 'UUseedseedseedseedseed00' && asked.every((q) => q[2] === 'TESTKEY') && r0.pool.length === 6 && r0.follow.join() === 'UCseedseedseedseedseed00' && r0.cur === 'seedvideo01' && r0.playing.every((p) => p === 'seedvideo01') && r0.spots.includes('more') && r0.spots.includes('less') && !r0.err, JSON.stringify({ asked, r0 }));
+        await pg.evaluate(() => { Math.random = () => 0.9; window.__yt[0].finish(); }); await pg.waitForTimeout(300);
+        const r1 = await pg.evaluate(() => { const R = window.__vid.REC; return { ids: window.__yt.map((p) => p.id), w: R.T.ch['UCseedseedseedseedseed00'].w, cur: R.st.cur.id }; });
+        ok('when a video plays out, both eyes move on to another from the same creator, and that creator gains a point for being watched to the end', r1.ids[0] === r1.ids[1] && /^seedup/.test(r1.ids[0]) && r1.cur === r1.ids[0] && r1.w === 1, JSON.stringify(r1));
+        await pg.evaluate(() => window.__home.wins.get('video').spec.spots.find((s) => s.id === 'less').select()); await pg.waitForTimeout(300);
+        const r2 = await pg.evaluate(() => { const R = window.__vid.REC; return { ids: window.__yt.map((p) => p.id), w: R.T.ch['UCseedseedseedseedseed00'].w, follow: R.T.ch['UCseedseedseedseedseed00'].follow, saved: !!(VRE.store.get('vrHomeTaste', {}).ch || {})['UCseedseedseedseedseed00'] }; });
+        ok('Less like this moves on at once, takes three points off the channel and unfollows it; what is learned is kept on the phone', r2.ids[0] === r2.ids[1] && r2.ids[0] !== r1.ids[0] && r2.w === -2 && r2.follow === false && r2.saved, JSON.stringify(r2));
+        await pg.evaluate(() => { window.__vid.closeVideo(); window.__vid.REC.forget(); VRE.store.set('vrHomeYtKey', ''); VRE.store.set('vrHomeVideo', ''); });
+      }
     }
     // getting the newest version: the site is asked what it has, and a refresh fetches every part anew
     const fr = await pg.evaluate(async () => {
