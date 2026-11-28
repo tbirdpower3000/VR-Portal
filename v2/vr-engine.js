@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.9.0' };
+  const VRE = { version: '2.10.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1615,7 +1615,10 @@
           cam.startCamera().then((st) => { S.stream = st; }).catch(() => {});
         }
       }
-      if (S.hands) { lookForHand(now); if (hand.seen && now - hand.t > 500) { hand.seen = false; hand.pinch = pinch.feed(null); } }
+      // (hand control can be switched off here at home: then the hand is not looked for, which leaves the picture all
+      // its time, and things are picked by the button or by resting the ring. The finder stays loaded, to lend to a game.)
+      if (S.hands && !S.handsOff) { lookForHand(now); if (hand.seen && now - hand.t > 500) { hand.seen = false; hand.pinch = pinch.feed(null); } }
+      else if (hand.seen || hand.pinch) { hand.seen = false; hand.pinch = pinch.feed(null); }
       if (S.counting) VRE.drawText(noteM, ['Put the phone in the viewer', 'Starting in ' + Math.max(1, Math.ceil((S.count - now) / 1000))]);
       else { pointer.update(now, { pinch: hand.pinch, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
       if (sound.listen) sound.listen();
@@ -1634,6 +1637,8 @@
     const sh = {
       renderer, scene, camera, stereo, lens, head, sound, pointer, vid, hand, info, perf, pace, S, STEREO, TOUCH, note, say, root, dev,
       get hands() { return hands; },
+      // hand control at home, on or off (kept for next time under the key given, if any)
+      handControl(on, key) { if (on != null) { S.handsOff = !on; if (key) store.set(key, !!on); } return !!S.hands && !S.handsOff; },
       // Start. The sound is woken and the motion question asked at once, from the press itself; the camera comes after.
       async start() {
         if (S.on) return;

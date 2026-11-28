@@ -138,7 +138,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('each disc on the wall covers the angle it claims', pure.degs.every(([want, got]) => near(want, got, 0.02)), JSON.stringify(pure.degs));
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 9 && pure.real[1] === 0, JSON.stringify(pure.real));
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 10 && pure.real[1] === 0, JSON.stringify(pure.real));
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -232,8 +232,21 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 9 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 10 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
+  // ---- hand control at home, switched off and on by its tile ----
+  {
+    const looks = () => pg.evaluate(() => window.__home.sh.hand.looks);
+    await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'hands').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
+    const a0 = await looks(); await pg.waitForTimeout(900); const a1 = await looks();
+    const off = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.handControl(), sh.hand.seen, VRE.store.get('vrHomeHands', true), !!(sh.hands && sh.hands.lm)]; });
+    ok('the Hands tile switches hand control off at home: the hand is no longer looked for, the finder stays loaded for the games, and the choice is kept', off[0] === false && off[1] === false && off[2] === false && off[3] === true && a1 === a0, off.join() + ' ' + (a1 - a0));
+    await pg.mouse.click(300, 150); await pg.waitForTimeout(600); // the button still picks: the ring is on the Hands tile, so this switches it back on
+    const b0 = await looks(); await pg.waitForTimeout(900); const b1 = await looks();
+    const on = await pg.evaluate(() => [window.__home.sh.handControl(), VRE.store.get('vrHomeHands', true)]);
+    ok('with hands off the viewer\'s button still picks; picking the tile again switches hand control back on', on[0] === true && on[1] === true && b1 > b0 + 5, on.join() + ' ' + (b1 - b0));
+    await pg.waitForFunction(() => window.__home.sh.hand.seen, null, { timeout: 5000 });
+  }
   // ---- moving the tiles about ----
   {
     const order0 = await pg.evaluate(() => window.__home.home.order());

@@ -34,6 +34,7 @@
     <li><b>Aim with your head.</b> A small ring marks the middle of your view. What it rests on lights up.</li>
     <li><b>Line it up first.</b> The thin line down the middle should sit between the two lenses, with the phone's edges even in the viewer.</li>
     <li><b>Pick</b> in any of three ways: press the viewer's button; or rest the ring on a thing for a second; or pinch thumb to index finger with your hand held out where the rear camera can see it (the ring turns blue when it does). A hand down by your waist is out of the camera's sight.</li>
+    <li><b>Hands on/off</b> (a tile in the room) switches hand control off here at home, which makes the picture smoother; the button and resting the ring still pick. The games keep their hand control either way.</li>
     <li><b>Move the tiles about:</b> pinch a tile, turn your head to carry it, and let go; it swaps places with the tile it is dropped on. The order is remembered. (This needs the pinch, so your hand held out where the camera sees it.)</li>
     <li><b>Pinch a window's bar and turn your head</b> to move it. The dot closes it; the corner sizes it. While a window is open the icons step aside; the <b>Home</b> icon, low down, brings them back.</li>
     <li><b>Pinch and hold on empty space</b> for a second (or pick Recenter) to bring everything back to the front.</li>
@@ -64,7 +65,7 @@
       'A picture takes ' + (LOG.withLook[0] ? (LOG.withLook[1] / LOG.withLook[0]).toFixed(0) : '-') + ' ms when the hand is looked for in it (' + LOG.withLook[0] + ' of them) and ' + (LOG.without[0] ? (LOG.without[1] / LOG.without[0]).toFixed(0) : '-') + ' ms when it is not (' + LOG.without[0] + '); the room was sent to the graphics chip ' + (pass.state.sent || 0) + ' times',
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
       'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
-      'Hand finder: ' + (sh.S.hands ? (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a hand was in sight ' + (LOG.frames ? Math.round((100 * LOG.seenFrames) / LOG.frames) : 0) + '% of the time; a look takes ' + (sh.hand.lookMs || 0).toFixed(0) + ' ms; camera reopened ' + (sh.S.camRestarts || 0) + ' times' : 'off'),
+      'Hand finder: ' + (sh.S.hands ? (sh.handControl() ? '' : 'switched off at home; ') + (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a hand was in sight ' + (LOG.frames ? Math.round((100 * LOG.seenFrames) / LOG.frames) : 0) + '% of the time; a look takes ' + (sh.hand.lookMs || 0).toFixed(0) + ' ms; camera reopened ' + (sh.S.camRestarts || 0) + ' times' : 'off'),
       'Picking: ' + (LOG.moves || 0) + ' tiles moved, ' + LOG.picks + ' picks, ' + LOG.misses + ' pinches or presses on nothing; windows open at exit: ' + wins.list.map((w) => w.id).join(', ') || 'none',
       'Games run inside: ' + (LOG.games.length ? LOG.games.map((g) => g.name + ' (ready in ' + g.readyMs + ' ms, ' + g.secs + ' s, looked ' + g.looks + ' times, hand found in ' + g.foundPct + '%)').join('; ') : 'none'),
       'Errors: ' + (LOG.errors.length ? LOG.errors.slice(0, 5).join(' | ') : 'none'),
@@ -98,6 +99,7 @@
     } }),
     about: () => wins.open({ id: 'about', title: 'About', w: 1.25, h: 0.86, draw: (x, W) => wins.text(x, W, ['Your head aims. Your hand picks, held low.', 'Windows stay put as your head turns.', 'It cannot follow your eyes, or where you walk.', 'Engine ' + VRE.version + '. Built with Claude by tbirdpower3000 and contributors.'], { gap: 8, px: 54 }) }),
     recenter: () => { sh.head.recenter(); sh.note('Straight ahead set', 1200); },
+    hands: () => { const on = !sh.handControl(); sh.handControl(on, 'vrHomeHands'); sh.note(!sh.S.hands ? ['No hand finder', 'The camera is off'] : on ? ['Hand control on', 'Hold a hand out and pinch'] : ['Hand control off', 'Press the button, or rest the ring'], 1800); },
     dev: () => { sh.dev.set(!sh.dev.on); $('devOn').checked = sh.dev.on; sh.note(sh.dev.on ? 'Dev view on' : 'Dev view off', 1200); },
   };
   // A page (a game, the atlas) does not open the moment its tile is picked. A card opens first: what it is, where it
@@ -138,7 +140,7 @@
   async function build() {
     const list = await VRE.loadApps('apps.json');
     sh = VRE.shell({ hands: () => $('useCam').checked, camera: () => $('useCam').checked, status: $('status'),
-      onStart() { LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
+      onStart() { sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit: report,
       onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
       onFrame(now) {

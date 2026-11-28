@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.9.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.10.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -78,6 +78,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 **2.8.0 (28 Nov 2026): from the first report off the phone.** The report said: inside the games the hand is found 68 to 92% of the time and nothing is asked twice; the camera is the ultra-wide at 60 pictures a second; but the home screen itself draws only 41 pictures a second, 97% of them late, and almost never sees a hand (1%). Two loads are cut: the room's picture is sent to the graphics chip 30 times a second where it was 60, and while no hand is in sight it is looked for 15 times a second where it was 30. The report now says how long a picture takes with and without a look for the hand in it, which tells the two costs apart, and each visit's figures are kept on the phone. The start page no longer says the hand can stay low: the camera looks forward, and a hand by the waist is out of its sight.
 
 **2.9.0 (28 Nov 2026): the tiles can be moved.** Pinch a tile and turn your head, and it is carried under the ring; let go and it settles into the nearest place on the grid, swapping with the tile that was there. A pinch without a turn of the head still opens it. The order is kept on the phone (`VRE.home({ movable: true, key })`); a link on the start page puts it back.
+
+**2.10.0 (28 Nov 2026): a tile to switch hand control off at home.** With it off the hand is not looked for on the home screen (the picture gets all its time), and things are picked with the viewer's button or by resting the ring. The hand finder stays loaded, so a game opened from home still gets it. The choice is remembered.
 
 **Adding an app** is a line in `apps.json`: `{ "name", "icon", "kind": "page", "url" }` for a game or page, or
 `"kind": "window", "app"` for a window the home page provides.

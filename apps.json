@@ -74,6 +74,14 @@
       "app": "dev",
       "color": "#8a3b3b",
       "about": "Show what the hand finder sees."
+    },
+    {
+      "name": "Hands on/off",
+      "icon": "✋",
+      "kind": "window",
+      "app": "hands",
+      "color": "#2f7d4f",
+      "about": "Switch hand control on or off here at home."
     }
   ]
 }
