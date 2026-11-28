@@ -25,6 +25,7 @@
   <label><input type="checkbox" id="lensOn" checked /> Fit the picture to the Cardboard's lenses</label>
   <label>Picture size <output id="lensSizeO">100%</output><br /><input type="range" id="lensSize" min="80" max="125" step="1" value="100" style="width: 100%" /></label>
   <label><input type="checkbox" id="useCam" checked /> Use the rear camera (for your hand, and to see your room). Without it, rest the ring on an icon for a second to pick it.</label>
+  <label>Video for the screen in the room: paste a YouTube link <input id="vidLink" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." style="box-sizing:border-box;width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(233,238,245,.3);background:rgba(233,238,245,.06);color:#e9eef5" /></label>
   <label><input type="checkbox" id="devOn" /> <b>Dev view.</b> A small panel in each eye shows the camera's picture with your hand's points drawn on it, and the tracking figures. It stays on inside the games. (There is a Dev view tile in the room, too, and a Front camera tile beside it: prop the phone up facing you and watch your own hand being found.)</label>
   <h2>Report</h2>
   <p class="muted">After you press Exit, what happened is written here. Press Copy and paste it to Claude: it says more than a description can.</p>
@@ -86,6 +87,7 @@
       'A picture takes ' + (LOG.withLook[0] ? (LOG.withLook[1] / LOG.withLook[0]).toFixed(0) : '-') + ' ms when the hand is looked for in it (' + LOG.withLook[0] + ' of them) and ' + (LOG.without[0] ? (LOG.without[1] / LOG.without[0]).toFixed(0) : '-') + ' ms when it is not (' + LOG.without[0] + '); the room was sent to the graphics chip ' + (pass.state.sent || 0) + ' times',
       held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
       heat,
+      VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') : 'Video screen: not opened',
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
       'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
       (() => { const t = sh.hand.tally, n = t[0] + t[1] + t[2], p = (k) => (n ? Math.round((100 * t[k]) / n) : 0); return 'Hands in view (home and games together, ' + n + ' looks): none ' + p(0) + '%, one ' + p(1) + '%, two ' + p(2) + '%'; })(),
@@ -125,6 +127,7 @@
     about: () => wins.open({ id: 'about', title: 'About', w: 1.25, h: 0.86, draw: (x, W) => wins.text(x, W, ['Your head aims. Your hand picks, held low.', 'Windows stay put as your head turns.', 'It cannot follow your eyes, or where you walk.', 'Engine ' + VRE.version + '. Built with Claude by tbirdpower3000 and contributors.'], { gap: 8, px: 54 }) }),
     recenter: () => { sh.head.recenter(); sh.note('Straight ahead set', 1200); },
     hands: () => { const on = !sh.handControl(); sh.handControl(on, 'vrHomeHands'); sh.note(!sh.S.hands ? ['No hand finder', 'The camera is off'] : on ? ['Hand control on', 'Hold a hand out and pinch'] : ['Hand control off', 'Press the button, or rest the ring'], 1800); },
+    video: () => openVideo(),
     frontcam: () => {
       if (!sh.S.stream) { sh.note(['No camera', 'It was not switched on at Start'], 1800); return; }
       const to = !sh.cameraFace();
@@ -134,6 +137,97 @@
     },
     dev: () => { sh.dev.set(!sh.dev.on); $('devOn').checked = sh.dev.on; sh.note(sh.dev.on ? 'Dev view on' : 'Dev view off', 1200); },
   };
+  // ---------- a video screen in the room ----------
+  // A YouTube video on a screen that stays put in the room, the way a headset's own video app shows one. A web page
+  // cannot draw another site's video into its 3D picture (the browser forbids reading it), so the video is YouTube's
+  // own player, laid over the view: one player for each eye, kept in step, each put where the lens will show it at
+  // the same place in the room. Left alone by this: 360 and VR videos (the player shows them flat on a phone).
+  // The left player carries the sound; the right one is silent. It starts silent: a phone lets a video start by
+  // itself only without sound, and Sound is then tried from the window's button.
+  const VID = { on: false, box: null, eyes: [], players: [], ready: 0, timer: 0, W: 320, H: 180, half: 0.42, log: { opened: 0, ready: 0, played: false, sound: '', err: '' } };
+  const vidId = (text) => { const t = String(text || '').trim(), m = /(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(t); return m ? m[1] : /^[\w-]{11}$/.test(t) ? t : ''; };
+  const VID_FIRST = 'aqz-KE-bpKQ'; // a free film (Big Buck Bunny, from the Blender Foundation), until the owner pastes a link
+  function closeVideo() {
+    if (!VID.on) return;
+    VID.on = false; clearInterval(VID.timer);
+    VID.players.forEach((p) => { try { p.destroy(); } catch (e) {} });
+    VID.players = []; VID.eyes = []; VID.ready = 0;
+    if (VID.box) { VID.box.remove(); VID.box = null; }
+    const w = wins.get('video'); if (w) w.close();
+  }
+  function openVideo() {
+    if (VID.on) { closeVideo(); sh.note('Video closed', 1200); return; }
+    const id = vidId(VRE.store.get('vrHomeVideo', '')) || VID_FIRST;
+    VID.on = true; VID.log.opened++; VID.log.err = '';
+    const box = (VID.box = document.createElement('div'));
+    box.id = 'vidBox'; box.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden;z-index:1';
+    const n = sh.STEREO ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const eye = document.createElement('div'), hold = document.createElement('div'), slot = document.createElement('div');
+      eye.style.cssText = 'position:absolute;top:0;bottom:0;overflow:hidden;' + (n === 2 ? 'width:50%;left:' + (i ? '50%' : '0') : 'left:0;right:0');
+      hold.style.cssText = 'position:absolute;left:0;top:0;width:' + VID.W + 'px;height:' + VID.H + 'px;transform-origin:50% 50%;visibility:hidden;background:#000;border-radius:6px;overflow:hidden';
+      hold.appendChild(slot); eye.appendChild(hold); box.appendChild(eye); VID.eyes.push({ eye, hold, slot });
+    }
+    document.getElementById('vreView').appendChild(box);
+    const win = wins.open({ id: 'video', title: 'Video', w: 1.3, h: 0.3,
+      draw(x, W) { wins.text(x, W, [VID.log.err || (VID.ready < VID.eyes.length ? 'Loading the video' : '')], { px: 44, y: 150 }); },
+      spots: [
+        { id: 'play', x: 30, y: 30, w: 290, h: 100, label: () => (VID.playing ? 'Pause' : 'Play'), select() { const a = VID.players[0]; if (!a || !a.playVideo) return; if (VID.playing) a.pauseVideo(); else a.playVideo(); } },
+        { id: 'sound', x: 340, y: 30, w: 290, h: 100, label: () => (VID.sound ? 'Sound off' : 'Sound on'), select() { const a = VID.players[0]; if (!a || !a.unMute) return; VID.sound = !VID.sound; if (VID.sound) { a.unMute(); a.setVolume(100); a.playVideo(); VID.log.sound = 'asked'; } else a.mute(); } },
+        { id: 'back', x: 650, y: 30, w: 290, h: 100, label: 'Back 10 s', select() { const a = VID.players[0]; if (a && a.seekTo) a.seekTo(Math.max(0, a.getCurrentTime() - 10), true); } },
+        { id: 'close', x: 960, y: 30, w: 290, h: 100, label: 'Close', select() { closeVideo(); } },
+      ] });
+    VID.win = win;
+    const make = () => {
+      if (!VID.on) return;
+      VID.eyes.forEach((E, i) => {
+        VID.players[i] = new YT.Player(E.slot, { width: VID.W, height: VID.H, videoId: id,
+          playerVars: { playsinline: 1, controls: 0, rel: 0, fs: 0, disablekb: 1, mute: 1, autoplay: 1, iv_load_policy: 3 },
+          events: {
+            onReady(ev) { VID.ready++; VID.log.ready++; try { ev.target.mute(); ev.target.playVideo(); } catch (e) {} if (win.redraw) win.redraw(); },
+            onStateChange(ev) { if (i === 0) { VID.playing = ev.data === 1; if (VID.playing) VID.log.played = true; if (win.redraw) win.redraw(); } },
+            onError(ev) { VID.log.err = ev.data === 101 || ev.data === 150 ? 'This video may only be played on YouTube itself' : ev.data === 100 ? 'This video was not found' : 'The video did not play (' + ev.data + ')'; if (win.redraw) win.redraw(); },
+          } });
+      });
+      // the right-hand player follows the left: same state, and pulled back in step when it drifts a quarter of a second
+      VID.timer = setInterval(() => {
+        const a = VID.players[0], b = VID.players[1];
+        if (!a || !a.getPlayerState) return;
+        const st = a.getPlayerState();
+        if (VID.sound && VID.log.sound === 'asked' && st === 1) VID.log.sound = a.isMuted && a.isMuted() ? 'refused' : 'on';
+        if (!b || !b.getPlayerState) return;
+        if (st === 1) { if (b.getPlayerState() !== 1) b.playVideo(); const d = a.getCurrentTime() - b.getCurrentTime(); if (Math.abs(d) > 0.25) b.seekTo(a.getCurrentTime() + 0.05, true); }
+        else if (st === 2 && b.getPlayerState() === 1) b.pauseVideo();
+      }, 500);
+    };
+    if (window.YT && window.YT.Player) make();
+    else {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) prev(); make(); };
+      if (!document.getElementById('ytApi')) { const s = document.createElement('script'); s.id = 'ytApi'; s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { VID.log.err = 'YouTube could not be reached'; if (win.redraw) win.redraw(); }; document.head.appendChild(s); }
+    }
+  }
+  // each picture: where the screen is in the room (above its window, so moving the window moves the screen), and so where each eye's player goes
+  const vq = new THREE.Quaternion(), vc = new THREE.Vector3(), vu = new THREE.Vector3();
+  function placeVideo() {
+    const w = wins.get('video');
+    if (!w) { closeVideo(); return; }
+    const yaw = w.yaw, pitch = w.pitch + 24 * Math.PI / 180, dir = (p, out) => out.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), -Math.cos(yaw) * Math.cos(p));
+    vq.copy(sh.camera.quaternion).invert();
+    dir(pitch, vc).applyQuaternion(vq); dir(pitch + 0.05, vu).applyQuaternion(vq);
+    const front = vc.z < -0.25 && vu.z < -0.2, vx = front ? vc.x / -vc.z : 0, vy = front ? vc.y / -vc.z : 0;
+    const roll = front ? Math.atan2(vu.x / -vu.z - vx, vu.y / -vu.z - vy) : 0, L = sh.lens, S = sh.S;
+    VID.eyes.forEach((E, i) => {
+      const side = VID.eyes.length === 2 ? (i ? 1 : -1) : 0, vxe = vx - side * (0.032 / 2.2); // (each eye sees a screen 2.2 m off a little to its own side)
+      let x, y, unit, s = 1, off = 0;
+      if (side && L.on && L.place && L.unit) { const p = L.place(vxe, vy, side); x = p.x; y = p.y; s = p.s; unit = L.unit; off = i ? S.w / 2 : 0; }
+      else { const tanH = Math.tan((sh.camera.fov * Math.PI) / 360), ew = side ? S.w / 2 : S.w; unit = S.h / 2 / tanH; x = ew / 2 + vxe * unit; y = S.h / 2 - vy * unit; }
+      const k = (2 * VID.half * unit * s) / VID.W, show = front && Math.hypot(vxe, vy) < 1.0 && VID.ready > i;
+      E.hold.style.visibility = show ? 'visible' : 'hidden';
+      if (show) E.hold.style.transform = 'translate(' + (x - off - VID.W / 2).toFixed(1) + 'px,' + (y - VID.H / 2).toFixed(1) + 'px) rotate(' + roll.toFixed(4) + 'rad) scale(' + k.toFixed(4) + ')';
+      E.at = show ? { x: x, y: y, k: k } : null;
+    });
+  }
   // A page (a game, the atlas) does not open the moment its tile is picked. A card opens first: what it is, where it
   // lives, and two buttons. A web page cannot be drawn inside this view (a browser will not paint one page into
   // another's 3D picture), so opening it means leaving for that page; the card says so, and the page offers the way back.
@@ -159,6 +253,7 @@
   // and the view never drops out. This page keeps drawing, with a line of words, until the game says it is running;
   // the game's Exit comes back here. Any other page is opened the ordinary way and offers a link back.
   function openPage(app, url) {
+    closeVideo(); // (a game takes the whole view)
     if (app.inside && sh.canHost(url)) {
       sh.note(['Opening ' + app.name, 'One moment'], 20000);
       const g = { name: app.name, t0: performance.now(), readyMs: -1, secs: 0, looks: 0, foundPct: 0 }, seen = [0, 0];
@@ -173,9 +268,10 @@
     const list = await VRE.loadApps('apps.json');
     sh = VRE.shell({ hands: () => $('useCam').checked, camera: () => $('useCam').checked, status: $('status'),
       onStart() { sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '' }); lastNow = 0; sh.dev.set($('devOn').checked); },
-      onExit: report,
+      onExit(x) { report(x); closeVideo(); },
       onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
       onFrame(now) {
+        if (VID.on) placeVideo();
         if (lastNow) {
           const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
           if (gap < 2000) { LOG.tAcc[0]++; LOG.tAcc[1] += gap; if (LOG.tAcc[0] >= 120) { if (LOG.trend.length < 600) LOG.trend.push([LOG.tAcc[1] / 120, sh.dev.figures().ms]); LOG.tAcc = [0, 0]; } } // (every 120 pictures: how long a picture and a look for the hand are taking now, to see whether the phone slows as it warms)
@@ -226,6 +322,7 @@
     $('fresh').onclick = () => fresh();
     newest().then((n) => { $('freshNote').textContent = n.failed ? '' : n.newer ? 'A newer version is ready' + (n.engine ? ' (engine ' + n.engine + ')' : '') + '. Press the button to get it.' : 'You have the newest (engine ' + VRE.version + ').'; if (n.newer) $('fresh').style.background = '#ffd88a', $('fresh').style.color = '#070b14'; });
     window.__fresh = { newest, fresh };
+    window.__vid = { VID, vidId, openVideo, closeVideo };
     window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report };
   }
   $('go').onclick = async () => {
@@ -236,6 +333,7 @@
   };
   $('tidyTiles').onclick = (e) => { e.preventDefault(); VRE.store.set('vrHomeOrder', []); $('status').textContent = 'Done. Reload the page to see it.'; };
   $('devOn').checked = !!VRE.store.get('vrDev', false);
+  $('vidLink').value = VRE.store.get('vrHomeVideo', ''); $('vidLink').onchange = () => { const t = $('vidLink').value.trim(); VRE.store.set('vrHomeVideo', t); $('status').textContent = !t ? '' : vidId(t) ? 'Video saved. Pick the Video tile in the room.' : 'That does not look like a YouTube video link.'; };
   // Some browsers (not an iPhone's) say how hard the processor is being pushed, in four words. The worst is kept for the report.
   try { if (window.PressureObserver) { const rank = ['nominal', 'fair', 'serious', 'critical']; new PressureObserver((rs) => rs.forEach((r) => { if (rank.indexOf(r.state) > rank.indexOf(LOG.strain)) LOG.strain = r.state; })).observe('cpu', { sampleInterval: 2000 }).catch(() => {}); } } catch (e) {}
   const ready = build().catch((e) => { $('status').textContent = 'The home screen could not be set up: ' + (e && e.message); });

@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.15.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.16.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -82,6 +82,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 **2.10.0 (28 Nov 2026): a tile to switch hand control off at home.** With it off the hand is not looked for on the home screen (the picture gets all its time), and things are picked with the viewer's button or by resting the ring. The hand finder stays loaded, so a game opened from home still gets it. The choice is remembered.
 
 **28 Nov 2026: the Planetary Atlas opens inside the home screen too** (atlas v15mk2.68): straight into VR, on the home's camera, picture and hand finder, with Exit VR, looking down or holding the button to come back. While it is borrowed the home's finder sees one hand, so the atlas's two-hand zoom is not available there.
+
+**2.16.0 (28 Nov 2026), live as a trial: a video screen in the room.** (Graded 73%, under the pass mark; put live at the owner's repeated ask so it can be tried on the phone, with the YouTube VR link-out tile kept beside it.) A Video tile shows a YouTube video on a screen that stays put in the room, above a small window of buttons (Play, Sound, Back 10 s, Close); move the window and the screen goes with it. A page may not draw another site's video into its own 3D picture, so it is YouTube's own player, one for each eye, kept in step, each laid over the view where the lens will show it (`lens.place`, new: where a direction lands on the page for one eye). The link is pasted on the start page. Not done: 360 and VR videos. Not yet tried with the real YouTube (this workshop's network blocks it), so it waits for a phone trial.
 
 **2.15.0 (28 Nov 2026): a tile that opens at once; YouTube in place of Hand training.** An entry in `apps.json` may say `"direct": true`: picking it opens the page straight away, with no card and Open button first. The Hand training tile is replaced by one that goes straight to YouTube. That leaves the home screen (YouTube is another site's page, or its own app, and is not drawn for the viewer's two lenses).
 

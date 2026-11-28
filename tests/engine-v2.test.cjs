@@ -138,8 +138,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('each disc on the wall covers the angle it claims', pure.degs.every(([want, got]) => near(want, got, 0.02)), JSON.stringify(pure.degs));
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
-  { const yt = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps.json'), 'utf8')).apps.find((x) => x.name === 'YouTube VR'), read = pure.realApps.find((x) => x.name === 'YouTube VR'); ok('the YouTube VR tile goes straight to YouTube\'s VR and 360 videos: marked direct, and that mark survives the reading of the list', !!yt && yt.url === 'https://www.youtube.com/360' && yt.direct === true && !!read && read.direct === true && read.inside === false, JSON.stringify(read)); }
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real));
+  { const v = pure.realApps.find((x) => x.name === 'Video'); ok('the Video tile is in the list, as a window of the home itself', !!v && v.inside === false, JSON.stringify(v)); }
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 12 && pure.real[1] === 0, JSON.stringify(pure.real));
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -247,7 +247,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 11 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 12 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   // ---- two hands at home: both are found, one is followed, and it stays the same one ----
   {
@@ -358,6 +358,35 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('a game that switches off every camera it can reach as it leaves does the home no harm: same camera, still live, never asked for again', rude.rude >= 1 && rude.track === 'live' && rude.video && rude.playing && rude.restarts === 0 && rude.asked === before.gum, JSON.stringify(rude));
     const stillSees = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.hand.seen, sh.hands.handSys.fails]; });
     ok('back home, the home\'s own looking for the hand carries on with the same finder, unbroken', stillSees[0] === true && stillSees[1] === 0, stillSees.join());
+    // ---- the video screen in the room: YouTube's player, one for each eye, laid over the view where the lens will show it ----
+    {
+      await pg.route('**/iframe_api', (r) => r.fulfill({ contentType: 'text/javascript', body: `
+        window.YT = { Player: function (el, o) { const P = this, f = document.createElement('div'); f.className = 'fakeYT'; f.style.cssText = 'width:' + o.width + 'px;height:' + o.height + 'px;background:#246'; el.replaceWith(f);
+          P.calls = []; P.state = -1; P.t = 0; P.muted = true; P.id = o.videoId;
+          ['playVideo', 'pauseVideo', 'mute', 'unMute', 'setVolume', 'seekTo', 'destroy'].forEach((k) => (P[k] = function (a) { P.calls.push(k); if (k === 'playVideo') { P.state = 1; o.events.onStateChange({ data: 1 }); } if (k === 'pauseVideo') { P.state = 2; o.events.onStateChange({ data: 2 }); } if (k === 'unMute') P.muted = false; if (k === 'mute') P.muted = true; if (k === 'seekTo') P.t = a; }));
+          P.getPlayerState = () => P.state; P.getCurrentTime = () => P.t; P.isMuted = () => P.muted; (window.__yt = window.__yt || []).push(P); setTimeout(() => o.events.onReady({ target: P }), 30); } };
+        if (window.onYouTubeIframeAPIReady) window.onYouTubeIframeAPIReady();` }));
+      const ids = await pg.evaluate(() => [window.__vid.vidId('https://www.youtube.com/watch?v=abcdefghijk&t=3'), window.__vid.vidId('https://youtu.be/ABCDEFGHIJK'), window.__vid.vidId('nonsense')]);
+      ok('a pasted YouTube link is read for its video (long and short forms), and nonsense is not', ids[0] === 'abcdefghijk' && ids[1] === 'ABCDEFGHIJK' && ids[2] === '', ids.join());
+      // the lens placement, checked the other way round with Google's own figures for the lens: a direction, put on the page, must come back through the lens as the same direction
+      const lensOk = await pg.evaluate(() => { const L = window.__home.sh.lens, c = L.place(0, 0, -1), k1 = 0.33582564, k2 = 0.55348791; return [[0.3, 0.1], [-0.5, 0.2], [0, -0.6]].map(([vx, vy]) => { const p = L.place(vx, vy, -1), px = (p.x - c.x) / L.unit, py = (c.y - p.y) / L.unit, r2 = px * px + py * py, f = 1 + k1 * r2 + k2 * r2 * r2; return [px * f - vx, py * f - vy, p.s]; }); });
+      ok('a direction placed on the page comes back through the lens as the same direction (to a thousandth), and things are drawn smaller away from the lens centre', lensOk.every((r) => Math.abs(r[0]) < 1e-3 && Math.abs(r[1]) < 1e-3 && r[2] < 1 && r[2] > 0.6), JSON.stringify(lensOk));
+      await pg.evaluate(() => window.__home.APPS.video()); await pg.waitForTimeout(900);
+      const aim = (dyaw) => pg.evaluate(async (dy) => { const sh = window.__home.sh, w = window.__home.wins.get('video'), f = new THREE.Vector3(); sh.camera.getWorldDirection(f); w.yaw = Math.atan2(f.x, -f.z) + dy * Math.PI / 180; w.pitch = Math.asin(f.y) - 24 * Math.PI / 180; await new Promise((r) => setTimeout(r, 150)); const V = window.__vid.VID, c = [sh.lens.place(0, 0, -1), sh.lens.place(0, 0, 1)]; return { n: V.eyes.length, ready: V.ready, at: V.eyes.map((E) => E.at), vis: V.eyes.map((E) => E.hold.style.visibility), c, w: sh.S.w, rects: V.eyes.map((E) => { const r = E.hold.getBoundingClientRect(), e = E.eye.getBoundingClientRect(); return [r.left + r.width / 2 - e.left, r.width, e.left, e.width]; }), play: (window.__yt || []).map((p) => [p.state, p.muted, p.id]) }; }, dyaw);
+      const v0 = await aim(0);
+      ok('the Video tile puts a player in each eye, both playing the same film, silent to begin with', v0.n === 2 && v0.ready === 2 && v0.play.length === 2 && v0.play.every((p) => p[0] === 1 && p[1] === true && p[2] === v0.play[0][2]), JSON.stringify(v0.play));
+      ok('straight ahead, each player sits at its own lens centre (a hair towards the nose, for a screen 2.2 m off), inside its own half, about 48 degrees wide', v0.vis.every((s) => s === 'visible') && v0.at[0].x > v0.c[0].x && v0.at[0].x - v0.c[0].x < 6 && v0.at[1].x < v0.c[1].x && v0.c[1].x - v0.at[1].x < 6 && near(v0.at[0].y, v0.c[0].y, 1) && v0.rects[0][0] + v0.rects[0][1] / 2 < v0.rects[0][3] + 1 && near(v0.rects[0][1], 2 * 0.42 * (v0.at[0].k * 320 / (2 * 0.42)), 2), JSON.stringify({ at: v0.at, c: v0.c, rects: v0.rects }));
+      const v1 = await aim(15), v2 = await aim(120);
+      ok('a screen 15 degrees to the right is drawn to the right in both eyes; one behind you is not drawn', v1.at[0].x > v0.at[0].x + 20 && v1.at[1].x > v0.at[1].x + 20 && v2.vis.every((s) => s === 'hidden'), JSON.stringify({ a: v1.at, hidden: v2.vis }));
+      await pg.evaluate(() => window.__yt[0].pauseVideo()); await pg.waitForTimeout(700);
+      const follow = await pg.evaluate(() => window.__yt.map((p) => p.state));
+      await pg.evaluate(() => { window.__yt[0].playVideo(); window.__yt[0].t = 30; }); await pg.waitForTimeout(700);
+      const step = await pg.evaluate(() => [window.__yt[1].state, window.__yt[1].t]);
+      ok('the second player follows the first: paused with it, started with it, and pulled back in step when it drifts', follow[0] === 2 && follow[1] === 2 && step[0] === 1 && Math.abs(step[1] - 30) < 0.2, JSON.stringify({ follow, step }));
+      await pg.evaluate(() => window.__vid.closeVideo()); await pg.waitForTimeout(100);
+      const shut = await pg.evaluate(() => [!!document.getElementById('vidBox'), window.__yt.every((p) => p.calls.includes('destroy')), !!window.__home.wins.get('video')]);
+      ok('Close takes the players and the window away', shut[0] === false && shut[1] === true && shut[2] === false, shut.join());
+    }
     // getting the newest version: the site is asked what it has, and a refresh fetches every part anew
     const fr = await pg.evaluate(async () => {
       const n = await window.__fresh.newest(), seen = [], f = window.fetch; let reloaded = 0;

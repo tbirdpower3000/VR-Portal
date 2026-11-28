@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.15.0' };
+  const VRE = { version: '2.16.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -128,6 +128,18 @@
     const lensSave = () => { lens.on = $('lensOn').checked; lens.size = +$('lensSize').value; $('lensSizeO').textContent = lens.size + '%'; lens.key = ''; store.set('vrLens', { on: lens.on, size: lens.size }); };
     $('lensOn').onchange = lensSave; $('lensSize').oninput = lensSave;
     const lensStretch = (r) => r * (1 + VIEWER.k1 * r * r + VIEWER.k2 * r * r * r * r);
+    // Where on the page a direction shows, for one eye: for things that are not drawn in the 3D picture but laid over
+    // it (a video player is a page element; it cannot be put through the lens shader). vx, vy: the direction as
+    // tangents from that eye's straight-ahead (right and up are positive); side: -1 the left eye, 1 the right.
+    // Gives the spot in the view's own points (from its top left) and s, how much the lens shrinks things there
+    // compared with its centre (1 at the centre). The lens stretch is undone by a few rounds of Newton's method.
+    lens.place = (vx, vy, side) => {
+      const v = Math.hypot(vx, vy), u = lensMat.uniforms, c = (side < 0 ? u.cL : u.cR).value;
+      let p = v;
+      for (let i = 0; i < 6 && v > 0; i++) { const p2 = p * p; p -= (lensStretch(p) - v) / (1 + 3 * VIEWER.k1 * p2 + 5 * VIEWER.k2 * p2 * p2); }
+      const k = v > 1e-6 ? p / v : 1;
+      return { x: (c.x + (vx * k) / u.size.value.x) * lens.w, y: (1 - (c.y + (vy * k) / u.size.value.y)) * lens.h, s: k };
+    };
     const lensMat = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
       uniforms: { map: { value: null }, size: { value: new THREE.Vector2() }, cL: { value: new THREE.Vector2() }, cR: { value: new THREE.Vector2() }, fL: { value: new THREE.Vector4() }, fR: { value: new THREE.Vector4() }, k: { value: new THREE.Vector2(VIEWER.k1, VIEWER.k2) }, rmax: { value: 1 } },
@@ -166,6 +178,7 @@
       const u = lensMat.uniforms;
       u.size.value.set(wmm / d, hmm / d);
       u.rmax.value = cap;
+      lens.w = w; lens.h = h; lens.unit = w / (wmm / d); // (unit: points of screen to one screen-to-lens distance; at the lens centre that is one unit of tangent)
       lens.fov = { outer: Math.atan(outer) / D, inner: Math.atan(inner) / D, up: Math.atan(up) / D, down: Math.atan(down) / D };
       // One eye is worked out and the other is its mirror image: the lens centre sits the same distance the other side
       // of the middle, and "towards the nose" and "towards the ear" change places.
