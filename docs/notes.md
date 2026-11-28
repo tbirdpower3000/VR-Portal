@@ -244,3 +244,19 @@ Two reports with Low Power Mode off: 58 and 52 pictures a second on average (28 
 How: `fetch(url, { cache: 'reload' })` for the page, both engines, apps.json and each page run inside replaces the browser's stored copies; then `location.reload()`. To know whether there is anything newer, the engine file is fetched with a changing query (which also goes round the site's own ten-minute store) and its version compared; and the page's Last-Modified is compared with `document.lastModified`, to catch a change to home.html alone. Not touched: the atlas's saved worlds in Cache Storage. Not solved: files a game loads besides its page are refreshed only by their own ten-minute life.
 
 Also in these reports: the atlas's hand was found in only 13% and 17% of its looks (games: 68 to 92%). Worth a look.
+
+## 28 Nov 2026: 2.14.0: pinch coasting; what other engines do (research)
+
+A read of how other engines handle our problems (WebXR and three.js, the Cardboard web library, the large hand-tracking kits, game-loop writing, MediaPipe's own guide). Two source sites could not be opened in full, so parts rest on search summaries. Ranked for this engine on this phone:
+1. hand finder in a worker (a look is 21 to 25 ms, longer than a picture); large; graphics-chip finder in a worker on iPhone Safari unverified; needs a phone trial
+2. head prediction: lead the view by about one picture from the gyro's turn rate (the old Cardboard web library led by about 40 ms)
+3. coast a held pinch through a short tracking loss: DONE here (200 ms)
+4. lower sharpness by drawing into a smaller part of one eye picture instead of rebuilding it
+5. fixed-step game rules, drawn in between
+6. requestVideoFrameCallback to time each look (iPhone support unverified)
+7 to 10. mesh lens bending, multisampled eye picture, neck model, object reuse
+Already on a par: targets by angle (3 degrees), head aims and pinch picks with the target locked at onset, part-picture hand following. Not for us: foveation and reprojection (no WebXR on iPhone Safari), viewer QR profiles, direct touch and hand rays (raised arm).
+
+Check for coasting: with coast set to 0 the new check fails (the pinch is gone a tenth of a second into the loss); with 200 it passes.
+
+Game design bot, same day (read-only review; gaze rounds played in the desktop rig, hand rounds say nothing as the stand-in hand does not aim). First pick for both games: a saved best score with "New best!". Then: hit sounds that differ from misses and a streak chime (Skeet), lower effort to cut, 40 to 20 degrees a second and fruit within 22 degrees not 38 (Fruit Slicer), "Easy on the arm" as Skeet's default with a rest at clay 10, difficulty that follows the player, saying when the hand in use changed. Next ideas: gold targets after 5 in a row, a third game "Bell Garden" (look at a bell, drop the thumb to ring it, repeat a growing tune; almost no arm movement), Calm and Doubles modes for Skeet, a lifetime tally.

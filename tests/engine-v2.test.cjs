@@ -154,6 +154,20 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   await pinch(pg, false);
   let s2 = await st();
   ok('the pick is locked when the pinch begins: it goes to what was lit then, not to where the head ended up', down && s2.T[s0.goal].hit === 1 && Object.values(s2.T).reduce((a, v) => a + v.miss, 0) === 0, JSON.stringify(s2.T[s0.goal]));
+  // a held pinch rides through a short loss of the hand, and lets go after a long one
+  {
+    const goalNow = (await st()).goal, hits0 = (await st()).T[goalNow].hit;
+    await lookAt(pg, '__v2p', 'K.goal.mesh'); await pinch(pg, true);
+    await pg.evaluate(() => (window.__fake.on = false)); await pg.waitForTimeout(110);
+    const mid = (await st()).down;
+    await pg.evaluate(() => (window.__fake.on = true)); await pg.waitForTimeout(200);
+    const back = (await st()).down;
+    await pg.evaluate(() => (window.__fake.on = false)); await pg.waitForTimeout(600);
+    const gone = (await st()).down;
+    await pg.evaluate(() => { window.__fake.on = true; window.__fake.pinch = false; }); await pg.waitForTimeout(300);
+    const unit = await pg.evaluate(() => { const p = VRE.pinch({ coast: 0 }), q = [{ x: 0, y: 0 }]; const pts = (g) => { const a = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 })); a[9] = { x: 0, y: 1, z: 0 }; a[8] = { x: g, y: 0, z: 0 }; return a; }; p.feed(pts(0.1)); p.feed(pts(0.1)); return [p.pinching, p.feed(null)]; });
+    ok('a held pinch rides through a brief loss of the hand (still held a tenth of a second in, and when the hand is back), lets go after a long one, and with coasting set to nothing drops at once as before', mid === true && back === true && gone === false && unit[0] === true && unit[1] === false, JSON.stringify({ mid, back, gone, unit, hits0 }));
+  }
   await lookDir(pg, '__v2p', 60, 40); await pinch(pg, true, 200); await pinch(pg, false);
   let s3 = await st();
   ok('a pinch on nothing is counted as a miss, against the size being aimed for', s3.T[s3.goal].miss === 1, JSON.stringify(s3.T[s3.goal]));

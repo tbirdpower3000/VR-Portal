@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.13.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.14.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -82,6 +82,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 **2.10.0 (28 Nov 2026): a tile to switch hand control off at home.** With it off the hand is not looked for on the home screen (the picture gets all its time), and things are picked with the viewer's button or by resting the ring. The hand finder stays loaded, so a game opened from home still gets it. The choice is remembered.
 
 **28 Nov 2026: the Planetary Atlas opens inside the home screen too** (atlas v15mk2.68): straight into VR, on the home's camera, picture and hand finder, with Exit VR, looking down or holding the button to come back. While it is borrowed the home's finder sees one hand, so the atlas's two-hand zoom is not available there.
+
+**2.14.0 (28 Nov 2026): a held pinch rides through a brief loss of the hand.** One missed look used to end a drag and cancel a pick. A pinch that is being held now lasts through up to a fifth of a second without the hand (`VRE.pinch({ coast: 200 })`; 0 gives the old behaviour). From a look at how other VR kits handle tracking loss.
 
 **28 Nov 2026: Get the newest version (home page).** A page saved to the phone's home screen has no reload button, and the phone keeps its own copies of the page and its parts. The start page now asks the site what it has, says whether a newer version is ready, and its button fetches the page, both engines, the app list and the games and atlas anew before loading again. The site itself can take up to ten minutes to hand out a new version after a change.
 
