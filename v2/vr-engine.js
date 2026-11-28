@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.6.0' };
+  const VRE = { version: '2.7.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -617,6 +617,61 @@
     };
     return api;
   };
+
+  // ---------- drawing the two eyes ----------
+  // One picture's drawing, as both games did it: through the lens fitting if it is on, else the two eyes side by side,
+  // else (no viewer: a desktop) one plain view. w and h are the view's size in screen points.
+  // VRE.eyes({ renderer, scene, camera, stereo, lens, lensRender, both }, w, h)   both: draw for two eyes
+  VRE.eyes = function (o, w, h) {
+    const renderer = o.renderer, scene = o.scene, camera = o.camera, stereo = o.stereo;
+    renderer.setScissorTest(false);
+    renderer.clear();
+    if (o.both && o.lens.on) o.lensRender(w, h);
+    else if (o.both) {
+      stereo.update(camera);
+      renderer.setScissorTest(true);
+      renderer.setScissor(0, 0, w / 2, h); renderer.setViewport(0, 0, w / 2, h);
+      renderer.render(scene, stereo.cameraL);
+      renderer.setScissor(w / 2, 0, w / 2, h); renderer.setViewport(w / 2, 0, w / 2, h);
+      renderer.render(scene, stereo.cameraR);
+    } else {
+      renderer.setViewport(0, 0, w, h);
+      renderer.render(scene, camera);
+    }
+  };
+
+  // ---------- a game opened from the home screen ----------
+  // Call once the game's start() exists. Three cases:
+  //   - inside the home screen (VRE.host): the start page is hidden and the game starts at once; the home's camera,
+  //     sound, hand finder and motion are lent, so there is nothing to wait for;
+  //   - on its own page with ?from=home: a link back is shown, and the game starts in VR without the start page. A phone
+  //     that has already been allowed motion on this site carries on at once; one that wants to be asked again will
+  //     only ask after a press, so the whole screen becomes the button, for one press of the viewer's button;
+  //   - otherwise nothing: the start page as usual.
+  // Permissions cannot be handed from page to page; what a phone remembers for this site, it remembers by itself.
+  VRE.homeStart = function (start, opt) {
+    const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
+    const TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (VRE.host) { const s = $((opt && opt.setup) || 'setup'); if (s) s.hidden = true; start(); return 'inside'; }
+    if (Q.get('from') !== 'home') return '';
+    if ($('backHome')) $('backHome').hidden = false;
+    const tap = document.createElement('div'), side = TOUCH && innerHeight > innerWidth;
+    tap.id = 'tapStart';
+    tap.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:' + (side ? 'column' : 'row') + ';background:#070b14;color:#e9eef5;font:600 1.4rem system-ui,sans-serif;text-align:center;cursor:pointer';
+    tap.innerHTML = [0, 1].map(() => '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:12px"><span style="width:84px;height:84px;border-radius:50%;border:6px solid #ffd88a;box-sizing:border-box"></span><b>Press the button to start</b></div>').join('');
+    document.body.appendChild(tap);
+    const begin = () => { if (!tap.parentNode) return; tap.remove(); start(); };
+    tap.onclick = begin;
+    const asks = window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function';
+    let flowing = false;
+    const hear = (e) => { if (e.alpha != null) flowing = true; };
+    addEventListener('deviceorientation', hear);
+    setTimeout(() => { removeEventListener('deviceorientation', hear); if (flowing || !asks) begin(); }, 600);
+    return 'own page';
+  };
+  // The Exit button's job. Inside the home screen, Exit goes back to it: the camera is the home's and is left open, and
+  // the home takes the frame away. On the game's own page, Exit is the game's own stop().
+  VRE.exitTo = (stop, S) => () => { if (VRE.host && VRE.host.back) { S.on = false; S.stream = null; VRE.host.back(); } else stop(); };
 
   // ---------- steady, continuous hand control ----------
   // The hand tells the software what to do; it does not hold the thing it moves. Three pieces, proved in the atlas

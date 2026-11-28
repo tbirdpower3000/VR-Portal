@@ -32,14 +32,16 @@ had to be made twice. That shared half now lives here once.
 | `VRE.lookGate()` | When to look for the hand: never a repeated time, at most 60 times a second, 30 when the view is slow |
 | `VRE.fileStore()` | Large data files kept in the phone's own store after the first download |
 | `VRE.recorder()` | Keeps what the hand finder saw during play (points, no picture), for tuning against a real hand |
+| `VRE.head()`, `VRE.eyes()` | Which way the head is turned (with the rotation-lock handling and recenter), and drawing the two eyes |
+| `VRE.host`, `VRE.homeStart()`, `VRE.exitTo()` | Running inside the VR Portal home screen: lent camera, sound, hand finder; starting at once; Exit going back |
 | `VRE.sound()` | Tones and noise, placed left or right |
 
-Still in each game, not yet shared: head tracking and the rotation-lock handling, the
-hand-in-the-room aiming, the thumb trigger, and each game's own rules.
+Still in each game, not yet shared: the hand-in-the-room aiming, the thumb trigger, the start
+and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.6.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.7.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -113,6 +115,8 @@ the motion sensors and the lenses are not there.
 
 ## Versions
 
+- **1.7.0** (28 Nov 2026): **The games' shared code moved in.** Skeet VR and Fruit Slicer VR each carried the same text for the head (motion sensors, the rotation-lock quarter turn, dragging on a desktop, the viewer's button as a tap), for drawing the two eyes, and for starting when opened from the home screen. It is now here once: `VRE.head`, `VRE.eyes`, `VRE.homeStart`, `VRE.exitTo`. Each game is about 90 lines shorter (Skeet 1071 to about 1000 with its new reload bar, Fruit Slicer 728 to 637) and plays the same. Still each game's own: its start and stop, its page's look, its aim and its rules.
+- **1.6.1, 1.6.2** (28 Nov 2026): inside the home screen a game is also lent the home's hand finder and its video element (see v2 below).
 - **1.6.0** (28 Nov 2026): `VRE.host`: a game can run inside the VR Portal home screen. Where the home has left its note, `VRE.camera` takes the home's open camera and does not ask for one, and `VRE.sound` uses the home's sound. On a game's own page nothing changes. A small, listed addition to v1, so the games need not move to v2 for it.
 - **1.5.0** (27 Nov 2026): Steady, continuous hand control, proved in the atlas and copied unchanged: `VRE.steady` (spike removal plus One Euro), `VRE.glide` (smooth, never-overshooting movement toward a target, for cursors and for anything the hand orders about) and `VRE.handGuard` (refuses a sighting that jumps or changes size too much, and a pinch seen only once). The idea: the hand tells the software what to do; it does not hold what it moves.
 - **1.4.0** (27 Nov 2026): Two pieces proved in the atlas. `VRE.lookGate()` says when to look for the hand: never with a repeated time (MediaPipe refuses every picture after one), at most 60 times a second, and 30 while the view is running slow, so hand finding no longer takes the time the picture needs. `VRE.fileStore(name)` keeps large data files in the browser's Cache Storage after the first download, so they reopen at once, offline, and need not be held in memory.

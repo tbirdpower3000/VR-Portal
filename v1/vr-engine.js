@@ -11,6 +11,8 @@
 //   VRE.camera()         opening the rear camera (the player's choice of lens, 60 pictures a second, recovery)
 //   VRE.lensChoice()     the Auto / Fisheye / Regular choice on a setup page
 //   VRE.hands()          the hand finder (graphics chip first, processor if not; looking at part of the picture)
+//   VRE.head()           which way the head is turned, from the phone's motion sensors (the games' own text, shared from 1.7.0)
+//   VRE.eyes() VRE.homeStart() VRE.exitTo()   drawing the two eyes; starting when opened from the home screen; Exit (shared from 1.7.0)
 //   VRE.steady() VRE.glide() VRE.handGuard()   steady, continuous hand control: cleaned sightings, gliding movement, false input refused
 //   VRE.lookGate()       when to look for the hand: never a repeated time, at most so many times a second, fewer when the view is slow
 //   VRE.fileStore()      large data files kept in the phone's own store after the first download
@@ -24,7 +26,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.6.2' };
+  const VRE = { version: '1.7.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -498,6 +500,168 @@
     }
     return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, get lm() { return landmarker; } };
   };
+
+  // ---------- the head ----------
+  // Which way the head is turned, from the phone's motion sensors. Taken out of Skeet VR v0.20 by slicing its own text
+  // (the sensor reading, the rotation-lock handling, the turn of the view, the drag that stands in on a desktop), so it
+  // behaves as it did there. What it does:
+  //   - the phone's sensors give its attitude; that is turned into the direction the viewer is looking;
+  //   - with the phone's rotation lock on, the page stays upright when the phone goes sideways into the viewer; the
+  //     sensors still show which way it was turned, and the whole view is drawn a quarter turn round to match;
+  //   - "straight ahead" is wherever you are facing when recenter() is called. Call it as play BEGINS, not when Start is
+  //     pressed: at the press the phone is still in the hand, not in the viewer (lab notebook, 23 Nov);
+  //   - with no motion sensors (a desktop), dragging the picture looks around.
+  // In v1 from 1.7.0: both games used to carry this text themselves, word for word; now they share it.
+  // const head = VRE.head({ camera, el: renderer.domElement, onTurn, onTap });
+  //   await head.ask()     from the Start button's own press, with nothing waited for before it: an iPhone only asks
+  //                        the first time, and only then. Gives 'granted', 'refused' or 'none' (no sensors to ask).
+  //   head.apply()         every picture: turns the camera
+  //   head.recenter()      the way you face now becomes straight ahead
+  //   head.fit(view, renderer)   sizes and turns the view for the phone as it is held; gives { w, h, ready }
+  //   head.motion, head.rot, head.jumped (true for the one picture after straight ahead was set again)
+  VRE.head = function (o_) {
+    const camera = o_.camera, el = o_.el;
+    const TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    let rot = 0;
+    const devQ = new THREE.Quaternion(), yawQ = new THREE.Quaternion();
+    const q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q0 = new THREE.Quaternion();
+    let haveMotion = false, drag = { yaw: 0, pitch: 0 }, recentre = true, listening = false;
+    const fwd = new THREE.Vector3(), upY = new THREE.Vector3(0, 1, 0);
+    function onOrient(e) {
+      if (e.alpha == null) return;
+      haveMotion = true;
+      eul.set(e.beta * D, e.alpha * D, -e.gamma * D, 'YXZ');
+      devQ.setFromEuler(eul).multiply(q1);
+      let o = (screen.orientation && screen.orientation.angle) != null ? screen.orientation.angle : window.orientation || 0;
+      if (TOUCH && innerHeight > innerWidth) {
+        // the page is upright: is the phone itself on its side? Its right-hand edge points up or down when it is.
+        const ry = fwd.set(1, 0, 0).applyQuaternion(devQ).y, nr = ry > 0.6 ? 90 : ry < -0.6 ? -90 : Math.abs(ry) < 0.3 ? 0 : rot;
+        if (nr !== rot) { rot = nr; if (o_.onTurn) o_.onTurn(rot); }
+        o = rot;
+      }
+      devQ.multiply(q0.setFromAxisAngle(zee, -o * D));
+    }
+    function applyHead() {
+      api.jumped = false;
+      if (haveMotion) {
+        if (recentre) {
+          fwd.set(0, 0, -1).applyQuaternion(devQ);
+          yawQ.setFromAxisAngle(upY, -Math.atan2(-fwd.x, -fwd.z));
+          recentre = false; api.jumped = true;
+        }
+        camera.quaternion.copy(yawQ).multiply(devQ);
+      } else if (drag.q) camera.quaternion.fromArray(drag.q).normalize(); // a replayed head, in tests
+      else {
+        eul.set(drag.pitch, drag.yaw, 0, 'YXZ');
+        camera.quaternion.setFromEuler(eul);
+      }
+      camera.updateMatrixWorld(true);
+    }
+    let pd = null;
+    el.addEventListener('pointerdown', (e) => { pd = [e.clientX, e.clientY, false]; });
+    el.addEventListener('pointermove', (e) => {
+      if (!pd || haveMotion) return;
+      const dx = e.clientX - pd[0], dy = e.clientY - pd[1];
+      if (Math.abs(dx) + Math.abs(dy) > 4) pd[2] = true;
+      drag.yaw -= dx * 0.004; drag.pitch = Math.max(-1.2, Math.min(1.2, drag.pitch - dy * 0.004));
+      pd[0] = e.clientX; pd[1] = e.clientY;
+    });
+    el.addEventListener('pointerup', () => {
+      if (pd && !pd[2] && o_.onTap) o_.onTap(); // the viewer's button is a tap on the screen
+      pd = null;
+    });
+    const api = {
+      jumped: false,
+      get motion() { return haveMotion; },
+      get rot() { return rot; },
+      get quaternion() { return camera.quaternion; },
+      apply: applyHead,
+      recenter() { recentre = true; }, // (as in the games: with no motion sensors, where the picture is dragged, nothing changes)
+      async ask() {
+        let answer = 'none';
+        // motion: iPhone asks once, and only from a button press
+        try {
+          if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const r = await DeviceOrientationEvent.requestPermission();
+            answer = r === 'granted' ? 'granted' : 'refused';
+          }
+        } catch (e) { answer = 'refused'; }
+        if (!listening) { window.addEventListener('deviceorientation', onOrient); listening = true; }
+        return answer;
+      },
+      stop() { window.removeEventListener('deviceorientation', onOrient); listening = false; },
+      // the view's size and turn for the phone as it is held now (the page's size, and the quarter turn if rotation lock is on)
+      fit(view, renderer) {
+        const pw = innerWidth, ph = innerHeight, pageLand = !TOUCH || pw > ph;
+        if (pageLand) rot = 0;
+        const turned = !pageLand && rot !== 0, w = turned ? ph : pw, h = turned ? pw : ph;
+        const st = view.style;
+        st.width = w + 'px'; st.height = h + 'px';
+        st.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        return { w, h, ready: pageLand || turned, turned, rot };
+      },
+      test: { look(yawDeg, pitchDeg) { drag.yaw = yawDeg * D; drag.pitch = pitchDeg * D; drag.q = null; }, quat(q) { drag.q = q; } },
+    };
+    return api;
+  };
+
+  // ---------- drawing the two eyes ----------
+  // One picture's drawing, as both games did it: through the lens fitting if it is on, else the two eyes side by side,
+  // else (no viewer: a desktop) one plain view. w and h are the view's size in screen points.
+  // VRE.eyes({ renderer, scene, camera, stereo, lens, lensRender, both }, w, h)   both: draw for two eyes
+  VRE.eyes = function (o, w, h) {
+    const renderer = o.renderer, scene = o.scene, camera = o.camera, stereo = o.stereo;
+    renderer.setScissorTest(false);
+    renderer.clear();
+    if (o.both && o.lens.on) o.lensRender(w, h);
+    else if (o.both) {
+      stereo.update(camera);
+      renderer.setScissorTest(true);
+      renderer.setScissor(0, 0, w / 2, h); renderer.setViewport(0, 0, w / 2, h);
+      renderer.render(scene, stereo.cameraL);
+      renderer.setScissor(w / 2, 0, w / 2, h); renderer.setViewport(w / 2, 0, w / 2, h);
+      renderer.render(scene, stereo.cameraR);
+    } else {
+      renderer.setViewport(0, 0, w, h);
+      renderer.render(scene, camera);
+    }
+  };
+
+  // ---------- a game opened from the home screen ----------
+  // Call once the game's start() exists. Three cases:
+  //   - inside the home screen (VRE.host): the start page is hidden and the game starts at once; the home's camera,
+  //     sound, hand finder and motion are lent, so there is nothing to wait for;
+  //   - on its own page with ?from=home: a link back is shown, and the game starts in VR without the start page. A phone
+  //     that has already been allowed motion on this site carries on at once; one that wants to be asked again will
+  //     only ask after a press, so the whole screen becomes the button, for one press of the viewer's button;
+  //   - otherwise nothing: the start page as usual.
+  // Permissions cannot be handed from page to page; what a phone remembers for this site, it remembers by itself.
+  VRE.homeStart = function (start, opt) {
+    const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
+    const TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (VRE.host) { const s = $((opt && opt.setup) || 'setup'); if (s) s.hidden = true; start(); return 'inside'; }
+    if (Q.get('from') !== 'home') return '';
+    if ($('backHome')) $('backHome').hidden = false;
+    const tap = document.createElement('div'), side = TOUCH && innerHeight > innerWidth;
+    tap.id = 'tapStart';
+    tap.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:' + (side ? 'column' : 'row') + ';background:#070b14;color:#e9eef5;font:600 1.4rem system-ui,sans-serif;text-align:center;cursor:pointer';
+    tap.innerHTML = [0, 1].map(() => '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:12px"><span style="width:84px;height:84px;border-radius:50%;border:6px solid #ffd88a;box-sizing:border-box"></span><b>Press the button to start</b></div>').join('');
+    document.body.appendChild(tap);
+    const begin = () => { if (!tap.parentNode) return; tap.remove(); start(); };
+    tap.onclick = begin;
+    const asks = window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function';
+    let flowing = false;
+    const hear = (e) => { if (e.alpha != null) flowing = true; };
+    addEventListener('deviceorientation', hear);
+    setTimeout(() => { removeEventListener('deviceorientation', hear); if (flowing || !asks) begin(); }, 600);
+    return 'own page';
+  };
+  // The Exit button's job. Inside the home screen, Exit goes back to it: the camera is the home's and is left open, and
+  // the home takes the frame away. On the game's own page, Exit is the game's own stop().
+  VRE.exitTo = (stop, S) => () => { if (VRE.host && VRE.host.back) { S.on = false; S.stream = null; VRE.host.back(); } else stop(); };
 
   // ---------- steady, continuous hand control ----------
   // The hand tells the software what to do; it does not hold the thing it moves. Three pieces, proved in the atlas

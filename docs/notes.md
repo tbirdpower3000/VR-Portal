@@ -150,3 +150,11 @@ From the phone, on 2.5.0: "the hand tracking is working great" inside the games.
 Asked for next: a way back home from inside a game without taking the viewer off. After a round the games wait for another and offer nothing else. Built at the home's level so that no game needs to know: looking down past 48 degrees, or holding the button, for 1.5 s. The home is quiet while a game runs, but it still hears the motion sensors (it passes them on), so it can tell where the head points ten times a second at almost no cost. The button is heard by listening inside the frame for a press that is not let go.
 
 To watch for on the phone: whether 48 degrees is ever reached by accident in play (Fruit Slicer's fruit comes up from below); whether the card, which is not fitted to the lenses, reads well; whether a held press also fires a shot in Skeet when it begins (it will: the game sees the press too).
+
+## 28 Nov 2026: the games' shared code moves into the engine (v1 1.7.0)
+
+Measured first: 174 longer lines were word for word the same in the two games. Moved now: the head (17 lines the same, about 45 in all with the pointer handling), the drawing of the two eyes (13), and the opened-from-home start and Exit (about 25). The head's text had already been cut from Skeet for v2, so v1 got the same cut, with one difference kept on purpose: in v1 `recenter()` does nothing where the picture is dragged (a desktop), exactly as the games behaved; v2's also sets the drag back to the middle.
+
+How it was checked: both games through their drivers in three modes each (hand with practice, gaze, gaze without lens fitting), the three opened-from-home cases, and both real games run inside the home with the three repos served as one site. Same results as before the move.
+
+Not moved, and why: start and stop (36 lines alike, but threaded through each game's own flow; a shared version would need the games to agree on more than they do), the page's CSS (moving it into the script would let the page flash unstyled), the first lines of hand tracking (they differ after ten lines).
