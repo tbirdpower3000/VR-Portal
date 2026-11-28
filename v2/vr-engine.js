@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.7.2' };
+  const VRE = { version: '2.8.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1363,8 +1363,12 @@
   // const pass = VRE.passthrough({ camera, scene, vid, across: 100 });   pass.set(0..1)   pass.update()  each picture
   VRE.passthrough = function (o) {
     const FAR = 90, camera = o.camera;
-    const tex = new THREE.VideoTexture(o.vid);
-    tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    // The camera gives 60 pictures a second; the room behind everything does not need them all. Each one sent to the
+    // graphics chip costs time the drawing needs (the phone's report of 28 Nov: 41 pictures a second at home, 97% of
+    // them late). So the picture is sent 30 times a second at most, and not at all while the sky covers it.
+    const tex = new THREE.Texture(o.vid);
+    tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.format = THREE.RGBFormat;
+    let sentAt = 0;
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, depthTest: false, depthWrite: false }));
     plane.renderOrder = -20; plane.position.z = -FAR; plane.frustumCulled = false;
     camera.add(plane);
@@ -1390,6 +1394,8 @@
       update(turnDeg) {
         const vw = o.vid.videoWidth, vh = o.vid.videoHeight, live = !!(vw && vh && o.vid.readyState >= 2);
         if (live !== P.live) { P.live = live; api.set(P.value); }
+        const t = performance.now();
+        if (live && plane.visible && t - sentAt >= 1000 / (o.perSecond || 30) - 2) { sentAt = t; tex.needsUpdate = true; P.sent = (P.sent || 0) + 1; }
         if (!live || (vw === P.w && vh === P.h && (turnDeg || 0) === P.turn)) return;
         P.w = vw; P.h = vh; P.turn = turnDeg || 0;
         // True size first: the picture as wide as the camera's own view. But the eye sees about 42 degrees up and down
@@ -1536,14 +1542,21 @@
     const stamp = () => (lastStamp = Math.max(performance.now(), lastStamp + 0.05));
     // one look for the hand: at most 30 a second, never with a repeated time, fewer when the view runs slow
     function lookForHand(now) {
+      // While no hand is in sight it is looked for 15 times a second, not 30: a look takes time out of the picture's
+      // own, and here the head does the aiming, so nothing is lost but a fifteenth of a second in noticing a hand.
+      if (!hand.seen && now - (hand.lookAt || 0) < 62) return;
       if (!hands || !hands.lm || vid.readyState < 2 || !gate(now, vid.currentTime, perf.ft > 22)) return;
+      hand.lookAt = now;
       let res = null;
+      const t0 = performance.now();
       try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
       const lm = res && res.landmarks && res.landmarks[0];
       hands.roiAfter(lm);
-      dev.saw(lm, 'home', performance.now() - now);
+      const took = performance.now() - t0;
+      hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
+      dev.saw(lm, 'home', took);
       if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); return; }
       const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
       if (how === 'doubt') return; // a sighting that jumped: not believed, the hand is where it was

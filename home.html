@@ -33,7 +33,7 @@
   <ul>
     <li><b>Aim with your head.</b> A small ring marks the middle of your view. What it rests on lights up.</li>
     <li><b>Line it up first.</b> The thin line down the middle should sit between the two lenses, with the phone's edges even in the viewer.</li>
-    <li><b>Pinch to pick</b>, thumb to index finger, with your hand low. The viewer's button does the same.</li>
+    <li><b>Pick</b> in any of three ways: press the viewer's button; or rest the ring on a thing for a second; or pinch thumb to index finger with your hand held out where the rear camera can see it (the ring turns blue when it does). A hand down by your waist is out of the camera's sight.</li>
     <li><b>Pinch a window's bar and turn your head</b> to move it. The dot closes it; the corner sizes it. While a window is open the icons step aside; the <b>Home</b> icon, low down, brings them back.</li>
     <li><b>Pinch and hold on empty space</b> for a second (or pick Recenter) to bring everything back to the front.</li>
     <li><b>Surroundings</b> has the dial: your room, your room dimmed, or a sky.</li>
@@ -50,7 +50,7 @@
   $('ver').textContent = 'engine ' + VRE.version;
   let sh = null, wins = null, pass = null, home = null, lastTick = 0, fps = 60, lastNow = 0;
   // what went wrong and what was done, kept for the report
-  const LOG = { errors: [], games: [], picks: 0, misses: 0, slow: 0, frames: 0, t0: 0, worstMs: 0 };
+  const LOG = { errors: [], games: [], picks: 0, misses: 0, slow: 0, frames: 0, t0: 0, worstMs: 0, sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0 };
   addEventListener('error', (e) => LOG.errors.push(String(e.message).slice(0, 140)));
   addEventListener('unhandledrejection', (e) => LOG.errors.push(String(e.reason && e.reason.message || e.reason).slice(0, 140)));
   function report() {
@@ -58,15 +58,21 @@
     const lines = [
       'VR Portal home report, engine ' + VRE.version + ', ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
       'Screen ' + innerWidth + 'x' + innerHeight + ' points, ' + devicePixelRatio + ' pixels a point; view ' + (sh.S.turned ? 'turned ' + sh.S.rot + ' (rotation lock)' : 'not turned') + '; ' + secs + ' s in the room',
-      'Pictures: ' + Math.round(fps) + ' a second at the end; ' + (LOG.frames ? Math.round((100 * LOG.slow) / LOG.frames) : 0) + '% of them late (over 25 ms); worst gap ' + Math.round(LOG.worstMs) + ' ms; sharpness ' + sh.perf.pr + ' (of ' + sh.perf.min + ' to ' + sh.perf.max + ')',
+      'Pictures: ' + Math.round(fps) + ' a second at the end, ' + (LOG.sumMs ? ((1000 * LOG.frames) / LOG.sumMs).toFixed(0) : 0) + ' on average; ' + (LOG.frames ? Math.round((100 * LOG.slow) / LOG.frames) : 0) + '% of them late (over 25 ms); worst gap ' + Math.round(LOG.worstMs) + ' ms; sharpness ' + sh.perf.pr + ' (of ' + sh.perf.min + ' to ' + sh.perf.max + ')',
+      'A picture takes ' + (LOG.withLook[0] ? (LOG.withLook[1] / LOG.withLook[0]).toFixed(0) : '-') + ' ms when the hand is looked for in it (' + LOG.withLook[0] + ' of them) and ' + (LOG.without[0] ? (LOG.without[1] / LOG.without[0]).toFixed(0) : '-') + ' ms when it is not (' + LOG.without[0] + '); the room was sent to the graphics chip ' + (pass.state.sent || 0) + ' times',
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
-      'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + F.cam + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
-      'Hand finder: ' + (sh.S.hands ? (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a look takes ' + F.ms.toFixed(0) + ' ms; last palm ' + (F.palm * 100).toFixed(0) + '% of the picture' : 'off'),
+      'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
+      'Hand finder: ' + (sh.S.hands ? (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a hand was in sight ' + (LOG.frames ? Math.round((100 * LOG.seenFrames) / LOG.frames) : 0) + '% of the time; a look takes ' + (sh.hand.lookMs || 0).toFixed(0) + ' ms; camera reopened ' + (sh.S.camRestarts || 0) + ' times' : 'off'),
       'Picking: ' + LOG.picks + ' picks, ' + LOG.misses + ' pinches or presses on nothing; windows open at exit: ' + wins.list.map((w) => w.id).join(', ') || 'none',
       'Games run inside: ' + (LOG.games.length ? LOG.games.map((g) => g.name + ' (ready in ' + g.readyMs + ' ms, ' + g.secs + ' s, looked ' + g.looks + ' times, hand found in ' + g.foundPct + '%)').join('; ') : 'none'),
       'Errors: ' + (LOG.errors.length ? LOG.errors.slice(0, 5).join(' | ') : 'none'),
     ];
     $('report').textContent = lines.join('\n');
+    // the figures are also kept on this phone (the last 30 visits), so that settings can be chosen from what really
+    // happened here and not from guesses: see docs/notes.md, "what the numbers are for"
+    const runs = VRE.store.get('vrHomeRuns', []);
+    runs.push({ t: Date.now(), engine: VRE.version, secs, fps: LOG.sumMs ? +((1000 * LOG.frames) / LOG.sumMs).toFixed(1) : 0, late: LOG.frames ? +(LOG.slow / LOG.frames).toFixed(3) : 0, msLook: LOG.withLook[0] ? +(LOG.withLook[1] / LOG.withLook[0]).toFixed(1) : null, msNoLook: LOG.without[0] ? +(LOG.without[1] / LOG.without[0]).toFixed(1) : null, sharp: sh.perf.pr, lookMs: +(sh.hand.lookMs || 0).toFixed(1), handSeen: LOG.frames ? +(LOG.seenFrames / LOG.frames).toFixed(3) : 0, picks: LOG.picks, misses: LOG.misses, camRestarts: sh.S.camRestarts || 0, games: LOG.games.map((g) => ({ name: g.name, readyMs: g.readyMs, secs: g.secs, looks: g.looks, found: g.foundPct })), errors: LOG.errors.length });
+    VRE.store.set('vrHomeRuns', runs.slice(-30));
   }
   $('copyReport').onclick = async () => { try { await navigator.clipboard.writeText($('report').textContent); $('copyReport').textContent = 'Copied'; } catch (e) { $('copyReport').textContent = 'Select the text and copy it'; } setTimeout(() => ($('copyReport').textContent = 'Copy report'), 2000); };
   const FONT = '"Instrument Sans", system-ui, sans-serif';
@@ -130,11 +136,17 @@
   async function build() {
     const list = await VRE.loadApps('apps.json');
     sh = VRE.shell({ hands: () => $('useCam').checked, camera: () => $('useCam').checked, status: $('status'),
-      onStart() { LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [] }); lastNow = 0; sh.dev.set($('devOn').checked); },
+      onStart() { LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit: report,
       onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
       onFrame(now) {
-        if (lastNow) { const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap; } lastNow = now;
+        if (lastNow) {
+          const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
+          if (gap < 2000) { LOG.sumMs += gap; const k = sh.hand.looks !== LOG.lastLooks ? LOG.withLook : LOG.without; k[0]++; k[1] += gap; } // was the hand looked for in this picture?
+          if (sh.hand.seen) LOG.seenFrames++;
+        }
+        LOG.lastLooks = sh.hand.looks; lastNow = now;
+        if (sh.vid.videoWidth) LOG.cam = sh.vid.videoWidth + 'x' + sh.vid.videoHeight;
         pass.update(sh.S.turned ? sh.S.rot : 0);
         if (now - lastTick > 700) { lastTick = now; const s = wins.get('status'); if (s) s.redraw(); }
       } });

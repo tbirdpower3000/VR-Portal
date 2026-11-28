@@ -244,6 +244,10 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   await lookAt(pg, '__home', "K.wins.get('surroundings').panel", (40 + 125) / 1000 - 0.45, 0.25 - (84 + 80 + 45) / 1000); await pinch(pg, true); await pinch(pg, false);
   let h3 = await H();
   ok('"My room" shows the camera picture at full brightness', near(h3.v, 0, 1e-9) && h3.plane && !h3.sky && near(h3.bright, 1, 1e-9), JSON.stringify({ v: h3.v, bright: h3.bright }));
+  const sent0 = await pg.evaluate(() => [window.__home.pass.state.sent || 0, performance.now()]); await pg.waitForTimeout(1500);
+  const sent1 = await pg.evaluate(() => [window.__home.pass.state.sent || 0, performance.now()]);
+  const perSec = (sent1[0] - sent0[0]) / ((sent1[1] - sent0[1]) / 1000);
+  ok('the room\'s picture is sent to the graphics chip at most 30 times a second, and is still being sent', perSec > 3 && perSec <= 31, perSec.toFixed(1));
   const paced = await pg.evaluate(() => { const sh = window.__home.sh, before = sh.perf.pr; let t = performance.now(); for (let i = 0; i < 400; i++) { t += 40; sh.pace(t, 40); } return [before, sh.perf.pr]; });
   ok('with see-through on, slow pictures still lower the sharpness, but never under the floor that keeps words readable', paced[1] <= paced[0] && paced[1] >= Math.min(2.5, paced[0]), paced.join(' -> '));
   await pg.screenshot({ path: path.join(OUT, 'v2-home-window.png') });
@@ -329,7 +333,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   }
   await pg.click('#vreExit'); await pg.waitForTimeout(200);
   const rep = await pg.textContent('#report');
-  ok('after Exit a report is written: engine, pictures, camera, hand finder, picks, errors', /engine 2\./.test(rep) && /Pictures: \d+ a second/.test(rep) && /Hand finder: (graphics chip|processor)/.test(rep) && /Picking: \d+ picks/.test(rep) && /Errors: none/.test(rep), rep.slice(0, 300));
+  ok('after Exit a report is written: engine, pictures, camera, hand finder, picks, errors', /engine 2\./.test(rep) && /Pictures: \d+ a second at the end, \d+ on average/.test(rep) && /A picture takes [\d-]+ ms when the hand is looked for/.test(rep) && /Hand finder: (graphics chip|processor)/.test(rep) && /Picking: \d+ picks/.test(rep) && /Errors: none/.test(rep), rep.slice(0, 300));
   await pg.context().close();
 
   // ---- rotation lock: an upright page with the phone on its side. The line between the eyes must turn with the view ----

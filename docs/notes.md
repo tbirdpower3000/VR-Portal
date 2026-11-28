@@ -178,3 +178,31 @@ From the phone: Skeet works well, the way home works, but after backing out of a
 Fixed on both sides, on the rule that a lender must not rely on a borrower's manners: the stand-in stream, putting the picture back, a watchdog; and the games remember at load that their camera is lent (the home's note is already gone by the time they are taken away). The stand-in game in the checks now stops every track it can reach as it leaves: with the protections taken out, four checks fail.
 
 Web search (links in the camera-handoff-bot skill): nothing found on sharing a camera between a page and a same-site frame on iPhone, so what we know of that is our own. Plenty on neighbours of it, all agreeing with what the phone showed: one capture at a time, a second element can freeze, a second ask can end the first, out-of-sight capture is muted or ended and does not always return. The watchdog now also handles "muted".
+
+## 28 Nov 2026: the first report off the phone (engine 2.8.0)
+
+```
+engine 2.7.2 · 852x393 at 3 pixels a point · 340 s in the room
+Pictures: 41 a second at the end; 97% late (over 25 ms); worst gap 441 ms; sharpness 2.5 (of 2.5 to 3)
+Camera: Back Ultra Wide Camera, 60 a second, widest in use
+Hand finder: graphics chip; home looked 1266 times, found a hand in 1%; a look takes 25 ms
+Picking: 29 picks, 0 on nothing
+Games inside: Skeet (ready 204 ms, 90 s, 2625 looks, found 92%); Fruit Slicer (118 ms, 69 s, 2002, 81%); Skeet (67 ms, 82 s, 2249, 68%)
+Errors: none
+```
+What it settles:
+- **The iPhone gives the ultra-wide camera at 60 pictures a second.** Open since Skeet v0.1.
+- **The hand-off holds.** Three games in one visit, ready in 67 to 204 ms, no errors, and (this was 2.7.2) the camera still on afterwards, by his word.
+- **The games see the hand; the home does not.** 68 to 92% against 1%. Same finder, same picture. The difference is the player: in a game the hand is held out in front; at home the page told him it could stay low, and a hand by the waist is outside what a forward-looking camera sees, widest lens or not. His 29 picks were by button or by resting the ring. The "hand can stay low" idea from the brief does not survive a rear camera. The page now says so.
+- **The home is slow: 41 a second, sharpness already at its floor.** In the games the same phone keeps up. The home draws at 2.5 to 3 where the games draw at 2 or under, sends a 60-a-second camera picture to the graphics chip, and looked for a hand 30 times a second that was almost never there.
+
+Changed: camera picture to the chip at 30 a second; looks at 15 a second while no hand is in sight. Not changed yet: the sharpness, because the words need it. The next report splits picture time by "a look fell in this picture" and "none did". If pictures without a look are still over 17 ms, the cost is the drawing, and the choice is sharpness against smoothness; if only pictures with a look are late, it is the finder, and looking less is the cure.
+
+### What the numbers are for
+
+Asked: can this data feed straight back into making things better, and how can statistics help. What exists now: every visit's figures on the phone (`vrHomeRuns`, 30 visits), every Skeet round (`skeetVRRounds`, 200 rounds: hits, shots, how far misses passed, trigger readings, hand lost), the pointer wall's hits and misses by target size. What to do with them, in order of worth:
+1. **Aim bias in Skeet.** For each shot, the offset from the aim to the nearest clay, sideways and up-down. If the mean over the last 50 shots is further from zero than about two and a half of its standard errors, the aim is off to one side for this player and this phone, and half of it can be taken out. A real test, not a hunch: it will not chase noise.
+2. **Difficulty.** A hit rate with its uncertainty (30 of 50 is 60%, give or take 14). Widen or narrow the shot only when the rate is outside 45 to 75% beyond that uncertainty.
+3. **Smoothness against sharpness, per phone.** From the split above, over the last few visits: the median, not the mean, since one stall should not move a setting.
+4. **Target size.** The pointer wall gives a hit rate per size; the smallest size above 95% is this player's floor.
+None of this leaves the phone. Not built yet.
