@@ -29,13 +29,13 @@
       "inside": true
     },
     {
-      "name": "YouTube",
-      "icon": "▶",
+      "name": "YouTube VR",
+      "icon": "🥽",
       "kind": "page",
-      "url": "https://www.youtube.com/",
+      "url": "https://www.youtube.com/360",
       "color": "#b3261e",
       "direct": true,
-      "about": "Opens YouTube. This leaves the home screen."
+      "about": "YouTube's VR and 360 videos. Leaves the home screen."
     },
     {
       "name": "Surroundings",

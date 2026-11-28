@@ -284,3 +284,7 @@ Not known: why the phone reports it so (opened from the home screen icon is the 
 ## 28 Nov 2026: 2.15.0: a direct tile; YouTube replaces Hand training
 
 The owner confirmed the sideways-load fix on the phone ("it's been fine now"). Asked: replace the hand-control game tile with one that goes straight to YouTube. `direct: true` in apps.json skips the card. YouTube cannot run inside the home (another site; it refuses to be framed) and is not stereo, so picking the tile leaves VR; the way back is the browser's back or the home screen icon. Grade: 88% (asked 20; safe 20; smooth 15; owner 5 of 10, as coming back from YouTube is a step outside the viewer; clear 5 of 10 until seen on the phone; house 10; body and rules not affected).
+
+## 28 Nov 2026: the YouTube tile goes to YouTube's VR videos (apps.json only)
+
+Asked: "specifically open the youtube vr". The tile is now "YouTube VR" and opens `https://www.youtube.com/360`, YouTube's channel of VR and 360 videos. The address is from memory: this session's network would not let it be opened to check. On an iPhone there is no separate YouTube VR app; the two-lens picture is the YouTube app's own "Watch in VR" choice in a video's menu, which the web page in Safari does not offer. Grade: 85% (asked 10 of 20: the address is unchecked and the two-lens view takes a tap in YouTube's app; safe 20; smooth 15; owner 5 of 10; house 10; over 70).
