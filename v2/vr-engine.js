@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.14.1' };
+  const VRE = { version: '2.14.2' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -537,6 +537,24 @@
     return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; } };
   };
 
+  // ---------- the page's real size ----------
+  // What the page measures, not what the browser says. On an iPhone, a page opened from the home screen icon with the
+  // phone already on its side can go on reporting an upright window (innerWidth less than innerHeight) while it is
+  // laid out sideways (seen 28 Nov 2026: the view came up a quarter-turn round, the two eyes one above the other).
+  // So the size is read off an unseen box that fills the page, at most five times a second; (true) reads it now.
+  VRE.pageSize = (() => {
+    let el = null, at = -1e9, w = 0, h = 0;
+    return (fresh) => {
+      const now = performance.now();
+      if (fresh || now - at > 200 || !w) {
+        at = now;
+        if (!el && document.body) { el = document.createElement('div'); el.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;visibility:hidden;pointer-events:none;z-index:-1'; document.body.appendChild(el); }
+        w = (el && el.clientWidth) || innerWidth; h = (el && el.clientHeight) || innerHeight;
+      }
+      return [w, h];
+    };
+  })();
+
   // ---------- the head ----------
   // Which way the head is turned, from the phone's motion sensors. Taken out of Skeet VR v0.20 by slicing its own text
   // (the sensor reading, the rotation-lock handling, the turn of the view, the drag that stands in on a desktop), so it
@@ -572,8 +590,9 @@
       // nothing said so: a page saved to the home screen does not always get the browser's "resize". Seen on the
       // phone, 28 Nov 2026: a sideways page still drawing the quarter-turned view, the two eyes one above the other.
       // The sensors tick many times a second, so the mismatch is caught here and the page told to fit again.
-      if (fitW && (innerWidth !== fitW || innerHeight !== fitH)) { fitW = innerWidth; fitH = innerHeight; if (innerWidth > innerHeight) rot = 0; if (o_.onTurn) o_.onTurn(rot); }
-      if (TOUCH && innerHeight > innerWidth) {
+      const pg = VRE.pageSize();
+      if (fitW && (pg[0] !== fitW || pg[1] !== fitH)) { fitW = pg[0]; fitH = pg[1]; if (pg[0] > pg[1]) rot = 0; if (o_.onTurn) o_.onTurn(rot); }
+      if (TOUCH && pg[1] > pg[0]) {
         // the page is upright: is the phone itself on its side? Its right-hand edge points up or down when it is.
         const ry = fwd.set(1, 0, 0).applyQuaternion(devQ).y, nr = ry > 0.6 ? 90 : ry < -0.6 ? -90 : Math.abs(ry) < 0.3 ? 0 : rot;
         if (nr !== rot) { rot = nr; if (o_.onTurn) o_.onTurn(rot); }
@@ -632,7 +651,7 @@
       stop() { window.removeEventListener('deviceorientation', onOrient); listening = false; },
       // the view's size and turn for the phone as it is held now (the page's size, and the quarter turn if rotation lock is on)
       fit(view, renderer) {
-        const pw = innerWidth, ph = innerHeight, pageLand = !TOUCH || pw > ph;
+        const pg = VRE.pageSize(true), pw = pg[0], ph = pg[1], pageLand = !TOUCH || pw > ph;
         fitW = pw; fitH = ph;
         if (pageLand) rot = 0;
         const turned = !pageLand && rot !== 0, w = turned ? ph : pw, h = turned ? pw : ph;
@@ -686,7 +705,7 @@
     if (VRE.host) { const s = $((opt && opt.setup) || 'setup'); if (s) s.hidden = true; start(); return 'inside'; }
     if (Q.get('from') !== 'home') return '';
     if ($('backHome')) $('backHome').hidden = false;
-    const tap = document.createElement('div'), side = TOUCH && innerHeight > innerWidth;
+    const tap = document.createElement('div'), side = TOUCH && VRE.pageSize(true)[1] > VRE.pageSize()[0];
     tap.id = 'tapStart';
     tap.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:' + (side ? 'column' : 'row') + ';background:#070b14;color:#e9eef5;font:600 1.4rem system-ui,sans-serif;text-align:center;cursor:pointer';
     tap.innerHTML = [0, 1].map(() => '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:12px"><span style="width:84px;height:84px;border-radius:50%;border:6px solid #ffd88a;box-sizing:border-box"></span><b>Press the button to start</b></div>').join('');

@@ -270,3 +270,13 @@ Check: the page's width and height are changed under it with no resize event; be
 Grade: 87% (asked 10 of 20, as the cause on the phone is inferred from one screenshot; safe 20; smooth 15; owner 10; house 10; body, clear and rules not affected).
 
 Same day, the grader skill was added (85% rule), and the games got a best score (Skeet v0.28, 94%; Fruit Slicer v0.22, 90%, with a gentler cut).
+
+## 28 Nov 2026: 2.14.2 / 1.7.3: a sideways page that says it is upright
+
+The owner: "when horizontal that's how it loads". So it is not a change of shape that was missed (2.14.1); the page starts sideways and the view is turned anyway. Reading the screenshot again with that: the view is 393 points wide and taller than the screen, which is exactly `fit` with innerWidth 393 and innerHeight 852 on a page laid out 852 by 393: the engine took the page for upright, saw from the sensors that the phone was on its side, and turned the view a quarter for "rotation lock". The page's own layout was right all along (the Recenter and Exit buttons sit at the middle of the sideways screen).
+
+So: innerWidth and innerHeight cannot be trusted there. `VRE.pageSize()` measures a hidden fixed box that fills the page (clientWidth, clientHeight), read at most five times a second from the sensor handler and afresh at each fit, falling back to the window's figures if the box measures nothing.
+
+Check: a sideways phone-sized page whose innerWidth and innerHeight are made to say 393 by 852. Without the fix: `turned: true, rot: 90`, the picture in the owner's screenshot. With it: not turned, 852 by 393. The 2.14.1 check now uses a real change of shape with the resize listeners switched off, and also fails without its fix.
+
+Not known: why the phone reports it so (opened from the home screen icon is the likely case). Grade: 87% (asked 10 of 20 until the owner sees it load right; safe 20, smooth 15, owner 10, house 10).

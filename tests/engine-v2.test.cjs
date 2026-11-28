@@ -428,13 +428,31 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('after Exit a report is written: engine, pictures, camera, hand finder, picks, errors', /engine 2\./.test(rep) && /Pictures: \d+ a second at the end, \d+ on average/.test(rep) && /A picture takes [\d-]+ ms when the hand is looked for/.test(rep) && /Hand finder: (graphics chip|processor)/.test(rep) && /Picking: \d+ tiles moved, \d+ picks/.test(rep) && /Errors: none/.test(rep), rep.slice(0, 300));
   await pg.context().close();
 
+  // ---- a sideways page whose browser says it is upright (an iPhone page opened from the home screen icon, phone already on its side) ----
+  {
+    const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, permissions: ['camera'] });
+    const pl = await ctx.newPage(); const lerr = []; pl.on('pageerror', (e) => lerr.push(e.message));
+    await pl.route('**/three.min.js', (r) => r.fulfill({ path: threeJs(), contentType: 'text/javascript' }));
+    await pl.route('**/vision_bundle.mjs*', (r) => r.fulfill({ path: path.join(__dirname, 'fake-hands-v2.mjs'), contentType: 'text/javascript' }));
+    await pl.addInitScript(() => { try { delete DeviceOrientationEvent.requestPermission; } catch (e) {} window.__fake = { on: false };
+      Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 393 }); Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => 852 }); });
+    await pl.goto(base + '/home.html', { waitUntil: 'load' });
+    await pl.waitForFunction(() => window.__home); await pl.click('#go'); await pl.waitForFunction(() => window.__home.sh.S.on);
+    await pl.evaluate(() => { for (let i = 0; i < 3; i++) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 0, gamma: -90 })); });
+    await pl.waitForTimeout(300);
+    const lie = await pl.evaluate(() => { const v = document.getElementById('vreView').getBoundingClientRect(), S = window.__home.sh.S; return { said: [innerWidth, innerHeight], measured: VRE.pageSize(true), turned: S.turned, rot: S.rot, ready: S.ready, vw: v.width, vh: v.height }; });
+    ok('a sideways page whose browser claims it is upright is still drawn sideways: the page is measured, not asked (not turned, full width, the eyes side by side)', lie.said[0] === 393 && lie.measured[0] === 852 && lie.measured[1] === 393 && lie.turned === false && lie.rot === 0 && lie.ready && near(lie.vw, 852, 1) && near(lie.vh, 393, 1) && lerr.length === 0, JSON.stringify(lie) + lerr.join());
+    await ctx.close();
+  }
   // ---- rotation lock: an upright page with the phone on its side. The line between the eyes must turn with the view ----
   {
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, permissions: ['camera'] }); // an iPhone 15 Pro's screen
     const pt = await ctx.newPage(); const perr = []; pt.on('pageerror', (e) => perr.push(e.message));
     await pt.route('**/three.min.js', (r) => r.fulfill({ path: threeJs(), contentType: 'text/javascript' }));
     await pt.route('**/vision_bundle.mjs*', (r) => r.fulfill({ path: path.join(__dirname, 'fake-hands-v2.mjs'), contentType: 'text/javascript' }));
-    await pt.addInitScript(() => { try { delete DeviceOrientationEvent.requestPermission; } catch (e) {} window.__fake = { on: false }; });
+    await pt.addInitScript(() => { try { delete DeviceOrientationEvent.requestPermission; } catch (e) {} window.__fake = { on: false };
+      // (the page's "resize" listeners can be switched off from here, to play a browser that does not say the page changed shape)
+      const add = window.addEventListener; window.addEventListener = function (t, f, o) { return add.call(this, t, t === 'resize' ? (e) => { if (!window.__noResize) f(e); } : f, o); }; });
     await pt.goto(base + '/home.html', { waitUntil: 'load' });
     await pt.waitForFunction(() => window.__home); await pt.click('#go'); await pt.waitForFunction(() => window.__home.sh.S.on);
     // the phone lying on its side: its right-hand edge points up
@@ -444,8 +462,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('rotation lock: the view is turned a quarter, and the line between the eyes turns with it (across the page, at its middle)', box.turned && Math.abs(box.rot) === 90 && box.mw > 300 && box.mh < 4 && near(box.my, 426, 2) && near(box.vw, 393, 1) && near(box.vh, 852, 1), JSON.stringify(box));
     fs.mkdirSync(OUT, { recursive: true }); await pt.waitForTimeout(3600); await pt.screenshot({ path: path.join(OUT, 'v2-home-turned.png') });
     // the page then goes sideways and the browser does not say so (no "resize" reaches the page): the view must still be refitted
-    await pt.evaluate(() => { Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 852 }); Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => 393 }); });
-    await pt.waitForTimeout(300);
+    await pt.evaluate(() => (window.__noResize = true));
+    await pt.setViewportSize({ width: 852, height: 393 }); await pt.waitForTimeout(400);
     const stuck = await pt.evaluate(() => window.__home.sh.S.turned);
     await pt.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 0, gamma: -90 }))); await pt.waitForTimeout(200);
     const refit = await pt.evaluate(() => { const v = document.getElementById('vreView').getBoundingClientRect(), S = window.__home.sh.S; return { turned: S.turned, rot: S.rot, vw: v.width, vh: v.height }; });
