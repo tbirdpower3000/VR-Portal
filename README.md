@@ -39,7 +39,7 @@ hand-in-the-room aiming, the thumb trigger, and each game's own rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.4.1) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.5.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -63,6 +63,11 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 **2.4.0 (28 Nov 2026): the words, again, with the sums done.** After 2.2.0 the text was "still unreadable" on the phone. The cause was not only size. The engine drew at 2 pixels for each point of the screen at most, and dropped towards 1 whenever pictures ran late; through a Cardboard that is 8 pixels to a degree at best and 4 at worst, so 1.75 degree words were 7 to 14 pixels tall. The home screen is now drawn at the screen's full 3 pixels a point (12 to a degree) and never under 2.5; words are 2.3 degrees tall (60 pixels on a window, about 28 on the screen); tiles are larger, three to a row, with names over 2 degrees tall. The Status window shows the sharpness in use. The games still draw at 2 and under, as before.
 
 **2.4.1 and v1 1.6.1 (28 Nov 2026): the hand finder is lent too.** First try on the phone of a game inside the home screen: Fruit Slicer ran, with the home's camera picture, but never saw the hand. It was making a second hand finder of its own. Now the home's finder, already loaded and already working on that picture, is lent with the camera (`VRE.hands` hands it over where there is a host). One finder for everything: quicker into the game, less memory, and no second one to go wrong.
+
+**2.5.0 and v1 1.6.2 (28 Nov 2026): a dev view, a report, and one camera picture.**
+- **Dev view** (a tick box on the start page, and a tile in the room): a small panel in each eye with the camera's picture, the hand's 21 points drawn on it, the part of the picture being searched, and the figures: hand seen or not, looks a second, how often found, how long a look takes, the pinch. It lies over everything, a game running inside the home included.
+- **Report**: after Exit the start page lists what happened (engine, pictures a second and how many came late, sharpness, camera, hand finder and how often it found a hand, picks, each game run inside and how it went, errors), with a Copy button.
+- **One camera picture.** Inside the home, both games still asked the player to hold a hand out, even with the hand in view, after the hand finder was lent. A game now uses the home's own video element too; before, it showed the lent camera in a second element inside the frame, and the likeliest cause is that this second picture did not keep moving on the phone, so the game never looked again. Not confirmed: the dev view is how to find out.
 
 **Adding an app** is a line in `apps.json`: `{ "name", "icon", "kind": "page", "url" }` for a game or page, or
 `"kind": "window", "app"` for a window the home page provides.

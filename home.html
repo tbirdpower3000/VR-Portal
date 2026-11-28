@@ -24,6 +24,11 @@
   <label><input type="checkbox" id="lensOn" checked /> Fit the picture to the Cardboard's lenses</label>
   <label>Picture size <output id="lensSizeO">100%</output><br /><input type="range" id="lensSize" min="80" max="125" step="1" value="100" style="width: 100%" /></label>
   <label><input type="checkbox" id="useCam" checked /> Use the rear camera (for your hand, and to see your room). Without it, rest the ring on an icon for a second to pick it.</label>
+  <label><input type="checkbox" id="devOn" /> <b>Dev view.</b> A small panel in each eye shows the camera's picture with your hand's points drawn on it, and the tracking figures. It stays on inside the games. (There is a Dev view tile in the room, too.)</label>
+  <h2>Report</h2>
+  <p class="muted">After you press Exit, what happened is written here. Press Copy and paste it to Claude: it says more than a description can.</p>
+  <pre id="report" class="muted" style="white-space:pre-wrap;font:13px/1.4 ui-monospace,Menlo,monospace;background:rgba(233,238,245,.06);padding:10px;border-radius:8px">Nothing yet.</pre>
+  <p><button id="copyReport" style="font:inherit;padding:8px 14px;border-radius:10px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Copy report</button></p>
   <h2>How it works</h2>
   <ul>
     <li><b>Aim with your head.</b> A small ring marks the middle of your view. What it rests on lights up.</li>
@@ -44,6 +49,26 @@
   if (!window.THREE || !window.VRE) { $('status').textContent = 'The page could not load its parts. Check the connection and reload.'; return; }
   $('ver').textContent = 'engine ' + VRE.version;
   let sh = null, wins = null, pass = null, home = null, lastTick = 0, fps = 60, lastNow = 0;
+  // what went wrong and what was done, kept for the report
+  const LOG = { errors: [], games: [], picks: 0, misses: 0, slow: 0, frames: 0, t0: 0, worstMs: 0 };
+  addEventListener('error', (e) => LOG.errors.push(String(e.message).slice(0, 140)));
+  addEventListener('unhandledrejection', (e) => LOG.errors.push(String(e.reason && e.reason.message || e.reason).slice(0, 140)));
+  function report() {
+    const hs = sh.hands && sh.hands.handSys, F = sh.dev.figures(), secs = Math.round((performance.now() - LOG.t0) / 1000);
+    const lines = [
+      'VR Portal home report, engine ' + VRE.version + ', ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
+      'Screen ' + innerWidth + 'x' + innerHeight + ' points, ' + devicePixelRatio + ' pixels a point; view ' + (sh.S.turned ? 'turned ' + sh.S.rot + ' (rotation lock)' : 'not turned') + '; ' + secs + ' s in the room',
+      'Pictures: ' + Math.round(fps) + ' a second at the end; ' + (LOG.frames ? Math.round((100 * LOG.slow) / LOG.frames) : 0) + '% of them late (over 25 ms); worst gap ' + Math.round(LOG.worstMs) + ' ms; sharpness ' + sh.perf.pr + ' (of ' + sh.perf.min + ' to ' + sh.perf.max + ')',
+      'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
+      'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + F.cam + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
+      'Hand finder: ' + (sh.S.hands ? (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a look takes ' + F.ms.toFixed(0) + ' ms; last palm ' + (F.palm * 100).toFixed(0) + '% of the picture' : 'off'),
+      'Picking: ' + LOG.picks + ' picks, ' + LOG.misses + ' pinches or presses on nothing; windows open at exit: ' + wins.list.map((w) => w.id).join(', ') || 'none',
+      'Games run inside: ' + (LOG.games.length ? LOG.games.map((g) => g.name + ' (ready in ' + g.readyMs + ' ms, ' + g.secs + ' s, looked ' + g.looks + ' times, hand found in ' + g.foundPct + '%)').join('; ') : 'none'),
+      'Errors: ' + (LOG.errors.length ? LOG.errors.slice(0, 5).join(' | ') : 'none'),
+    ];
+    $('report').textContent = lines.join('\n');
+  }
+  $('copyReport').onclick = async () => { try { await navigator.clipboard.writeText($('report').textContent); $('copyReport').textContent = 'Copied'; } catch (e) { $('copyReport').textContent = 'Select the text and copy it'; } setTimeout(() => ($('copyReport').textContent = 'Copy report'), 2000); };
   const FONT = '"Instrument Sans", system-ui, sans-serif';
   const setDial = (v) => { pass.set(v); VRE.store.set('vrHomeSurround', +v.toFixed(2)); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 400 + v * 400, 420 + v * 400, 0.06, 0.1, 0); };
   const APPS = {
@@ -65,6 +90,7 @@
     } }),
     about: () => wins.open({ id: 'about', title: 'About', w: 1.25, h: 0.86, draw: (x, W) => wins.text(x, W, ['Your head aims. Your hand picks, held low.', 'Windows stay put as your head turns.', 'It cannot follow your eyes, or where you walk.', 'Engine ' + VRE.version + '. Built with Claude by tbirdpower3000 and contributors.'], { gap: 8, px: 54 }) }),
     recenter: () => { sh.head.recenter(); sh.note('Straight ahead set', 1200); },
+    dev: () => { sh.dev.set(!sh.dev.on); $('devOn').checked = sh.dev.on; sh.note(sh.dev.on ? 'Dev view on' : 'Dev view off', 1200); },
   };
   // A page (a game, the atlas) does not open the moment its tile is picked. A card opens first: what it is, where it
   // lives, and two buttons. A web page cannot be drawn inside this view (a browser will not paint one page into
@@ -93,15 +119,22 @@
   function openPage(app, url) {
     if (app.inside && sh.canHost(url)) {
       sh.note(['Opening ' + app.name, 'One moment'], 20000);
-      sh.play(url, { onShown() { const c = wins.get('card'); if (c) c.close(); }, onBack() { wins.closeAll(); tidy(); sh.note('Back home', 1200); } });
+      const g = { name: app.name, t0: performance.now(), readyMs: -1, secs: 0, looks: 0, foundPct: 0 }, seen = [0, 0];
+      const host = () => window.VRE_HOST && window.VRE_HOST.hands;
+      const tally = setInterval(() => { if (!sh.S.game || !sh.S.game.shown) return; seen[0]++; if (sh.dev.figures().seen) seen[1]++; if (host()) g.looks = host().looks; }, 250);
+      sh.play(url, { onShown() { g.readyMs = Math.round(performance.now() - g.t0); g.shownAt = performance.now(); const c = wins.get('card'); if (c) c.close(); },
+        onBack() { clearInterval(tally); g.secs = g.shownAt ? Math.round((performance.now() - g.shownAt) / 1000) : 0; g.foundPct = seen[0] ? Math.round((100 * seen[1]) / seen[0]) : 0; LOG.games.push(g); lastNow = 0; wins.closeAll(); tidy(); sh.note('Back home', 1200); } });
     } else { sh.note('Opening ' + app.name, 900); setTimeout(() => location.assign(url), 350); }
   }
   let tidy = () => {};
   async function build() {
     const list = await VRE.loadApps('apps.json');
     sh = VRE.shell({ hands: () => $('useCam').checked, camera: () => $('useCam').checked, status: $('status'),
+      onStart() { LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [] }); lastNow = 0; sh.dev.set($('devOn').checked); },
+      onExit: report,
+      onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
       onFrame(now) {
-        if (lastNow) fps += (1000 / Math.max(1, now - lastNow) - fps) * 0.05; lastNow = now;
+        if (lastNow) { const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap; } lastNow = now;
         pass.update(sh.S.turned ? sh.S.rot : 0);
         if (now - lastTick > 700) { lastTick = now; const s = wins.get('status'); if (s) s.redraw(); }
       } });
@@ -116,7 +149,7 @@
     dock.show(false);
     home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', onWindow: openApp, onPage: (url, app) => pageCard(app, url) });
     if (list.failed || !list.apps.length) $('status').textContent = 'The list of apps could not be read.';
-    window.__home = { sh, wins, pass, home, dock, APPS, list };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();
@@ -124,6 +157,7 @@
     // question must still come from this press, so the apps list was fetched ahead (below) and is only awaited if late
     await ready; sh.start();
   };
+  $('devOn').checked = !!VRE.store.get('vrDev', false);
   const ready = build().catch((e) => { $('status').textContent = 'The home screen could not be set up: ' + (e && e.message); });
 })();
 </script>

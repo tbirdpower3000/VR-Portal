@@ -134,3 +134,11 @@ A screenshot from the iPhone of Fruit Slicer running inside the home screen. Wha
 One catch handled: a finder must never be given a time earlier than one it has had, and a frame's clock starts again from nothing. The lent finder ignores the time the game gives and uses the home page's clock.
 
 Still unknown: whether the home's own finder sees the hand on the phone (the ring should turn blue). If it does not, the game will not either, and the thing to look at is the home's camera choice and the hand's size in the widest lens, not the frame.
+
+## 28 Nov 2026: still "hold a hand out" in both games (engine 2.5.0, v1 1.6.2)
+
+After the hand finder was lent (2.4.1), both games inside the home still asked for a hand with the hand in the camera's view. I do not know the cause; it does not happen in the desktop rig. What is known: the games gate their looking on their own video element (`vid.currentTime` must have moved on), and inside the frame that element was a second one showing the lent stream. If that second picture does not advance on iPhone Safari, the game never looks, whatever finder it has. That fits both failures (2.4.0 with the game's own finder, 2.4.1 with the lent one). So the game now uses the home's own video element as its picture: one element, known to play, for the hand finder, the game's timing and "see my room".
+
+Because guessing has cost two rounds, two tools were added to stop guessing: the dev view (what the finder sees, live, in the viewer, over a game too) and the report (the figures after Exit, to copy and paste).
+
+If the hand is still not seen, the dev view separates the cases: no picture in the panel (camera); picture but no blue search box moving and "0 looks/s" (the game is not looking); looks but "found 0%" (the finder cannot see the hand: too small in the widest lens, or the finder is failing, which the panel also says); found but the game still asks (the game's own use of what was found).

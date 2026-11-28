@@ -138,7 +138,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('each disc on the wall covers the angle it claims', pure.degs.every(([want, got]) => near(want, got, 0.02)), JSON.stringify(pure.degs));
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 8 && pure.real[1] === 0, JSON.stringify(pure.real));
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 9 && pure.real[1] === 0, JSON.stringify(pure.real));
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -232,7 +232,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 8 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 9 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'surroundings').mesh"); await pinch(pg, true); await pinch(pg, false);
   let h1 = await H();
@@ -273,16 +273,21 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   // ---- a game run inside the home screen: one page, one camera, nothing asked twice ----
   {
     await pg.evaluate(() => { if (window.VRE_HOST) window.VRE_HOST.back(); }); // (the stand-in opened by the check above is sent away first)
+    await pg.evaluate(() => { window.__fake.on = true; window.__home.sh.dev.set(true); }); await pg.waitForTimeout(900);
+    const dv = await pg.evaluate(() => { const b = document.getElementById('vreDevBox'), p = b.querySelectorAll('.vreDev'); return { shown: !b.hidden, panels: p.length, text: p[0] ? p[0].querySelector('pre').textContent : '', z: getComputedStyle(b).zIndex, fig: window.__home.sh.dev.figures() }; });
+    ok('dev view: a panel in each eye shows the hand seen, how often it is looked for and found, and by whom', dv.shown && dv.panels === 2 && /HAND SEEN \(home looking\)/.test(dv.text) && /looks\/s, found \d+%/.test(dv.text) && dv.fig.perSec > 5 && dv.fig.foundPct > 80, JSON.stringify(dv.text));
     const before = await pg.evaluate(() => ({ gum: window.__gum, tracks: window.__home.sh.S.stream.getVideoTracks()[0].readyState }));
     await pg.evaluate(() => { window.__shown = 0; window.__back = 0; window.__home.sh.play('tests/fixtures/hosted.html?from=home', { onShown() { window.__shown++; }, onBack() { window.__back++; } }); });
     const early = await pg.evaluate(() => { const S = window.__home.sh.S; return { paused: !!S.paused, opacity: S.game.frame.style.opacity }; });
     await pg.waitForFunction(() => { const g = window.__home.sh.S.game; return g && g.shown; }, null, { timeout: 15000 });
     await pg.evaluate(() => { for (let i = 0; i < 5; i++) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 10 + i, beta: 90, gamma: 0 })); });
-    const during = await pg.evaluate(() => { const S = window.__home.sh.S, w = S.game.frame.contentWindow, T = w.__game; return { hosted: T.hosted, gumInGame: w.__gum, gumHome: window.__gum, sameStream: T.streamIsHosts, sameAudio: T.audioIsHosts, hands: [T.handsAreHosts, T.sawHand, T.secondLook, T.handErr || ''], orient: T.orient, paused: S.paused, opacity: S.game.frame.style.opacity, shown: window.__shown, err: T.err || '', cam: T.info.cam === window.__home.sh.info.cam }; });
+    const during = await pg.evaluate(() => { const S = window.__home.sh.S, w = S.game.frame.contentWindow, T = w.__game; return { hosted: T.hosted, gumInGame: w.__gum, gumHome: window.__gum, sameStream: T.streamIsHosts, sameVideo: T.videoIsHosts, sameAudio: T.audioIsHosts, hands: [T.handsAreHosts, T.sawHand, T.secondLook, T.handErr || ''], orient: T.orient, paused: S.paused, opacity: S.game.frame.style.opacity, shown: window.__shown, err: T.err || '', cam: T.info.cam === window.__home.sh.info.cam }; });
     ok('a game opened from home runs inside the same page; the home keeps drawing until the game says it is running', early.paused === false && early.opacity === '0' && during.hosted && during.paused === true && during.opacity === '1' && during.shown === 1, JSON.stringify({ early, during }));
-    ok('the camera is lent, not opened again: the game never asks for it, and gets the very same picture', during.gumInGame === 0 && during.gumHome === before.gum && during.sameStream && during.cam && !during.err, JSON.stringify(during));
+    ok('the camera is lent, not opened again: the game never asks for it, and gets the very same picture', during.gumInGame === 0 && during.gumHome === before.gum && during.sameStream && during.sameVideo && during.cam && !during.err, JSON.stringify(during));
     ok('the sound is the home\'s own (already awake), and the motion sensors are passed on to the game', during.sameAudio && during.orient >= 5, during.sameAudio + ' ' + during.orient);
     ok('the hand finder is lent too: the game makes none of its own, sees the hand at once, and may give any time it likes (its clock starts again from nothing) without breaking it', during.hands[0] === true && during.hands[1] === true && during.hands[2] === true && during.hands[3] === '', JSON.stringify(during.hands));
+    const dvGame = await pg.evaluate(() => { const b = document.getElementById('vreDevBox'), fr = window.__home.sh.S.game.frame; return { shown: !b.hidden, over: +getComputedStyle(b).zIndex > +fr.style.zIndex, by: window.__home.sh.dev.figures().by }; });
+    ok('dev view: it stays on top while a game runs, and shows the looks the game asks for', dvGame.shown && dvGame.over && dvGame.by === 'game', JSON.stringify(dvGame));
     await pg.frameLocator('iframe').locator('#leave').click();
     await pg.waitForTimeout(300);
     const after = await pg.evaluate(() => { const S = window.__home.sh.S; return { game: !!S.game, frames: document.querySelectorAll('iframe').length, paused: !!S.paused, track: S.stream.getVideoTracks()[0].readyState, back: window.__back, host: !!window.VRE_HOST, tiles: window.__home.home.shown }; });
@@ -293,6 +298,9 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const far = await pg.evaluate(() => [window.__home.sh.canHost('../Skeet-Game/'), window.__home.sh.canHost('https://example.org/game/')]);
     ok('only a page of this same site is run inside; any other is opened the ordinary way', far[0] === true && far[1] === false, far.join());
   }
+  await pg.click('#vreExit'); await pg.waitForTimeout(200);
+  const rep = await pg.textContent('#report');
+  ok('after Exit a report is written: engine, pictures, camera, hand finder, picks, errors', /engine 2\./.test(rep) && /Pictures: \d+ a second/.test(rep) && /Hand finder: (graphics chip|processor)/.test(rep) && /Picking: \d+ picks/.test(rep) && /Errors: none/.test(rep), rep.slice(0, 300));
   await pg.context().close();
 
   // ---- rotation lock: an upright page with the phone on its side. The line between the eyes must turn with the view ----

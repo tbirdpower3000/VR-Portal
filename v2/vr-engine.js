@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.4.1' };
+  const VRE = { version: '2.5.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -371,9 +371,12 @@
       // again, and the picture does not stop and start
       const host = VRE.host;
       if (host && host.stream && host.stream.active) {
-        vid.srcObject = host.stream;
-        const pl = vid.play();
-        if (pl && pl.catch) pl.catch(() => {});
+        // (a game that took the home's own video element as its picture has nothing to set up: it is already playing)
+        if (vid !== host.video) {
+          vid.srcObject = host.stream;
+          const pl = vid.play();
+          if (pl && pl.catch) pl.catch(() => {});
+        }
         Object.assign(info, host.info || {});
         for (let i = 0; i < 60 && vid.readyState < 2; i++) await new Promise((r) => setTimeout(r, 50));
         return host.stream;
@@ -1368,11 +1371,13 @@
       st.textContent = '#vreVr{position:fixed;inset:0;background:#000;overflow:hidden;z-index:50}#vreView{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}#vreView canvas{display:block;width:100%;height:100%}' +
         '#vreMid{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.35);pointer-events:none;z-index:1}#vreBtns{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:8px;z-index:3}' +
         '#vreBtns button{font:500 15px system-ui,sans-serif;color:#e9eef5;background:rgba(233,238,245,.14);border:0;border-radius:10px;padding:8px 14px}' +
-        '#vreTurn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(7,11,20,.92);color:#e9eef5;font:1.1rem system-ui,sans-serif;z-index:2}#vreVr [hidden]{display:none!important}#vreVid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}';
+        '#vreTurn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(7,11,20,.92);color:#e9eef5;font:1.1rem system-ui,sans-serif;z-index:2}#vreVr [hidden]{display:none!important}#vreVid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}' +
+        '#vreDevBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;pointer-events:none;display:flex;align-items:flex-end;justify-content:space-around;padding-bottom:9%;box-sizing:border-box}' +
+        '.vreDev{width:36%;max-width:190px;background:rgba(0,0,0,.82);border:2px solid #c0392b;border-radius:8px;overflow:hidden;font:600 9px/1.25 ui-monospace,Menlo,monospace;color:#fff}.vreDev canvas{display:block;width:100%;height:auto}.vreDev pre{margin:0;padding:3px 5px;white-space:pre-wrap;font:inherit}';
       document.head.appendChild(st);
     }
     const root = document.createElement('div'); root.id = 'vreVr'; root.hidden = true;
-    root.innerHTML = '<div id="vreView"><div id="vreMid"></div></div><div id="vreTurn" hidden>📱↻ Turn the phone sideways and put it in the viewer.</div><div id="vreBtns"><button id="vreRecenter">Recenter</button><button id="vreExit">Exit</button></div><video id="vreVid" playsinline muted></video>';
+    root.innerHTML = '<div id="vreView"><div id="vreMid"></div></div><div id="vreTurn" hidden>📱↻ Turn the phone sideways and put it in the viewer.</div><div id="vreBtns"><button id="vreRecenter">Recenter</button><button id="vreExit">Exit</button></div><div id="vreDevBox" hidden></div><video id="vreVid" playsinline muted></video>';
     (o.mount || document.body).appendChild(root);
     // the lens fitting reads its switch and size from the page; a page without them gets them, hidden, set from what was saved
     ['lensOn', 'lensSize', 'lensSizeO'].forEach((id) => { if (!$(id)) { const e = document.createElement(id === 'lensSizeO' ? 'output' : 'input'); e.id = id; if (id === 'lensOn') { e.type = 'checkbox'; e.checked = true; } if (id === 'lensSize') { e.type = 'range'; e.min = 80; e.max = 125; e.value = 100; } e.hidden = true; root.appendChild(e); } });
@@ -1403,8 +1408,65 @@
     camera.add(noteM);
     let noteUntil = 0;
     function note(text, ms) { VRE.drawText(noteM, Array.isArray(text) ? text : [text]); noteM.visible = true; noteUntil = performance.now() + (ms || 1500); }
+    // ---------- the dev view: what the hand finder sees ----------
+    // A small panel in each eye, on top of everything (a game running inside this page too): the camera's picture with
+    // the hand's 21 points drawn on it, the part of the picture being searched, and the figures: whether a hand is
+    // seen, how often it is looked for and found, how long a look takes, the pinch. It is drawn about eight times a
+    // second, so it costs little. It is not fitted to the lenses, so it sits near the middle of each eye, low down.
+    const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+    const dev = {
+      on: !!store.get('vrDev', false), lm: null, by: '', at: 0, ms: 0, log: [], el: null, timer: 0,
+      saw(lm, by, ms) { // one look's answer: the hand's points in whole-picture terms, or nothing
+        const t = performance.now();
+        dev.lm = lm ? lm.map((q) => ({ x: q.x, y: q.y })) : null; dev.by = by; dev.at = t; dev.ms += ((ms || 0) - dev.ms) * 0.2;
+        dev.log.push([t, lm ? 1 : 0]); while (dev.log.length && t - dev.log[0][0] > 2000) dev.log.shift();
+      },
+      figures() {
+        const n = dev.log.length, found = dev.log.filter((r) => r[1]).length, L = dev.lm, hs = hands && hands.handSys;
+        const d = (a, b) => Math.hypot(L[a].x - L[b].x, L[a].y - L[b].y);
+        return { seen: !!L && performance.now() - dev.at < 500, by: dev.by, perSec: n / 2, foundPct: n ? Math.round((100 * found) / n) : 0, ms: dev.ms, palm: L ? d(5, 17) : 0, gap: L ? d(4, 8) / Math.max(1e-6, d(0, 9)) : 0, pinch: hand.pinch, finder: hs ? hs.on || 'none' : 'none', fails: hs ? hs.fails : 0, part: hands ? hands.roi.sUsed : 1, cam: vid.videoWidth + 'x' + vid.videoHeight };
+      },
+      draw() {
+        if (!dev.el) return;
+        const c = dev.el.querySelector('canvas'), x = c.getContext('2d'), W = c.width, H = c.height, F = dev.figures();
+        x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+        if (vid.readyState >= 2) { try { x.drawImage(vid, 0, 0, W, H); } catch (e) {} }
+        if (hands && hands.roi.sUsed < 1) { x.strokeStyle = 'rgba(127,200,255,0.9)'; x.lineWidth = 2; x.strokeRect(hands.roi.lUsed * W, hands.roi.tUsed * H, hands.roi.sUsed * W, hands.roi.sUsed * H); } // the part of the picture being searched
+        if (dev.lm && F.seen) {
+          x.strokeStyle = hand.pinch ? '#ffd88a' : '#7CFC8A'; x.lineWidth = 3; x.beginPath();
+          BONES.forEach(([a, b]) => { x.moveTo(dev.lm[a].x * W, dev.lm[a].y * H); x.lineTo(dev.lm[b].x * W, dev.lm[b].y * H); }); x.stroke();
+          x.fillStyle = '#fff'; [4, 8].forEach((i) => { x.beginPath(); x.arc(dev.lm[i].x * W, dev.lm[i].y * H, 5, 0, 7); x.fill(); });
+        }
+        const lines = [
+          (F.seen ? 'HAND SEEN' : 'no hand') + (F.by ? ' (' + F.by + ' looking)' : ''),
+          F.perSec.toFixed(0) + ' looks/s, found ' + F.foundPct + '%, ' + F.ms.toFixed(0) + ' ms each',
+          'finder: ' + (F.finder === 'GPU' ? 'graphics chip' : F.finder === 'CPU' ? 'processor' : F.finder) + (F.fails ? ', failing x' + F.fails : '') + ', part ' + (F.part < 1 ? 'half' : 'whole'),
+          'palm ' + (F.palm * 100).toFixed(0) + '% of picture, pinch gap ' + F.gap.toFixed(2) + (F.pinch ? ' PINCHED' : ''),
+        ];
+        dev.el.querySelector('pre').textContent = lines.join('\n');
+        const twin = dev.el.nextSibling; // the same panel for the other eye
+        if (twin && twin.className === 'vreDev') { const tc = twin.querySelector('canvas'); tc.getContext('2d').drawImage(c, 0, 0); twin.querySelector('pre').textContent = lines.join('\n'); twin.style.borderColor = dev.el.style.borderColor = F.seen ? '#7CFC8A' : '#c0392b'; }
+        else dev.el.style.borderColor = F.seen ? '#7CFC8A' : '#c0392b';
+      },
+      show() {
+        clearInterval(dev.timer);
+        const box = $('vreDevBox');
+        box.hidden = !(dev.on && S.on);
+        if (box.hidden) return;
+        if (!box.firstChild) {
+          const one = () => { const d = document.createElement('div'); d.className = 'vreDev'; d.innerHTML = '<canvas width="320" height="180"></canvas><pre></pre>'; return d; };
+          box.appendChild(one()); if (STEREO) box.appendChild(one());
+        }
+        dev.el = box.firstChild;
+        dev.timer = setInterval(dev.draw, 125);
+      },
+      set(on) { dev.on = !!on; store.set('vrDev', dev.on); dev.show(); },
+    };
     function layout() {
       const f = head.fit($('vreView'), renderer);
+      // the dev view lies over the view, sized and turned as it is, so its two panels fall in the two eyes
+      const vs = $('vreView').style, bs = $('vreDevBox').style;
+      bs.width = vs.width; bs.height = vs.height; bs.transform = vs.transform;
       S.w = f.w; S.h = f.h; S.ready = f.ready; S.turned = f.turned; S.rot = f.rot;
       $('vreTurn').hidden = !(S.on && !S.ready);
       $('vreMid').hidden = !STEREO || !S.ready;
@@ -1419,6 +1481,7 @@
       hand.looks++;
       const lm = res && res.landmarks && res.landmarks[0];
       hands.roiAfter(lm);
+      dev.saw(lm, 'home', performance.now() - now);
       if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); return; }
       const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
       if (how === 'doubt') return; // a sighting that jumped: not believed, the hand is where it was
@@ -1450,7 +1513,7 @@
     }
     const say = (t) => { if (o.status) o.status.textContent = t || ''; };
     const sh = {
-      renderer, scene, camera, stereo, lens, head, sound, pointer, vid, hand, info, perf, pace, S, STEREO, TOUCH, note, say, root,
+      renderer, scene, camera, stereo, lens, head, sound, pointer, vid, hand, info, perf, pace, S, STEREO, TOUCH, note, say, root, dev,
       get hands() { return hands; },
       // Start. The sound is woken and the motion question asked at once, from the press itself; the camera comes after.
       async start() {
@@ -1480,6 +1543,7 @@
         layout();
         try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
         noteM.visible = true; head.recenter(); pinch.reset(); guard.reset(); gate.reset();
+        dev.show();
         if (o.onStart) o.onStart(sh);
         last = performance.now();
         requestAnimationFrame(frame);
@@ -1505,11 +1569,16 @@
         // clock, which starts again from nothing; so whatever time the game gives, this page's own clock is used.
         let lent = null;
         if (hands && hands.lm) {
-          lent = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource, roiAfter: hands.roiAfter, looks: 0 };
-          Object.defineProperty(lent, 'lm', { get() { const real = hands.lm; return real ? { detectForVideo(src) { lent.looks++; return real.detectForVideo(src, performance.now()); }, close() {} } : null; } });
+          let took = 0;
+          lent = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource, looks: 0,
+            roiAfter(lm) { hands.roiAfter(lm); dev.saw(lm, 'game', took); } }; // (the dev view is told what each look found, whoever asked for it)
+          Object.defineProperty(lent, 'lm', { get() { const real = hands.lm; return real ? { detectForVideo(src) { lent.looks++; const t0 = performance.now(); try { return real.detectForVideo(src, t0); } finally { took = performance.now() - t0; } }, close() {} } : null; } });
         }
         window.VRE_HOST = {
           hands: lent,
+          // the home's own video element, playing the camera. A game uses this very element as its picture; a second
+          // element showing the same camera, inside the frame, may sit frozen on a phone, and then nothing is looked for
+          video: vid,
           stream: S.stream, audio: sound.ac, info,
           ready: show,
           back() {
@@ -1530,6 +1599,7 @@
         if (!S.on) return;
         if (S.game && window.VRE_HOST) window.VRE_HOST.back();
         S.on = false;
+        dev.show();
         head.stop();
         root.hidden = true;
         if (S.stream) { S.stream.getTracks().forEach((t) => t.stop()); S.stream = null; vid.srcObject = null; }

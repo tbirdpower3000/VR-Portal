@@ -66,6 +66,14 @@
       "app": "recenter",
       "color": "#7a5c1e",
       "about": "Bring everything back in front of you."
+    },
+    {
+      "name": "Dev view",
+      "icon": "🛠",
+      "kind": "window",
+      "app": "dev",
+      "color": "#8a3b3b",
+      "about": "Show what the hand finder sees."
     }
   ]
 }
