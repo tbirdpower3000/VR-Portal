@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.17.0' };
+  const VRE = { version: '2.18.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1907,7 +1907,8 @@
 
   // ---------- a video screen in the room, and what plays next ----------
   // Moved here whole from the home page in 2.17.0, so any page built on the shell can have it.
-  //   const video = VRE.video({ room });      room (optional): { label(), step() } for the Room button: the page's own choice of surroundings
+  //   const video = VRE.video({ room, onFade });   room (optional): { label(), step() } for the Room button: the page's own choice of surroundings;
+  //                                           onFade(shown): the video's buttons have faded away or come back, so the page can do the same with its own
   //   video.attach(shell, windows);           once the shell and its windows exist
   //   video.open() / video.close() / video.place()   place() each picture while video.VID.on
   //   video.REC: the profile and the choosing (works before attach: it needs only the phone's store)
@@ -2065,6 +2066,7 @@
     const VID_FIRST = 'aqz-KE-bpKQ'; // a free film (Big Buck Bunny, from the Blender Foundation), until the owner pastes a link
     function closeVideo() {
       if (!VID.on) return;
+      VID.fade = null; VID.busyAt = null; VID.dim = false; if (VID.btns === false && opts && opts.onFade) opts.onFade(true); VID.btns = true;
       VID.on = false; VID.closedAt = performance.now(); clearInterval(VID.timer);
       VID.players.forEach((p) => { try { p.destroy(); } catch (e) {} });
       VID.players = []; VID.eyes = []; VID.ready = 0;
@@ -2089,6 +2091,21 @@
         if (REC.on() && REC.fresh().length < 5) REC.fill(v.id); // (little left: ask for more, starting from this one)
       };
       VID.advance = advance;
+      // The black strip down the left of the video (the phone, 28 Nov 2026: a strip about 59 points wide in both eyes, the
+      // picture pushed right by as much and cut off at the right). On an iPhone held sideways the screen has a margin kept
+      // clear of the camera island, and a page that draws under it (as this one must) can read its width. YouTube's
+      // player reads the same figure from inside its frame and leaves that much of its own left edge empty, though the
+      // frame is nowhere near the island. So the frame is made that much wider and slid that much to the left: the empty
+      // strip falls outside the screen's edge, where it is cut off, and the picture fills the screen.
+      const notch = () => {
+        if (typeof window.__notch === 'number') return window.__notch; // (for the checks)
+        if (!VID.probe) { VID.probe = document.createElement('div'); VID.probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left)'; document.body.appendChild(VID.probe); }
+        return Math.max(0, Math.round(parseFloat(getComputedStyle(VID.probe).paddingLeft) || 0));
+      };
+      const fitNotch = () => {
+        const n = notch(); VID.notch = n;
+        VID.players.forEach((p) => { try { const f = p.getIframe && p.getIframe(); if (!f || f.__notch === n) return; f.__notch = n; f.style.display = 'block'; f.style.maxWidth = 'none'; f.style.width = VID.W + n + 'px'; f.style.height = VID.H + 'px'; f.style.marginLeft = -n + 'px'; if (p.setSize) p.setSize(VID.W + n, VID.H); } catch (e) {} });
+      };
       VID.on = true; VID.log.opened++; VID.log.err = '';
       const box = (VID.box = document.createElement('div'));
       box.id = 'vidBox'; box.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden;z-index:1';
@@ -2132,16 +2149,17 @@
         VID.eyes.forEach((E, i) => {
           const vars = { playsinline: 1, controls: 0, rel: 0, fs: 0, disablekb: 1, mute: 1, autoplay: 1, iv_load_policy: 3 };
           if (list) { vars.listType = 'playlist'; vars.list = list; }
-          const opts = { width: VID.W, height: VID.H, playerVars: vars }; if (id) opts.videoId = id;
+          const opts = { width: VID.W + notch(), height: VID.H, playerVars: vars }; if (id) opts.videoId = id;
           VID.players[i] = new YT.Player(E.slot, Object.assign(opts, {
             events: {
-              onReady(ev) { VID.ready++; VID.log.ready++; try { ev.target.mute(); ev.target.playVideo(); } catch (e) {} if (win.redraw) win.redraw(); },
+              onReady(ev) { VID.ready++; VID.log.ready++; fitNotch(); try { ev.target.mute(); ev.target.playVideo(); } catch (e) {} if (win.redraw) win.redraw(); },
               onStateChange(ev) { if (i === 0) { VID.playing = ev.data === 1; if (VID.playing) VID.log.played = true; if (ev.data === 0 && VID.auto) advance('end'); if (win.redraw) win.redraw(); } }, // (0: the video played out: on to the next)
               onError(ev) { VID.log.err = ev.data === 101 || ev.data === 150 ? 'This video may only be played on YouTube itself' : ev.data === 100 ? 'This video was not found' : 'The video did not play (' + ev.data + ')'; if (win.redraw) win.redraw(); if (i === 0 && VID.auto) { clearTimeout(VID.badT); VID.badT = setTimeout(() => { if (VID.on) advance('bad'); }, 1200); } }, // (auto-play: one that will not play is set aside and the next tried)
             } }));
         });
         // the right-hand player follows the left: same state, and pulled back in step when it drifts a quarter of a second
         VID.timer = setInterval(() => {
+          fitNotch(); // (the phone may have been turned the other way up since)
           const a = VID.players[0], b = VID.players[1];
           if (!a || !a.getPlayerState) return;
           const st = a.getPlayerState();
@@ -2179,6 +2197,23 @@
       VID.near = wd < (VID.near ? 20 : 13) * Math.PI / 180;
       { const tn = performance.now(), dt = Math.min(200, tn - (VID.lastT || tn)); VID.lastT = tn; VID.shrink += ((VID.near ? 1 : 0.4) - VID.shrink) * (1 - Math.exp(-dt / 80)); } // (eased by the clock, not by the picture count: the same third of a second on a slow phone as on a fast one)
       if (w.g) { w.g.position.set(Math.sin(w.yaw) * Math.cos(pd) * 1.5, Math.sin(pd) * 1.5, -Math.cos(w.yaw) * Math.cos(pd) * 1.5); w.g.lookAt(0, 0, 0); w.g.scale.setScalar((w.s || 1) * VID.shrink); w.g.updateMatrixWorld(true); }
+      // The buttons go away when left alone: four seconds after the ring was last near them or a pinch was last made,
+      // with the video playing, they fade out slowly, over two or three seconds, and cannot be picked once gone. Looking at where
+      // they were, or pinching, brings them back at once. While the video is paused they stay.
+      {
+        const tf = performance.now(), dtf = Math.min(200, tf - (VID.lastF || tf)); VID.lastF = tf;
+        if (VID.near || sh.hand.pinch || !VID.playing || VID.busyAt == null) VID.busyAt = tf;
+        const want = tf - VID.busyAt > 4000 ? 0 : 1;
+        VID.fade = VID.fade == null ? 1 : VID.fade + (want - VID.fade) * (1 - Math.exp(-dtf / (want ? 70 : 700))); // (back in a blink; away slowly, over two or three seconds)
+        if (want && VID.fade > 0.995) VID.fade = 1; if (!want && VID.fade < 0.02) VID.fade = 0;
+        if (w.g) {
+          const each = (fn) => w.g.traverse((o) => { const m = o.material; if (m && m.opacity != null) fn(m); });
+          if (VID.fade < 1) { if (!VID.dim) { each((m) => { m.userData.op = m.opacity; m.userData.tr = m.transparent; m.transparent = true; }); VID.dim = true; } each((m) => { m.opacity = (m.userData.op == null ? 1 : m.userData.op) * VID.fade; }); }
+          else if (VID.dim) { each((m) => { if (m.userData.op != null) { m.opacity = m.userData.op; m.transparent = !!m.userData.tr; m.needsUpdate = true; } }); VID.dim = false; }
+          w.g.visible = VID.fade > 0;
+        }
+        const shownNow = VID.fade > 0; if (shownNow !== VID.btns) { VID.btns = shownNow; if (opts && opts.onFade) opts.onFade(shownNow); } // (the page hides its own buttons with them)
+      }
       VID.off = halfH(0.4) + Math.atan(VID.half * 0.5625) + 0.035; // (the small window's half, half the screen, and a gap: fixed, whatever the window is doing)
       const yaw = w.yaw, pitch = w.pitch + VID.off, dir = (p, out) => out.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), -Math.cos(yaw) * Math.cos(p));
       vq.copy(sh.camera.quaternion).invert();

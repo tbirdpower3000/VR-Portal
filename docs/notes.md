@@ -396,3 +396,17 @@ Black: `passthrough.dark(on)` hides both the camera's picture and the sky; the d
 Also said by the owner in the same minutes: "I am getting that black bar again". Still no picture of it, and the guess of earlier (the window of buttons) was wrong or is not the whole of it. Asked for a screenshot.
 
 Grade: 92% (asked 20; safe 20; smooth 15; body 10; owner 10; clear 7 of 10; rules 5; house 10; minus the unknown black bar, which this does not claim to fix).
+
+## 28 Nov 2026: 2.17.1: "that black bar" at last seen: a strip down the left of the video
+
+Four screenshots. In both eyes the video has a black strip down its left, about an eighth of its width, and the picture is pushed right by as much and cut off at the right (YouTube's mark, an advert's button and the captions all lose their right ends). Measured off the screenshot: 75 of 2000 pixels, which is 32 points of screen; the player is drawn at 0.553 of its size, so 58 of its own points. The phone's safe-area margin on that side, for the camera island, is 59. So YouTube's player is keeping clear of the island inside its own frame, by `env(safe-area-inset-left)`, which an iPhone gives a frame as the page's own figure wherever the frame sits. (Both earlier guesses, the window of buttons and letterboxing, were wrong.)
+
+The page must draw under the island (`viewport-fit=cover`), or the whole VR picture would be squeezed and the lens centres moved; so the margin cannot be switched off at its source. Instead the frame is made `W + margin` wide and given a left margin of minus that, inside a holder that hides what overhangs. The margin is read from a hidden element with that padding. If the phone is turned the other way up the figure is re-read twice a second.
+
+Not known: whether the player keeps a right or bottom margin too (the screenshots show none). Check: with a stood-in margin of 59 each player is 539 wide at -59; with none, 480 at 0. The figure used is in the report's Video line. Grade: 88% (asked 15 of 20: reasoned from screenshots and one number that fits, not seen fixed on the phone; safe 20; smooth 15; owner 10; clear 5 of 10; house 10; 75 of 85).
+
+## 28 Nov 2026: 2.18.0: the video's buttons fade out when not in use
+
+Asked: "can all the buttons go invisible in the youtube player view after a few seconds of no interaction, maybe a slow fade out". Idle is counted from the last moment the ring was near the window, a pinch was held, or the video was not playing. After 4 s the window's materials are eased to nothing (time constant 0.7 s, so two to three seconds to the eye), then the group is hidden, which also takes it out of the pointer's reach (the pointer skips what is not shown). Back in a tenth of a second on a look or a pinch, each material given back the opacity and the see-through flag it had. `opts.onFade(shown)` tells the page, and the home hides its Home button with them.
+
+Check: fade is part way at 4.5 s, the group hidden and the Home button gone at 8.5 s, and after a look everything is back with the same average opacity as before. Grade: 90% (asked 20; safe 20; smooth 15; body 10; owner 10; clear 5 of 10: finding buttons that are not there relies on remembering where they were, untried on the phone; rules 5; house 5 of 10: pushed together with 2.17.1).
