@@ -378,3 +378,11 @@ The push of the Room button went red on GitHub though it passed here. Neither fa
 Lesson (again, rule 5): a check that passes here can fail on another machine, and both times it has pointed at something real: time measured in pictures, and work that outlives the thing it was for.
 
 28 Nov 2026, late: the owner: "the camera is working great now". So the no-camera fault was the unticked box that the browser kept restoring (2.16.1's fix), or at least went with it. Named state to go back to: branch `phone-ok-2026-11-28-late` in VR-Portal, Skeet-Game and VR-FruitSlicer. Confirmed on the phone today: the home loading sideways, the video screen (liked), the camera at Start. Not yet reported from the phone: sound at the video screen, the profile file, auto-play, the larger screen and shrinking buttons, the Room button, Skeet v0.28 and Fruit Slicer v0.22.
+
+## 28 Nov 2026: winding through the video by pinch (home page only)
+
+The owner, from the phone: "the sound works and the shrinking buttons feel good"; asked for scrolling through the video by pinching; and "keep the medium at IMAX" (sizes left as they are: M shows about 66 degrees).
+
+The bar is a slider spot like the Surroundings dial: pinch on it, and the head's turn slides it (the hand gives the order, the head does the moving, so no arm travel). While it slides, the player is told to seek at most every 220 ms, and once more 260 ms after the last move so it ends exactly where the winding stopped; the bar shows the place being wound to rather than the player's lagging time. The right-eye player is pulled along by the existing follower. The window redraws twice a second while the ring is near, so the bar keeps time.
+
+Check: label and fill at 10 s of 100; ten quick slides tell the player once or twice, not ten times; both eyes end at 59 s. Grade: 90% (asked 20; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10: the video code in home.html is now large enough to want moving into the engine; 90 of 100).

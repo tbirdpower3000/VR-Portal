@@ -85,6 +85,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 
 **2.16.1 (28 Nov 2026): no camera, and no word of why.** Screenshots from the phone showed the home saying it had no camera, and a game then asking for the camera itself. The home's camera had not been opened at Start. The camera box on the start page is now ticked afresh every time the page is shown (a browser restores an unticked box through every reload); when there is no camera the room says so and why (the box, or the phone's own word for the failure), and the report carries the same.
 
+**28 Nov 2026: winding through a video by pinching (home page).** A bar along the top of the video's window shows how far through the video is ("1:23 of 4:40"). Pinch on it and turn your head left or right to wind back or on; let go to stay there.
+
 **28 Nov 2026: a Room button at the video screen (home page).** The video's window has a Room button that steps the surroundings: your own room, your room dimmed, the dusk sky.
 
 **28 Nov 2026: a larger video screen, and buttons that keep out of the way (home page).** The screen is 58 degrees across to begin with (it was 48), with sizes of 46, 58 and 70 to choose from. The window of buttons under it is drawn at two fifths of its size while the ring is away from it and grows to full size as the ring comes within 13 degrees; it grows downwards, so the screen does not move.
