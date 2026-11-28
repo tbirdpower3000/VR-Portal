@@ -27,7 +27,11 @@
   <label><input type="checkbox" id="useCam" checked /> Use the rear camera (for your hand, and to see your room). Without it, rest the ring on an icon for a second to pick it.</label>
   <label>Video for the screen in the room: paste a YouTube link (a playlist link gives you Next and Previous in the viewer) <input id="vidLink" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." style="box-sizing:border-box;width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(233,238,245,.3);background:rgba(233,238,245,.06);color:#e9eef5" /></label>
   <label>YouTube key (optional). With one, the video screen plays on by itself: more from the same creator, channels like it, and it learns from what you watch and skip. The key stays on this phone. <input id="ytKey" type="password" autocomplete="off" placeholder="AIza..." style="box-sizing:border-box;width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(233,238,245,.3);background:rgba(233,238,245,.06);color:#e9eef5" /></label>
-  <p class="muted"><span id="tasteNote"></span> <button id="tasteReset" style="font:inherit;padding:4px 10px;border-radius:8px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Forget what it has learned</button></p>
+  <p class="muted"><b>Your video profile.</b> What you have watched on the video screen, the channels it follows and what it has lined up, kept on this phone. <span id="tasteNote"></span><br />
+    <button id="tasteSave" style="font:inherit;padding:4px 10px;border-radius:8px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Save it as a text file</button>
+    <button id="tasteLoad" style="font:inherit;padding:4px 10px;border-radius:8px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Load a profile file</button>
+    <input id="tasteFile" type="file" accept=".txt,text/plain" hidden />
+    <button id="tasteReset" style="font:inherit;padding:4px 10px;border-radius:8px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Forget what it has learned</button></p>
   <label><input type="checkbox" id="devOn" /> <b>Dev view.</b> A small panel in each eye shows the camera's picture with your hand's points drawn on it, and the tracking figures. It stays on inside the games. (There is a Dev view tile in the room, too, and a Front camera tile beside it: prop the phone up facing you and watch your own hand being found.)</label>
   <h2>Report</h2>
   <p class="muted">After you press Exit, what happened is written here. Press Copy and paste it to Claude: it says more than a description can.</p>
@@ -90,7 +94,7 @@
       held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
       heat,
       'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
-      VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; auto-play ' + (REC.on() ? 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '') : 'off (no key)') : 'Video screen: not opened',
+      VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; profile of ' + REC.T.pool.length + ' videos; auto-play ' + (!REC.on() ? 'from the profile only (no key): moved on ' + (VID.log.auto || 0) + ' times' : 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '')) : 'Video screen: not opened',
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
       'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
       (() => { const t = sh.hand.tally, n = t[0] + t[1] + t[2], p = (k) => (n ? Math.round((100 * t[k]) / n) : 0); return 'Hands in view (home and games together, ' + n + ' looks): none ' + p(0) + '%, one ' + p(1) + '%, two ' + p(2) + '%'; })(),
@@ -156,7 +160,7 @@
   const REC = (() => {
     const key = () => String(VRE.store.get('vrHomeYtKey', '') || '').trim();
     const T = Object.assign({ ch: {}, words: {}, seen: [], pool: [], fetched: {} }, VRE.store.get('vrHomeTaste', {}));
-    const st = { calls: 0, err: '', cur: null };
+    const st = { calls: 0, err: '', cur: null }, session = {}; // (session: what has played in this visit, so nothing comes round twice)
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const save = () => {
       T.seen = T.seen.slice(-400); T.pool = T.pool.filter((v) => !v.bad).slice(-250);
@@ -172,7 +176,7 @@
     };
     const wordsOf = (title) => [...new Set(String(title || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 12);
     const chOf = (id, name) => { const c = (T.ch[id] = T.ch[id] || { name: name || '', w: 0, follow: false }); if (name && !c.name) c.name = name; return c; };
-    const add = (v) => { if (v.id && v.ch && !T.pool.some((p) => p.id === v.id)) T.pool.push(v); };
+    const add = (v) => { if (v.id && !T.pool.some((p) => p.id === v.id)) T.pool.push(v); };
     const fresh = () => T.pool.filter((v) => !v.bad && T.seen.indexOf(v.id) < 0);
     function score(v, now) {
       const c = T.ch[v.ch] || { w: 0, follow: false }, age = (now - (Date.parse(v.at || '') || 0)) / 864e5;
@@ -181,7 +185,10 @@
       return s;
     }
     function pick(now, chance) {
-      const list = fresh().map((v) => [score(v, now), v]).sort((a, b) => b[0] - a[0]);
+      let list = fresh().map((v) => [score(v, now), v]).sort((a, b) => b[0] - a[0]);
+      // nothing new is lined up (always so without a key, once the profile's own links are used up): then something
+      // from the profile that went down well before and has not played in this visit
+      if (!list.length) list = T.pool.filter((v) => !v.bad && !session[v.id]).map((v) => [score(v, now), v]).filter((r) => r[0] >= 0).sort((a, b) => b[0] - a[0]);
       if (!list.length) return null;
       const top = list.slice(0, 3);
       return (chance < 1 / 7 && top.length > 1 ? top[1 + Math.floor(chance * 7 * (top.length - 1))] : top[0])[1];
@@ -219,7 +226,42 @@
       save();
       return st;
     }
-    function began(v) { st.cur = v; if (T.seen.indexOf(v.id) < 0) T.seen.push(v.id); save(); }
+    function began(v) { st.cur = v; session[v.id] = true; add(v); v.last = new Date().toISOString().slice(0, 10); if (T.seen.indexOf(v.id) < 0) T.seen.push(v.id); save(); }
+    // what the player itself says about the video now playing (its name, who made it): all there is to go on without a key
+    function meta(title, author) {
+      const v = st.cur; if (!v || (v.title && v.ch)) return false;
+      if (!v.title && title) v.title = title;
+      if (!v.ch && author) { v.ch = 'name:' + author; v.chName = author; chOf(v.ch, author); }
+      save(); return true;
+    }
+    // ---- the profile as a text file: what has been watched, what is followed, what is lined up; plain, and editable ----
+    function toText() {
+      const now = Date.now(), L = ['VR Portal video profile', '# Saved ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC. A plain text file: you may read and edit it.',
+        '# To line up more videos, add YouTube links at the end, one to a line, and load the file again.', '#', '# channel | points | follow or - | name | id'];
+      Object.keys(T.ch).sort((a, b) => (T.ch[b].follow - T.ch[a].follow) || T.ch[b].w - T.ch[a].w).forEach((id) => { const c = T.ch[id]; L.push(['channel', (+c.w.toFixed(1)), c.follow ? 'follow' : '-', (c.name || '').replace(/\|/g, '/'), id].join(' | ')); });
+      L.push('#', '# What would play next, as things stand:');
+      fresh().map((v) => [score(v, now), v]).sort((a, b) => b[0] - a[0]).slice(0, 8).forEach((r, i) => L.push('#   ' + (i + 1) + '. ' + (r[1].title || r[1].id) + (r[1].chName ? ' (' + r[1].chName + ')' : '') + '  [' + r[0].toFixed(1) + ' points]'));
+      L.push('#', '# video | seen or new | id | channel id | date | title');
+      T.pool.filter((v) => !v.bad).forEach((v) => L.push(['video', T.seen.indexOf(v.id) >= 0 ? 'seen' : 'new', v.id, v.ch || '', (v.last || v.at || '').slice(0, 10), (v.title || '').replace(/\n/g, ' ')].join(' | ')));
+      L.push('#', '# word | points | word (words from the names of videos, and how they have gone down)');
+      Object.keys(T.words).sort((a, b) => Math.abs(T.words[b]) - Math.abs(T.words[a])).slice(0, 60).forEach((w) => L.push(['word', +T.words[w].toFixed(1), w].join(' | ')));
+      L.push('#', '# Add YouTube links below, one to a line:');
+      return L.join('\n') + '\n';
+    }
+    function fromText(text) {
+      const got = { channels: 0, videos: 0, words: 0, links: 0 };
+      forget();
+      String(text || '').split(/\r?\n/).forEach((line) => {
+        const t = line.trim(); if (!t || t[0] === '#' || /^VR Portal video profile/i.test(t)) return;
+        const p = t.split('|').map((x) => x.trim());
+        if (p[0] === 'channel' && p.length >= 5 && p[4]) { T.ch[p[4]] = { name: p[3], w: clamp(+p[1] || 0, -6, 6), follow: p[2] === 'follow' }; got.channels++; }
+        else if (p[0] === 'video' && p.length >= 6 && /^[\w-]{11}$/.test(p[2])) { add({ id: p[2], ch: p[3], chName: (T.ch[p[3]] || {}).name || '', at: p[4], last: p[4], title: p.slice(5).join(' | ') }); if (p[1] === 'seen') T.seen.push(p[2]); got.videos++; }
+        else if (p[0] === 'word' && p.length >= 3 && p[2]) { T.words[p[2].toLowerCase()] = clamp(+p[1] || 0, -3, 3); got.words++; }
+        else { const id = vidId(t); if (id && !T.pool.some((v) => v.id === id)) { add({ id, ch: '', title: '', at: '' }); got.links++; } }
+      });
+      save();
+      return got;
+    }
     // how the last one went: 'end' (it played out), 'skip' (Next), 'more', 'less', 'bad' (it would not play); frac: how much of it was watched
     function went(how, frac) {
       const v = st.cur; if (!v || !v.ch) return 0;
@@ -231,9 +273,9 @@
       save();
       return d;
     }
-    const forget = () => { T.ch = {}; T.words = {}; T.seen = []; T.pool = []; T.fetched = {}; st.cur = null; save(); };
+    function forget() { T.ch = {}; T.words = {}; T.seen = []; T.pool = []; T.fetched = {}; st.cur = null; Object.keys(session).forEach((k) => delete session[k]); save(); }
     const summary = () => { const f = Object.keys(T.ch).filter((id) => T.ch[id].follow).map((id) => T.ch[id].name || id); return (f.length ? 'Following: ' + f.slice(0, 8).join(', ') + '. ' : '') + fresh().length + ' videos lined up.'; };
-    return { on: () => !!key(), T, st, fill, pick, began, went, score, fresh, forget, summary, wordsOf };
+    return { on: () => !!key(), T, st, fill, pick, began, went, meta, score, fresh, forget, summary, wordsOf, toText, fromText };
   })();
   // ---------- a video screen in the room ----------
   // A YouTube video on a screen that stays put in the room, the way a headset's own video app shows one. A web page
@@ -256,7 +298,7 @@
   }
   function openVideo() {
     if (VID.on) { closeVideo(); sh.note('Video closed', 1200); return; }
-    const link = VRE.store.get('vrHomeVideo', ''), list = vidList(link), auto = REC.on() && !list;
+    const link = VRE.store.get('vrHomeVideo', ''), list = vidList(link), auto = !list; // (it plays on by itself unless a playlist was pasted, which runs its own order)
     const lined = auto && !vidId(link) ? REC.pick(Date.now(), 1) : null; // (no link, but things are lined up from before: start with the best of them)
     const id = vidId(link) || (list ? '' : lined ? lined.id : VID_FIRST);
     VID.list = list; VID.title = ''; VID.auto = auto; VID.asked = {};
@@ -266,10 +308,10 @@
       let frac = 0; try { const d = a.getDuration ? a.getDuration() : 0; frac = how === 'end' ? 1 : d > 0 ? a.getCurrentTime() / d : 0; } catch (e) {}
       REC.went(how, frac);
       const v = REC.pick(Date.now(), Math.random());
-      if (!v) { sh.note(['Nothing more is lined up', REC.st.err || 'Paste another link to start from'], 2600); return; }
+      if (!v) { sh.note(['Nothing more is lined up', REC.st.err || (REC.on() ? 'Paste another link to start from' : 'Add links to your video profile')], 2800); return; }
       VID.players.forEach((p) => { try { p.loadVideoById(v.id); } catch (e) {} });
       REC.began(v); VID.log.auto = (VID.log.auto || 0) + 1;
-      if (REC.fresh().length < 5) REC.fill(v.id); // (little left: ask for more, starting from this one)
+      if (REC.on() && REC.fresh().length < 5) REC.fill(v.id); // (little left: ask for more, starting from this one)
     };
     VID.advance = advance;
     VID.on = true; VID.log.opened++; VID.log.err = '';
@@ -321,7 +363,8 @@
         if (!a || !a.getPlayerState) return;
         const st = a.getPlayerState();
         if (VID.sound && VID.log.sound === 'asked' && st === 1) VID.log.sound = a.isMuted && a.isMuted() ? 'refused' : 'on';
-        try { const t = a.getVideoData ? (a.getVideoData() || {}).title || '' : ''; if (t !== VID.title) { VID.title = t; VID.log.err = ''; if (win.redraw) win.redraw(); } } catch (e) {} // (the film's name, under the buttons)
+        try { const d = a.getVideoData ? a.getVideoData() || {} : {}, t = d.title || ''; if (t !== VID.title) { VID.title = t; VID.log.err = ''; if (win.redraw) win.redraw(); }
+          if (VID.auto && t && REC.st.cur && (!d.video_id || d.video_id === REC.st.cur.id) && REC.meta(t, d.author || '') && win.redraw) win.redraw(); } catch (e) {} // (the film's name, under the buttons; and into the profile, when that is all that is known of it)
         // "channels like it": a video from a channel not yet followed that has held attention for 45 seconds is offered, once
         if (VID.auto && st === 1) { const v = REC.st.cur, c = v && REC.T.ch[v.ch]; if (c && !c.follow && !VID.asked[v.ch] && a.getCurrentTime() > 45) { VID.asked[v.ch] = true; sh.note(['This is from ' + (c.name || 'a new channel'), 'Pick More like this to follow it'], 4500); } }
         if (!b || !b.getPlayerState) return;
@@ -330,7 +373,7 @@
         else if (st === 2 && b.getPlayerState() === 1) b.pauseVideo();
       }, 500);
     };
-    if (auto) REC.fill(id === VID_FIRST ? '' : id).then(() => { const v = REC.T.pool.find((p) => p.id === id); REC.began(v || { id }); if (VID.on && win.redraw) win.redraw(); if (REC.st.err) VID.log.err = 'Auto-play: ' + REC.st.err; });
+    if (auto) (REC.on() ? REC.fill(id === VID_FIRST ? '' : id) : Promise.resolve()).then(() => { const v = REC.T.pool.find((p) => p.id === id); REC.began(v || { id }); if (VID.on && win.redraw) win.redraw(); if (REC.st.err) VID.log.err = 'Auto-play: ' + REC.st.err; });
     if (window.YT && window.YT.Player) make();
     else {
       const prev = window.onYouTubeIframeAPIReady;
@@ -479,8 +522,16 @@
   camBox(); addEventListener('pageshow', camBox); addEventListener('load', () => setTimeout(camBox, 0));
   $('devOn').checked = !!VRE.store.get('vrDev', false);
   $('ytKey').value = VRE.store.get('vrHomeYtKey', ''); $('ytKey').onchange = () => { VRE.store.set('vrHomeYtKey', $('ytKey').value.trim()); $('status').textContent = $('ytKey').value.trim() ? 'Key saved on this phone. The Video tile will now play on by itself.' : 'Key removed.'; };
-  const tasteShow = () => { $('tasteNote').textContent = REC.on() ? REC.summary() : 'Auto-play is off until a key is added.'; }; tasteShow();
-  $('tasteReset').onclick = () => { REC.forget(); tasteShow(); };
+  const tasteShow = (extra) => { $('tasteNote').textContent = (extra ? extra + ' ' : '') + REC.T.pool.length + ' videos in it. ' + REC.summary() + (REC.on() ? '' : ' With no key it chooses from the profile only.'); }; tasteShow();
+  // the profile as a file: shared or saved through the phone's own sheet where it has one, else downloaded
+  $('tasteSave').onclick = async () => {
+    const text = REC.toText(), name = 'vr-portal-video-profile.txt';
+    try { const f = new File([text], name, { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'VR Portal video profile' }); tasteShow('Saved.'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); tasteShow('Saved to your downloads.');
+  };
+  $('tasteLoad').onclick = () => $('tasteFile').click();
+  $('tasteFile').onchange = async () => { const f = $('tasteFile').files[0]; if (!f) return; const got = REC.fromText(await f.text()); $('tasteFile').value = ''; tasteShow('Loaded: ' + got.channels + ' channels, ' + got.videos + ' videos, ' + got.links + ' new links.'); };
+  $('tasteReset').onclick = () => { if (confirm('Forget everything in your video profile?')) { REC.forget(); tasteShow('Forgotten.'); } };
   $('vidLink').value = VRE.store.get('vrHomeVideo', ''); $('vidLink').onchange = () => { const t = $('vidLink').value.trim(); VRE.store.set('vrHomeVideo', t); $('status').textContent = !t ? '' : vidList(t) ? 'Playlist saved. Pick the Video tile in the room; Next and Previous work there.' : vidId(t) ? 'Video saved. Pick the Video tile in the room.' : 'That does not look like a YouTube video link.'; };
   // Some browsers (not an iPhone's) say how hard the processor is being pushed, in four words. The worst is kept for the report.
   try { if (window.PressureObserver) { const rank = ['nominal', 'fair', 'serious', 'critical']; new PressureObserver((rs) => rs.forEach((r) => { if (rank.indexOf(r.state) > rank.indexOf(LOG.strain)) LOG.strain = r.state; })).observe('cpu', { sampleInterval: 2000 }).catch(() => {}); } } catch (e) {}

@@ -344,3 +344,15 @@ How it works (REC in home.html; the comment there has the full rule):
 Checks (YouTube's answers are stood in for): the order of the three requests and the UU list; a followed channel beats a stranger; a seen video is never chosen; a video that plays out moves both eyes on and credits the creator; Less moves on, takes 3 and unfollows; all saved. With the scoring and the move-on removed, two checks fail.
 
 Grade: 80%, so not pushed (asked 10 of 20: never run against the real YouTube, and it does nothing until a key is added; safe 20; smooth 15; body 10; owner 5 of 10: getting a key is several steps on Google's site; clear 5 of 10; rules 5; house 10). The tile removal alone was pushed to main (100%).
+
+## 28 Nov 2026: the video profile as a text file; auto-play without a key (merged to main with the auto-play work)
+
+Asked: "can we have it build a text file so it can make a profile of my youtube shows and recommendations". With the three asks before it (auto-play from the creator, channels like it, our own algorithm) taken as the word to put the auto-play work live.
+
+Without a key the page knows only what the player tells it of the video now playing: its name and its maker's name (`getVideoData`, not a documented call; guarded, and checked against the video's id). That is enough to keep a profile: each video watched, with a made-up channel id `name:<maker>`, and the same points as before. Auto-play without a key chooses from the profile alone: first links not yet seen (pasted into the file), then, when those run out, something that went down well before and has not played in this visit.
+
+The file (`REC.toText` / `REC.fromText`): one line a thing, fields split by ` | `: `channel | points | follow or - | name | id`, `video | seen or new | id | channel id | date | title`, `word | points | word`; lines beginning `#` are notes, among them "what would play next, as things stand"; any other line holding a YouTube link is a video to line up. Saved through the phone's share sheet where it will take a file, else as a download. Loading a file replaces the profile.
+
+Checks: with no key the watched video enters the profile with name and maker; the text goes out and comes back the same and two added links are lined up as new; a video that plays out moves both eyes to one of them. With the learning and the link reading taken out, all three fail.
+
+Grade: 87% (asked 15 of 20: never run against the real YouTube, and new recommendations from outside the profile still need a key; safe 20; smooth 15; body 10; owner 7 of 10; clear 5 of 10; rules 5; house 10).
