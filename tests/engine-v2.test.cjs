@@ -412,7 +412,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
           const body = what === 'videos' ? { items: [{ snippet: { channelId: 'UCseedseedseedseedseed00', channelTitle: 'Seed Flyer', title: 'Wingsuit flying over mountains', publishedAt: now } }] }
             : what === 'playlistItems' ? { items: [vid('seedup00001', 'UCseedseedseedseedseed00', 'Seed Flyer', 'Wingsuit valley run'), vid('seedup00002', 'UCseedseedseedseedseed00', 'Seed Flyer', 'Balloon jump'), vid('seedup00003', 'UCseedseedseedseedseed00', 'Seed Flyer', 'Cliff flight')] }
             : { items: [vid('other000001', 'UCotherotherotherother00', 'Other Pilot', 'Mountains from a glider'), vid('other000002', 'UCotherotherotherother00', 'Other Pilot', 'Glider landing')] };
-          r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+          setTimeout(() => r.fulfill({ contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {}), global.__slowYT || 0);
         });
         const pureRec = await pg.evaluate(() => { const R = window.__vid.REC, now = Date.now(); R.forget(); R.T.ch.A = { name: 'A', w: 0, follow: true }; R.T.ch.B = { name: 'B', w: 0, follow: false }; R.T.pool.push({ id: 'a1', ch: 'A', title: 'x', at: '' }, { id: 'b1', ch: 'B', title: 'x', at: '' }, { id: 'a2', ch: 'A', title: 'x', at: '' }); R.T.seen.push('a2');
           const first = R.pick(now, 1).id; R.began(R.T.pool[1]); R.went('more', 1); const followed = R.T.ch.B.follow, wB = R.T.ch.B.w; R.went('less', 0); const out = { first, followed, wB, after: [R.T.ch.B.follow, R.T.ch.B.w], on: R.on() }; R.forget(); return out; });
@@ -426,6 +426,11 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
         await pg.evaluate(() => window.__home.wins.get('video').spec.spots.find((s) => s.id === 'less').select()); await pg.waitForTimeout(300);
         const r2 = await pg.evaluate(() => { const R = window.__vid.REC; return { ids: window.__yt.map((p) => p.id), w: R.T.ch['UCseedseedseedseedseed00'].w, follow: R.T.ch['UCseedseedseedseedseed00'].follow, saved: !!(VRE.store.get('vrHomeTaste', {}).ch || {})['UCseedseedseedseedseed00'] }; });
         ok('Less like this moves on at once, takes three points off the channel and unfollows it; what is learned is kept on the phone', r2.ids[0] === r2.ids[1] && r2.ids[0] !== r1.ids[0] && r2.w === -2 && r2.follow === false && r2.saved, JSON.stringify(r2));
+        // an answer from YouTube that comes after the profile was cleared must not refill it
+        global.__slowYT = 500;
+        const late = await pg.evaluate(async () => { const R = window.__vid.REC; R.T.fetched = {}; const p = R.fill('seedvideo02'); await new Promise((r) => setTimeout(r, 100)); R.forget(); await p; await new Promise((r) => setTimeout(r, 300)); return [R.T.pool.length, Object.keys(R.T.ch).length, (VRE.store.get('vrHomeTaste', {}).pool || []).length]; });
+        global.__slowYT = 0;
+        ok('an answer from YouTube that arrives after the profile was cleared is dropped: the profile stays empty', late.join() === '0,0,0', late.join());
         await pg.evaluate(() => { window.__vid.closeVideo(); window.__vid.REC.forget(); VRE.store.set('vrHomeYtKey', ''); VRE.store.set('vrHomeVideo', ''); });
         // ---- with no key: the profile is built from what the player says, plays on from the profile's own links, and goes out and back as a text file ----
         await pg.evaluate(() => { window.__yt = []; VRE.store.set('vrHomeVideo', 'https://youtu.be/nokeyvideo1'); window.__home.APPS.video(); }); await pg.waitForTimeout(1500);

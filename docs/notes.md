@@ -368,3 +368,11 @@ Check: the window's drawn scale is 0.4 with the head on the screen and the full 
 ## 28 Nov 2026: a Room button in the video's window (home page only)
 
 Asked: a button to change the room from the video player's view. It steps the same dial the Surroundings window sets (0, 0.5, 1) and says which in a note; with no camera it says so. The window is three rows always now. Check: three presses give dimmed, sky, own room. Grade: 95% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5 of 10, rules 5, house 10).
+
+## 28 Nov 2026: two faults GitHub's machine found in today's video work (home page only)
+
+The push of the Room button went red on GitHub though it passed here. Neither fault was in the Room button.
+1. The buttons' growing was eased by a fixed share each picture, so on a machine drawing fewer pictures it was slower (0.90 of full size after 0.9 s there). A phone in Low Power Mode draws half the pictures, so it would have been slow there too. Now eased by the clock (`1 - exp(-dt / 80 ms)`).
+2. A request to YouTube still in flight when the profile was cleared (or a profile file loaded) added its videos to the fresh profile when it came back. `REC` now counts each clearing, and an answer from before the last one is dropped. Check: a stand-in YouTube that answers half a second late, the profile cleared meanwhile; the profile stays empty. Fails without the count.
+
+Lesson (again, rule 5): a check that passes here can fail on another machine, and both times it has pointed at something real: time measured in pictures, and work that outlives the thing it was for.
