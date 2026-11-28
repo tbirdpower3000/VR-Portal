@@ -343,6 +343,10 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('a game that switches off every camera it can reach as it leaves does the home no harm: same camera, still live, never asked for again', rude.rude >= 1 && rude.track === 'live' && rude.video && rude.playing && rude.restarts === 0 && rude.asked === before.gum, JSON.stringify(rude));
     const stillSees = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.hand.seen, sh.hands.handSys.fails]; });
     ok('back home, the home\'s own looking for the hand carries on with the same finder, unbroken', stillSees[0] === true && stillSees[1] === 0, stillSees.join());
+    // how many hands are in view is kept: none, one, two
+    const cnt = async (set) => { await pg.evaluate((s) => Object.assign(window.__fake, s), set); await pg.waitForTimeout(500); return pg.evaluate(() => [window.__home.sh.hand.count, window.__home.sh.hand.tally.slice()]); };
+    const c0 = await cnt({ on: false, two: false }), c1 = await cnt({ on: true, two: false }), c2 = await cnt({ on: true, two: true }), c3 = await cnt({ on: true, two: false });
+    ok('the number of hands in view is kept for every look: none, then one, then two, then one again, with a running count of each', c0[0] === 0 && c1[0] === 1 && c2[0] === 2 && c3[0] === 1 && c1[1][1] > c0[1][1] && c2[1][2] > c1[1][2] && c0[1][0] > 0, JSON.stringify([c0, c1, c2, c3]));
     // the front camera, for testing with the phone out of the viewer: the back one is closed, the front one opened, and back again
     const face = await pg.evaluate(async () => {
       const sh = window.__home.sh, old = sh.S.stream.getVideoTracks()[0];

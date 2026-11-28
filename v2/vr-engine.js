@@ -32,7 +32,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.12.0' };
+  const VRE = { version: '2.13.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1515,7 +1515,11 @@
     const { lens, lensRender } = VRE.lens({ renderer, scene, camera, stereo });
     const sound = VRE.sound(camera);
     const vid = $('vreVid'), info = {};
-    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0 };
+    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0] };
+    // How many hands are in view: none, one or two. Kept for every look, whoever asked for it (this page or a game it
+    // lent the finder to, and counted before a game is handed only its one hand): hand.count is the latest answer,
+    // hand.tally how many looks found none, one and two.
+    const counted = (n) => { hand.count = Math.min(2, n | 0); hand.tally[hand.count]++; };
     const pinch = VRE.pinch(), gate = VRE.lookGate({ max: 30, slowMax: 20 }), guard = VRE.handGuard();
     let hands = null, cam = null, wake = null, last = 0;
     const head = VRE.head({ camera, el: renderer.domElement, onTurn: layout, onTap: () => { if (S.on) pointer.press(); } });
@@ -1560,7 +1564,7 @@
           F.perSec.toFixed(0) + ' looks/s, found ' + F.foundPct + '%, ' + F.ms.toFixed(0) + ' ms each',
           'finder: ' + (F.finder === 'GPU' ? 'graphics chip' : F.finder === 'CPU' ? 'processor' : F.finder) + (F.fails ? ', failing x' + F.fails : '') + ', part ' + (F.part < 1 ? 'half' : 'whole'),
           'palm ' + (F.palm * 100).toFixed(0) + '% of picture, pinch gap ' + F.gap.toFixed(2) + (F.pinch ? ' PINCHED' : ''),
-          S.front ? 'FRONT camera: left and right are swapped' : 'back camera',
+          'hands in view: ' + (hand.count === 2 ? 'TWO' : hand.count === 1 ? 'one' : 'none') + (S.front ? ' · FRONT camera: left and right are swapped' : ' · back camera'),
         ];
         dev.el.querySelector('pre').textContent = lines.join('\n');
         const twin = dev.el.nextSibling; // the same panel for the other eye
@@ -1631,7 +1635,7 @@
       hand.looks++;
       const all = (res && res.landmarks) || [], pi = hands.pick(all, hand.at), lm = all[pi];
       hands.roiAfter(lm, all);
-      hand.count = all.length;
+      counted(all.length);
       if (lm) hand.at = { x: lm[9].x, y: lm[9].y };
       const took = performance.now() - t0;
       hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
@@ -1777,6 +1781,7 @@
             const t0 = performance.now();
             try {
               const res = real().detectForVideo(src, stamp());
+              counted(res && res.landmarks ? res.landmarks.length : 0);
               // a game is lent one hand, and the same one from look to look: with two in sight, the one it had
               if (!both && res && res.landmarks && res.landmarks.length > 1) {
                 const i = hands.pick(res.landmarks, lastAt), one = (a) => (a && a[i] ? [a[i]] : []);

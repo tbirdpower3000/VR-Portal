@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.12.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.13.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -82,6 +82,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 **2.10.0 (28 Nov 2026): a tile to switch hand control off at home.** With it off the hand is not looked for on the home screen (the picture gets all its time), and things are picked with the viewer's button or by resting the ring. The hand finder stays loaded, so a game opened from home still gets it. The choice is remembered.
 
 **28 Nov 2026: the Planetary Atlas opens inside the home screen too** (atlas v15mk2.68): straight into VR, on the home's camera, picture and hand finder, with Exit VR, looking down or holding the button to come back. While it is borrowed the home's finder sees one hand, so the atlas's two-hand zoom is not available there.
+
+**2.13.0 (28 Nov 2026): how many hands are in view.** Every look for the hand, at home or for a game, now records whether it found none, one or two: `shell.hand.count` is the latest answer and `shell.hand.tally` the running count of each. The dev view shows it live and the home's report gives the shares.
 
 **2.12.0 (28 Nov 2026): a front-camera switch, and signs of heat.** `shell.cameraFace(true)` closes the back camera and opens the one facing the player (`false` goes back; no argument says which is in use). It is a testing aid: prop the phone up, pick the new Front camera tile at home (the dev view comes on with it) and watch your own hand being found, with no viewer on. Seen from the front, left and right are swapped, and the dev view says so. Temperature: no browser tells a page how hot the phone is, and an iPhone tells it nothing at all, so the home's report now looks for the effect instead: whether a look for the hand, and a picture, take longer in the last third of a visit than in the first. Where a browser reports processor strain (not on an iPhone), the worst level seen is added.
 
