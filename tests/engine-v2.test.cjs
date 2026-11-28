@@ -343,6 +343,15 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('a game that switches off every camera it can reach as it leaves does the home no harm: same camera, still live, never asked for again', rude.rude >= 1 && rude.track === 'live' && rude.video && rude.playing && rude.restarts === 0 && rude.asked === before.gum, JSON.stringify(rude));
     const stillSees = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.hand.seen, sh.hands.handSys.fails]; });
     ok('back home, the home\'s own looking for the hand carries on with the same finder, unbroken', stillSees[0] === true && stillSees[1] === 0, stillSees.join());
+    // getting the newest version: the site is asked what it has, and a refresh fetches every part anew
+    const fr = await pg.evaluate(async () => {
+      const n = await window.__fresh.newest(), seen = [], f = window.fetch; let reloaded = 0;
+      window.fetch = (u, o) => { seen.push([String(u), o && o.cache]); return f(u, o); };
+      await window.__fresh.fresh(() => reloaded++); window.fetch = f;
+      return { n, reloaded, seen, v: VRE.version };
+    });
+    const got = (part) => fr.seen.some((s) => s[0].indexOf(part) >= 0 && s[1] === 'reload');
+    ok('the start page can fetch the newest version: it knows it is up to date here, and a refresh fetches the page, both engines, the app list and the pages run inside anew, then reloads', fr.n.engine === fr.v && fr.n.newer === false && fr.reloaded === 1 && got('home.html') && got('v2/vr-engine.js') && got('v1/vr-engine.js') && got('apps.json') && got('Skeet-Game') && got('planetary-atlas'), JSON.stringify(fr).slice(0, 600));
     // how many hands are in view is kept: none, one, two
     const cnt = async (set) => { await pg.evaluate((s) => Object.assign(window.__fake, s), set); await pg.waitForTimeout(500); return pg.evaluate(() => [window.__home.sh.hand.count, window.__home.sh.hand.tally.slice()]); };
     const c0 = await cnt({ on: false, two: false }), c1 = await cnt({ on: true, two: false }), c2 = await cnt({ on: true, two: true }), c3 = await cnt({ on: true, two: false });

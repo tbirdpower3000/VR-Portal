@@ -236,3 +236,11 @@ Temperature: not available. Safari gives a page no thermal state, no battery lev
 ## 28 Nov 2026: 2.13.0: none, one or two hands in view
 
 `hand.count` (0, 1, 2) and `hand.tally` are set for every look, counted before a game is trimmed to its one hand, so the figure is the same whoever asked. Shown in the dev view and the report; kept per run in `vrHomeRuns` (`hands012`). Use: to see how often a second hand wanders in (the cause of the Skeet hand-swap confusion) and whether the atlas really gets two.
+
+## 28 Nov 2026: "Get the newest version"; and Low Power Mode confirmed
+
+Two reports with Low Power Mode off: 58 and 52 pictures a second on average (28 with it on), usual gap 17 ms, sharpness 3. So the cap was the cause, and the report's new line read it right ("The phone let the page draw freely"). The first of the two still said engine 2.11.0 twenty minutes after 2.12.0 went out: the phone's copy. Hence the button.
+
+How: `fetch(url, { cache: 'reload' })` for the page, both engines, apps.json and each page run inside replaces the browser's stored copies; then `location.reload()`. To know whether there is anything newer, the engine file is fetched with a changing query (which also goes round the site's own ten-minute store) and its version compared; and the page's Last-Modified is compared with `document.lastModified`, to catch a change to home.html alone. Not touched: the atlas's saved worlds in Cache Storage. Not solved: files a game loads besides its page are refreshed only by their own ten-minute life.
+
+Also in these reports: the atlas's hand was found in only 13% and 17% of its looks (games: 68 to 92%). Worth a look.

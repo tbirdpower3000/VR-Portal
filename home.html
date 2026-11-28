@@ -21,6 +21,7 @@
   <p class="muted">A home screen for a phone in a Cardboard viewer. Look at a tile and pinch: a window opens, or a card for a game with an Open button. The room around you is your own, through the camera; a dial fades it down, or swaps it for a dusk sky.</p>
   <p><button id="go">Start</button></p>
   <p id="status" class="muted" role="status"></p>
+  <p><button id="fresh" style="font:inherit;padding:8px 14px;border-radius:10px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Get the newest version</button> <span id="freshNote" class="muted"></span></p>
   <label><input type="checkbox" id="lensOn" checked /> Fit the picture to the Cardboard's lenses</label>
   <label>Picture size <output id="lensSizeO">100%</output><br /><input type="range" id="lensSize" min="80" max="125" step="1" value="100" style="width: 100%" /></label>
   <label><input type="checkbox" id="useCam" checked /> Use the rear camera (for your hand, and to see your room). Without it, rest the ring on an icon for a second to pick it.</label>
@@ -199,6 +200,32 @@
     home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', onWindow: openApp, onPage: (url, app) => pageCard(app, url),
       onMoved(ic, other) { LOG.moves = (LOG.moves || 0) + 1; sh.note(other ? [ic.app.name, 'swapped with ' + other.app.name] : [ic.app.name, 'put back'], 1100); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 660, 880, 0.08, 0.12, { x: ic.holder.position.x, y: ic.holder.position.y, z: ic.holder.position.z }); } });
     if (list.failed || !list.apps.length) $('status').textContent = 'The list of apps could not be read.';
+    // Getting the newest version. A phone keeps its own copy of this page and its parts, and a page saved to the home
+    // screen has no reload button, so an update can sit unseen. newest() asks the site what it has now, going round
+    // the phone's copy; fresh() fetches this page, both engines, the list of apps and every page that runs inside
+    // anew, which replaces the phone's copies, and then loads the page again. (The worlds the atlas has saved are
+    // left alone: they are large and do not change with an update.)
+    async function newest() {
+      const out = { engine: '', newer: false };
+      try {
+        const m = /version: '([0-9.]+)'/.exec(await (await fetch('v2/vr-engine.js?now=' + Date.now(), { cache: 'no-store' })).text());
+        out.engine = m ? m[1] : '';
+        const num = (v) => v.split('.').reduce((s, p) => s * 1000 + (+p || 0), 0);
+        if (out.engine && num(out.engine) > num(VRE.version)) out.newer = true;
+        const mine = Date.parse(document.lastModified), r = await fetch(location.pathname + '?now=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), theirs = Date.parse(r.headers.get('last-modified') || '');
+        if (mine && theirs && theirs - mine > 5000) out.newer = true; // (this page itself was changed since the phone's copy was made)
+      } catch (e) { out.failed = true; }
+      return out;
+    }
+    async function fresh(reload) {
+      $('freshNote').textContent = 'Getting the newest version...';
+      const urls = [location.pathname, 'v2/vr-engine.js', 'v1/vr-engine.js', 'apps.json'].concat(list.apps.filter((a) => a.inside && a.url).map((a) => a.url));
+      await Promise.all(urls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
+      (reload || (() => location.reload()))();
+    }
+    $('fresh').onclick = () => fresh();
+    newest().then((n) => { $('freshNote').textContent = n.failed ? '' : n.newer ? 'A newer version is ready' + (n.engine ? ' (engine ' + n.engine + ')' : '') + '. Press the button to get it.' : 'You have the newest (engine ' + VRE.version + ').'; if (n.newer) $('fresh').style.background = '#ffd88a', $('fresh').style.color = '#070b14'; });
+    window.__fresh = { newest, fresh };
     window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report };
   }
   $('go').onclick = async () => {
