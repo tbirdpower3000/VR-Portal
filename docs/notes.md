@@ -424,3 +424,13 @@ Not known until tried on the phone: whether `getDuration()` really reports the a
 Checks (stand-in players): an advert's length in the right eye holds and blanks the left, the advert's eye stays visible, and on its end both play from the same moment; behind by 0.2 s gives rate 1.25 with no jump, ahead 0.75, in step 1. Both fail with the detection and the rate step taken out.
 
 Grade: 85% (asked 15 of 20: the detection rests on one signal unproved on the phone; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10; 85 of 100).
+
+## 28 Nov 2026: 2.20.0: picture quality on the video screen; what of FSR / DLSS can and cannot be borrowed
+
+Asked: can the video quality be raised; can tricks from FSR, DLSS or the consoles' upscalers be used.
+
+The real lever: the embedded player picks its stream from its own size. At 480 by 270 points it was asking for a small picture, then shown across some 800 device pixels an eye. Giving it 854 by 480 or 1280 by 720 and scaling the element down gets a finer stream at the same size in the room. `setPlaybackQuality` no longer does anything, so size is the only request there is. Cost: two streams of that size, on the connection and on the phone's decoder; hence three steps and a button, and the report says which was in use.
+
+Upscalers: FSR 1 is two passes, an edge-directed upscale and a contrast-adaptive sharpen; FSR 2 and later, DLSS and the console ones also use earlier frames and motion, and DLSS a trained network. Every one of them reads the picture's pixels. A page may not read the pixels of another site's frame, so none of that can run on YouTube's video here. What a page can do is ask the browser to filter the element as it draws it: an SVG `feConvolveMatrix` (a 3 by 3 sharpen) plus a touch of contrast and colour, applied at the player's full size before it is scaled down. That is the sharpening half of FSR 1 in its plainest form, not adaptive. Whether Safari on the phone applies it to a video inside a frame, and at what cost in pictures a second, is not known; so it is off until switched on.
+
+Check: Picture steps to high: players made 854 wide, shown the same size, restarted at second 77, choice kept; Sharpen puts the filter on both eyes. Grade: 85% (asked 15 of 20: the finer stream is YouTube's choice to make, and the sharpening is unproved on the phone; safe 20; smooth 10 of 15: larger streams cost something, unmeasured; body 10; owner 10; clear 5 of 10; rules 5; house 10).

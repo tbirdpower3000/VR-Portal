@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.19.0' };
+  const VRE = { version: '2.20.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2073,11 +2073,23 @@
       if (VID.box) { VID.box.remove(); VID.box = null; }
       const w = wins.get('video'); if (w) w.close();
     }
+    // How fine a picture YouTube sends is its own choice, made from the size of the player it is given. So a finer
+    // picture is asked for by making each player larger (in its own points) and drawing it smaller: the same size in
+    // the room, more detail in it. Three steps; the larger ones take more of the connection and of the phone.
+    const QUAL = [['standard', 480, 270], ['high', 854, 480], ['top', 1280, 720]];
+    const SHARP = 'vreSharp';
     function openVideo() {
       if (VID.on) { closeVideo(); sh.note('Video closed', 1200); return; }
-      const link = VRE.store.get('vrHomeVideo', ''), list = vidList(link), auto = !list; // (it plays on by itself unless a playlist was pasted, which runs its own order)
+      VID.q = Math.max(0, Math.min(2, Math.round(+store.get('vrHomeVideoQ', 1)) || 0)); VID.W = QUAL[VID.q][1]; VID.H = QUAL[VID.q][2];
+      VID.sharp = !!store.get('vrHomeVideoSharp', false);
+      // "Sharpen": the nearest a page can come to the sharpening pass of a game upscaler. The video's own pixels cannot
+      // be read (it is another site's), so nothing can be rebuilt from them; but the browser can be asked to run a
+      // small sharpening filter over the player as it draws it, at the player's full size, before it is scaled down.
+      if (!document.getElementById(SHARP)) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = '<svg width="0" height="0"><filter id="' + SHARP + '" x="0" y="0" width="100%" height="100%"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.6 0 -0.6 3.4 -0.6 0 -0.6 0"/></filter></svg>'; document.body.appendChild(d); }
+      const sharpen = () => VID.eyes.forEach((E) => { E.hold.style.filter = VID.sharp ? 'url(#' + SHARP + ') contrast(1.04) saturate(1.06)' : ''; });
+      const link = VRE.store.get('vrHomeVideo', ''), list = vidList(link), auto = !list, resume = VID.resume; VID.resume = null; // (resume: reopened at another quality: the same video, from where it was) // (it plays on by itself unless a playlist was pasted, which runs its own order)
       const lined = auto && !vidId(link) ? REC.pick(Date.now(), 1) : null; // (no link, but things are lined up from before: start with the best of them)
-      const id = vidId(link) || (list ? '' : lined ? lined.id : VID_FIRST);
+      const id = (resume && resume.id) || vidId(link) || (list ? '' : lined ? lined.id : VID_FIRST);
       VID.list = list; VID.title = ''; VID.auto = auto; VID.asked = {};
       // on to the next video, chosen by REC; how: why this one is being left
       const advance = (how) => {
@@ -2117,6 +2129,7 @@
         hold.appendChild(slot); eye.appendChild(hold); box.appendChild(eye); VID.eyes.push({ eye, hold, slot });
       }
       document.getElementById('vreView').appendChild(box);
+      sharpen();
       const P0 = () => { const a = VID.players[0]; return a && a.playVideo ? a : null; };
       const B = (id, col, row, label, select) => ({ id, x: 30 + col * 312, y: 125 + row * 120, w: 290, h: 100, label, select });
       // the bar along the top: how far through the video is; pinch on it and turn your head to wind through it
@@ -2125,8 +2138,8 @@
       const bar = { id: 'wind', x: 30, y: 30, w: 1226, h: 75, label: () => { const s = span(); return s[1] ? clock(s[0]) + ' of ' + clock(s[1]) : 'Pinch here and turn your head to wind'; }, value: () => { const s = span(); return s[1] ? Math.max(0, Math.min(1, s[0] / s[1])) : 0; },
         slide(f) { const a = P0(), s = span(); if (!a || !s[1]) return; VID.windTo = Math.max(0, Math.min(s[1] - 1, f * s[1])); VID.windAt = performance.now(); if (VID.windAt - (VID.windSent || 0) > 220) { VID.windSent = VID.windAt; a.seekTo(VID.windTo, true); } clearTimeout(VID.windT); VID.windT = setTimeout(() => { const p = P0(); if (p && VID.windTo != null) p.seekTo(VID.windTo, true); }, 260); } }; // (the player is told at most four times a second while winding, and once more where the winding stopped)
       const from = () => { const v = REC.st.cur, c = v && REC.T.ch[v.ch]; return VID.auto && c ? 'From ' + (c.name || 'this channel') + (c.follow ? ' (following)' : '') : ''; };
-      const win = wins.open({ id: 'video', title: 'Video', w: 1.3, h: 0.68,
-        draw(x, W) { wins.text(x, W, [VID.log.err || (VID.ready < VID.eyes.length ? 'Loading the video' : VID.title || ''), from()], { px: 44, y: 490 }); },
+      const win = wins.open({ id: 'video', title: 'Video', w: 1.3, h: 0.8,
+        draw(x, W) { wins.text(x, W, [VID.log.err || (VID.ready < VID.eyes.length ? 'Loading the video' : VID.title || ''), from()], { px: 44, y: 610 }); },
         spots: [bar,
           B('play', 0, 0, () => (VID.playing ? 'Pause' : 'Play'), () => { const a = P0(); if (!a) return; VID.userPaused = !!VID.playing; if (VID.playing) a.pauseVideo(); else a.playVideo(); }), // (userPaused: paused by the owner, not held for an advert)
           B('back', 1, 0, 'Back 10 s', () => { const a = P0(); if (a) a.seekTo(Math.max(0, a.getCurrentTime() - 10), true); }),
@@ -2142,6 +2155,8 @@
         ] : []).concat([
           // the room round the screen, changed from here: your own room, your room dimmed, or the dusk sky (the Surroundings window has the fine dial)
           B('room', 3, 2, () => 'Room: ' + (room ? room.label() : '-'), () => { const said = room && room.step(); if (said) sh.note(said, 1300); win.redraw(); }),
+          Object.assign(B('qual', 0, 3, () => 'Picture: ' + QUAL[VID.q][0], () => { const a = P0(); let t = 0; try { t = a ? a.getCurrentTime() || 0 : 0; } catch (err) {} const nq = (VID.q + 1) % 3; store.set('vrHomeVideoQ', nq); VID.resume = { id: (REC.st.cur && REC.st.cur.id) || '', t }; sh.note(['Picture: ' + QUAL[nq][0], 'Loading it again'], 2200); closeVideo(); openVideo(); }), { w: 602 }),
+          Object.assign(B('sharp', 2, 3, () => 'Sharpen: ' + (VID.sharp ? 'on' : 'off'), () => { VID.sharp = !VID.sharp; store.set('vrHomeVideoSharp', VID.sharp); sharpen(); win.redraw(); }), { w: 602 }),
         ]) });
       VID.win = win;
       const make = () => {
@@ -2149,6 +2164,7 @@
         VID.eyes.forEach((E, i) => {
           const vars = { playsinline: 1, controls: 0, rel: 0, fs: 0, disablekb: 1, mute: 1, autoplay: 1, iv_load_policy: 3 };
           if (list) { vars.listType = 'playlist'; vars.list = list; }
+          if (resume && resume.t > 3) vars.start = Math.floor(resume.t);
           const opts = { width: VID.W + notch(), height: VID.H, playerVars: vars }; if (id) opts.videoId = id;
           VID.players[i] = new YT.Player(E.slot, Object.assign(opts, {
             events: {
