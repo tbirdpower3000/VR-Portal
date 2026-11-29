@@ -600,3 +600,11 @@ Stage 1, engine side. The atlas's lens fitting and the games' are the same viewe
 Checks: both eyes drawn with one set of pictures a surface; `lensKit` and `lens` agree on how far each eye sees each way; late pictures for a second step the sharpness down and the page is told the pace. All else as before: drift check, 35 v1 checks, 139 v2 checks, both games in both modes.
 
 Grade: 92% (asked 18 of 20: one stage of three, by agreement; safe 20; smooth 15; house 10; of 65 that apply... 63 of 65, set at 92 until the atlas uses it).
+
+## 29 Nov 2026: 1.10.0 / 2.29.0: VRE.handRig (stage 2 of the atlas onto the engine, engine side)
+
+The owner, on being asked whether to go on to stage 2: "let's keep the same functions from atlas though; we can port them if needed". So the rule for the atlas: its behaviour is not swapped for the games'; where the engine has the very same function the atlas calls it, and where the atlas does a thing its own way that way is brought here unchanged.
+
+Laid side by side: the atlas's `steady` and `glide` are the engine's to the letter (they came from the atlas in 1.5.0). Its camera opening, its finder (two hands, whole picture) and its watchdog `handKeep` are its own way, different from `VRE.camera` (which chooses among lenses) and `VRE.hands` (which looks at part of the picture): those three are now `VRE.handRig.openCamera`, `.finder`, `.keeper`, the watchdog working on the page's own `hand` record and calling the page's own stop and start. The atlas's low rate of finding the hand (13 to 42% on the phone against the games' 68 to 92%) is not touched by this; it may well come from looking at the whole picture for two hands, and changing that would be a change to the atlas's function, to be asked about.
+
+Checks: an ended camera stops and starts the hands, once in five seconds; a failing finder with a good camera is remade once, camera left alone; a lent camera is left to its owner; a picture unchanged for four seconds is stuck. (A check of mine failed at first by starting its clock at 0, which the watchdog's own text reads as "not set"; real clocks never are.) Grade: 92% (asked 18 of 20; safe 20; smooth 15; house 10).

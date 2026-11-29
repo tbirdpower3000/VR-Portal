@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
     const out = [], ok = (name, pass, got) => out.push({ name, pass: !!pass, got });
     const near = (a, b, tol) => Math.abs(a - b) <= (tol || 1e-6);
     ok('engine has a version', /^\d+\.\d+\.\d+$/.test(VRE.version), VRE.version);
-    ok('every part is there', ['mirror', 'subdivide', 'store', 'qr', 'screen', 'lens', 'lensKit', 'textPlane', 'drawText', 'OneEuro', 'med3', 'Motion', 'camera', 'lensChoice', 'hands', 'head', 'eyes', 'homeStart', 'exitTo', 'steady', 'glide', 'handGuard', 'lookGate', 'fileStore', 'recorder', 'sound'].every((k) => VRE[k]));
+    ok('every part is there', ['mirror', 'subdivide', 'store', 'qr', 'screen', 'lens', 'lensKit', 'handRig', 'textPlane', 'drawText', 'OneEuro', 'med3', 'Motion', 'camera', 'lensChoice', 'hands', 'head', 'eyes', 'homeStart', 'exitTo', 'steady', 'glide', 'handGuard', 'lookGate', 'fileStore', 'recorder', 'sound'].every((k) => VRE[k]));
     ok('mirror calls left then right', JSON.stringify(VRE.mirror((s) => s)) === '[-1,1]');
     ok('subdivide(0) is the whole picture', JSON.stringify(VRE.subdivide(0)) === '[{"s":1,"cx":0.5,"cy":0.5}]');
     const g = VRE.subdivide(1).map((c) => [c.cx, c.cy]);
@@ -52,6 +52,21 @@ const server = http.createServer((req, res) => {
       ok('lensKit and lens agree on how far each eye sees each way (the same viewer, the same figures)', near(Math.atan(e.outer) / D, f.outer, 0.01) && near(Math.atan(e.inner) / D, f.inner, 0.01) && near(Math.atan(e.up) / D, f.up, 0.01) && near(Math.atan(e.down) / D, f.down, 0.01), JSON.stringify([e, f]));
       const w0 = L.ew, now = performance.now(); L.ema = 30; L.last = now - 30; L.slowAt = now - 1100; kit.render(K.renderer, K.scene, K.camera, 0.032);
       ok('lensKit puts smooth before sharp: pictures late for a second and each eye is drawn a step less sharp, and the page is told the pace', L.q === 0.85 && L.ew < w0 && L.holdTo > now && paced.length >= 1, [L.q, w0, L.ew, paced.length].join());
+    }
+    { // the atlas's hand rig, moved into the engine in 1.10.0: the keeping going of camera and finder
+      const R = VRE.handRig, calls = [];
+      const live = { readyState: 'live' }, mk = (track, time) => ({ state: 'on', lm: { close() { calls.push('close'); } }, errs: 0, stream: { getVideoTracks: () => [track] }, vid: { paused: false, currentTime: time, play() {} } });
+      const h1 = mk({ readyState: 'ended' }, 1), k1 = R.keeper({ hand: h1, makeFinder: () => { calls.push('finder'); return Promise.resolve(); }, stop: () => calls.push('stop'), start: () => calls.push('start') });
+      k1(1000); k1(2000); const once = calls.join(); k1(7000); const twice = calls.join();
+      ok('handRig: a camera that has ended gets the hands stopped and started again, and not more than once in five seconds', typeof R.openCamera === 'function' && typeof R.finder === 'function' && once === 'stop,start' && twice === 'stop,start,stop,start' && h1.restarts === 2, twice);
+      calls.length = 0;
+      const h2 = mk(live, 5), k2 = R.keeper({ hand: h2, makeFinder: () => { calls.push('finder'); return Promise.resolve(); }, stop: () => calls.push('stop'), start: () => calls.push('start') });
+      k2(100); h2.vid.currentTime = 5.1; h2.errs = 31; k2(200); h2.vid.currentTime = 5.2; k2(300);
+      ok('handRig: a finder that keeps failing while the camera is fine is closed and made afresh, once, with the camera left alone', calls.join() === 'close,finder' && h2.lm === null && h2.remakes === 1, calls.join());
+      calls.length = 0;
+      const h3 = mk({ readyState: 'ended' }, 1); h3.lent = true; R.keeper({ hand: h3, makeFinder: () => calls.push('finder'), stop: () => calls.push('stop'), start: () => calls.push('start') })(1000);
+      const h4 = mk(live, 9), k4 = R.keeper({ hand: h4, makeFinder: () => calls.push('finder'), stop: () => calls.push('stop'), start: () => calls.push('start') }); k4(100); k4(3000); const early = calls.join(); k4(4500);
+      ok('handRig: a lent camera is left to its owner; a picture that has not changed for four seconds counts as stuck', early === '' && calls.join() === 'stop,start', calls.join());
     }
     ok('lens centres are 63.9 mm apart', near((u.cR.value.x - u.cL.value.x) * wmm, 63.9, 0.01), ((u.cR.value.x - u.cL.value.x) * wmm).toFixed(2));
     ok('lens centres mirror about the middle of the screen', near(u.cL.value.x + u.cR.value.x, 1) && near(u.cL.value.y, u.cR.value.y));

@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.28.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.29.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -84,6 +84,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 **28 Nov 2026: the Planetary Atlas opens inside the home screen too** (atlas v15mk2.68): straight into VR, on the home's camera, picture and hand finder, with Exit VR, looking down or holding the button to come back. While it is borrowed the home's finder sees one hand, so the atlas's two-hand zoom is not available there.
 
 **2.16.1 (28 Nov 2026): no camera, and no word of why.** Screenshots from the phone showed the home saying it had no camera, and a game then asking for the camera itself. The home's camera had not been opened at Start. The camera box on the start page is now ticked afresh every time the page is shown (a browser restores an unticked box through every reload); when there is no camera the room says so and why (the box, or the phone's own word for the failure), and the report carries the same.
+
+**1.10.0 and 2.29.0 (29 Nov 2026): `VRE.handRig`, the atlas's camera, hand finder and their keeping going, in the engine.** Stage 2 of the atlas onto this engine, by the owner's rule for it: the atlas keeps its own functions, and they are ported here as they stand. `handRig.openCamera()`, `handRig.finder(MP, hands)` and `handRig.keeper({ hand, makeFinder, stop, start })`, word for word from the atlas. (Its `steady` and `glide` were already here, the same to the letter.) Nothing that existed changes.
 
 **1.9.0 and 2.28.0 (29 Nov 2026): `VRE.lensKit`, the atlas's lens fitting, in the engine.** The first of three stages of moving the Planetary Atlas's VR onto this engine. The atlas drew its two eyes through the lens with its own copy of the fitting, in a form the games' `VRE.lens` could not serve: several drawing surfaces (a globe's, the map's), a scene, camera and eye distance given at every picture, and sharpness stepped by the size of the off-screen picture. That form is now here, word for word from the atlas, as `VRE.lensKit({ size, onPace })` with `render(renderer, scene, camera, halfEyeDistance)`. Nothing that existed changes.
 

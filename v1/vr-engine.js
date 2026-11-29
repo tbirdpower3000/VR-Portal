@@ -6,6 +6,7 @@
 //   VRE.screen()         the drawing surface, with its resolution lowered while frames run slow
 //   VRE.lens()           fitting each eye's picture to the viewer's lenses
 //   VRE.lensKit()        the same fitting for a page with several drawing surfaces and its own cameras (the atlas; 1.9.0)
+//   VRE.handRig          the atlas's own camera, hand finder, and the keeping of them going (1.10.0)
 //   VRE.textPlane / VRE.drawText   signs made of text, in the scene
 //   VRE.OneEuro / VRE.med3         the filters that steady a hand
 //   VRE.Motion           the atlas's tracker for a moving hand: lead on fast moves, more smoothing on a jittery still one
@@ -27,7 +28,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.9.0' };
+  const VRE = { version: '1.10.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -563,6 +564,89 @@
       r.render(L.sc, lensCam);
     }
     return { render, of: lensFor, all: () => [...lensOf.values()], steps: LENS_Q };
+  };
+
+  // ---------- the atlas's hand rig: its camera, its finder, and keeping them going ----------
+  // Moved here from the Planetary Atlas as it stood (1.10.0), the second stage of the atlas onto this engine; the
+  // atlas keeps its own way of doing these, which is not the games' (VRE.camera chooses among lenses, VRE.hands looks
+  // at part of the picture; the atlas opens the rear camera plainly and looks at the whole picture for two hands).
+  //   openCamera()            the rear camera at 1280 by 720, 60 pictures a second where it can; gives { stream, vid }
+  //   finder(MP, hands)       the hand finder on the graphics chip, for so many hands
+  //   keeper({ hand, makeFinder, stop, start })   gives keep(t), to call every picture: a paused video is started
+  //       again; a camera that has ended, or a picture that has not changed for four seconds, gets the hands
+  //       restarted (stop, then start), at most once every five seconds; a finder that keeps failing while the camera
+  //       is fine is made afresh with the camera left open. `hand` is the page's own record: state, stream, vid, lm,
+  //       errs, lent, test, and what this keeps on it (wdT, wdAt, remakeAt, remakes, making, retryAt, restarts).
+  VRE.handRig = {
+    async openCamera() {
+      // 60 pictures a second where the camera can give them (a wish, so a 30-a-second camera still opens): the hand is seen twice as often
+      const strm = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } } });
+      const v = document.createElement('video');
+      v.playsInline = true;
+      v.muted = true;
+      v.setAttribute('playsinline', '');
+      v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+      document.body.appendChild(v);
+      v.srcObject = strm;
+      const pl = v.play(); // not waited on: a camera that never gives a picture must not hold anything up
+      if (pl && pl.catch) pl.catch(() => {});
+      return { stream: strm, vid: v };
+    },
+    // the library and its model are fetched once and kept by the browser
+    async finder(MP, hands) {
+      const { FilesetResolver, HandLandmarker } = await import(MP + '/vision_bundle.mjs');
+      const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
+      return HandLandmarker.createFromOptions(fs, {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' },
+        runningMode: 'VIDEO', numHands: hands || 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
+      });
+    },
+    keeper({ hand, makeFinder, stop, start }) {
+      return function keep(t) {
+        if (hand.test || hand.lent) return; // (a lent camera is watched over by the home screen)
+        const v = hand.vid,
+          tr = hand.stream && hand.stream.getVideoTracks()[0];
+        if (v && v.paused) {
+          const pl = v.play();
+          if (pl && pl.catch) pl.catch(() => {});
+        }
+        if (v && v.currentTime !== hand.wdT) {
+          hand.wdT = v.currentTime;
+          hand.wdAt = t;
+        } else if (!hand.wdAt) hand.wdAt = t;
+        const dead = !tr || tr.readyState === 'ended',
+          stuck = t - hand.wdAt > 4000,
+          failing = (hand.errs || 0) > 30;
+        if (failing && !dead && !stuck && hand.state === 'on') {
+          if (hand.making || t < (hand.remakeAt || 0)) return;
+          hand.remakeAt = t + 3000;
+          hand.remakes = (hand.remakes || 0) + 1;
+          hand.errs = 0;
+          const old = hand.lm;
+          hand.lm = null; // nothing is looked for until the new one is ready
+          try {
+            if (old) old.close();
+          } catch (e) {}
+          hand.making = true;
+          makeFinder()
+            .catch(() => {
+              hand.errs = 31; // could not be made: tried again in three seconds
+            })
+            .then(() => {
+              hand.making = false;
+            });
+          return;
+        }
+        if ((dead || stuck) && t > (hand.retryAt || 0)) {
+          hand.retryAt = t + 5000;
+          hand.restarts = (hand.restarts || 0) + 1;
+          hand.errs = 0;
+          hand.wdAt = 0;
+          stop();
+          start();
+        }
+      };
+    },
   };
 
   // ---------- the hand finder ----------
