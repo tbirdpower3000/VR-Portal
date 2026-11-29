@@ -19,6 +19,8 @@ jobs:
         run: |
           npm install --no-save playwright@1.48.0
           npx playwright install --with-deps chromium
+      - name: v2 is what its sources make (it is built from v1 and v2/src; never edited by hand)
+        run: node scripts/build-v2.cjs --check
       - name: Run the checks
         run: node tests/engine.test.cjs --out test-output
       - name: Run the v2 checks

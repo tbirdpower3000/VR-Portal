@@ -26,7 +26,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.7.3' };
+  const VRE = { version: '1.8.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -80,10 +80,14 @@
 
   // ---------- the drawing surface ----------
   // playing(): whether a round is being played now, so the frame rate saved with a round is the round's own
-  VRE.screen = function (playing) {
-    const PR_MAX = Math.min(devicePixelRatio || 1, 2);
+  // sharp: { max, min } pixels drawn for each point of the screen. Games draw at 2 at most and may drop to 1 when
+  // pictures run late. A page of words cannot: through the lenses an iPhone at 2 shows only 8 pixels to a degree, at 1
+  // only 4, and nothing can be read. So the home screen asks for the screen's full 3 and never goes under 2.5.
+  VRE.screen = function (playing, sharp) {
+    const PR_MAX = Math.min(devicePixelRatio || 1, (sharp && sharp.max) || 2), PR_MIN = Math.min(PR_MAX, (sharp && sharp.min) || 1);
     const renderer = new THREE.WebGLRenderer({ antialias: (devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
     renderer.setPixelRatio(PR_MAX);
+    VRE.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1); // how well the graphics chip can keep a slanted picture sharp
     const perf = { pr: PR_MAX, ft: 16.7, hold: 0, upAfter: 0, n: 0, sum: 0 };
     function pace(now, gap) {
       if (!(gap > 0 && gap < 500)) return;
@@ -91,10 +95,11 @@
       if (playing()) { perf.n++; perf.sum += gap; }
       if (now < perf.hold) return;
       let pr = perf.pr;
-      if (perf.ft > 21 && pr > 1) { pr = Math.max(1, pr - 0.25); perf.upAfter = now + 10000; }
+      if (perf.ft > 21 && pr > PR_MIN) { pr = Math.max(PR_MIN, pr - 0.25); perf.upAfter = now + 10000; }
       else if (perf.ft < 17.5 && pr < PR_MAX && now > perf.upAfter) pr = Math.min(PR_MAX, pr + 0.25);
       if (pr !== perf.pr) { perf.pr = pr; renderer.setPixelRatio(pr); perf.hold = now + 1500; perf.ft = 16.7; }
     }
+    perf.min = PR_MIN; perf.max = PR_MAX;
     return { renderer, perf, pace, PR_MAX };
   };
 
@@ -117,6 +122,18 @@
     const lensSave = () => { lens.on = $('lensOn').checked; lens.size = +$('lensSize').value; $('lensSizeO').textContent = lens.size + '%'; lens.key = ''; store.set('vrLens', { on: lens.on, size: lens.size }); };
     $('lensOn').onchange = lensSave; $('lensSize').oninput = lensSave;
     const lensStretch = (r) => r * (1 + VIEWER.k1 * r * r + VIEWER.k2 * r * r * r * r);
+    // Where on the page a direction shows, for one eye: for things that are not drawn in the 3D picture but laid over
+    // it (a video player is a page element; it cannot be put through the lens shader). vx, vy: the direction as
+    // tangents from that eye's straight-ahead (right and up are positive); side: -1 the left eye, 1 the right.
+    // Gives the spot in the view's own points (from its top left) and s, how much the lens shrinks things there
+    // compared with its centre (1 at the centre). The lens stretch is undone by a few rounds of Newton's method.
+    lens.place = (vx, vy, side) => {
+      const v = Math.hypot(vx, vy), u = lensMat.uniforms, c = (side < 0 ? u.cL : u.cR).value;
+      let p = v;
+      for (let i = 0; i < 6 && v > 0; i++) { const p2 = p * p; p -= (lensStretch(p) - v) / (1 + 3 * VIEWER.k1 * p2 + 5 * VIEWER.k2 * p2 * p2); }
+      const k = v > 1e-6 ? p / v : 1;
+      return { x: (c.x + (vx * k) / u.size.value.x) * lens.w, y: (1 - (c.y + (vy * k) / u.size.value.y)) * lens.h, s: k };
+    };
     const lensMat = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
       uniforms: { map: { value: null }, size: { value: new THREE.Vector2() }, cL: { value: new THREE.Vector2() }, cR: { value: new THREE.Vector2() }, fL: { value: new THREE.Vector4() }, fR: { value: new THREE.Vector4() }, k: { value: new THREE.Vector2(VIEWER.k1, VIEWER.k2) }, rmax: { value: 1 } },
@@ -155,6 +172,7 @@
       const u = lensMat.uniforms;
       u.size.value.set(wmm / d, hmm / d);
       u.rmax.value = cap;
+      lens.w = w; lens.h = h; lens.unit = w / (wmm / d); // (unit: points of screen to one screen-to-lens distance; at the lens centre that is one unit of tangent)
       lens.fov = { outer: Math.atan(outer) / D, inner: Math.atan(inner) / D, up: Math.atan(up) / D, down: Math.atan(down) / D };
       // One eye is worked out and the other is its mirror image: the lens centre sits the same distance the other side
       // of the middle, and "towards the nose" and "towards the ear" change places.
@@ -169,7 +187,7 @@
         eye.cam.matrixAutoUpdate = false;
       });
       // the off-screen picture: as sharp at its middle as the screen is there, held to a size a phone draws comfortably
-      const perTan = d * mm * pr, k = Math.min(1, 1500 / ((outer + inner) * perTan), 1500 / ((up + down) * perTan));
+      const perTan = d * mm * pr, most = VRE.eyeCap || 1500, k = Math.min(1, most / ((outer + inner) * perTan), most / ((up + down) * perTan)); // (the home screen raises the cap: words need every pixel)
       const ew = Math.max(64, Math.round((outer + inner) * perTan * k)), eh = Math.max(64, Math.round((up + down) * perTan * k));
       if (lens.rt) lens.rt.dispose();
       lens.rt = new THREE.WebGLRenderTarget(ew * 2, eh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
@@ -430,7 +448,9 @@
 
   // ---------- the hand finder ----------
   // vid: the page's <video>; MP: the address of MediaPipe Tasks Vision
-  VRE.hands = function ({ vid, MP }) {
+  // count: how many hands to find at once (1, or 2 for the home screen, which lends two-hand finding to the atlas).
+  VRE.hands = function ({ vid, MP, count }) {
+    const COUNT = count === 2 ? 2 : 1;
     // Inside the home screen its hand finder is lent as well, already loaded and already working on this very camera
     // picture. A second one, made here, cost seconds and memory, and on the phone (28 Nov) it did not see the hand.
     if (VRE.host && VRE.host.hands) return VRE.host.hands;
@@ -449,7 +469,7 @@
       const fs = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
       handSys.make = (delegate) => mod.HandLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate },
-        runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
+        runningMode: 'VIDEO', numHands: COUNT, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
       });
       try { landmarker = await handSys.make('GPU'); handSys.on = 'GPU'; }
       catch (e) { handSys.err = 'graphics chip: ' + errText(e); landmarker = await handSys.make('CPU'); handSys.on = 'CPU'; }
@@ -466,6 +486,10 @@
     function roiSource() {
       const vw = vid.videoWidth, vh = vid.videoHeight;
       if (roi.s >= 1 || !vw || !vh) { roi.sUsed = 1; roi.lUsed = roi.tUsed = 0; return vid; }
+      // Looking for two hands (roi.two): the part follows one hand, and the other may be anywhere. So every eighth look
+      // is at the whole picture, where a second hand can be noticed if it is large enough to find there.
+      roi.n = (roi.n || 0) + 1;
+      if (roi.two && roi.n % 8 === 0) { roi.sUsed = 1; roi.lUsed = roi.tUsed = 0; return vid; }
       const s = roi.s, l = Math.max(0, Math.min(1 - s, roi.cx - s / 2)), t = Math.max(0, Math.min(1 - s, roi.cy - s / 2)), w = 640, h = Math.max(2, Math.round((640 * vh) / vw));
       if (roi.cv.width !== w || roi.cv.height !== h) { roi.cv.width = w; roi.cv.height = h; }
       roi.x.drawImage(vid, l * vw, t * vh, s * vw, s * vh, 0, 0, w, h);
@@ -473,12 +497,24 @@
       return roi.cv;
     }
     // after a look: put the hand's points back into whole-picture terms, and decide where to look next
-    function roiAfter(lm) {
+    // lm: the hand being followed. all: every hand found in this look (when two are wanted); the others' points are put
+    // back into whole-picture terms too, and with two hands in sight the part is set to hold them both.
+    function roiAfter(lm, all) {
+      const others = (all || []).filter((h) => h && h !== lm);
+      if (others.length) { const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed; for (const h of others) for (const q of h) { q.x = l + q.x * s; q.y = t + q.y * s; } }
+      roi.count = lm ? 1 + others.length : 0;
       if (lm) {
         let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
         for (const q of lm) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
         const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed, size = Math.max(x1 - x0, y1 - y0);
         for (const q of lm) { q.x = l + q.x * s; q.y = t + q.y * s; }
+        if (others.length) { // two hands: the part is the box round both, with room to spare, and never under half the picture
+          let a0 = 1, a1 = 0, b0 = 1, b1 = 0;
+          for (const h of [lm].concat(others)) for (const q of h) { if (q.x < a0) a0 = q.x; if (q.x > a1) a1 = q.x; if (q.y < b0) b0 = q.y; if (q.y > b1) b1 = q.y; }
+          roi.lost = 0; roi.found++;
+          roi.s = Math.max(0.5, Math.min(1, Math.max(a1 - a0, b1 - b0) * 1.4)); roi.cx = (a0 + a1) / 2; roi.cy = (b0 + b1) / 2;
+          return;
+        }
         const mx = l + ((x0 + x1) / 2) * s, my = t + ((y0 + y1) / 2) * s;
         roi.lost = 0; roi.found++;
         if (s < 1 && size > 0.7) roi.s = 1;                                                        // held close: the whole picture
@@ -498,7 +534,14 @@
       catch (x) { handSys.err += '; processor: ' + errText(x); }
       handSys.swapping = false;
     }
-    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, get lm() { return landmarker; } };
+    // which of the hands found is the one already being followed: the nearest to where it was last seen (a point in
+    // whole-picture terms), so the two do not swap places from one look to the next
+    function pick(all, last) {
+      if (!all || all.length < 2 || !last) return 0;
+      const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed, d = (h) => Math.hypot(l + h[9].x * s - last.x, t + h[9].y * s - last.y);
+      return d(all[1]) < d(all[0]) ? 1 : 0;
+    }
+    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; } };
   };
 
   // ---------- the page's real size ----------
@@ -529,7 +572,6 @@
   //   - "straight ahead" is wherever you are facing when recenter() is called. Call it as play BEGINS, not when Start is
   //     pressed: at the press the phone is still in the hand, not in the viewer (lab notebook, 23 Nov);
   //   - with no motion sensors (a desktop), dragging the picture looks around.
-  // In v1 from 1.7.0: both games used to carry this text themselves, word for word; now they share it.
   // const head = VRE.head({ camera, el: renderer.domElement, onTurn, onTap });
   //   await head.ask()     from the Start button's own press, with nothing waited for before it: an iPhone only asks
   //                        the first time, and only then. Gives 'granted', 'refused' or 'none' (no sensors to ask).
@@ -574,8 +616,9 @@
           recentre = false; api.jumped = true;
         }
         camera.quaternion.copy(yawQ).multiply(devQ);
-      } else if (drag.q) camera.quaternion.fromArray(drag.q).normalize(); // a replayed head, in tests
+      } else if (drag.q) { if (VRE.v2 && recentre) { recentre = false; api.jumped = true; } camera.quaternion.fromArray(drag.q).normalize(); } // a replayed head, in tests
       else {
+        if (VRE.v2 && recentre) { recentre = false; api.jumped = true; } // (v2: straight ahead set again while dragging to look is said too, so what follows the view can follow)
         eul.set(drag.pitch, drag.yaw, 0, 'YXZ');
         camera.quaternion.setFromEuler(eul);
       }
@@ -600,7 +643,7 @@
       get rot() { return rot; },
       get quaternion() { return camera.quaternion; },
       apply: applyHead,
-      recenter() { recentre = true; }, // (as in the games: with no motion sensors, where the picture is dragged, nothing changes)
+      recenter() { recentre = true; if (VRE.v2) { drag.yaw = 0; drag.pitch = 0; } }, // (in the games, v1: with no motion sensors, where the picture is dragged, nothing changes; in v2 the drag is undone too)
       async ask() {
         let answer = 'none';
         // motion: iPhone asks once, and only from a button press
@@ -878,9 +921,22 @@
     // where a sound sits: -1 hard left to 1 hard right, from the direction of a point in the room
     const panTmp = new THREE.Vector3(), panQ = new THREE.Quaternion();
     const panOf = (pos) => Math.max(-1, Math.min(1, panTmp.copy(pos).applyQuaternion(panQ.copy(camera.quaternion).invert()).normalize().x * 1.6));
+    // Where a sound comes from. `pan` is either a number (-1 hard left to 1 hard right), or a place in the room,
+    // { x, y, z }: then the sound is put there in 3D (HRTF, which shapes it as your own ears would; the browser's default
+    // is a plain left-right balance, so it is asked for by name) and stays there as your head turns, once listen() is
+    // called every picture.
     function chain(pan, gain) {
       const g = ac.createGain();
       g.gain.value = gain;
+      if (pan && typeof pan === 'object' && ac.createPanner) {
+        const p = ac.createPanner();
+        p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.5; p.rolloffFactor = 0.5;
+        if (p.positionX) { p.positionX.value = pan.x; p.positionY.value = pan.y; p.positionZ.value = pan.z; } else p.setPosition(pan.x, pan.y, pan.z);
+        g.connect(p); p.connect(snd.out);
+        snd.placed = (snd.placed || 0) + 1; snd.model = p.panningModel;
+        return g;
+      }
+      if (typeof pan !== 'number') pan = 0;
       if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan || 0; g.connect(p); p.connect(snd.out); } else g.connect(snd.out);
       return g;
     }
@@ -899,7 +955,16 @@
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(flt); flt.connect(g); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
     }
-    return { snd, sndInit, panOf, tone, hiss, wake() { try { ac = ac || (VRE.host && VRE.host.audio) || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} } /* inside the home screen its sound is used: it is already awake, where a new one would stay silent until a press */, get ac() { return ac; } };
+    // the listener is the head: call every picture so that placed sounds stay where they are as the head turns
+    const lf = new THREE.Vector3(), lu = new THREE.Vector3();
+    function listen() {
+      if (!ac || !ac.listener) return;
+      const L = ac.listener;
+      lf.set(0, 0, -1).applyQuaternion(camera.quaternion); lu.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      if (L.forwardX) { L.forwardX.value = lf.x; L.forwardY.value = lf.y; L.forwardZ.value = lf.z; L.upX.value = lu.x; L.upY.value = lu.y; L.upZ.value = lu.z; }
+      else if (L.setOrientation) L.setOrientation(lf.x, lf.y, lf.z, lu.x, lu.y, lu.z);
+    }
+    return { snd, sndInit, panOf, tone, hiss, listen, wake() { try { ac = ac || (VRE.host && VRE.host.audio) || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} } /* inside the home screen its sound is used: it is already awake, where a new one would stay silent until a press */, get ac() { return ac; } };
   };
 
   window.VRE = VRE;

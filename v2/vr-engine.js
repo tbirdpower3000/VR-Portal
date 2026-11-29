@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.26.0' };
+  const VRE = { version: '2.27.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -624,9 +624,9 @@
           recentre = false; api.jumped = true;
         }
         camera.quaternion.copy(yawQ).multiply(devQ);
-      } else if (drag.q) { if (recentre) { recentre = false; api.jumped = true; } camera.quaternion.fromArray(drag.q).normalize(); } // a replayed head, in tests
+      } else if (drag.q) { if (VRE.v2 && recentre) { recentre = false; api.jumped = true; } camera.quaternion.fromArray(drag.q).normalize(); } // a replayed head, in tests
       else {
-        if (recentre) { recentre = false; api.jumped = true; } // (straight ahead set again while dragging to look: said too, so what follows the view can follow)
+        if (VRE.v2 && recentre) { recentre = false; api.jumped = true; } // (v2: straight ahead set again while dragging to look is said too, so what follows the view can follow)
         eul.set(drag.pitch, drag.yaw, 0, 'YXZ');
         camera.quaternion.setFromEuler(eul);
       }
@@ -651,7 +651,7 @@
       get rot() { return rot; },
       get quaternion() { return camera.quaternion; },
       apply: applyHead,
-      recenter() { recentre = true; drag.yaw = 0; drag.pitch = 0; },
+      recenter() { recentre = true; if (VRE.v2) { drag.yaw = 0; drag.pitch = 0; } }, // (in the games, v1: with no motion sensors, where the picture is dragged, nothing changes; in v2 the drag is undone too)
       async ask() {
         let answer = 'none';
         // motion: iPhone asks once, and only from a button press

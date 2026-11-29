@@ -576,3 +576,17 @@ Not known until the phone: whether `getPlaylist()` answers for a cued, unplayed 
 Check: a link with `list=` fills Up next with the four stand-in videos in order, no helper player left behind; picking the third plays that id in both eyes with no list given to the players. With `single` taken out the players are given the list again and the check fails.
 
 Grade: 86% (asked 16 of 20: the reading of a playlist is unproved on the phone and its cards have no names; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10).
+
+## 29 Nov 2026: 2.27.0 / 1.8.0: v2 is built from v1; the shared parts are kept once
+
+The owner asked "are we running two different versions of the same engine", was told yes (games on v1 1.7.3, the home on v2, which held a copy of v1; 791 of v1's 806 distinct lines), and chose the first of three ways on: build v2 from v1. (The design review's top fix of the day before.)
+
+What was found on laying the two side by side: 22 places differed. Twenty were v2's own additions to shared parts, every one of them something that does nothing unless asked for (a sharpness range for `VRE.screen`, `count` for `VRE.hands` and what goes with two hands, `lens.place` and the lens's size figures, a higher cap on the eye picture through `VRE.eyeCap`, a sound placed at a point in the room, `sound.listen`). Three lines differed in what they do: Recenter with no motion sensors (v1 leaves the dragged view alone, as the games always have; v2 undoes the drag and says the view jumped). Those three now read `VRE.v2`, which the build sets for v2.
+
+So v1 became v2's shared text with v1's own heading and version (1.8.0: it only grew), and `v2/vr-engine.js` is `v2/src/head.txt` + v1's body with the version line swapped for v2's and `v2: true` + `v2/src/spatial.js` + the closing lines. The rebuilt v2 differs from the one it replaces in four lines: the version and the three that ask the flag. Proof it changes nothing: all 139 v2 checks, all 32 v1 checks, and both games played in both modes against the new v1.
+
+The check: `node scripts/build-v2.cjs --check`, first in GitHub's run and in the list of things to run before a push. Seen to fail when v2/vr-engine.js is touched by hand, and when a shared part is changed in v1 without rebuilding.
+
+For whoever works here next (there is another session): change `v1/vr-engine.js` or `v2/src/spatial.js`, never `v2/vr-engine.js`; bump v2's version on the first line of spatial.js; run the build; commit all three.
+
+Grade: 90% (asked 20; safe 18 of 20: v1 took in twenty additions at once, each inert by reading and by the games' play-through, none tried on the phone; smooth 15; owner 10; house 10; clear, body and rules not affected; 73 of 75, set at 90 for the size of the change to v1).

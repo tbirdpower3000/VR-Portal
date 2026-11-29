@@ -17,8 +17,9 @@ Standing rules:
 The games and the home screen load the engine straight from the site, so a push to `v1/` or `v2/` reaches every
 player on their next load. Before pushing:
 
+0. **v2/vr-engine.js is built, not written.** The parts both engines share live in `v1/vr-engine.js` only; the parts only v2 has live in `v2/src/spatial.js` (its first line carries v2's version). After changing either, run `node scripts/build-v2.cjs` and commit the result with the sources. Never edit `v2/vr-engine.js` by hand: the check `node scripts/build-v2.cjs --check` fails the run on GitHub if it is not what its sources make. Where v2 must differ inside a shared part, v1's text asks `VRE.v2`.
 1. **v1 only grows.** Add to it; never change what an existing part does or returns. A change that would is a new folder.
-2. **Run everything**: `node tests/engine.test.cjs`, `node tests/engine-v2.test.cjs`, and each game's driver in gaze
+2. **Run everything**: `node scripts/build-v2.cjs --check`, `node tests/engine.test.cjs`, `node tests/engine-v2.test.cjs`, and each game's driver in gaze
    and hand modes (they use this checkout's engine when it sits beside the game as `../vr-portal`).
 3. **Engine first, games second.** Push the engine, wait for its checks and its deploy, then push a game that needs
    the new part. Games refuse to start, with a plain message, if the engine they got is older than they need.

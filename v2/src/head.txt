@@ -1,0 +1,31 @@
+// VR engine for tbirdpower3000's phone VR games (Google Cardboard, 2015).
+// The parts every game shares, taken out of Skeet VR and Fruit Slicer VR, where the same code used to be kept twice:
+//   VRE.mirror / VRE.subdivide   the two rules of repetition: the two eyes, and the picture split into parts
+//   VRE.store            saved settings and rounds (this browser only)
+//   VRE.qr()             the QR code on a setup page
+//   VRE.screen()         the drawing surface, with its resolution lowered while frames run slow
+//   VRE.lens()           fitting each eye's picture to the viewer's lenses
+//   VRE.textPlane / VRE.drawText   signs made of text, in the scene
+//   VRE.OneEuro / VRE.med3         the filters that steady a hand
+//   VRE.Motion           the atlas's tracker for a moving hand: lead on fast moves, more smoothing on a jittery still one
+//   VRE.camera()         opening the rear camera (the player's choice of lens, 60 pictures a second, recovery)
+//   VRE.lensChoice()     the Auto / Fisheye / Regular choice on a setup page
+//   VRE.hands()          the hand finder (graphics chip first, processor if not; looking at part of the picture)
+//   VRE.head()           which way the head is turned, from the phone's motion sensors (new in v2, taken out of Skeet VR)
+//   VRE.angle() VRE.sizeAt()   sizes by angle: how much of the view a thing covers (new in v2)
+//   VRE.pinch()          thumb to index, steady against one-off sightings (new in v2)
+//   VRE.pointer()        look and pinch: a ring where you aim, hover, pick, drag, hold; resting the ring when no hand is seen (new in v2)
+//   VRE.windows()        floating windows that can be moved, sized and closed, and remember where they were left (new in v2)
+//   VRE.readApps() VRE.loadApps() VRE.home()   the home screen of icons, from apps.json (new in v2)
+//   VRE.passthrough() VRE.skyTexture()   the room through the camera, blended with a scene (new in v2)
+//   VRE.shell()          all of the above set up and run in the right order, for a page that is a few lines (new in v2)
+//   VRE.paint()          a sheet to draw on in the room: the ring or the hand is the brush, a pinch puts it down (2.24.0)
+//   VRE.video()          a YouTube video on a screen in the room, one player an eye; a profile of what is watched, kept as text; what plays next (2.17.0, moved out of the home page)
+//   VRE.steady() VRE.glide() VRE.handGuard()   steady, continuous hand control: cleaned sightings, gliding movement, false input refused
+//   VRE.lookGate()       when to look for the hand: never a repeated time, at most so many times a second, fewer when the view is slow
+//   VRE.fileStore()      large data files kept in the phone's own store after the first download
+//   VRE.recorder()       keeps what the hand finder saw during play (points, no picture), for tuning against a real hand
+//   VRE.sound()          tones and noise, placed left or right
+// It is a plain script with no build step. three.js must be loaded before it. Each game loads this file from the
+// folder v1. Additions that leave existing parts working as they did (1.1, 1.2, ...) are made here in place and reach
+// every game on its next load; a change that would break a game goes in a new folder (v2) that games move to one by one.
