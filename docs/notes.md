@@ -678,3 +678,7 @@ Grade: 85% (asked 17 of 20: the corners are pointed out by the owner, not found 
 ## 29 Nov 2026: Room measure confirmed on the phone
 
 The owner tried Room measure on the phone: "I tried it it works". Kept as older/2.30.0 (2.16.1 dropped) and marked phone-ok-2026-11-29. How close the measured lengths are to a tape measure has not been reported.
+
+## 29 Nov 2026: AGENTS.md
+
+The owner is having a second agent (Grok, through Cursor) add tiles. CLAUDE.md is read only by Claude, so the rules that keep the site from breaking are repeated in AGENTS.md, which Cursor agents read: where a tile lives, what not to touch, the tile count in the checks, the checks before a push, the push apart from them. No change to what runs.
