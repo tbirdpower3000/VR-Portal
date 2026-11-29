@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.21.0' };
+  const VRE = { version: '2.21.1' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2221,9 +2221,13 @@
           const aOut = aState || aClock, bOut = bState || bClock, held = VID.hold === 'a' || VID.hold === 'b';
           // while one eye is held, the wait is for the other to come good by the same sign that showed it bad
           let off = VID.hold === 'a' ? (VID.holdWhy === 'clock' ? !movB : sB !== 1) : VID.hold === 'b' ? (VID.holdWhy === 'clock' ? !movA : st !== 1) : aOut || bOut;
-          off = off && !VID.userPaused;
+          off = off && !VID.userPaused && now2 > (VID.grace || 0);
+          // Loading is ordinary after the video is wound or the eyes are put back in step, and lasts a moment; acted on
+          // at once, each rejoining set the other eye loading and the two took turns going dark. So an eye that is only
+          // loading is given two and a half seconds, and after a rejoining nothing is judged for three.
+          const slow = !held && !aClock && !bClock && st !== -1 && sB !== -1 && !(st === 2 && VID.hold !== 'a') && (st === 3 || sB === 3 || st === 5 || sB === 5);
           if (off) VID.offAt = VID.offAt || now2; else VID.offAt = 0;
-          if (off && now2 - VID.offAt > 900 && now2 - VID.offAt < 150000) {
+          if (off && now2 - VID.offAt > (slow ? 2500 : 900) && now2 - VID.offAt < 150000) {
             if (!VID.apart) { VID.apart = true; VID.log.adverts = (VID.log.adverts || 0) + 1; VID.told = false; }
             if (!VID.told && now2 - VID.offAt > 4000) { VID.told = true; sh.note(['An advert, or loading,', 'in one eye: one moment'], 3500); } // (said only if it lasts: a video is often a second or two in starting)
             if (!held && bOut && !aOut) { VID.hold = 'a'; VID.holdWhy = bState ? 'state' : 'clock'; }       // the right eye has the advert: the left waits
@@ -2235,7 +2239,7 @@
           }
           if (VID.apart && !off) { // both are ready: together again
             VID.apart = false; E0.blank = false; E1.blank = false;
-            const was = VID.hold; VID.hold = ''; VID.holdWhy = ''; mv[0].at = mv[1].at = now2; // (and a moment's grace before the clocks are judged again)
+            const was = VID.hold; VID.hold = ''; VID.holdWhy = ''; mv[0].at = mv[1].at = now2; VID.grace = now2 + 3000; // (and three seconds' grace before anything is judged again)
             if (was === 'a') a.playVideo();
             b.seekTo((a.getCurrentTime() || 0) + 0.05, true); if (b.getPlayerState() !== 1) b.playVideo();
             return;

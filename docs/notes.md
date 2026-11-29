@@ -470,3 +470,9 @@ Instead of a fourth guess at the cause, the slide is made adjustable: an Edge bu
 Check: with a 59 point margin, three pinches give each player -89 and 569 wide, the label and stored value 30, and stepping past 90 gives none; fails with Edge left out of the slide. Two existing checks updated: the window's spots now end in `edge`, and at high the player is 884 wide (854 + the starting 30).
 
 Grade: 85% (asked 15 of 20: a dial and a measured default, not a found cause, unseen on the phone; safe 20; smooth 15; body 10; owner 5 of 10: one more button to learn if 30 is not right; clear 5 of 10: unseen in the lenses; rules 5; house 10).
+
+## 29 Nov 2026: 2.21.1 (written as 2.20.3, then put on top of another session's 2.21.0): "the cursor is broken": loading mistaken for an advert (a guess at what was meant)
+
+The owner said only "the cursor is broken", minutes after 2.20.2. Taken to mean the time bar (winding the video), because 2.20.2 has a fault there that reading the code shows plainly: a seek puts a player into "loading" (state 3), which 2.20.2 counts as stuck after 0.9 s; the other eye is held and blanked; on release the right eye is set to the left's time, which sets it loading, which holds the left; and so on, the eyes going dark by turns after every wind. The stand-in players never load, so no check saw it. Now: loading alone is given 2.5 s (unstarted, an unasked pause and a still clock keep 0.9 s), and after any rejoining there are 3 s of grace. If "the cursor" meant the ring instead, this is not the fix, and the owner has been asked.
+
+Check: the right eye loading for 1.5 s while the left plays: nothing held, nothing blanked, no count. Fails with the longer allowance taken out. Grade: 85% (asked 10 of 20: a guess at the meaning, and a real fault either way; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 10).

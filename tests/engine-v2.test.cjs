@@ -396,11 +396,17 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
         const e2 = await eyes();
         ok('an advert in the right eye (it stops playing while the left plays on): nothing is done in the first half second; then the left eye is held and blanked while the advert stays in view; when the right eye plays again both carry on from the same moment', e0.blank.join() === 'false,false' && early.st[0] === 1 && early.blank.join() === 'false,false' && e1.st[0] === 2 && e1.blank.join() === 'true,false' && e1.vis.join() === 'hidden,visible' && e1.hold === 'a' && e1.ads === e0.ads + 1 && e2.st.join() === '1,1' && e2.blank.join() === 'false,false' && e2.vis.join() === 'visible,visible' && Math.abs(e2.t[1] - e2.t[0]) < 0.1 && e2.hold === '', JSON.stringify({ early, e1, e2 }));
         // the other way round, as in the phone's screenshot: the advert in the left eye, the video running on in the right
+        await pg.waitForTimeout(3200); // (after a rejoining nothing is judged for three seconds)
         await pg.evaluate(() => { const Y = window.__yt; Y[0].state = -1; Y[0].t = 3; Y[1].t = 3; }); await pg.waitForTimeout(2400);
         const l1 = await eyes();
         await pg.evaluate(() => { const Y = window.__yt; Y[0].state = 1; Y[0].t = 0; }); await pg.waitForTimeout(700);
         const l2 = await eyes();
         ok('an advert in the left eye: the right eye is held and blanked, the advert stays in view on the left; afterwards both play from the left eye\'s moment', l1.st[1] === 2 && l1.blank.join() === 'false,true' && l1.vis.join() === 'visible,hidden' && l1.hold === 'b' && l2.st.join() === '1,1' && l2.blank.join() === 'false,false' && Math.abs(l2.t[1] - l2.t[0]) < 0.1 && l2.hold === '', JSON.stringify({ l1, l2 }));
+        // loading for a moment (as after winding) is not an advert: an eye that is only loading for a second and a half is left alone
+        await pg.waitForTimeout(3200); const g0 = await eyes();
+        await pg.evaluate(() => { window.__yt[1].state = 3; }); await pg.waitForTimeout(1500); const g1 = await eyes();
+        await pg.evaluate(() => { window.__yt[1].state = 1; }); await pg.waitForTimeout(400);
+        ok('an eye that is only loading for a second and a half is not treated as an advert: nothing is held or blanked', g1.st[0] === 1 && g1.blank.join() === 'false,false' && g1.hold === '' && g1.ads === g0.ads, JSON.stringify({ g0: g0.ads, g1 }));
         // the other sign: the left eye still says "playing" but its clock stands still while the right eye's runs (an advert the player does not own up to)
         await pg.evaluate(() => { const Y = window.__yt; Y[0].t = 20; Y[1].t = 20; window.__tick = setInterval(() => { if (Y[1].state === 1) Y[1].t += 0.1; }, 100); }); await pg.waitForTimeout(2600);
         const c1 = await eyes();
