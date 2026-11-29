@@ -43,8 +43,9 @@ and stop of a round, the page's own look, and each game's rules.
 
 `v2/vr-engine.js` (2.26.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
-It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
-phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
+It is v1 (1.7.3) plus the parts below, so everything above is in it. The games still load v1. v2 has been tried on a
+phone: the notes in this section are those tries, from the first on 28 Nov 2026 (2.1.0) through 29 Nov 2026 (2.25.0).
+What a note records is only what that note says. The checks still run in a desktop browser with a made-up camera and hand.
 
 | Part | What it does | Try it |
 |---|---|---|
@@ -175,22 +176,48 @@ into `v1` itself; they are listed below.
 
 ## Layout
 
-The repo follows the same six slots at every level: this README (purpose), `docs/` (how
-it works, and the lab notebook), `v1/` (the code), `tests/` (checks), `examples/` (live
-demo), `cell.json` (what it is, what it uses, and the pattern it declares).
+- `index.html` — the page that lists the games.
+- `home.html` — the v2 home screen.
+- `v1/vr-engine.js` — the engine the games load (1.7.3).
+- `v2/vr-engine.js` — the spatial home (2.25.0).
+- `apps.json` — the apps on the home screen.
+- `cell.json` — what this repo is, what it uses, and the pattern it declares (version 1.7.3).
+- `examples/` — live pages: `demo.html`, `v2-head.html`, `v2-pointer.html`, `v2-windows.html`.
+- `tests/` — `engine.test.cjs`, `engine-v2.test.cjs`, `fixtures/hosted.html`, `hand-report.cjs`, `fake-hands-v2.mjs`.
+- `.github/workflows/test.yml` — the Engine checks.
+- `docs/notes.md` — the lab notebook.
+- `.claude/skills/` — the checklists for the bots.
+- `LICENSE` — the Apache-2.0 licence.
 
 ## Checks
 
+From this repo:
+
 ```bash
 node tests/engine.test.cjs
+node tests/engine-v2.test.cjs
 ```
 
-Opens the demo in a headless browser and checks the engine's rules and numbers. GitHub
-runs it on every push. It cannot stand in for a phone: the camera, the real hand finder,
-the motion sensors and the lenses are not there.
+The first opens `examples/demo.html` in a headless browser and checks the engine's rules and numbers. The second opens the v2 examples the same way, with a made-up camera and made-up motion.
+
+GitHub's Engine checks (`.github/workflows/test.yml`) run both of those on every push and pull request. They then fetch Skeet VR and Fruit Slicer VR and play each against this copy of the engine, once by gaze and once by hand. Each game is run from its own folder, with this checkout beside it as `../vr-portal`, which is where the driver looks. The commands are:
+
+```bash
+node .claude/skills/run-skeet-game/driver.cjs --mode gaze
+node .claude/skills/run-skeet-game/driver.cjs --mode hand --practice
+node .claude/skills/run-vr-fruitslicer/driver.cjs --mode gaze
+node .claude/skills/run-vr-fruitslicer/driver.cjs --mode hand
+```
+
+These checks cannot stand in for a phone: the camera, the real hand finder, the motion sensors and the lenses are not there.
 
 ## Versions
 
+v1, which the games load, is **1.7.3**. v2 is **2.25.0**; what changed in it is the notes under "v2: the spatial home" above.
+
+- **1.7.3** (28 Nov 2026): with v2 2.14.2, in both engines. The page is measured, not asked. The quarter-turned view is how the home loads when the phone is already on its side, so the browser was calling a sideways page upright and the engine believed it. `VRE.pageSize()` reads the size off an unseen box that fills the page, and the head part and the view's fitting use that.
+- **1.7.2** (28 Nov 2026): with v2 2.14.1, in both engines, so the games get it too. A screenshot from the phone showed the home's two eyes one above the other on a sideways screen: the view had been turned for an upright page (rotation lock), the page then went sideways, and nothing told the view to fit again. The head part now notices at its next sensor reading that the page's shape is not the one it fitted to, and has it fitted again.
+- **1.7.1** (28 Nov 2026): with v2 2.7.2. Leaving a game no longer switches the camera off. Confirmed on the phone: the way home works, but back at the home screen the camera was off and the phone asked for it again. Each game stops its camera when its page goes out of sight, and being taken away by the home is going out of sight; the camera it stopped was the home's. What a game is handed as the camera is a stand-in that cannot be switched off. The home puts its picture back as it was when a game leaves, and it watches its camera at all times: ended, or quiet for four seconds, and it is opened again without a word. Skeet v0.26 and Fruit Slicer v0.21 also no longer try.
 - **1.7.0** (28 Nov 2026): **The games' shared code moved in.** Skeet VR and Fruit Slicer VR each carried the same text for the head (motion sensors, the rotation-lock quarter turn, dragging on a desktop, the viewer's button as a tap), for drawing the two eyes, and for starting when opened from the home screen. It is now here once: `VRE.head`, `VRE.eyes`, `VRE.homeStart`, `VRE.exitTo`. Each game is about 90 lines shorter (Skeet 1071 to about 1000 with its new reload bar, Fruit Slicer 728 to 637) and plays the same. Still each game's own: its start and stop, its page's look, its aim and its rules.
 - **1.6.1, 1.6.2** (28 Nov 2026): inside the home screen a game is also lent the home's hand finder and its video element (see v2 below).
 - **1.6.0** (28 Nov 2026): `VRE.host`: a game can run inside the VR Portal home screen. Where the home has left its note, `VRE.camera` takes the home's open camera and does not ask for one, and `VRE.sound` uses the home's sound. On a game's own page nothing changes. A small, listed addition to v1, so the games need not move to v2 for it.
