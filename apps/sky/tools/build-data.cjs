@@ -1,4 +1,4 @@
-// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf
+// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal a38e2b4960e7c43786cd7cb8e8d39da56ca0bea0
 // CODELAB-SKY: turns the raw downloads into the small files in data/. Not run by the page; run by hand when the data changes.
 //   node apps/sky/tools/build-data.cjs <raw-dir>
 //   <raw-dir>/vz.tsv      Yale Bright Star Catalogue 5th ed. (V/50), VizieR TSV: HR, RAJ2000, DEJ2000, Vmag, B-V, Name

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf -->
+<!-- @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal a38e2b4960e7c43786cd7cb8e8d39da56ca0bea0 -->
 <!-- CODELAB-SKY: the Sky viewer. Real stars, constellations, planets, Sun and Moon where they are in the sky now.
      Runs on its own page, or inside the VR Portal home ("inside": true), on engine v1 (1.7.0 or later). -->
 <html lang="en">
@@ -46,19 +46,19 @@
     <label class="opt"><input type="checkbox" id="useHand" /> <span>Pinch with my hand <span class="muted">(uses the rear camera: a quick pinch shows or hides the constellations; pinch and move the hand sideways to run time on or back)</span></span></label>
     <label class="opt"><input type="checkbox" id="lensOn" checked /> <span>Fit the picture to the lenses</span></label>
     <label class="opt"><span>Picture size <input type="range" id="lensSize" min="80" max="125" value="100" /> <output id="lensSizeO">100%</output></span></label>
-    <p class="muted">The viewer's button: once lines the sky up with the compass again (or, with no compass, makes the way you face north); twice quickly goes back to now.</p>
+    <p class="muted">The viewer's button: once lines the sky up with the compass again (or, with no compass, makes the way you face north); twice quickly goes back to now. The ground is see-through at first, so the stars below your feet show too; look down at the <b>Ground</b> button and pinch (or press the viewer's button) to make it solid. To go home, look straight down at <b>Home</b> and pinch, or keep looking there for 2.5 seconds; inside the home, holding the button works too. Just looking down does nothing.</p>
     <button class="primary" id="go">Start</button>
     <p id="status" class="muted" role="status"></p>
   </div>
   <h2>On a computer</h2>
-  <p class="muted">Drag to look. Keys: <b>L</b> constellations, <b>←</b>/<b>→</b> time (hold Shift for faster), <b>N</b> now, <b>C</b> the way you face becomes north.</p>
-  <p class="muted">Star data: Yale Bright Star Catalogue (public domain). Constellation lines: d3-celestial (BSD-3). Planets: Astronomy Engine 2.1.19 (MIT). See README.md.</p>
+  <p class="muted">Drag to look. Keys: <b>L</b> constellations, <b>←</b>/<b>→</b> time (hold Shift for faster), <b>N</b> now, <b>C</b> the way you face becomes north, <b>G</b> the ground solid or see-through (or add <code>?ground=solid</code> or <code>?ground=clear</code> to the address).</p>
+  <p class="muted">Star data: Yale Bright Star Catalogue (VizieR V/50, free for scientific use with citation: Hoffleit &amp; Warren 1991). Constellation lines: d3-celestial (BSD-3). Planets: Astronomy Engine 2.1.19 (MIT). See README.md.</p>
 </main>
 <div id="vr" hidden>
   <div id="view"></div>
   <div id="mid" hidden></div>
   <div id="desk" hidden>
-    <button id="bLines">Constellations (L)</button><button id="bBack">◀ time</button><button id="bFwd">time ▶</button><button id="bNow">Now (N)</button><button id="bNorth">Facing north (C)</button>
+    <button id="bLines">Constellations (L)</button><button id="bBack">◀ time</button><button id="bFwd">time ▶</button><button id="bNow">Now (N)</button><button id="bNorth">Facing north (C)</button><button id="bGround">Ground (G)</button>
     <span id="deskInfo"></span>
   </div>
   <button id="leave">Exit</button>

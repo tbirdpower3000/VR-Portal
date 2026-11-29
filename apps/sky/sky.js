@@ -1,4 +1,4 @@
-// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf
+// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal a38e2b4960e7c43786cd7cb8e8d39da56ca0bea0
 // CODELAB-SKY: the Sky viewer's page. Stars from the Yale Bright Star Catalogue (data/stars.bin), constellation lines
 // and names (data/constellations.json), and the Sun, Moon and planets from Astronomy Engine, drawn round the head.
 // The heavy part (turning 9,096 stars into the room every picture) is one 3x3 matrix sent to the graphics chip; the
@@ -7,7 +7,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const say = (t) => ($('status').textContent = t || '');
-  const VERSION = 'v0.1.2';
+  const VERSION = 'v0.2.0';
   $('ver').textContent = VERSION;
   // CODELAB-SKY: refuse to start, in plain words, without what the page needs (the same check the games make)
   if (!window.VRE) { say('The VR engine could not be loaded. Check the connection and reload.'); $('go').disabled = true; return; }
@@ -34,6 +34,8 @@
     loc: FIX_LOC || store.get('skyLoc', null) || Object.assign({ from: 'default' }, SK.DEFAULT_PLACE),
     north: 0, northMode: 'none', compass: null, // north: the sky's turn about up, degrees; compass: last true heading seen
     hand: false, scrubbing: false, signUntil: 0, lastTap: -1e9, planetsAt: -1e9, planetsFor: NaN, sunAlt: -90, errors: [],
+    // CODELAB-SKY (v0.2.0): the ground: 'clear' (see-through, the whole sphere) or 'solid'; aim: which button the head is on
+    ground: SK.groundMode(Q.get('ground'), store.get('skyGround', null)), aim: null, homePart: 0, moon: null, leftBy: '',
   };
   $('useLoc').checked = !!store.get('skyUseLoc', false);
   $('useHand').checked = !!store.get('skyUseHand', false);
@@ -52,27 +54,26 @@
   const sky = new THREE.Group(); // turned about up so the sky's north is the real north (compass) or where you said
   scene.add(sky);
   const uM = { value: new THREE.Matrix3() }, uDay = { value: 0 }, uPx = { value: 1 }, uShowC = { value: S.lines ? 1 : 0 };
+  // CODELAB-SKY (v0.2.0): uClear 1 with the see-through ground: what is below the horizon is drawn too, at BELOW of its
+  // brightness (0 with the solid ground: hidden, as in v0.1). One number for every shader, so a switch costs nothing.
+  const uClear = { value: S.ground === 'clear' ? 1 : 0 }, uHot = { value: -1 }, uBtn = { value: 1 }; // uBtn: 0 hides the buttons (for checks that count stars)
+  const BELOW = '0.7';
 
   // ---------- stars: one draw call ----------
   // CODELAB-SKY: size from magnitude and colour from B-V, both in the shader; positions stay J2000 unit vectors
   const starMat = new THREE.ShaderMaterial({
-    uniforms: { uM, uDay, uPx },
+    uniforms: { uM, uDay, uPx, uClear },
     vertexShader: `
       attribute float mag; attribute float bv;
-      uniform mat3 uM; uniform float uDay; uniform float uPx;
+      uniform mat3 uM; uniform float uDay; uniform float uPx; uniform float uClear;
       varying vec3 vCol; varying float vA;
-      vec3 bvColour(float b) {
-        vec3 c = mix(vec3(0.62, 0.72, 1.0), vec3(0.86, 0.91, 1.0), smoothstep(-0.4, 0.0, b));
-        c = mix(c, vec3(1.0, 0.98, 0.92), smoothstep(0.0, 0.6, b));
-        c = mix(c, vec3(1.0, 0.84, 0.6), smoothstep(0.6, 1.1, b));
-        return mix(c, vec3(1.0, 0.66, 0.42), smoothstep(1.1, 1.8, b));
-      }
+      ${SK.bvGlsl() /* CODELAB-SKY (v0.2.0): the ramp is sky-math.js's, so node checks the very numbers drawn; it now runs to B-V 2.5 */}
       void main() {
         vec3 d = uM * position;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(d * ${R.toFixed(1)}, 1.0);
         float b = clamp((6.5 - mag) / 8.0, 0.0, 1.0);
         gl_PointSize = uPx * (1.6 + 7.0 * b * b);
-        vA = (0.3 + 0.7 * b) * smoothstep(-0.01, 0.02, d.y) * (1.0 - 0.5 * uDay);
+        vA = (0.3 + 0.7 * b) * max(smoothstep(-0.01, 0.02, d.y), uClear * ${BELOW}) * (1.0 - 0.5 * uDay);
         vCol = bvColour(bv);
       }`,
     fragmentShader: `
@@ -85,10 +86,10 @@
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const lineMat = new THREE.ShaderMaterial({
-    uniforms: { uM, uDay, uShowC },
-    vertexShader: `uniform mat3 uM; uniform float uDay; uniform float uShowC; varying float vA;
+    uniforms: { uM, uDay, uShowC, uClear },
+    vertexShader: `uniform mat3 uM; uniform float uDay; uniform float uShowC; uniform float uClear; varying float vA;
       void main() { vec3 d = uM * position; gl_Position = projectionMatrix * modelViewMatrix * vec4(d * ${(R - 1).toFixed(1)}, 1.0);
-        vA = uShowC * 0.42 * smoothstep(-0.01, 0.03, d.y) * (1.0 - 0.3 * uDay); }`,
+        vA = uShowC * 0.42 * max(smoothstep(-0.01, 0.03, d.y), uClear * ${BELOW}) * (1.0 - 0.3 * uDay); }`,
     fragmentShader: `varying float vA; void main() { gl_FragColor = vec4(0.45, 0.62, 0.95, vA); }`,
     transparent: true, depthWrite: false,
   });
@@ -100,23 +101,25 @@
   const ax = atlas.getContext('2d');
   const labelTex = new THREE.CanvasTexture(atlas);
   labelTex.generateMipmaps = false; labelTex.minFilter = THREE.LinearFilter;
-  const labels = []; // { kind: 0 constellation (J2000), 1 compass point (room), 2 body (room), centre: [x,y,z], text, colour }
+  const labels = []; // { kind: 0 constellation (J2000), 1 compass point (room), 2 body (room), 3 button (room, v0.2.0), centre: [x,y,z], text, colour }
   const labelMat = new THREE.ShaderMaterial({
-    uniforms: { uM, uDay, uShowC, uHalf: { value: Math.tan(1.6 * D) }, map: { value: labelTex } },
-    vertexShader: `attribute vec3 centre; attribute vec2 corner; attribute float kind;
-      uniform mat3 uM; uniform float uDay; uniform float uShowC; uniform float uHalf;
-      varying vec2 vUv; varying float vA;
+    uniforms: { uM, uDay, uShowC, uClear, uHot, uBtn, uHalf: { value: Math.tan(1.6 * D) }, map: { value: labelTex } },
+    vertexShader: `attribute vec3 centre; attribute vec2 corner; attribute float kind; attribute float li;
+      uniform mat3 uM; uniform float uDay; uniform float uShowC; uniform float uHalf; uniform float uClear; uniform float uHot; uniform float uBtn;
+      varying vec2 vUv; varying float vA; varying float vHot;
       void main() {
         vec3 c = normalize(kind < 0.5 ? uM * centre : centre);
         vec3 up0 = abs(c.y) > 0.985 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
         vec3 r = normalize(cross(c, up0)); vec3 u = cross(r, c);
-        vec3 p = (c + (r * corner.x * 8.0 + u * corner.y) * uHalf) * ${(R - 5).toFixed(1)};
+        // CODELAB-SKY (v0.2.0): the buttons (kind 3) sit inside the ground's sphere, so the solid ground never hides them
+        vec3 p = (c + (r * corner.x * 8.0 + u * corner.y) * uHalf) * (kind > 2.5 ? ${(R - 20).toFixed(1)} : ${(R - 5).toFixed(1)});
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         vUv = uv;
-        vA = kind < 0.5 ? uShowC * smoothstep(-0.01, 0.04, c.y) * (1.0 - 0.2 * uDay) : kind < 1.5 ? 0.9 : smoothstep(-0.02, 0.02, c.y);
+        vHot = abs(li - uHot) < 0.5 ? 1.0 : 0.0;
+        vA = kind < 0.5 ? uShowC * max(smoothstep(-0.01, 0.04, c.y), uClear * ${BELOW}) * (1.0 - 0.2 * uDay) : kind < 1.5 ? 0.9 : kind < 2.5 ? max(smoothstep(-0.02, 0.02, c.y), uClear * 0.7) : (0.6 + 0.4 * vHot) * uBtn;
       }`,
-    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vA;
-      void main() { vec4 t = texture2D(map, vUv); float a = t.a * vA; if (a < 0.02) discard; gl_FragColor = vec4(t.rgb, a); }`,
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vA; varying float vHot;
+      void main() { vec4 t = texture2D(map, vUv); float a = t.a * vA; if (a < 0.02) discard; gl_FragColor = vec4(mix(t.rgb, vec3(1.0, 0.95, 0.6), 0.5 * vHot), a); }`,
     transparent: true, depthWrite: false,
   });
   function cell(i, text, colour) {
@@ -132,11 +135,11 @@
   }
   let labelGeo = null;
   function buildLabels() {
-    const n = labels.length, cen = new Float32Array(n * 12), cor = new Float32Array(n * 8), uv = new Float32Array(n * 8), kind = new Float32Array(n * 4), idx = [];
+    const n = labels.length, cen = new Float32Array(n * 12), cor = new Float32Array(n * 8), uv = new Float32Array(n * 8), kind = new Float32Array(n * 4), li = new Float32Array(n * 4), idx = [];
     labels.forEach((L, i) => {
       const [u0, v0, u1, v1] = cell(i, L.text, L.colour);
       const C = [[-1, -1, u0, v0], [1, -1, u1, v0], [1, 1, u1, v1], [-1, 1, u0, v1]];
-      C.forEach((c, k) => { const j = i * 4 + k; cen.set(L.centre, j * 3); cor[j * 2] = c[0]; cor[j * 2 + 1] = c[1]; uv[j * 2] = c[2]; uv[j * 2 + 1] = c[3]; kind[j] = L.kind; });
+      C.forEach((c, k) => { const j = i * 4 + k; cen.set(L.centre, j * 3); cor[j * 2] = c[0]; cor[j * 2 + 1] = c[1]; uv[j * 2] = c[2]; uv[j * 2 + 1] = c[3]; kind[j] = L.kind; li[j] = i; });
       idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
       L.at = i;
     });
@@ -146,6 +149,7 @@
     labelGeo.setAttribute('corner', new THREE.BufferAttribute(cor, 2));
     labelGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     labelGeo.setAttribute('kind', new THREE.BufferAttribute(kind, 1));
+    labelGeo.setAttribute('li', new THREE.BufferAttribute(li, 1));
     labelGeo.setIndex(idx);
     const mesh = new THREE.Mesh(labelGeo, labelMat);
     mesh.frustumCulled = false; mesh.renderOrder = 6;
@@ -159,8 +163,58 @@
   sky.add(ground);
   const ring = [];
   for (let i = 0; i <= 96; i++) { const a = (i / 96) * Math.PI * 2; ring.push(new THREE.Vector3(Math.sin(a) * (R - 10.5), 0.05, -Math.cos(a) * (R - 10.5))); }
-  sky.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), new THREE.LineBasicMaterial({ color: 0x3a4a3a })));
+  // CODELAB-SKY (v0.2.0): ticks every 10 degrees on the horizon ring (longer at N, E, S, W), so the horizon reads clearly
+  // when the ground is see-through; the same one draw call as the ring
+  const ticks = [];
+  for (let k = 0; k < 36; k++) { const a = k * 10 * D, h = k % 9 === 0 ? 2.2 : 0.8, rr = R - 10.5; ticks.push(new THREE.Vector3(Math.sin(a) * rr, -h, -Math.cos(a) * rr), new THREE.Vector3(Math.sin(a) * rr, h, -Math.cos(a) * rr)); }
+  const ringMat = new THREE.LineBasicMaterial({ color: 0x3a4a3a, transparent: true });
+  sky.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), ringMat));
+  const tickLines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ticks), ringMat);
+  sky.add(tickLines);
+  // CODELAB-SKY (v0.2.0): the two grounds. Solid: opaque, drawn first, hides what is behind it (v0.1). See-through: a
+  // faint tint drawn over what is below (after the stars, lines and bodies; before the names and buttons), no depth.
+  function applyGround() {
+    const clear = S.ground === 'clear';
+    uClear.value = clear ? 1 : 0;
+    groundMat.transparent = clear; groundMat.opacity = clear ? 0.15 : 1; groundMat.depthWrite = !clear; groundMat.needsUpdate = true;
+    ground.renderOrder = clear ? 5 : 0;
+    ringMat.color.set(clear ? 0x9fc79f : 0x3a4a3a); ringMat.opacity = clear ? 0.85 : 1; ringMat.needsUpdate = true;
+    tickLines.visible = clear;
+  }
+  applyGround();
   [['N', 0, '#ff8a7a'], ['E', 90, '#e9eef5'], ['S', 180, '#e9eef5'], ['W', 270, '#e9eef5']].forEach(([t, az, c]) => labels.push({ kind: 1, centre: SK.roomFromAltAz(2.2, az), text: t, colour: c }));
+  // CODELAB-SKY (v0.2.0): two buttons, picked by the head and a pinch (or the viewer's button), no arm raised. "Home" at
+  // the very bottom of the sky; "Ground" four times round it, 28 degrees up from there, so it is in reach whichever way
+  // you face. Each about 25 by 3.2 degrees.
+  // Inside the home: a home that offers VRE_HOST.lookDown (asked of the engine's owner; not in it yet) is asked to turn
+  // its look-down way out off for the Sky. A home without it keeps that way (48 degrees down for 1.5 s goes home), and
+  // the Sky accepts it: the see-through ground stays the default, a sign near the bottom says "Looking at your feet /
+  // goes home", the Home mark stays, and the Ground buttons move up to 40 degrees down, above where the home's way begins.
+  const HOOK = !!(LENT && VRE.host && typeof VRE.host.lookDown === 'function');
+  const FEET_HOME = LENT && !HOOK, GROUND_ALT = FEET_HOME ? -40 : -62;
+  const HOME_LABEL = { kind: 3, centre: [0, -1, 0], text: 'Home', colour: '#ffd88a', btn: 'home' };
+  labels.push(HOME_LABEL);
+  const FEET_LABELS = FEET_HOME ? [0, 90, 180, 270].flatMap((az) => [['Looking at your feet', -71.5], ['goes home', -75]].map(([t, alt]) => ({ kind: 3, centre: SK.roomFromAltAz(alt, az), text: t, colour: '#ffc9a8' }))) : [];
+  FEET_LABELS.forEach((L) => labels.push(L));
+  const groundText = () => (S.ground === 'clear' ? 'Ground: see-through' : 'Ground: solid');
+  const GROUND_LABELS = [0, 90, 180, 270].map((az) => { const L = { kind: 3, centre: SK.roomFromAltAz(GROUND_ALT, az), text: groundText(), colour: '#cfe8cf', btn: 'ground' }; labels.push(L); return L; });
+  const way = SK.homeWay({ coneDeg: 8, dwellMs: 2500 });
+  const aimF = new THREE.Vector3(), aimL = new THREE.Vector3(), YAX = new THREE.Vector3(0, 1, 0);
+  // which button the head is on (the room's look turned into the sky group's frame, as the buttons sit in it)
+  function aimAt() {
+    aimF.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    aimL.copy(aimF).applyAxisAngle(YAX, -S.north * D);
+    const pitch = Math.asin(Math.max(-1, Math.min(1, aimL.y))) / D;
+    if (pitch <= -90 + way.o.coneDeg) return { btn: 'home', L: HOME_LABEL, pitch };
+    for (const L of GROUND_LABELS) {
+      const c = L.centre, up0 = [0, 1, 0], r = [c[1] * up0[2] - c[2] * up0[1], c[2] * up0[0] - c[0] * up0[2], c[0] * up0[1] - c[1] * up0[0]], rl = Math.hypot(r[0], r[1], r[2]);
+      const rx = (aimL.x * r[0] + aimL.y * r[1] + aimL.z * r[2]) / rl, along = aimL.x * c[0] + aimL.y * c[1] + aimL.z * c[2];
+      const u = [r[1] * c[2] - r[2] * c[1], r[2] * c[0] - r[0] * c[2], r[0] * c[1] - r[1] * c[0]], uy = (aimL.x * u[0] + aimL.y * u[1] + aimL.z * u[2]) / rl;
+      if (along > 0 && Math.abs(Math.atan2(rx, along)) < 12.8 * D && Math.abs(Math.atan2(uy, along)) < 2.2 * D) return { btn: 'ground', L, pitch };
+    }
+    return { btn: null, L: null, pitch };
+  }
+  function redrawGround() { if (!labelGeo) return; GROUND_LABELS.forEach((L) => { L.text = groundText(); cell(L.at, L.text, L.colour); }); labelTex.needsUpdate = true; }
 
   // ---------- the Sun, Moon and planets ----------
   const BODIES = [['Sun', 30, 0xfff1c4], ['Moon', 24, 0xe8e8f0], ['Mercury', 7, 0xd8c8b0], ['Venus', 10, 0xfff8e0], ['Mars', 8, 0xff8a5a], ['Jupiter', 10, 0xffe8c0], ['Saturn', 9, 0xf0dca0], ['Uranus', 6, 0xb8f0ff], ['Neptune', 6, 0x9ab8ff]];
@@ -170,13 +224,28 @@
   bodyGeo.setAttribute('position', new THREE.BufferAttribute(bodyPos, 3));
   bodyGeo.setAttribute('size', new THREE.BufferAttribute(bodySize, 1));
   bodyGeo.setAttribute('color', new THREE.BufferAttribute(bodyCol, 3));
+  // CODELAB-SKY (v0.2.0): the Moon's phase. phase: the lit fraction (1 for the others); limb: the way to the Sun across
+  // the sky at the body (room frame). The shader turns limb into a direction on the screen and lights the part of the
+  // disc a sphere lit from the Sun would show (phase angle i: cos i = 2k - 1); the rest is near black.
+  const bodyPhase = new Float32Array(BODIES.length).fill(1), bodyLimb = new Float32Array(BODIES.length * 3);
+  bodyGeo.setAttribute('phase', new THREE.BufferAttribute(bodyPhase, 1));
+  bodyGeo.setAttribute('limb', new THREE.BufferAttribute(bodyLimb, 3));
+  const RB = (R - 2).toFixed(1);
   const bodies = new THREE.Points(bodyGeo, new THREE.ShaderMaterial({
-    uniforms: { uPx },
-    vertexShader: `attribute float size; attribute vec3 color; uniform float uPx; varying vec3 vC; varying float vA;
-      void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(normalize(position) * ${(R - 2).toFixed(1)}, 1.0);
-        gl_PointSize = size * uPx; vC = color; vA = smoothstep(-0.02, 0.01, normalize(position).y); }`,
-    fragmentShader: `varying vec3 vC; varying float vA; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard;
-      gl_FragColor = vec4(vC, vA * smoothstep(1.0, 0.75, r)); }`,
+    uniforms: { uPx, uClear },
+    vertexShader: `attribute float size; attribute vec3 color; attribute float phase; attribute vec3 limb; uniform float uPx; uniform float uClear;
+      varying vec3 vC; varying float vA; varying float vK; varying vec2 vLimb;
+      void main() { vec3 p = normalize(position); vec4 c0 = projectionMatrix * modelViewMatrix * vec4(p * ${RB}, 1.0);
+        gl_Position = c0;
+        gl_PointSize = size * uPx; vC = color; vA = max(smoothstep(-0.02, 0.01, p.y), uClear * 0.6); vK = phase;
+        vec4 c1 = projectionMatrix * modelViewMatrix * vec4(normalize(p + 0.01 * limb) * ${RB}, 1.0);
+        vec2 d = c1.xy / c1.w - c0.xy / c0.w; d.x *= projectionMatrix[1][1] / projectionMatrix[0][0];
+        vLimb = length(d) > 1e-7 ? normalize(vec2(d.x, -d.y)) : vec2(1.0, 0.0); }`,
+    fragmentShader: `varying vec3 vC; varying float vA; varying float vK; varying vec2 vLimb;
+      void main() { vec2 q = (gl_PointCoord - 0.5) * 2.0; float r = length(q); if (r > 1.0) discard;
+        float ci = 2.0 * vK - 1.0, si = sqrt(max(0.0, 1.0 - ci * ci)), z = sqrt(max(0.0, 1.0 - r * r));
+        float lit = smoothstep(-0.04, 0.04, dot(q, vLimb) * si + z * ci);
+        gl_FragColor = vec4(vC * mix(0.05, 1.0, lit), vA * smoothstep(1.0, 0.75, r)); }`,
     transparent: true, depthWrite: false,
   }));
   bodies.frustumCulled = false; bodies.renderOrder = 4;
@@ -184,10 +253,11 @@
   const bodyLabels = BODIES.map((b) => { const L = { kind: 2, centre: [0, -1, 0], text: b[0], colour: '#ffd88a' }; labels.push(L); return L; });
   function updateBodies(date) {
     const t = A.MakeTime(date), obs = new A.Observer(S.loc.lat, S.loc.lon, 10);
+    const eqs = {};
     BODIES.forEach((b, i) => {
       const eq = A.Equator(b[0], t, obs, true, true), h = A.Horizon(t, obs, eq.ra, eq.dec, null);
       const v = SK.roomFromAltAz(h.altitude, h.azimuth);
-      bodyPos.set(v, i * 3);
+      bodyPos.set(v, i * 3); eqs[b[0]] = { eq, v };
       if (b[0] === 'Sun') S.sunAlt = h.altitude;
       // the name sits just under the body
       const lv = SK.roomFromAltAz(h.altitude - (b[1] > 20 ? 3.2 : 2.4), h.azimuth), L = bodyLabels[i];
@@ -195,6 +265,16 @@
     });
     bodyGeo.attributes.position.needsUpdate = true;
     if (labelGeo) labelGeo.attributes.centre.needsUpdate = true;
+    // CODELAB-SKY (v0.2.0): the Moon's lit fraction and its bright side (Astronomy Engine), once a second like the rest
+    const ill = A.Illumination('Moon', t), mi = 1, m = eqs.Moon.v, sv = eqs.Sun.v, sm = sv[0] * m[0] + sv[1] * m[1] + sv[2] * m[2];
+    const tg = [sv[0] - sm * m[0], sv[1] - sm * m[1], sv[2] - sm * m[2]], tl = Math.hypot(tg[0], tg[1], tg[2]) || 1;
+    bodyPhase[mi] = ill.phase_fraction; bodyLimb.set([tg[0] / tl, tg[1] / tl, tg[2] / tl], mi * 3);
+    bodyGeo.attributes.phase.needsUpdate = true; bodyGeo.attributes.limb.needsUpdate = true;
+    // position angle of the bright limb, from the celestial north through east (Meeus 48.5), for the record
+    const sE = eqs.Sun.eq, mE = eqs.Moon.eq, a0 = sE.ra * 15 * D, d0 = sE.dec * D, a = mE.ra * 15 * D, dd = mE.dec * D;
+    const chi = Math.atan2(Math.cos(d0) * Math.sin(a0 - a), Math.sin(d0) * Math.cos(dd) - Math.cos(d0) * Math.sin(dd) * Math.cos(a0 - a)) / D;
+    const el = A.MoonPhase(t);
+    S.moon = { fraction: ill.phase_fraction, phaseAngle: ill.phase_angle, elongation: el, waning: el > 180, limbAngle: (chi + 360) % 360 };
     // CODELAB-SKY: daylight: from the Sun at -12 degrees to sunrise the sky turns a deep blue and the stars dim to half.
     // Not a true daytime sky (that would hide every star): a sky viewer used at noon should still show the sky.
     const day = Math.max(0, Math.min(1, (S.sunAlt + 12) / 12));
@@ -240,13 +320,13 @@
   sign.position.set(0, -0.3, -1.15); sign.rotation.x = -0.25; sign.visible = false;
   camera.add(sign);
   const fmtOffset = (ms) => { if (Math.abs(ms) < 30000) return 'now'; const m = Math.round(Math.abs(ms) / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return (ms < 0 ? '−' : '+') + (d ? d + ' d ' : '') + (h || d ? h + ' h ' : '') + (m % 60) + ' min'; };
-  function showSign(first, ms) { S.sign = first; S.signUntil = performance.now() + (ms || 2500); }
+  function showSign(first, ms, lines) { S.sign = first; S.signLines = lines || null; S.signUntil = performance.now() + (ms || 2500); }
   function drawSign(now) {
     sign.visible = now < S.signUntil || S.scrubbing;
     if (!sign.visible) return;
     const d = new Date(clock() + S.offset);
     const when = d.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    VRE.drawText(sign, [S.scrubbing ? 'Time ' + fmtOffset(S.offset) : S.sign || '', when + ' · ' + S.loc.name]);
+    VRE.drawText(sign, S.signLines && !S.scrubbing ? S.signLines : [S.scrubbing ? 'Time ' + fmtOffset(S.offset) : S.sign || '', when + ' · ' + S.loc.name]);
   }
 
   // ---------- actions (the same from the hand, the viewer's button, the keys and the desktop buttons) ----------
@@ -258,12 +338,22 @@
     faceNorth() { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion); S.north = SK.northTurn(SK.heading(f.x, f.z), 0); S.northMode = 'manual'; showSign('North is where you face'); },
     // line up with the compass again, at once
     compass() { if (S.compass == null) return act.faceNorth(); S.northMode = 'compass'; S.north = compassTurn(); showSign('Lined up with the compass'); },
+    // CODELAB-SKY (v0.2.0): the ground, solid or see-through; kept on the phone
+    ground(mode) { S.ground = mode === 'solid' || mode === 'clear' ? mode : S.ground === 'clear' ? 'solid' : 'clear'; store.set('skyGround', S.ground); applyGround(); redrawGround(); showSign(S.ground === 'clear' ? 'Ground: see-through' : 'Ground: solid'); },
+    // CODELAB-SKY (v0.2.0): home (inside the home screen) or the setup page (on its own), the same as Exit
+    home(by) { S.leftBy = by || 'exit'; way.reset(); exit(); },
   };
+  // CODELAB-SKY (v0.2.0, QC C1): every way out runs stop() first, so the listeners this page put on the home's own
+  // window (the compass, below) are taken off; VRE.exitTo alone, inside the home, skips stop() and left them there
+  const exitTo = VRE.exitTo(stop, S);
+  function exit() { if (S.on && VRE.host) stop(); exitTo(); }
+  // a pick by the head: a pinch, or the viewer's button, while the head is on a button. true if it was one.
+  function pickAimed(by) { const a = aimAt(); if (a.btn === 'home') { act.home(by); return true; } if (a.btn === 'ground') { act.ground(); return true; } return false; }
 
   // ---------- the head, the viewer's button ----------
   const head = VRE.head({
     camera, el: renderer.domElement, onTurn: () => resize(),
-    onTap: () => { if (!TOUCH || !S.on) return; const t = performance.now(); if (t - S.lastTap < 450) act.now(); else act.compass(); S.lastTap = t; },
+    onTap: () => { if (!TOUCH || !S.on) return; if (pickAimed('button')) return; const t = performance.now(); if (t - S.lastTap < 450) act.now(); else act.compass(); S.lastTap = t; }, // CODELAB-SKY (v0.2.0): on a button, the button
   });
   function resize() {
     const f = head.fit($('view'), renderer);
@@ -325,7 +415,7 @@
       const dx = x - P.x0; P.moved = Math.max(P.moved, Math.abs(dx));
       if (P.moved > SCRUB_DEAD) { S.scrubbing = true; S.offset = P.base + Math.sign(dx) * Math.max(0, Math.abs(dx) - SCRUB_DEAD) * HOURS_PER_WIDTH * 3600000; }
     } else if (!is && was) {
-      if (!S.scrubbing && P.moved <= SCRUB_DEAD && now - P.t0 < 700) act.lines();
+      if (!S.scrubbing && P.moved <= SCRUB_DEAD && now - P.t0 < 700) { if (!pickAimed('pinch')) act.lines(); } // CODELAB-SKY (v0.2.0): on a button, the button
       else if (S.scrubbing) showSign('Time ' + fmtOffset(S.offset));
       S.scrubbing = false;
     }
@@ -368,6 +458,13 @@
     // the Sun, Moon and planets: once a second, or ten times a second while time is being run on
     const t = date.getTime();
     if ((now - S.planetsAt > 1000 || (!(Math.abs(t - S.planetsFor) <= 60000) && now - S.planetsAt > 100)) && labelGeo) { updateBodies(date); S.planetsAt = now; S.planetsFor = t; }
+    // CODELAB-SKY (v0.2.0): the buttons: light the one the head is on; resting on Home for 2.5 s goes home
+    const a = aimAt(), hot = a.L ? a.L.at : -1;
+    S.aim = a.btn; uHot.value = hot;
+    const w = way.step(now, a.pitch);
+    if (w.home) { act.home('look'); return; }
+    if (w.part > 0.1) { S.homePart = w.part; showSign('Going home… ' + Math.round(w.part * 100) + '%', 300); S.signLines = ['Going home… ' + Math.round(w.part * 100) + '%', 'Pinch to go now; look up to stay']; }
+    else if (S.homePart) { S.homePart = 0; S.signLines = null; S.signUntil = 0; }
     drawSign(now);
     if (!S.ready) return;
     VRE.eyes({ renderer, scene, camera, stereo, lens, lensRender, both: STEREO }, S.w, S.h);
@@ -397,7 +494,12 @@
     S.on = true;
     resize();
     head.recenter();
-    showSign('Sky over ' + S.loc.name, 4000);
+    // CODELAB-SKY (v0.2.0): looking down is ordinary use now, so a home that offers lookDown is asked to turn its
+    // look-down way out off for the Sky (holding the button still goes home). Found at run time: a home without it keeps
+    // its own way, and the Sky says so (FEET_LABELS above)
+    S.hook = HOOK ? (VRE.host.lookDown(false) === true ? 'asked, but still on' : 'off for the Sky') : LENT ? 'none: the home\'s look-down way applies' : 'not inside a home';
+    way.reset(); S.leftBy = '';
+    showSign('Sky over ' + S.loc.name, 7000, ['Sky over ' + S.loc.name + ' · ' + (S.ground === 'clear' ? 'see-through ground' : 'solid ground'), (FEET_HOME ? 'Home: looking at your feet goes home; or hold the button' : 'Home: look straight down at Home and pinch, or wait' + (LENT ? '; or hold the button' : ''))]);
     last = performance.now();
     requestAnimationFrame(frame);
     if (!LENT) say('');
@@ -411,16 +513,19 @@
   }
   $('go').onclick = start;
   VRE.homeStart(start); // inside the home: start at once; with ?from=home: start in VR; else the setup page
-  $('leave').onclick = VRE.exitTo(stop, S); // inside the home, Exit goes back to it; here, to the setup page
+  $('leave').onclick = () => act.home('exit'); // inside the home, Exit goes back to it; here, to the setup page (CODELAB-SKY v0.2.0: through exit(), which runs stop())
+  // CODELAB-SKY (v0.2.0, QC C1): the home can take this page away itself (its button held): the frame is removed
+  // without a word to it. Its leaving is seen here, and the listeners on the home's window are taken off then too.
+  addEventListener('pagehide', () => { listenCompass(false); if (S.on) { S.on = false; pinch.reset(); } });
   $('turnExit').onclick = stop;
   addEventListener('resize', () => { if (S.on) resize(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.on && !LENT) stop(); });
   // the desktop's keys and buttons
-  $('bLines').onclick = () => act.lines(); $('bBack').onclick = () => act.scrubBy(-1); $('bFwd').onclick = () => act.scrubBy(1); $('bNow').onclick = () => act.now(); $('bNorth').onclick = () => act.faceNorth();
+  $('bLines').onclick = () => act.lines(); $('bBack').onclick = () => act.scrubBy(-1); $('bFwd').onclick = () => act.scrubBy(1); $('bNow').onclick = () => act.now(); $('bNorth').onclick = () => act.faceNorth(); $('bGround').onclick = () => act.ground(); // CODELAB-SKY (v0.2.0)
   addEventListener('keydown', (e) => {
     if (!S.on) return;
     const k = e.key.toLowerCase();
-    if (k === 'l') act.lines(); else if (k === 'n') act.now(); else if (k === 'c') act.faceNorth();
+    if (k === 'l') act.lines(); else if (k === 'n') act.now(); else if (k === 'c') act.faceNorth(); else if (k === 'g') act.ground(); // CODELAB-SKY (v0.2.0): G, the ground
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') act.scrubBy((e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 24 : 1));
   });
 
@@ -434,5 +539,11 @@
     altaz(raDeg, decDeg) { return SK.altaz(SK.apply(Mr(new Date(clock() + S.offset), S.loc.lat, S.loc.lon), SK.vec(raDeg, decDeg))); },
     bodies() { return BODIES.map((b, i) => Object.assign({ name: b[0] }, SK.altaz([bodyPos[i * 3], bodyPos[i * 3 + 1], bodyPos[i * 3 + 2]]))); },
     get when() { return new Date(clock() + S.offset).toISOString(); },
+    // CODELAB-SKY (v0.2.0): the ground, the buttons, the Moon, and where a room direction lands on the screen
+    get ground() { return { mode: S.ground, uClear: uClear.value, transparent: groundMat.transparent, opacity: groundMat.opacity, stored: store.get('skyGround', null) }; },
+    get aim() { return S.aim; }, get feet() { return { hook: HOOK, feetHome: FEET_HOME, hint: FEET_LABELS.map((L) => L.text), groundAlt: GROUND_ALT, state: S.hook || '' }; }, buttons(on) { uBtn.value = on ? 1 : 0; }, moon() { return S.moon && Object.assign({}, S.moon); },
+    screenOf(v, r) { const p = new THREE.Vector3(v[0], v[1], v[2]).normalize().multiplyScalar(r || R - 2).applyMatrix4(sky.matrixWorld).project(camera), b = renderer.domElement.getBoundingClientRect(); return { x: b.left + ((p.x + 1) / 2) * b.width, y: b.top + ((1 - p.y) / 2) * b.height, z: p.z }; },
+    bodyVec(name) { const i = BODIES.findIndex((b) => b[0] === name); return [bodyPos[i * 3], bodyPos[i * 3 + 1], bodyPos[i * 3 + 2]]; },
+    limbVec() { return [bodyLimb[3], bodyLimb[4], bodyLimb[5]]; },
   };
 })();

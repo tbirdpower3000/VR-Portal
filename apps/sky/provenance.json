@@ -1,14 +1,14 @@
 {
   "schema": "vr-portal-provenance/1",
   "app": "sky",
-  "version": "v0.1.2",
+  "version": "v0.2.0",
   "author": "Code Lab (Grok Bot)",
   "tag": "CODELAB-SKY",
   "created": "2026-11-29",
   "baseline": {
     "repo": "tbirdpower3000/VR-Portal",
-    "sha": "c3307b4fa40d461c72e2c87a5254cca0dbba0cbf",
-    "engine": "v1 1.11.0 / v2 2.30.0"
+    "sha": "a38e2b4960e7c43786cd7cb8e8d39da56ca0bea0",
+    "engine": "v1 1.15.0 / v2 2.38.0 on main; the Sky changes no engine file (VRE_HOST.lookDown used only if a home offers it)"
   },
   "files": [
     {
@@ -17,7 +17,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "c30c41e61863d4b7cec69aa57e4ab6a1c4feac498c374d635af37defa5171894"
+      "sha256": "680e23ebe1aa29f5b86e3f36451fa6d57494359eb41ab739fea2e44b802633f8"
     },
     {
       "path": "data/LICENSE-d3-celestial.txt",
@@ -25,7 +25,7 @@
     },
     {
       "path": "data/SOURCES.md",
-      "sha256": "86cc8b2ddb0619f8cf3f7b2934a77bd9a5f726e76d617da7932004d46785e361"
+      "sha256": "4310fa2d72dcee5e87162c57ace607e21a7c78093fbaab1269565f36dcb93bc1"
     },
     {
       "path": "data/constellations.json",
@@ -37,43 +37,43 @@
     },
     {
       "path": "index.html",
-      "sha256": "2a33f7033d46292b855d62849aa548b7239e8ec3f85e12d468f5c01be962c654"
+      "sha256": "5a74f8448d96f7fcc08315286743ccf2dc47b3851cadd3e88b0787c439e2d493"
     },
     {
       "path": "sky-math.js",
-      "sha256": "62fdea05060c82e3be0ef813c5097727e40ad848be117c6360697ea3aee7a1eb"
+      "sha256": "844d6e5e82a75996a06af48322e604cf7fc0a518c8ff4dc408a11edbe66b1bbf"
     },
     {
       "path": "sky.js",
-      "sha256": "556669fa88a2f7303b7bd1f61b130691d06a65d5ae492de01da06b6cfe15daa3"
+      "sha256": "562697778bd7f5d2fab9e045e434bfd29406d83437f3337e75699834ce9b4f50"
     },
     {
       "path": "test/home.cjs",
-      "sha256": "15d4cb45abef8611aa5fe8436e3e12b524e2bfbf8fad2edd9e616001775a05ba"
+      "sha256": "c48912ac044c89205a277bc053ef82ec9c25cbec5ce9736b22521b774fd4522d"
     },
     {
       "path": "test/host-stub.html",
-      "sha256": "6618725735187801f7cb5fa0c7e90b7c5e382041fb32082a636238d61417b9f8"
+      "sha256": "463922c021bb87e64c5881d66afda8faf661265d47d06ce31f3f93d6ad633690"
     },
     {
       "path": "test/render.cjs",
-      "sha256": "3193cc02a3649ff6e701a68eb5c738f6f3a592be2b7f9d8c37332601b764a07a"
+      "sha256": "890c3d4755528864bbb3b6d6e892d25bdc880fdfc5ca211720b54397f30fcd48"
     },
     {
       "path": "test/run-tests.cjs",
-      "sha256": "d9cf6408507106b95c76532b91ec7aa7cdeaf86263444f9ce4cd2537bc39883f"
+      "sha256": "650be43c04f469bcf870f7e6003e3756c3abc65b6f27f0cad577deaa8622b73b"
     },
     {
       "path": "tools/build-data.cjs",
-      "sha256": "4030b8aa68ac7ab83b958512bac11b2d112c9e081e6776d2244e73b44d0e646e"
+      "sha256": "9fbb2143a4bdfd656043051ad887806529dc910fdc30f875cf1c85cc0858d4b4"
     },
     {
       "path": "tools/provenance.cjs",
-      "sha256": "ae2b8b730eb141a59b72a536bab10521456a9010f4601a7a148c241d16f26878"
+      "sha256": "ddec29ccfe4a0944404a5e024722978cc6f884ccc43256192002876478621822"
     },
     {
       "path": "tools/version.cjs",
-      "sha256": "c526a49bc3d3c637d90c88b4f5c75e8531f6a6381ca36cac8bbef77d985cb0d1"
+      "sha256": "e31a1c8d5301c4d13f4091332b40ff1a9bc298f9aebd728be7949555fce08666"
     },
     {
       "path": "vendor/astronomy-engine-2.1.19/LICENSE",
@@ -105,7 +105,7 @@
       "name": "Yale Bright Star Catalogue, 5th rev. ed. (V/50)",
       "version": "1991",
       "how": "preprocessed into data/stars.bin by tools/build-data.cjs",
-      "license": "public domain (data/SOURCES.md)"
+      "license": "VizieR V/50: free for scientific use with citation (Hoffleit & Warren 1991); see data/SOURCES.md"
     },
     {
       "name": "d3-celestial constellation lines and names",

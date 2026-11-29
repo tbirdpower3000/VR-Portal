@@ -1,5 +1,5 @@
-<!-- @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf -->
-# Sky viewer (apps/sky) — v0.1.2
+<!-- @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal a38e2b4960e7c43786cd7cb8e8d39da56ca0bea0 -->
+# Sky viewer (apps/sky) — v0.2.0
 
 The real sky round your head: 9,096 stars of the Yale Bright Star Catalogue, the 88 constellations with their lines
 and names, and the Sun, Moon and eight planets where they are now. Runs on its own page or inside the VR Portal home
@@ -14,13 +14,18 @@ and names, and the Sun, Moon and eight planets where they are now. Runs on its o
 | Run time on or back | pinch, move the hand sideways, let go (a quarter of the picture is about 5 hours) | **←** / **→** (Shift: a day) |
 | Back to now | the viewer's button twice quickly | **N** |
 | Line the sky up with north | the viewer's button once: with the compass if the phone gives one, otherwise the way you face becomes north | **C** (the way you face becomes north) |
-| Home | look down at your feet, or hold the button (the home's own way); or Exit | Exit |
+| Ground: see-through or solid | look down at a **Ground** button (four round the bottom of the sky, 28 degrees up from straight down; inside a home that still has its look-down way, 40 degrees down) and pinch, or press the viewer's button | **G**, the **Ground** button, or `?ground=solid` / `?ground=clear` in the address |
+| Home | look **straight down** at **Home** and pinch, or keep looking there 2.5 s; inside the home, hold the button too, and (while the home keeps its look-down way) looking at your feet goes home, as the sign there says; or Exit. On its own page just looking down does nothing | Exit |
 
 Place: your location if this site was already allowed it (or **Use my location** on the setup page), otherwise
 New York City (40.7128 N, 74.0060 W), a neutral public default. Inside the viewer nothing new is asked for.
 
 For checking against another source: `index.html?t=2026-11-30T03:00:00Z&lat=40.7128&lon=-74.0060` holds the clock at
 that moment (UTC) and puts you at that place (degrees, east and north positive). Time can still be run on and back from there.
+
+The ground starts **see-through**: the whole sphere is drawn, what is below the horizon at 70% of its brightness under
+a faint green tint, with a clear horizon ring, ticks every 10 degrees and N, E, S, W. **Solid** hides what is below,
+as before. The choice is kept on the phone; `?ground=` wins for that visit without changing what is kept.
 
 ## How it works
 
@@ -34,6 +39,14 @@ that moment (UTC) and puts you at that place (degrees, east and north positive).
 - Compass: `webkitCompassHeading` (iPhone) or `deviceorientationabsolute` (Android), eased in slowly; inside the home
   the home's window is listened to as well, as the frame is passed only the plain reading.
 - The pinch is `VRE.pinch`'s rule (v2/src/spatial.js), copied because this page runs on v1.
+- The Moon is drawn with its phase: Astronomy Engine's lit fraction and the way to the Sun across the sky; the shader
+  lights the part of the disc a sphere lit from the Sun would show. Star colour from B−V runs on to 2.5
+  (`SKY.bvColour` in sky-math.js, the very ramp the shader is made from).
+- The way home: inside the home, if the home offers `VRE_HOST.lookDown` (asked of the engine's owner; today's home does
+  not), the Sky calls `lookDown(false)` so a look at your feet no longer goes home; holding the button still does. A home
+  without it keeps its look-down way (48 degrees down for 1.5 s goes home): the Sky then says "Looking at your feet /
+  goes home" near the bottom, keeps the Home mark, and puts the Ground buttons at 40 degrees down, above that line.
+  Found at run time; no engine file is changed. Every way out runs `stop()`, so no listener is left on the home's window.
 
 ## Budget (phone)
 
@@ -50,11 +63,12 @@ node apps/sky/test/home.cjs          # inside the real home.html: made-up camera
 node apps/sky/tools/provenance.cjs   # after any change: rewrites provenance.json (the first check fails until you do)
 ```
 
-Not known (never tried): a real phone, a Cardboard viewer, the iPhone's compass heading inside the home's frame,
+Not known (never tried): the see-through ground and the Home mark in a Cardboard viewer, the neck in looking straight down, the picture rate with the see-through ground over much of the view, a real phone, a Cardboard viewer, the iPhone's compass heading inside the home's frame,
 a real hand's pinch through the home's lent hand finder, the picture rate on the phone.
 
 ## Versions
 
+- **v0.2.0** (29 Nov 2026, Code Lab): the whole sphere, below the horizon too, through a see-through ground (or a solid one: the Ground button, G, `?ground=`, kept on the phone); the way home is now Home straight down (pinch, or 2.5 s), as looking down is ordinary use, and, inside a home that offers `VRE_HOST.lookDown`, the home's look-down way is turned off for the Sky (today's home does not: the Sky then says looking at your feet goes home); the Moon's phase; star colour past B−V 1.8; every exit takes its listeners off the home's window; the star catalogue's terms as VizieR states them. Not tried on a phone.
 - **v0.1.2** (29 Nov 2026, Code Lab): the place used when the phone's own is not known is New York City, a public default; rebuilt on main at c3307b4.
 - **v0.1.1** (29 Nov 2026, Code Lab): `?t=`, `?lat=`, `?lon=` hold the clock and the place, for checking against other sources (checked against JPL Horizons for 2026-11-30 03:00 UTC over New York City). By day the stars dim to half instead of going.
 - **v0.1.0** (29 Nov 2026, Code Lab): first version.

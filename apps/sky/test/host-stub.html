@@ -1,15 +1,17 @@
 <!doctype html>
-<!-- @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf -->
+<!-- @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal a38e2b4960e7c43786cd7cb8e8d39da56ca0bea0 -->
 <!-- CODELAB-SKY: a stand-in for the VR Portal home, for test/render.cjs: it leaves the note VRE_HOST the way
-     v2/src/spatial.js does (video, stream, audio, info, ready, back; no hand finder here) and runs the app in a frame. -->
+     v2/src/spatial.js does (video, stream, audio, info, ready, back; no hand finder here) and runs the app in a frame.
+     ?hook=1 adds VRE_HOST.lookDown(on) (asked of the engine, not in it yet), which records each call and returns what is in force. -->
 <meta charset="utf-8" />
 <title>stand-in home</title>
 <body style="margin:0;background:#000">
 <video id="vid" playsinline muted style="width:2px;height:2px"></video>
 <script>
-  window.__home = { ready: 0, back: 0 };
+  window.__home = { ready: 0, back: 0, lookDown: [] };
   window.VRE_HOST = { hands: null, hands2: null, video: document.getElementById('vid'), stream: null, audio: null, info: {},
     ready() { window.__home.ready++; }, back() { window.__home.back++; const f = document.querySelector('iframe'); if (f) f.remove(); window.VRE_HOST = null; } };
+  if (/[?&]hook=1/.test(location.search)) { let on = true; window.VRE_HOST.lookDown = (v) => { window.__home.lookDown.push(v); if (v != null) on = !!v; return on; }; }
   const fr = document.createElement('iframe');
   fr.allow = 'camera; gyroscope; accelerometer; magnetometer; autoplay; fullscreen; screen-wake-lock';
   fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';

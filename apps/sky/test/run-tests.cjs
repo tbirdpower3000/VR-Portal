@@ -1,10 +1,15 @@
-// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf
+// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal a38e2b4960e7c43786cd7cb8e8d39da56ca0bea0
 // CODELAB-SKY: the sky viewer's checks that need no browser.   node apps/sky/test/run-tests.cjs
 //   1 the sky's sums against Astronomy Engine (the vendored copy), for named stars at named times and places: < 0.1 deg
 //   2 the star file: count and sanity (Sirius the brightest, magnitudes and colours in range)
 //   3 Polaris stands at about the latitude (New York City)
 //   4 provenance.json lists every file of the app with its true sha256
 //   5 the pinch: a quick pinch toggles, a pinch moved sideways runs time, a single odd sighting does nothing
+//   6 (v0.2.0) the ground's mode: address, then the phone's choice, then see-through
+//   7 (v0.2.0) the way home by looking: looking down alone never goes home; resting on Home at the very bottom does
+//   8 (v0.2.0) star colour runs on past B-V 1.8 (Betelgeuse and Antares no longer the same), and it is the shader's ramp
+//   9 (v0.2.0) the Moon's phase at 2026-11-30 03:00 UTC (Astronomy Engine): waning gibbous, about 0.625 lit
+//  10 (v0.2.0) the star catalogue's terms are stated as VizieR V/50's, not as "public domain"
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const dir = path.join(__dirname, '..');
@@ -78,6 +83,42 @@ console.log('5. the pinch (sky.js logic, run here on its own through a stand-in 
 const hand = (gap) => { const p = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5, z: 0 })); p[0] = { x: 0.5, y: 0.7, z: 0 }; p[9] = { x: 0.5, y: 0.5, z: 0 }; p[4] = { x: 0.5 - gap / 2, y: 0.45, z: 0 }; p[8] = { x: 0.5 + gap / 2, y: 0.45, z: 0 }; return p; };
 const r = (p) => Math.hypot(p[4].x - p[8].x, p[4].y - p[8].y) / Math.hypot(p[0].x - p[9].x, p[0].y - p[9].y);
 ok(r(hand(0.04)) < 0.3 && r(hand(0.12)) > 0.48, `a closed hand reads ${r(hand(0.04)).toFixed(2)} (< 0.3), an open one ${r(hand(0.12)).toFixed(2)} (> 0.48)`);
+
+
+console.log('6. the ground (sky-math.js groundMode)');
+const gm = SKY.groundMode;
+ok(typeof gm === 'function' && gm(null, null) === 'clear' && gm('solid', 'clear') === 'solid' && gm('clear', 'solid') === 'clear' && gm(null, 'solid') === 'solid' && gm('nonsense', 'solid') === 'solid' && gm('see-through', null) === 'clear' && gm('x', 'y') === 'clear',
+  'see-through unless told: ?ground= wins, then the phone\'s last choice; anything else is ignored');
+
+console.log('7. the way home by looking (sky-math.js homeWay)');
+if (typeof SKY.homeWay !== 'function') ok(false, 'SKY.homeWay exists');
+else {
+  const run = (pitches, ms) => { const w = SKY.homeWay({ coneDeg: 8, dwellMs: 2500 }); let t = 0, home = false; for (const p of pitches) for (let k = 0; k < ms / 50; k++) { t += 50; if (w.step(t, p).home) home = true; } return home; };
+  ok(!run([-48], 10000) && !run([-60], 10000) && !run([-75], 10000) && !run([-81.5], 10000), 'looking down, even at your feet (48, 60, 75, 81.5 degrees down for 10 s each), never goes home');
+  ok(run([-89], 2600) && run([-83], 2600), 'resting the head on Home (straight down, within 8 degrees) for 2.5 s goes home');
+  ok(!run([-89], 2300) && !(() => { const w = SKY.homeWay({ coneDeg: 8, dwellMs: 2500 }); let h = false; for (let t = 0; t < 6000; t += 50) if (w.step(t, (t % 2000) < 1500 ? -89 : -40).home) h = true; return h; })(), 'less than 2.5 s does not, and looking up in between starts the count again');
+}
+
+console.log('8. star colour (sky-math.js bvColour, the same ramp the shader is made from)');
+if (typeof SKY.bvColour !== 'function') ok(false, 'SKY.bvColour exists');
+else {
+  const C = SKY.bvColour, dc = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))), be = C(byHr(2061).bv), an = C(byHr(6134).bv);
+  console.log(`     Betelgeuse B-V ${byHr(2061).bv.toFixed(2)} -> rgb ${be.map((v) => v.toFixed(3)).join(' ')}; Antares B-V ${byHr(6134).bv.toFixed(2)} -> ${an.map((v) => v.toFixed(3)).join(' ')}; 2.0 -> ${C(2.0).map((v) => v.toFixed(3)).join(' ')}; 2.5 -> ${C(2.5).map((v) => v.toFixed(3)).join(' ')}`);
+  ok(dc(C(2.2), C(1.8)) > 0.08 && dc(C(2.5), C(2.0)) > 0.05, 'the ramp goes on getting redder past 1.8 (to 2.5)');
+  ok(dc(be, an) > 0.005 && be[1] < an[1], `Betelgeuse (1.85) is drawn a little redder than Antares (1.83): green ${be[1].toFixed(4)} against ${an[1].toFixed(4)} (they were the same)`);
+  let mono = true; for (let b = 0.6; b < 2.5; b += 0.01) { const x = C(b), y = C(b + 0.01); if (y[1] > x[1] + 1e-9 || y[2] > x[2] + 1e-9) mono = false; }
+  ok(mono, 'from B-V 0.6 on, a redder star is never drawn bluer (green and blue only fall)');
+  const src = fs.readFileSync(path.join(dir, 'sky.js'), 'utf8');
+  ok(/SK\.bvGlsl\(\)/.test(src) && !/vec3 bvColour\(float b\)/.test(src), 'the star shader takes its ramp from sky-math.js (no second copy in sky.js)');
+}
+
+console.log('9. the Moon at 2026-11-30 03:00 UTC (Astronomy Engine 2.1.19)');
+{ const t = A.MakeTime(new Date('2026-11-30T03:00:00Z')), il = A.Illumination('Moon', t), el = A.MoonPhase(t);
+  ok(Math.abs(il.phase_fraction - 0.625) < 0.02 && el > 180 && el < 270, `lit ${il.phase_fraction.toFixed(3)} (about 0.625), Moon-Sun longitude ${el.toFixed(1)} deg: waning gibbous`); }
+
+console.log('10. the star catalogue\'s terms');
+{ const txt = ['data/SOURCES.md', 'provenance.json', 'index.html', 'README.md', 'tools/provenance.cjs'].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+  ok(!/public domain/i.test(txt) && /VizieR V\/50: free for scientific use with citation \(Hoffleit (&|&amp;) Warren 1991\)/.test(txt), 'no "public domain"; VizieR V/50, free for scientific use with citation (Hoffleit & Warren 1991)'); }
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

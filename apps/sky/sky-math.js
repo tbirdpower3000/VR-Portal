@@ -1,4 +1,4 @@
-// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf
+// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal a38e2b4960e7c43786cd7cb8e8d39da56ca0bea0
 // CODELAB-SKY: the sky viewer's own sums, with no three.js and no page, so node can check them (test/run-tests.cjs).
 // One 3x3 matrix per picture turns every star's J2000 direction into the room's frame; the graphics chip applies it.
 // Room frame (three.js): +X east, +Y up, -Z north. Accuracy: precession (IAU 1976) + mean sidereal time (IAU 1982);
@@ -61,5 +61,35 @@
   SKY.northTurn = (roomHeading, trueHeading) => ((((trueHeading - roomHeading) % 360) + 540) % 360) - 180;
   // the place used when the phone's own is not known: a public, neutral default (New York City)
   SKY.DEFAULT_PLACE = { lat: 40.7128, lon: -74.006, name: 'New York City' };
+  // CODELAB-SKY (v0.2.0): star colour from B-V, one ramp for the page's shader and for node's checks. The ramp used to
+  // stop at 1.8, so every redder star (Betelgeuse 1.85, Antares 1.83, and 60 more up to 2.5) came out one colour; it now
+  // runs on to 2.5. Each stop: [B-V where the step starts, where it ends, the colour reached].
+  SKY.BV_START = [0.62, 0.72, 1.0];
+  SKY.BV_STOPS = [[-0.4, 0.0, [0.86, 0.91, 1.0]], [0.0, 0.6, [1.0, 0.98, 0.92]], [0.6, 1.1, [1.0, 0.84, 0.6]], [1.1, 1.5, [1.0, 0.7, 0.46]], [1.5, 2.0, [1.0, 0.56, 0.34]], [2.0, 2.5, [1.0, 0.45, 0.27]]];
+  const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  SKY.bvColour = (b) => SKY.BV_STOPS.reduce((c, [a, z, to]) => { const t = smooth(a, z, b); return c.map((v, i) => v + (to[i] - v) * t); }, SKY.BV_START.slice());
+  const f = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x)), v3 = (c) => 'vec3(' + c.map(f).join(', ') + ')';
+  SKY.bvGlsl = () => 'vec3 bvColour(float b) {\n  vec3 c = ' + v3(SKY.BV_START) + ';\n' + SKY.BV_STOPS.map(([a, z, to]) => '  c = mix(c, ' + v3(to) + ', smoothstep(' + f(a) + ', ' + f(z) + ', b));\n').join('') + '  return c;\n}';
+  // CODELAB-SKY (v0.2.0): the ground, 'solid' (as before: what is below the horizon is hidden) or 'clear' (see-through:
+  // the whole sphere, what is below a little dimmed). The address (?ground=solid|clear) wins for that visit; then the
+  // phone's last choice; then see-through, the owner's ask of 29 Nov 2026 ("see through the earth").
+  SKY.groundMode = (param, stored) => { const g = (x) => (x === 'solid' ? 'solid' : x === 'clear' || x === 'see-through' ? 'clear' : null); return g(param) || g(stored) || 'clear'; };
+  // CODELAB-SKY (v0.2.0): the way home by looking, now that looking down is ordinary use. Looking down, even at your
+  // feet, does nothing by itself: the head must rest on the Home mark at the very bottom of the sky (within coneDeg of
+  // straight down) for dwellMs, or a pinch is made while it is there. step(now, pitchDeg) -> { at, part, home }.
+  SKY.homeWay = function (opt) {
+    const o = Object.assign({ coneDeg: 8, dwellMs: 2500 }, opt || {});
+    let since = 0;
+    return {
+      o,
+      step(now, pitchDeg) {
+        const at = pitchDeg <= -90 + o.coneDeg;
+        since = at ? since || now : 0;
+        const part = at ? Math.min(1, (now - since) / o.dwellMs) : 0;
+        return { at, part, home: at && part >= 1 };
+      },
+      reset() { since = 0; },
+    };
+  };
   if (typeof module === 'object' && module.exports) module.exports = SKY; else root.SKY = SKY;
 })(typeof self !== 'undefined' ? self : this);

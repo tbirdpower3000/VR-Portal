@@ -1,9 +1,12 @@
-// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf
+// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal a38e2b4960e7c43786cd7cb8e8d39da56ca0bea0
 // CODELAB-SKY: the sky viewer in a real (headless) Chromium, from a copy of this repo served on localhost.
 //   node apps/sky/test/render.cjs [--out <dir>]     needs playwright (1.48.0, as the repo's GitHub check uses)
 // Proves: it starts with no console errors; stars are drawn (bright pixels counted in the screenshot); L, the hand's
 // quick pinch and pinch-and-move do what they say; a single odd sighting does nothing; two eyes draw; and inside a
 // stand-in home it says "running" (VRE.host.ready) and its Exit goes back (VRE.host.back). Not a phone: see README.
+// v0.2.0 (section 4): the see-through ground draws what is below the horizon, the solid one hides it; G, ?ground= and
+// the phone's kept choice; looking down alone does not leave, resting on Home (or a pinch there) does; the Ground
+// button by head and pinch; the Moon's lit part against Astronomy Engine's fraction and its bright side.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const NM = process.env.SKY_NODE_MODULES || '';
@@ -28,6 +31,9 @@ function bright(buf, x0, x1) {
   for (let y = 0; y < im.height; y++) for (let x = Math.floor(x0 * im.width); x < Math.floor(x1 * im.width); x++) { const i = (y * im.width + x) * 4; if (im.data[i] + im.data[i + 1] + im.data[i + 2] > 300) n++; }
   return n;
 }
+// CODELAB-SKY (v0.2.0): bright pixels in a box (fractions of the picture), and the Moon's disc: lit pixels and their middle
+function brightBox(buf, x0, x1, y0, y1, th) { th = th || 300; if (!PNG) return -1; const im = PNG.sync.read(buf); let n = 0; for (let y = Math.floor(y0 * im.height); y < Math.floor(y1 * im.height); y++) for (let x = Math.floor(x0 * im.width); x < Math.floor(x1 * im.width); x++) { const i = (y * im.width + x) * 4; if (im.data[i] + im.data[i + 1] + im.data[i + 2] > th) n++; } return n; }
+function disc(buf, cx, cy, rad) { const im = PNG.sync.read(buf); let n = 0, lit = 0, sx = 0, sy = 0; for (let y = Math.floor(cy - rad); y <= cy + rad; y++) for (let x = Math.floor(cx - rad); x <= cx + rad; x++) { if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 > rad * rad) continue; n++; const i = (y * im.width + x) * 4; if (im.data[i] + im.data[i + 1] + im.data[i + 2] > 300) { lit++; sx += x + 0.5 - cx; sy += y + 0.5 - cy; } } return { n, lit, frac: lit / Math.max(1, n), mx: lit ? sx / lit : 0, my: lit ? sy / lit : 0 }; }
 function blueish(buf) { if (!PNG) return -1; const im = PNG.sync.read(buf); let n = 0; for (let i = 0; i < im.data.length; i += 4) { const r = im.data[i], g = im.data[i + 1], b = im.data[i + 2]; if (b > 60 && b > r + 25 && b > g) n++; } return n; }
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -116,6 +122,102 @@ function blueish(buf) { if (!PNG) return -1; const im = PNG.sync.read(buf); let 
     ok(L > 30 && Rr > 30, `both eyes draw stars (left ${L}, right ${Rr} bright pixels) -> sky-stereo.png`);
     await p2.close();
 
+    console.log('4. v0.2.0: the whole sphere, the ground, the way home, the Moon');
+    const p4 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    watch(p4, 'v0.2');
+    await p4.goto(base + '/apps/sky/index.html' + FIX + '&stereo=0');
+    await p4.evaluate(() => { localStorage.clear(); }); await p4.reload();
+    await p4.click('#go');
+    await p4.waitForFunction(() => window.__sky && window.__sky.S.on && window.__sky.S.frames > 5, null, { timeout: 20000 });
+    const g0 = await p4.evaluate(() => window.__sky.ground);
+    ok(g0 && g0.mode === 'clear' && g0.uClear === 1 && g0.transparent === true && g0.opacity < 0.5, 'the ground starts see-through (nothing chosen before): ' + JSON.stringify(g0));
+    // a bright star well below the horizon: Arcturus (HR 5340) at this moment
+    const arc = await p4.evaluate(() => window.__sky.altaz(213.9153, 19.1824));
+    await p4.evaluate((o) => { window.__sky.look(-o.az, o.alt); }, arc); await p4.waitForTimeout(7500); // (the first sign has gone)
+    const clearShot = await p4.screenshot({ path: path.join(out, 'sky-v02-arcturus-below-clear.png') });
+    const inClear = brightBox(clearShot, 0.47, 0.53, 0.45, 0.55, 200);
+    await p4.keyboard.press('g'); await p4.waitForTimeout(2900);
+    const g1 = await p4.evaluate(() => window.__sky.ground);
+    const solidShot = await p4.screenshot({ path: path.join(out, 'sky-v02-arcturus-below-solid.png') });
+    const inSolid = brightBox(solidShot, 0.47, 0.53, 0.45, 0.55, 200);
+    ok(arc.alt < -15 && inClear >= 4 && inSolid === 0, `Arcturus ${arc.alt.toFixed(1)} deg below the horizon: drawn through the see-through ground (${inClear} pixels brighter than 200 of 765 at the middle), hidden by the solid one (${inSolid})`);
+    ok(g1.mode === 'solid' && g1.uClear === 0 && g1.transparent === false && g1.opacity === 1 && g1.stored === 'solid', 'G makes the ground solid, and the choice is kept on the phone: ' + JSON.stringify(g1));
+    // looking down in each mode, for the record
+    await p4.evaluate(() => window.__sky.look(-60, -70)); await p4.waitForTimeout(500);
+    await p4.screenshot({ path: path.join(out, 'sky-v02-looking-down-solid.png') });
+    await p4.evaluate(() => window.__sky.buttons(false)); await p4.waitForTimeout(150); // (the stars counted without the buttons' words, which differ)
+    const solidDownShot = await p4.screenshot();
+    await p4.evaluate(() => window.__sky.buttons(true));
+    await p4.keyboard.press('g'); await p4.waitForTimeout(2900);
+    await p4.screenshot({ path: path.join(out, 'sky-v02-looking-down-clear.png') });
+    await p4.evaluate(() => window.__sky.buttons(false)); await p4.waitForTimeout(150);
+    const clearDownShot = await p4.screenshot();
+    await p4.evaluate(() => window.__sky.buttons(true));
+    const dClear = bright(clearDownShot, 0, 1), dSolid = bright(solidDownShot, 0, 1);
+    ok(dClear > dSolid + 100, `looking 70 degrees down (buttons hidden for the count): ${dClear} bright pixels see-through, ${dSolid} solid -> sky-v02-looking-down-*.png`);
+    // the kept choice and the address
+    await p4.keyboard.press('g'); await p4.waitForTimeout(100); // solid again, kept
+    await p4.goto(base + '/apps/sky/index.html' + FIX + '&stereo=0'); await p4.click('#go');
+    await p4.waitForFunction(() => window.__sky && window.__sky.S.on && window.__sky.S.frames > 2, null, { timeout: 20000 });
+    const kept = await p4.evaluate(() => window.__sky.ground.mode);
+    await p4.goto(base + '/apps/sky/index.html' + FIX + '&stereo=0&ground=clear'); await p4.click('#go');
+    await p4.waitForFunction(() => window.__sky && window.__sky.S.on && window.__sky.S.frames > 2, null, { timeout: 20000 });
+    const byAddr = await p4.evaluate(() => window.__sky.ground);
+    await p4.goto(base + '/apps/sky/index.html' + FIX + '&stereo=0&ground=solid'); await p4.click('#go');
+    await p4.waitForFunction(() => window.__sky && window.__sky.S.on && window.__sky.S.frames > 2, null, { timeout: 20000 });
+    const byAddr2 = await p4.evaluate(() => window.__sky.ground.mode);
+    ok(kept === 'solid' && byAddr.mode === 'clear' && byAddr.stored === 'solid' && byAddr2 === 'solid', `the kept choice comes back on the next visit (${kept}); ?ground=clear and ?ground=solid win for that visit (${byAddr.mode}, ${byAddr2}) without changing what is kept (${byAddr.stored})`);
+    await p4.evaluate(() => window.__sky.act.ground('clear'));
+    // the Ground button: the head on it (28 degrees up from straight down, to the north) and a quick pinch
+    const pin = (K) => { const mk = (gap) => { const p = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5, z: 0 })); p[0] = { x: 0.5, y: 0.7, z: 0 }; p[9] = { x: 0.5, y: 0.5, z: 0 }; p[4] = { x: 0.5 - gap / 2, y: 0.45, z: 0 }; p[8] = { x: 0.5 + gap / 2, y: 0.45, z: 0 }; return p; }; let t = performance.now(); for (const g of [0.12, 0.04, 0.04, 0.04, 0.12, 0.12]) { t += 33; K.pinchStep(t, mk(g)); } };
+    const gb = await p4.evaluate((pinS) => { const K = window.__sky, pin = eval(pinS); K.look(0, -62); return new Promise((res) => setTimeout(() => { const aim = K.aim, l0 = K.S.lines, m0 = K.S.ground; pin(K); res({ aim, m0, m1: K.S.ground, linesSame: K.S.lines === l0 }); }, 300)); }, pin.toString());
+    ok(gb.aim === 'ground' && gb.m0 === 'clear' && gb.m1 === 'solid' && gb.linesSame, 'the head on the Ground button and a quick pinch switch the ground (and leave the constellations alone): ' + JSON.stringify(gb));
+    await p4.evaluate(() => window.__sky.act.ground('clear'));
+    // the Moon's phase, with the Moon well up and clear of Jupiter (close to it on 30 Nov): 2026-12-02 10:00 UTC (5 am in New York)
+    const MOON_T = '2026-12-02T10:00:00Z';
+    await p4.evaluate((t) => { window.__sky.at(t); }, MOON_T); await p4.waitForTimeout(1300);
+    const mo = await p4.evaluate(() => { const K = window.__sky; return { m: K.moon(), v: K.bodyVec('Moon'), l: K.limbVec(), alt: K.bodies()[1].alt, az: K.bodies()[1].az }; });
+    await p4.evaluate((o) => window.__sky.look(-o.az, o.alt), mo); await p4.waitForTimeout(1300);
+    const scr = await p4.evaluate((o) => { const K = window.__sky, a = K.screenOf(o.v), b = K.screenOf([o.v[0] + 0.01 * o.l[0], o.v[1] + 0.01 * o.l[1], o.v[2] + 0.01 * o.l[2]]); return { x: a.x, y: a.y, dx: b.x - a.x, dy: b.y - a.y, px: window.devicePixelRatio }; }, mo);
+    const moonShot = await p4.screenshot({ path: path.join(out, 'sky-v02-moon.png') });
+    const dk = disc(moonShot, scr.x, scr.y, 8 * scr.px), dl = Math.hypot(scr.dx, scr.dy) || 1, side = (dk.mx * scr.dx + dk.my * scr.dy) / dl;
+    const T10 = AE.MakeTime(new Date(MOON_T)), k10 = AE.Illumination('Moon', T10).phase_fraction;
+    // what share of the inner part of the disc (8 of its 12 pixels' radius) a sphere lit at that fraction shows lit
+    const inner = (k, rho) => { const ci = 2 * k - 1, si = Math.sqrt(1 - ci * ci); let n = 0, l = 0; for (let y = -1; y <= 1; y += 0.01) for (let x = -1; x <= 1; x += 0.01) { const r = Math.hypot(x, y); if (r > rho) continue; n++; if (x * si + Math.sqrt(1 - r * r) * ci > 0) l++; } return l / n; };
+    const want = inner(mo.m.fraction, 8 / 12);
+    console.log(`     Moon at ${MOON_T}: alt ${mo.alt.toFixed(1)}, lit ${mo.m.fraction.toFixed(3)} (node: ${k10.toFixed(3)}), waning ${mo.m.waning}, bright limb ${mo.m.limbAngle.toFixed(1)} deg from north; on the screen ${dk.lit} of ${dk.n} inner pixels lit (${dk.frac.toFixed(2)}; a lit sphere gives ${want.toFixed(2)}), their middle ${side.toFixed(2)} px towards the Sun -> sky-v02-moon.png`);
+    ok(mo.m.waning && Math.abs(mo.m.fraction - k10) < 0.005 && Math.abs(dk.frac - want) < 0.08 && side > 1, 'the Moon is drawn with its phase: the lit part of the disc is what its lit fraction gives, on the side towards the Sun');
+    await p4.evaluate(() => window.__sky.act.now());
+    // the way home: looking down alone does nothing; resting on Home does; a pinch there does at once
+    await p4.evaluate(() => window.__sky.look(30, -60)); await p4.waitForTimeout(3200);
+    const st60 = await p4.evaluate(() => window.__sky.S.on);
+    await p4.evaluate(() => window.__sky.look(30, -80)); await p4.waitForTimeout(3200);
+    const st80 = await p4.evaluate(() => window.__sky.S.on);
+    await p4.evaluate(() => window.__sky.look(30, -89.5)); await p4.waitForTimeout(1200);
+    const mid = await p4.evaluate(() => ({ on: window.__sky.S.on, aim: window.__sky.aim, part: window.__sky.S.homePart }));
+    await p4.waitForTimeout(1800);
+    const left = await p4.evaluate(() => ({ on: window.__sky.S.on, by: window.__sky.S.leftBy, setup: !document.getElementById('setup').hidden }));
+    ok(st60 && st80, 'looking down, 60 and then 80 degrees, for 3 s each, does not leave');
+    ok(mid.on && mid.aim === 'home' && mid.part > 0.3 && mid.part < 0.7 && !left.on && left.by === 'look' && left.setup, 'resting the head straight down on Home fills "Going home" and leaves after 2.5 s: ' + JSON.stringify([mid, left]));
+    await p4.click('#go'); await p4.waitForFunction(() => window.__sky.S.on && window.__sky.S.frames > 2);
+    const pinHome = await p4.evaluate((pinS) => { const K = window.__sky, pin = eval(pinS); K.look(0, -88); return new Promise((res) => setTimeout(() => { const aim = K.aim; pin(K); res({ aim, on: K.S.on, by: K.S.leftBy }); }, 300)); }, pin.toString());
+    ok(pinHome.aim === 'home' && !pinHome.on && pinHome.by === 'pinch', 'a quick pinch with the head on Home leaves at once: ' + JSON.stringify(pinHome));
+    await p4.close();
+    // two eyes, looking down through the see-through ground
+    const p5 = await browser.newPage({ viewport: { width: 844, height: 390 } });
+    watch(p5, 'stereo-v0.2');
+    await p5.goto(base + '/apps/sky/index.html' + FIX + '&stereo=1&ground=clear'); await p5.click('#go');
+    await p5.waitForFunction(() => window.__sky && window.__sky.S.frames > 5, null, { timeout: 20000 });
+    await p5.evaluate(() => window.__sky.look(-100, -75)); await p5.waitForTimeout(7500); // (the horizon out of sight above)
+    await p5.screenshot({ path: path.join(out, 'sky-v02-stereo-looking-down-clear.png') });
+    await p5.evaluate(() => window.__sky.buttons(false)); await p5.waitForTimeout(150);
+    const s5 = await p5.screenshot();
+    await p5.evaluate(() => window.__sky.act.ground('solid')); await p5.waitForTimeout(2900); // (against the same view with the solid ground)
+    const s5s = await p5.screenshot();
+    const e5 = [bright(s5, 0, 0.5), bright(s5, 0.5, 1), bright(s5s, 0, 0.5), bright(s5s, 0.5, 1)];
+    ok(e5[0] > e5[2] + 200 && e5[1] > e5[3] + 200, `both eyes draw the stars below the horizon: bright pixels left ${e5[0]}, right ${e5[1]} see-through; ${e5[2]}, ${e5[3]} solid (buttons hidden) -> sky-v02-stereo-looking-down-clear.png`);
+    await p5.close();
+
     console.log('3. inside a stand-in home (VRE.host)');
     const p3 = await browser.newPage({ viewport: { width: 844, height: 390 } });
     watch(p3, 'hosted');
@@ -130,6 +232,26 @@ function blueish(buf) { if (!PNG) return -1; const im = PNG.sync.read(buf); let 
     await p3.waitForTimeout(200);
     ok(await p3.evaluate(() => window.__home.back === 1 && !document.querySelector('iframe')), 'Exit goes back to the home (VRE.host.back)');
     await p3.close();
+    // CODELAB-SKY (v0.2.0): the home's look-down way out, found at run time. That stand-in home has no lookDown (as the
+    // real one today): the Sky says looking at your feet goes home, and its Ground buttons sit above 48 degrees down.
+    // With ?hook=1 the stand-in offers VRE_HOST.lookDown: the Sky turns it off once, and no sign is needed.
+    for (const hook of [false, true]) {
+      const ph = await browser.newPage({ viewport: { width: 844, height: 390 } });
+      watch(ph, 'hosted hook=' + hook);
+      await ph.goto(base + '/apps/sky/test/host-stub.html' + (hook ? '?hook=1' : ''));
+      await ph.waitForFunction(() => window.__home && window.__home.ready > 0, null, { timeout: 20000 });
+      const fh = ph.frames().find((f) => f.url().includes('/apps/sky/index.html'));
+      await fh.waitForFunction(() => window.__sky && window.__sky.S.on && window.__sky.S.frames > 3, null, { timeout: 20000 });
+      const r = await fh.evaluate(() => window.__sky.feet), calls = await ph.evaluate(() => window.__home.lookDown.slice());
+      if (!hook) {
+        await fh.evaluate(() => window.__sky.look(-30, -73)); await ph.waitForTimeout(7500); // (the first sign has gone)
+        await ph.screenshot({ path: path.join(out, 'sky-v02-feet-sign-no-hook.png') });
+        ok(!r.hook && r.feetHome && r.hint.length === 8 && r.hint.includes('Looking at your feet') && r.hint.includes('goes home') && r.groundAlt === -40 && calls.length === 0, 'a home without VRE_HOST.lookDown: the Sky says "Looking at your feet / goes home" near the bottom (Home kept) and puts Ground at 40 degrees down -> sky-v02-feet-sign-no-hook.png: ' + JSON.stringify(r));
+      } else {
+        ok(r.hook && !r.feetHome && r.hint.length === 0 && r.groundAlt === -62 && calls.length === 1 && calls[0] === false && r.state === 'off for the Sky', 'a home with VRE_HOST.lookDown: the Sky calls lookDown(false) once on starting, shows no sign, and Ground stays 28 degrees up from straight down: ' + JSON.stringify({ r, calls }));
+      }
+      await ph.close();
+    }
   } catch (e) { fail++; console.log('  FAIL ' + (e && e.stack || e)); }
   ok(errors.length === 0, 'no console errors' + (errors.length ? ':\n       ' + errors.join('\n       ') : ''));
   await browser.close(); server.close();
