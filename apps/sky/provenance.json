@@ -48,6 +48,10 @@
       "sha256": "556669fa88a2f7303b7bd1f61b130691d06a65d5ae492de01da06b6cfe15daa3"
     },
     {
+      "path": "test/home.cjs",
+      "sha256": "15d4cb45abef8611aa5fe8436e3e12b524e2bfbf8fad2edd9e616001775a05ba"
+    },
+    {
       "path": "test/host-stub.html",
       "sha256": "6618725735187801f7cb5fa0c7e90b7c5e382041fb32082a636238d61417b9f8"
     },

@@ -139,7 +139,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
   { const v = pure.realApps.find((x) => x.name === 'Video'); ok('the Video tile is in the list, as a window of the home itself', !!v && v.inside === false, JSON.stringify(v)); }
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 10 && pure.real[1] === 0, JSON.stringify(pure.real));
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real)); // CODELAB-SKY: 10 -> 11 entries, the Sky tile (apps/sky)
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -251,7 +251,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 10 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 11 /* CODELAB-SKY: 10 -> 11, the Sky tile */ && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   // ---- two hands at home: both are found, one is followed, and it stays the same one ----
   {

@@ -29,6 +29,15 @@
       "inside": true
     },
     {
+      "name": "Sky",
+      "icon": "✨",
+      "kind": "page",
+      "url": "apps/sky/",
+      "color": "#1d2b5a",
+      "about": "The real night sky, where you are.",
+      "inside": true
+    },
+    {
       "name": "Video",
       "icon": "▶",
       "kind": "window",
