@@ -861,3 +861,18 @@ Not done: v1/vr-engine.js is still one file, because pages load it as it is from
 Rules written down: CLAUDE.md (Build in modules; rule 0 now names v2/src/parts/), AGENTS.md (the same, for other agents).
 
 Grade: 92% (asked 17 of 20: v2 done, v1 and the home page not yet; safe 20: byte-identical; smooth 15; body 10; owner 10; clear 10; rules 5; house 5 of 10).
+
+## 29 Nov 2026: the first report from the phone on 2.37.0, and what it says
+
+The owner sent a report (458 s in the room, in the viewer, "with the lights off"; the second hand "kept dropping out").
+
+Read:
+- Screen "393x793, view not turned" though the phone was sideways in the viewer: the report read innerWidth at the moment it was made, after the phone had been taken out and turned. Now it gives the page's size as measured five seconds into the room (a check: 852x393 in the rig).
+- Hands: found in 21% of the home's looks; in sight 12% of the time; two in view in 4% of looks (354), and in Paint's both-hands brush 162 of 1873 (9%). In the dark the camera's picture is noise and long exposures; this alone could account for it, so nothing about hand shapes or two hands can be judged from this run. Gestures held: none (not tried, or not seen).
+- A look for the hand takes 26 to 28 ms with the gesture recogniser on. Unknown what it was with it off on this phone today: the next report with Gestures off will say.
+- Pictures: 48 a second on average, 31% over 25 ms, worst gap 266 ms; a picture takes 20 ms with a look in it and 21 without, so the looks are not what makes pictures late. Depth, Gestures and Two hands were on, Floor lines off. No sign of heat.
+- Room measure: corners at 6.7, 7.6, 6.5 m from an eye height of 1.2 m: those are 9 to 10 degrees below level, where a degree is about 0.65 m. Too far to trust.
+
+A cause of the second hand dropping out that light will not cure: to find a hand at arm's length through the widest lens, the finder is given half the picture, enlarged. Two hands apart do not fit in one such half; the box round both shows each too small to find. So one hand is followed and the other is looked for in the whole picture one look in eight, where it is too small. The mend would be to give each hand its own part of the picture on alternate looks (each then seen 15 times a second, carried forward between). It breaks the finder's frame-to-frame tracking, so each look may cost more. Not built: to be decided after a run with the lights on.
+
+Also: the check of Paint's both-hands brush named the hands left and right, but the stand-in finder does not put its hands where the page looks, so which was which changed from run to run (it failed once in three). It now follows whichever brush the first pinch put down. VRE.handCursors' own checks cover left and right.
