@@ -1,7 +1,7 @@
 {
   "schema": "vr-portal-provenance/1",
   "app": "sky",
-  "version": "v0.2.0",
+  "version": "v0.3.0",
   "author": "Code Lab (Grok Bot)",
   "tag": "CODELAB-SKY",
   "created": "2026-11-29",
@@ -17,19 +17,35 @@
     },
     {
       "path": "README.md",
-      "sha256": "680e23ebe1aa29f5b86e3f36451fa6d57494359eb41ab739fea2e44b802633f8"
+      "sha256": "1d80e34e11c9bbe01467526d1c5606e35d48e0419f799f46b464bdddff7c6484"
     },
     {
       "path": "data/LICENSE-d3-celestial.txt",
       "sha256": "a8c79239001ad4bea243d1796b85084e1fc39309c5c5a663930a1b46320254c6"
     },
     {
+      "path": "data/SHA256SUMS",
+      "sha256": "c358e98958ace4dad7e0ac5204cde1c3fadfbfdca2f288588721d1a864e98cb5"
+    },
+    {
       "path": "data/SOURCES.md",
-      "sha256": "4310fa2d72dcee5e87162c57ace607e21a7c78093fbaab1269565f36dcb93bc1"
+      "sha256": "d8ac3caad71bd5f9719d6b1abef1d2f80791d8f796202b4af786b9c09a8f44e1"
+    },
+    {
+      "path": "data/assets.json",
+      "sha256": "1ad05fbddbd0bc6c95f9572b75cc676c71fd33509468cc33137c956670a693c8"
     },
     {
       "path": "data/constellations.json",
       "sha256": "e786150c5b6df0091d3475d1ba717a6d09fefeb4865e77c0151d08cfe9c94a0e"
+    },
+    {
+      "path": "data/milkyway-eso-2048.jpg",
+      "sha256": "6b26b9e693d6e1a9b622e1d7bc2aa2a49757919927794881e110edc86da927f8"
+    },
+    {
+      "path": "data/moon-lroc-2k.jpg",
+      "sha256": "f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170"
     },
     {
       "path": "data/stars.bin",
@@ -37,19 +53,19 @@
     },
     {
       "path": "index.html",
-      "sha256": "5a74f8448d96f7fcc08315286743ccf2dc47b3851cadd3e88b0787c439e2d493"
+      "sha256": "0b8d799264948dda6bc1099b8a1fb79756870f84c72b7cc0fe2ed930652af4db"
     },
     {
       "path": "sky-math.js",
-      "sha256": "844d6e5e82a75996a06af48322e604cf7fc0a518c8ff4dc408a11edbe66b1bbf"
+      "sha256": "a358bfc806b6129da2096b3fa072e43d9817df3bcfed100e1478f7d24f40195b"
     },
     {
       "path": "sky.js",
-      "sha256": "562697778bd7f5d2fab9e045e434bfd29406d83437f3337e75699834ce9b4f50"
+      "sha256": "f450e3c723dbcb8e4c27ca0b3c1436d7b3780baed798dc4dc03bd5589c85ad6f"
     },
     {
       "path": "test/home.cjs",
-      "sha256": "c48912ac044c89205a277bc053ef82ec9c25cbec5ce9736b22521b774fd4522d"
+      "sha256": "9ab52c6477061443c9424ec9e1213fc20126b47f166e9d2d06a471249792d4e4"
     },
     {
       "path": "test/host-stub.html",
@@ -57,19 +73,23 @@
     },
     {
       "path": "test/render.cjs",
-      "sha256": "890c3d4755528864bbb3b6d6e892d25bdc880fdfc5ca211720b54397f30fcd48"
+      "sha256": "a04b9a5e92e5cce3558f1c6eb088f293d9659f4ddd64ab6c7b654a044982dcbc"
     },
     {
       "path": "test/run-tests.cjs",
-      "sha256": "650be43c04f469bcf870f7e6003e3756c3abc65b6f27f0cad577deaa8622b73b"
+      "sha256": "af370377d3ec52d46838deedc2689959624a683f06c53945e6ab9e55423627de"
     },
     {
       "path": "tools/build-data.cjs",
       "sha256": "9fbb2143a4bdfd656043051ad887806529dc910fdc30f875cf1c85cc0858d4b4"
     },
     {
+      "path": "tools/make-milkyway.py",
+      "sha256": "9854311edc52ca24c03c765cc73d5c2a411fb2faf06128fff6144019626dd6ea"
+    },
+    {
       "path": "tools/provenance.cjs",
-      "sha256": "ddec29ccfe4a0944404a5e024722978cc6f884ccc43256192002876478621822"
+      "sha256": "4d976b233e00a140741e91431878ee41577ade1b5f6c321748fda7fefc2ffae4"
     },
     {
       "path": "tools/version.cjs",
@@ -112,6 +132,24 @@
       "version": "master, fetched 2026-11-29",
       "how": "preprocessed into data/constellations.json",
       "license": "BSD-3-Clause (data/LICENSE-d3-celestial.txt)"
+    },
+    {
+      "name": "ESO/S. Brunier eso0932a, The Milky Way panorama (https://www.eso.org/public/images/eso0932a/)",
+      "version": "large JPEG, 6000x3000 (sha256 60400c92c54b7c1bd12299c69e83b16e5b6256e7dabacc478c021758ecd28179), not in the repo",
+      "how": "tools/make-milkyway.py: reprojected galactic -> ICRF/J2000, 2048x1024, stars taken out (5x5 median), linear x3, 8-bit sRGB -> data/milkyway-eso-2048.jpg (sha256 6b26b9e693d6e1a9b622e1d7bc2aa2a49757919927794881e110edc86da927f8)",
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); credit ESO/S. Brunier; changed by Code Lab (see data/SOURCES.md)"
+    },
+    {
+      "name": "NASA SVS 4720 CGI Moon Kit, 2025 colour map",
+      "version": "lroc_color_2k.jpg, 2048x1024",
+      "how": "unchanged as data/moon-lroc-2k.jpg (sha256 f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170)",
+      "license": "public domain (NASA SVS); credit \"NASA's Scientific Visualization Studio\""
+    },
+    {
+      "name": "Planet colours, Mars, Jupiter, Saturn",
+      "version": "Payne et al. 2026, PSJ 7, 51; Zenodo 10.5281/zenodo.17470005",
+      "how": "sRGB computed by the science check (SRA); in data/assets.json",
+      "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) (data), cited"
     }
   ],
   "qc": {

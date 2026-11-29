@@ -7,7 +7,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const say = (t) => ($('status').textContent = t || '');
-  const VERSION = 'v0.2.0';
+  const VERSION = 'v0.3.0';
   $('ver').textContent = VERSION;
   // CODELAB-SKY: refuse to start, in plain words, without what the page needs (the same check the games make)
   if (!window.VRE) { say('The VR engine could not be loaded. Check the connection and reload.'); $('go').disabled = true; return; }
@@ -17,6 +17,9 @@
   const Q = new URLSearchParams(location.search);
   const TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   const STEREO = Q.has('stereo') ? Q.get('stereo') !== '0' : TOUCH;
+  // CODELAB-SKY (v0.3.0): ?q=low leaves out the Milky Way picture (not even fetched) and the stars' halos, for a slow
+  // phone; ?ext=0 leaves out the dimming of stars near the horizon by the air
+  const LOW = Q.get('q') === 'low', EXT = Q.get('ext') !== '0';
   const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const LENT = !!VRE.host; // inside the home screen: its camera, sound, hand finder and motion are lent
   const R = 100; // the sky's radius, metres (inside the camera's far plane of 200)
@@ -58,30 +61,116 @@
   // brightness (0 with the solid ground: hidden, as in v0.1). One number for every shader, so a switch costs nothing.
   const uClear = { value: S.ground === 'clear' ? 1 : 0 }, uHot = { value: -1 }, uBtn = { value: 1 }; // uBtn: 0 hides the buttons (for checks that count stars)
   const BELOW = '0.7';
+  // CODELAB-SKY (v0.3.0): uTime for the twinkling; uHalo 1 draws the bright stars' glow; uExt 1 dims by the air
+  const uTime = { value: 0 }, uHalo = { value: LOW ? 0 : 1 }, uExt = { value: EXT ? 1 : 0 };
+
+  // ---------- CODELAB-SKY (v0.3.0): the sky itself: twilight, haze and the Milky Way, one sphere, one draw ----------
+  // The colour of the sky from the Sun's true altitude. Night (Sun under -18): not black and not blue but the faint
+  // green-grey of airglow, warmer and brighter toward the horizon (Noll et al. 2012, A&A 543, A92; the science check's
+  // advice). Twilight: blues growing through astronomical (-18), nautical (-12) and civil (-6), spread over the sky by
+  // the Perez/Preetham angular rule (Preetham, Shirley & Smits 1999, turbidity 3: brighter toward the Sun and toward
+  // the horizon), and reddened low down by the longer path through the air (after Hoffman & Preetham 2002). Preetham's
+  // own zenith colours hold only with the Sun up, so the zenith ramp here is Code Lab's, not theirs. The Milky Way (ESO/S. Brunier eso0932a, CC BY 4.0, reprojected to J2000 and its stars taken out,
+  // so they are not drawn twice) laid on in J2000, fading out as the sky brightens past -18. One sphere behind everything, drawn
+  // first: the only full-screen pass, as the flat background colour was.
+  const uSun = { value: new THREE.Vector3(0, -1, 0) }, uSunAlt = { value: -90 }, uMWon = { value: 0 }, uMWgain = { value: 1.0 }, uMW = { value: null };
+  const domeMat = new THREE.ShaderMaterial({
+    uniforms: { uM, uSun, uSunAlt, uMWon, uMWgain, uMW, uClear, uExt },
+    vertexShader: `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform mat3 uM; uniform vec3 uSun; uniform float uSunAlt; uniform float uMWon; uniform float uMWgain; uniform sampler2D uMW; uniform float uClear; uniform float uExt;
+      varying vec3 vDir;
+      ${SK.extGlsl()}
+      void main() {
+        vec3 d = normalize(vDir); float e = d.y, h = uSunAlt;
+        float up = max(e, 0.0), hor = exp(-up * 3.0);
+        // night: airglow, green-grey overhead, warmer and up to about twice as bright low down (van Rhijn)
+        vec3 night = mix(vec3(0.0100, 0.0120, 0.0090), vec3(0.0220, 0.0180, 0.0110), exp(-up * 6.0));
+        // twilight zenith colour by the Sun's height
+        vec3 z = vec3(0.0);
+        z = mix(z, vec3(0.008, 0.012, 0.026), smoothstep(-18.0, -12.0, h));
+        z = mix(z, vec3(0.026, 0.050, 0.115), smoothstep(-12.0, -6.0, h));
+        z = mix(z, vec3(0.062, 0.120, 0.245), smoothstep(-6.0, 0.0, h));
+        // Perez / Preetham (T = 3) spread: F(theta, gamma) / F(0, theta_sun), the Sun's zenith angle held at 90 below the horizon
+        vec3 sd = normalize(uSun); float cg = clamp(dot(d, sd), -1.0, 1.0), g = acos(cg), ct = max(up, 0.02);
+        float ts = 1.5707963 - max(radians(h), 0.0);
+        float F = (1.0 - 0.9269 * exp(-0.6387 / ct)) * (1.0 + 5.2570 * exp(-2.2153 * g) + 0.1693 * cg * cg);
+        float F0 = (1.0 - 0.9269 * exp(-0.6387)) * (1.0 + 5.2570 * exp(-2.2153 * ts) + 0.1693 * cos(ts) * cos(ts));
+        float spread = clamp(F / F0, 0.0, 6.0);
+        // low down and toward the Sun the light has crossed the most air: blue lost first (Hoffman & Preetham's extinction)
+        float path = 1.0 / (up + 0.06);
+        vec3 redden = exp(-vec3(0.010, 0.026, 0.060) * path * (0.4 + 0.6 * (cg * 0.5 + 0.5)));
+        float tw = smoothstep(-18.0, -6.0, h) * (1.0 - smoothstep(-1.0, 12.0, h));
+        vec3 glow = vec3(1.0, 0.50, 0.22) * pow(cg * 0.5 + 0.5, 4.0) * hor * hor * tw * 0.30;
+        vec3 c = night * (1.0 - smoothstep(-18.0, -10.0, h)) + z * spread * redden + glow;
+        c *= smoothstep(-0.12, 0.0, e) * 0.6 + 0.4; // (below the horizon, seen through the ground, it is dimmer)
+        if (uMWon > 0.5) {
+          vec3 p = vec3(dot(uM[0], d), dot(uM[1], d), dot(uM[2], d));
+          float ra = atan(p.y, p.x), de = asin(clamp(p.z, -1.0, 1.0));
+          vec3 mw = texture2D(uMW, vec2(fract(0.5 - ra / 6.2831853), 0.5 + de / 3.1415927)).rgb;
+          mw = max(pow(mw, vec3(2.2)) - 0.004, 0.0) * uMWgain;
+          float vis = max(smoothstep(-0.02, 0.03, e), uClear * 0.7) * (1.0 - smoothstep(-18.0, -9.0, h));
+          vis *= mix(1.0, mix(1.0, extinction(e), smoothstep(-0.02, 0.0, e)), uExt);
+          c += mw * vis;
+        }
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+    side: THREE.BackSide, depthWrite: false, depthTest: false,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(R + 30, 64, 32), domeMat);
+  dome.renderOrder = -10; dome.frustumCulled = false;
+  sky.add(dome);
+  scene.background = new THREE.Color(0x000000);
+  // CODELAB-SKY (v0.3.0): which pictures to draw is in data/assets.json, not here, so a picture can be swapped (the
+  // science check is still choosing them) without touching code. ?mw= and ?moontex= try another file in data/ (a bare
+  // name only); a missing or broken assets.json falls back to these. A Milky Way picture must be equatorial J2000,
+  // RA 0h at its middle, RA growing to the left, north at the top (as seen from inside); see SOURCES.md.
+  const ASSET_DEFAULT = { milkyWay: { file: 'milkyway-eso-2048.jpg' }, moon: { file: 'moon-lroc-2k.jpg' }, planetColours: {} };
+  const bare = (v) => (v && /^[\w.-]+\.(jpg|jpeg|png|webp)$/i.test(v) && !v.startsWith('.') ? v : null);
+  const ASSETS = fetch('data/assets.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((a) => {
+    const o = { milkyWay: Object.assign({}, ASSET_DEFAULT.milkyWay, a.milkyWay), moon: Object.assign({}, ASSET_DEFAULT.moon, a.moon), planetColours: Object.assign({}, a.planetColours) };
+    if (!bare(o.milkyWay.file)) o.milkyWay.file = ASSET_DEFAULT.milkyWay.file;
+    if (!bare(o.moon.file)) o.moon.file = ASSET_DEFAULT.moon.file;
+    if (bare(Q.get('mw'))) o.milkyWay.file = bare(Q.get('mw'));
+    if (bare(Q.get('moontex'))) o.moon.file = bare(Q.get('moontex'));
+    S.assets = o; return o;
+  });
+  S.mw = LOW ? 'off (q=low)' : 'loading';
+  if (!LOW) ASSETS.then((a) => new THREE.TextureLoader().load('data/' + a.milkyWay.file, (tx) => { tx.wrapS = THREE.RepeatWrapping; tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; uMW.value = tx; uMWon.value = 1; S.mw = 'on'; }, undefined, () => { S.mw = 'failed'; S.errors.push(a.milkyWay.file); }));
 
   // ---------- stars: one draw call ----------
   // CODELAB-SKY: size from magnitude and colour from B-V, both in the shader; positions stay J2000 unit vectors
   const starMat = new THREE.ShaderMaterial({
-    uniforms: { uM, uDay, uPx, uClear },
+    uniforms: { uM, uDay, uPx, uClear, uTime, uHalo, uExt },
     vertexShader: `
       attribute float mag; attribute float bv;
-      uniform mat3 uM; uniform float uDay; uniform float uPx; uniform float uClear;
-      varying vec3 vCol; varying float vA;
+      uniform mat3 uM; uniform float uDay; uniform float uPx; uniform float uClear; uniform float uTime; uniform float uHalo; uniform float uExt;
+      varying vec3 vCol; varying float vA; varying float vCore; varying float vHalo;
+      ${SK.extGlsl()}
+      ${SK.twinkleGlsl()}
       ${SK.bvGlsl() /* CODELAB-SKY (v0.2.0): the ramp is sky-math.js's, so node checks the very numbers drawn; it now runs to B-V 2.5 */}
       void main() {
         vec3 d = uM * position;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(d * ${R.toFixed(1)}, 1.0);
         float b = clamp((6.5 - mag) / 8.0, 0.0, 1.0);
-        gl_PointSize = uPx * (1.6 + 7.0 * b * b);
-        vA = (0.3 + 0.7 * b) * max(smoothstep(-0.01, 0.02, d.y), uClear * ${BELOW}) * (1.0 - 0.5 * uDay);
+        // CODELAB-SKY (v0.3.0): the brighter stars (magnitude under about 2) get a soft glow round the point: the sprite
+        // grows, the core keeps its old size inside it
+        float core = 1.6 + 7.0 * b * b, h = uHalo * smoothstep(0.55, 1.0, b), size = core * (1.0 + 3.0 * h);
+        gl_PointSize = uPx * size; vCore = core / size; vHalo = h;
+        // twinkling near the horizon only (none above 25 degrees), from the star's own phase; the air's dimming above
+        // the horizon (below it, seen through the ground, there is no air to cross)
+        float ph = fract(sin(dot(position, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float tw = 1.0 + twinkleAmp(d.y) * (0.6 * sin(uTime * 13.0 + ph * 40.0) + 0.4 * sin(uTime * 23.7 + ph * 91.0));
+        float ex = mix(1.0, mix(1.0, extinction(d.y), smoothstep(-0.02, 0.0, d.y)), uExt);
+        vA = (0.3 + 0.7 * b) * max(smoothstep(-0.01, 0.02, d.y), uClear * ${BELOW}) * (1.0 - 0.5 * uDay) * tw * ex;
         vCol = bvColour(bv);
       }`,
     fragmentShader: `
-      varying vec3 vCol; varying float vA;
+      varying vec3 vCol; varying float vA; varying float vCore; varying float vHalo;
       void main() {
         float r = length(gl_PointCoord - 0.5) * 2.0;
         if (r > 1.0) discard;
-        gl_FragColor = vec4(vCol, vA * (1.0 - r * r));
+        float c = r / vCore, core = max(0.0, 1.0 - c * c), halo = vHalo * 0.6 * exp(-3.0 * r) * (1.0 - r);
+        gl_FragColor = vec4(vCol, vA * (core + halo));
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
@@ -224,6 +313,9 @@
   bodyGeo.setAttribute('position', new THREE.BufferAttribute(bodyPos, 3));
   bodyGeo.setAttribute('size', new THREE.BufferAttribute(bodySize, 1));
   bodyGeo.setAttribute('color', new THREE.BufferAttribute(bodyCol, 3));
+  // CODELAB-SKY (v0.3.0): each planet's size and brightness from its magnitude (Astronomy Engine), as a star's are
+  const bodyBright = new Float32Array(BODIES.length).fill(1);
+  bodyGeo.setAttribute('bright', new THREE.BufferAttribute(bodyBright, 1));
   // CODELAB-SKY (v0.2.0): the Moon's phase. phase: the lit fraction (1 for the others); limb: the way to the Sun across
   // the sky at the body (room frame). The shader turns limb into a direction on the screen and lights the part of the
   // disc a sphere lit from the Sun would show (phase angle i: cos i = 2k - 1); the rest is near black.
@@ -232,12 +324,13 @@
   bodyGeo.setAttribute('limb', new THREE.BufferAttribute(bodyLimb, 3));
   const RB = (R - 2).toFixed(1);
   const bodies = new THREE.Points(bodyGeo, new THREE.ShaderMaterial({
-    uniforms: { uPx, uClear },
-    vertexShader: `attribute float size; attribute vec3 color; attribute float phase; attribute vec3 limb; uniform float uPx; uniform float uClear;
+    uniforms: { uPx, uClear, uExt },
+    vertexShader: `attribute float size; attribute vec3 color; attribute float phase; attribute vec3 limb; attribute float bright; uniform float uPx; uniform float uClear; uniform float uExt;
+      ${SK.extGlsl()}
       varying vec3 vC; varying float vA; varying float vK; varying vec2 vLimb;
       void main() { vec3 p = normalize(position); vec4 c0 = projectionMatrix * modelViewMatrix * vec4(p * ${RB}, 1.0);
         gl_Position = c0;
-        gl_PointSize = size * uPx; vC = color; vA = max(smoothstep(-0.02, 0.01, p.y), uClear * 0.6); vK = phase;
+        gl_PointSize = size * uPx; vC = color; vA = bright * max(smoothstep(-0.02, 0.01, p.y), uClear * 0.6) * mix(1.0, mix(1.0, extinction(p.y), smoothstep(-0.02, 0.0, p.y)), uExt); vK = phase;
         vec4 c1 = projectionMatrix * modelViewMatrix * vec4(normalize(p + 0.01 * limb) * ${RB}, 1.0);
         vec2 d = c1.xy / c1.w - c0.xy / c0.w; d.x *= projectionMatrix[1][1] / projectionMatrix[0][0];
         vLimb = length(d) > 1e-7 ? normalize(vec2(d.x, -d.y)) : vec2(1.0, 0.0); }`,
@@ -245,11 +338,45 @@
       void main() { vec2 q = (gl_PointCoord - 0.5) * 2.0; float r = length(q); if (r > 1.0) discard;
         float ci = 2.0 * vK - 1.0, si = sqrt(max(0.0, 1.0 - ci * ci)), z = sqrt(max(0.0, 1.0 - r * r));
         float lit = smoothstep(-0.04, 0.04, dot(q, vLimb) * si + z * ci);
-        gl_FragColor = vec4(vC * mix(0.05, 1.0, lit), vA * smoothstep(1.0, 0.75, r)); }`,
+        gl_FragColor = vec4(vC * mix(0.05, 1.0, lit), vA * smoothstep(1.0, 0.6, r)); }`,
     transparent: true, depthWrite: false,
   }));
   bodies.frustumCulled = false; bodies.renderOrder = 4;
   sky.add(bodies);
+  // ---------- CODELAB-SKY (v0.3.0): the Moon, a sphere with its real face (NASA SVS CGI Moon Kit, LRO colour) ----------
+  // Lit from where the Sun really is (its direction and distance and the Moon's, from Astronomy Engine), so the phase
+  // and the bright limb come out of the geometry itself. The near side faces us, lunar north towards the celestial
+  // pole (libration, a few degrees, is left out). Drawn 2.6 degrees across, five times its true size, as the point was.
+  const MOON_R = (R - 2) * Math.tan(1.3 * D);
+  const uMoonL = { value: new THREE.Vector3(1, 0, 0) }, uMoonE = { value: new THREE.Vector3(1, 0, 0) }, uMoonN = { value: new THREE.Vector3(0, 1, 0) }, uMoonF = { value: new THREE.Vector3(0, 0, 1) };
+  const uMoonTex = { value: null }, uMoonTexOn = { value: 0 }, uMoonA = { value: 1 };
+  const moonMat = new THREE.ShaderMaterial({
+    uniforms: { uMoonL, uMoonE, uMoonN, uMoonF, uMoonTex, uMoonTexOn, uMoonA },
+    vertexShader: `varying vec3 vN; void main() { vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uMoonL; uniform vec3 uMoonE; uniform vec3 uMoonN; uniform vec3 uMoonF; uniform sampler2D uMoonTex; uniform float uMoonTexOn; uniform float uMoonA;
+      varying vec3 vN;
+      void main() {
+        vec3 n = normalize(vN);
+        float lon = atan(dot(n, uMoonE), dot(n, uMoonF)), lat = asin(clamp(dot(n, uMoonN), -1.0, 1.0));
+        vec3 alb = mix(vec3(0.62), texture2D(uMoonTex, vec2(0.5 + lon / 6.2831853, 0.5 + lat / 3.1415927)).rgb, uMoonTexOn);
+        float mu = dot(n, normalize(uMoonL));
+        float lit = smoothstep(-0.03, 0.06, mu) * (0.8 + 0.2 * max(mu, 0.0));
+        gl_FragColor = vec4(alb * (0.03 + 1.25 * lit), uMoonA);
+      }`,
+    transparent: true, depthWrite: false,
+  });
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), moonMat);
+  moon.scale.setScalar(MOON_R); moon.renderOrder = 4; moon.frustumCulled = false; moon.visible = false;
+  sky.add(moon);
+  S.moonTex = 'loading';
+  ASSETS.then((a) => {
+    // planet colours from data/assets.json (a "#rrggbb" a name), else the ones in BODIES; Mars, Jupiter and Saturn's are the
+    // science check's, from Payne et al. 2026's measured spectra
+    BODIES.forEach((b, i) => { const v = a.planetColours[b[0]]; if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) { const c = new THREE.Color(v), m = Math.max(c.r, c.g, c.b, 1e-3); bodyCol.set([c.r / m, c.g / m, c.b / m], i * 3); /* (hue only: brightness is the magnitude's) */ } });
+    bodyGeo.attributes.color.needsUpdate = true;
+    new THREE.TextureLoader().load('data/' + a.moon.file, (tx) => { tx.minFilter = THREE.LinearFilter; tx.generateMipmaps = false; uMoonTex.value = tx; uMoonTexOn.value = 1; moon.visible = true; bodySize[1] = 0; bodyGeo.attributes.size.needsUpdate = true; S.moonTex = 'on'; },
+      undefined, () => { S.moonTex = 'failed (the phase point is drawn instead)'; S.errors.push(a.moon.file); });
+  });
   const bodyLabels = BODIES.map((b) => { const L = { kind: 2, centre: [0, -1, 0], text: b[0], colour: '#ffd88a' }; labels.push(L); return L; });
   function updateBodies(date) {
     const t = A.MakeTime(date), obs = new A.Observer(S.loc.lat, S.loc.lon, 10);
@@ -275,11 +402,25 @@
     const chi = Math.atan2(Math.cos(d0) * Math.sin(a0 - a), Math.sin(d0) * Math.cos(dd) - Math.cos(d0) * Math.sin(dd) * Math.cos(a0 - a)) / D;
     const el = A.MoonPhase(t);
     S.moon = { fraction: ill.phase_fraction, phaseAngle: ill.phase_angle, elongation: el, waning: el > 180, limbAngle: (chi + 360) % 360 };
+    // CODELAB-SKY (v0.3.0): the Moon sphere: where, lit from where (Sun and Moon at their true distances), which way up
+    const mv = new THREE.Vector3(m[0], m[1], m[2]).normalize(), sd = sE.dist, md = mE.dist;
+    const Lv = new THREE.Vector3(sv[0] * sd - mv.x * md, sv[1] * sd - mv.y * md, sv[2] * sd - mv.z * md).normalize();
+    const pr = SK.apply(Mr(date, S.loc.lat, S.loc.lon), [0, 0, 1]), np = new THREE.Vector3(pr[0], pr[1], pr[2]);
+    np.addScaledVector(mv, -np.dot(mv)).normalize();
+    moon.position.copy(mv).multiplyScalar(R - 2);
+    uMoonL.value.copy(Lv); uMoonN.value.copy(np); uMoonF.value.copy(mv).negate(); uMoonE.value.crossVectors(mv, np).normalize();
+    uMoonA.value = Math.max(Math.min(1, Math.max(0, (mv.y + 0.02) / 0.03)), S.ground === 'clear' ? 0.6 : 0);
+    S.moon.lightPhaseAngle = Math.acos(Math.max(-1, Math.min(1, Lv.dot(mv.clone().negate())))) / D;
+    // CODELAB-SKY (v0.3.0): the planets' size and brightness from their magnitudes
+    S.planets = {};
+    BODIES.forEach((b, i) => { if (i < 2) return; const mg = A.Illumination(b[0], t).mag, lk = SK.planetLook(mg); bodySize[i] = lk.size; bodyBright[i] = lk.alpha; S.planets[b[0]] = { mag: mg, size: lk.size, alpha: lk.alpha }; });
+    bodyGeo.attributes.size.needsUpdate = true; bodyGeo.attributes.bright.needsUpdate = true;
+    uSun.value.set(sv[0], sv[1], sv[2]); uSunAlt.value = S.sunAlt; S.twilight = SK.twilight(S.sunAlt);
     // CODELAB-SKY: daylight: from the Sun at -12 degrees to sunrise the sky turns a deep blue and the stars dim to half.
     // Not a true daytime sky (that would hide every star): a sky viewer used at noon should still show the sky.
     const day = Math.max(0, Math.min(1, (S.sunAlt + 12) / 12));
     uDay.value = day;
-    scene.background.setRGB(0.012 + 0.05 * day, 0.02 + 0.1 * day, 0.045 + 0.2 * day);
+    // (v0.3.0: the sky's colour is the dome's, above, from the Sun's altitude)
     groundMat.color.setRGB(0.03 + 0.1 * day, 0.047 + 0.12 * day, 0.027 + 0.06 * day);
   }
 
@@ -455,6 +596,7 @@
     const date = new Date(clock() + S.offset), M = Mr(date, S.loc.lat, S.loc.lon);
     uM.value.set(M[0], M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8]);
     uPx.value = renderer.getPixelRatio();
+    uTime.value = now / 1000; // CODELAB-SKY (v0.3.0): the twinkling's clock
     // the Sun, Moon and planets: once a second, or ten times a second while time is being run on
     const t = date.getTime();
     if ((now - S.planetsAt > 1000 || (!(Math.abs(t - S.planetsFor) <= 60000) && now - S.planetsAt > 100)) && labelGeo) { updateBodies(date); S.planetsAt = now; S.planetsFor = t; }
@@ -541,7 +683,13 @@
     get when() { return new Date(clock() + S.offset).toISOString(); },
     // CODELAB-SKY (v0.2.0): the ground, the buttons, the Moon, and where a room direction lands on the screen
     get ground() { return { mode: S.ground, uClear: uClear.value, transparent: groundMat.transparent, opacity: groundMat.opacity, stored: store.get('skyGround', null) }; },
-    get aim() { return S.aim; }, get feet() { return { hook: HOOK, feetHome: FEET_HOME, hint: FEET_LABELS.map((L) => L.text), groundAlt: GROUND_ALT, state: S.hook || '' }; }, buttons(on) { uBtn.value = on ? 1 : 0; }, moon() { return S.moon && Object.assign({}, S.moon); },
+    get aim() { return S.aim; }, get feet() { return { hook: HOOK, feetHome: FEET_HOME, hint: FEET_LABELS.map((L) => L.text), groundAlt: GROUND_ALT, state: S.hook || '' }; }, buttons(on) { uBtn.value = on ? 1 : 0; },
+    // CODELAB-SKY (v0.3.0): what is drawn, for the checks: layers on and off, the Milky Way and the air's dimming, a narrow view
+    get look3() { return { q: LOW ? 'low' : 'normal', mw: S.mw, mwOn: uMWon.value, halo: uHalo.value, ext: uExt.value, moonTex: S.moonTex, moonShown: moon.visible, twilight: S.twilight, sunAlt: S.sunAlt, planets: S.planets, assets: S.assets, moonDeg: 1.3, planetRGB: Object.fromEntries(BODIES.map((b, i) => [b[0], [bodyCol[i * 3], bodyCol[i * 3 + 1], bodyCol[i * 3 + 2]]])) }; },
+    layers(o, keep) { sky.children.forEach((c) => { if (c === dome) return; if (c.userData.keep == null) c.userData.keep = c.visible; c.visible = o === true ? c.userData.keep : false; }); moon.visible = (o === true || keep === 'moon') && uMoonTexOn.value === 1; },
+    moonTex(on) { uMoonTexOn.value = on && uMoonTex.value ? 1 : 0; },
+    mw(on) { uMWon.value = on && uMW.value ? 1 : 0; }, ext(on) { uExt.value = on ? 1 : 0; }, halo(on) { uHalo.value = on && !LOW ? 1 : 0; }, zoom(fov) { camera.fov = fov || 78; camera.updateProjectionMatrix(); },
+    frames() { return S.frames; }, moon() { return S.moon && Object.assign({}, S.moon); },
     screenOf(v, r) { const p = new THREE.Vector3(v[0], v[1], v[2]).normalize().multiplyScalar(r || R - 2).applyMatrix4(sky.matrixWorld).project(camera), b = renderer.domElement.getBoundingClientRect(); return { x: b.left + ((p.x + 1) / 2) * b.width, y: b.top + ((1 - p.y) / 2) * b.height, z: p.z }; },
     bodyVec(name) { const i = BODIES.findIndex((b) => b[0] === name); return [bodyPos[i * 3], bodyPos[i * 3 + 1], bodyPos[i * 3 + 2]]; },
     limbVec() { return [bodyLimb[3], bodyLimb[4], bodyLimb[5]]; },

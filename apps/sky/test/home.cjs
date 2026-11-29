@@ -4,10 +4,11 @@
 // made-up motion. Checks: the Sky tile is in the home; picked, the page runs inside, on the home's camera and hand
 // finder, asking for no camera of its own; the home's motion reaches it; a pinch of the stand-in hand toggles the
 // constellations; Exit brings the home back with its camera still live; no page errors.
-// v0.2.0: this home has no VRE_HOST.lookDown (asked of the engine's owner, not there), so the Sky says "Looking at your
-// feet / goes home" near the bottom and puts its Ground buttons at 40 degrees down: 2 s on one keeps it open; looking at
-// your feet (60 degrees down) goes home, as the home always did; straight down at Home too; every way out takes the
-// Sky's listeners off the home's window.
+// v0.2.0: a home with VRE_HOST.lookDown (engine 2.38.0 on): the Sky turns its look-down way off, shows no feet sign and
+// keeps Ground at 28 degrees up from straight down: 2 s on it keeps the Sky open, and so does looking at your feet; Home
+// straight down (the Sky's 2.5 s) and the button held still go home. A home without it (before 2.38.0): the Sky says
+// "Looking at your feet / goes home" and puts Ground at 40 degrees down; looking at your feet goes home, as it always
+// did. Which one is found here is checked, then the rest follows it. Every way out takes the Sky's listeners off.
 //   node apps/sky/test/home.cjs [--out <dir>]
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -64,37 +65,41 @@ const ok = (c, w, got) => { if (c) { pass++; console.log('  ok   ' + w); } else 
     await pg.evaluate(() => (window.__fake.pinch = false)); await pg.waitForTimeout(400);
     const l1 = await fr().evaluate(() => window.__sky.S.lines);
     ok(moved && l1 === !l0, 'a quick pinch of the (stand-in) hand, through the home\'s lent finder, shows or hides the constellations', l0 + ' -> ' + l1);
-    /* CODELAB-SKY (v0.2.0): this home has no VRE_HOST.lookDown (the engine is Claude's; asked, not there yet), so its
-       look-down way out (48 degrees, 1.5 s) still applies in the Sky: the Sky says so near the bottom and keeps its
-       Ground buttons above it */
+    /* CODELAB-SKY (v0.2.0): with VRE_HOST.lookDown (2.38.0 on) the Sky turns the home's look-down way off; without it,
+       that way (48 degrees, 1.5 s) still applies and the Sky says so near the bottom and keeps Ground above it */
     const tiltTo = (beta) => pg.evaluate((b) => { for (let i = 0; i < 3; i++) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 20, beta: b, gamma: 0 })); }, beta);
-    const feet = await fr().evaluate(() => window.__sky.feet);
-    ok(feet.hook === false && feet.feetHome === true && feet.hint.length === 8 && feet.hint.filter((t) => t === 'Looking at your feet').length === 4 && feet.hint.filter((t) => t === 'goes home').length === 4 && feet.groundAlt === -40 && /look-down way applies/.test(feet.state), 'a home without lookDown: the Sky finds none, says "Looking at your feet / goes home" near the bottom, and moves its Ground buttons up to 40 degrees down', JSON.stringify(feet));
-    let downFor = 0; for (; downFor < 2000; downFor += 250) { await tiltTo(50); await pg.waitForTimeout(250); }
-    const at40 = { game: await pg.evaluate(() => !!window.__home.sh.S.game), aim: fr() ? await fr().evaluate(() => window.__sky.aim) : null };
-    ok(at40.game && at40.aim === 'ground', 'looking at a Ground button (40 degrees down) for 2 s keeps the Sky open, the head on the button', JSON.stringify(at40));
+    const feet = await fr().evaluate(() => window.__sky.feet), H = feet.hook === true;
+    const homeHas = await pg.evaluate(() => !!(window.__home.sh.S.game && 'lookDown' in window.__home.sh.S.game));
+    if (H) ok(homeHas && feet.feetHome === false && feet.hint.length === 0 && feet.groundAlt === -62 && feet.state === 'off for the Sky', 'this home offers VRE_HOST.lookDown (engine 2.38.0): the Sky finds it, turns looking-down-goes-home off, shows no feet sign, and keeps Ground at 28 degrees up from straight down', JSON.stringify(feet));
+    else ok(!homeHas && feet.feetHome === true && feet.hint.length === 8 && feet.hint.filter((t) => t === 'Looking at your feet').length === 4 && feet.hint.filter((t) => t === 'goes home').length === 4 && feet.groundAlt === -40 && /look-down way applies/.test(feet.state), 'a home without lookDown: the Sky finds none, says "Looking at your feet / goes home" near the bottom, and moves its Ground buttons up to 40 degrees down', JSON.stringify(feet));
+    const gBeta = 90 + feet.groundAlt; // (beta 90 is level; the Ground button's height)
+    let downFor = 0; for (; downFor < 2000; downFor += 250) { await tiltTo(gBeta); await pg.waitForTimeout(250); }
+    const atG = { game: await pg.evaluate(() => !!window.__home.sh.S.game), aim: fr() ? await fr().evaluate(() => window.__sky.aim) : null };
+    ok(atG.game && atG.aim === 'ground', `looking at a Ground button (${-feet.groundAlt} degrees down) for 2 s keeps the Sky open, the head on the button`, JSON.stringify(atG));
     downFor = 0; let feetGone = false; for (; downFor < 2500; downFor += 250) { await tiltTo(30); await pg.waitForTimeout(250); if (!(await pg.evaluate(() => !!window.__home.sh.S.game))) { feetGone = true; break; } }
     const dolFeet = await pg.evaluate(() => window.__dol.size);
-    ok(feetGone && downFor >= 1250 && dolFeet === dol0, `looking at your feet (60 degrees down) goes home after about ${downFor + 250} ms, as the sign says, and the Sky's listeners go with it (${dolFeet}, was ${dol0})`);
+    if (H) ok(!feetGone && dolFeet > dol0, `looking at your feet (60 degrees down) for 2.5 s no longer goes home: the Sky stays open (its listeners still on: ${dolFeet}, ${dol0} without)`);
+    else ok(feetGone && downFor >= 1250 && dolFeet === dol0, `looking at your feet (60 degrees down) goes home after about ${downFor + 250} ms, as the sign says, and the Sky's listeners go with it (${dolFeet}, was ${dol0})`);
     await tiltTo(90); await pg.waitForTimeout(300);
-    const down = { game: !feetGone }; // (the Sky was taken away by looking at your feet: one way back counted, opened again below)
+    const down = { game: !feetGone }; // (without the hook the Sky was taken away by looking at your feet: one way back counted, opened again below)
     await tiltTo(90); await pg.waitForTimeout(300);
     if (!down.game) await pg.evaluate(() => window.__home.sh.play('apps/sky/?from=home', { onBack() { window.__back++; } })), await pg.waitForFunction(() => { const g = window.__home.sh.S.game; return g && g.shown; }, null, { timeout: 20000 }); // (a home that took the Sky away: opened again, so the checks after still run)
+    const B = feetGone ? 1 : 0; // (ways back counted so far beyond the first visit's)
     await pg.screenshot({ path: path.join(OUT, 'sky-in-real-home.png') });
     await pg.frameLocator('iframe').locator('#leave').click();
     await pg.waitForTimeout(400);
     const after = await pg.evaluate(() => { const S = window.__home.sh.S; return { game: !!S.game, frames: document.querySelectorAll('iframe').length, paused: !!S.paused, track: S.stream.getVideoTracks()[0].readyState, back: window.__back, host: !!window.VRE_HOST }; });
-    ok(!after.game && after.frames === 0 && !after.paused && after.track === 'live' && after.back === 2 && !after.host, 'Exit comes back to the home: frame gone, home drawing, its camera still live', JSON.stringify(after));
+    ok(!after.game && after.frames === 0 && !after.paused && after.track === 'live' && after.back === 1 + B && !after.host, 'Exit comes back to the home: frame gone, home drawing, its camera still live', JSON.stringify(after));
     const dolExit = await pg.evaluate(() => window.__dol.size);
     ok(dolIn >= dol0 + 2 && dolExit === dol0, `Exit takes the Sky's motion listeners off the home's window (${dol0} before, ${dolIn} while open, ${dolExit} after)`);
-    // CODELAB-SKY (v0.2.0): opened again, looking straight down at Home goes home (here by the home's own way, first)
+    // CODELAB-SKY (v0.2.0): opened again, looking straight down at Home goes home (the Sky's way; without the hook, the home's first)
     await pg.evaluate(() => window.__home.sh.play('apps/sky/?from=home', { onBack() { window.__back++; } }));
     await pg.waitForFunction(() => { const g = window.__home.sh.S.game; return g && g.shown; }, null, { timeout: 20000 });
     await fr().waitForFunction(() => window.__sky && window.__sky.S.on && window.__sky.S.frames > 3, null, { timeout: 20000 });
     const t0 = Date.now(); let aimed = null, gone = false;
     while (Date.now() - t0 < 4500) { await tiltTo(2); await pg.waitForTimeout(250); const g = await pg.evaluate(() => !window.__home.sh.S.game); if (g) { gone = true; break; } if (aimed == null) aimed = await fr().evaluate(() => window.__sky.aim); }
     const took = Date.now() - t0, back2 = await pg.evaluate(() => ({ back: window.__back, frames: document.querySelectorAll('iframe').length, track: window.__home.sh.S.stream.getVideoTracks()[0].readyState }));
-    ok(aimed === 'home' && gone && took >= 1250 && back2.back === 3 && back2.frames === 0 && back2.track === 'live', `looking straight down at Home goes home after ${took} ms (the home's own 1.5 s here, before the Sky's 2.5 s), the camera still live`, JSON.stringify({ aimed, gone, took, back2 }));
+    ok(aimed === 'home' && gone && took >= (H ? 2250 : 1250) && back2.back === 2 + B && back2.frames === 0 && back2.track === 'live', `looking straight down at Home goes home after ${took} ms (${H ? "the Sky's own 2.5 s, the home's look-down way being off" : "the home's own 1.5 s here, before the Sky's 2.5 s"}), the camera still live`, JSON.stringify({ aimed, gone, took, back2 }));
     const dolLook = await pg.evaluate(() => window.__dol.size);
     ok(dolLook === dol0, `...and leaving by Home takes them off too (${dolLook}, was ${dol0})`);
     await tiltTo(90);
@@ -104,7 +109,7 @@ const ok = (c, w, got) => { if (c) { pass++; console.log('  ok   ' + w); } else 
     await fr().waitForFunction(() => window.__sky && window.__sky.S.on && window.__sky.S.frames > 3, null, { timeout: 20000 });
     await pg.frameLocator('iframe').locator('body').dispatchEvent('pointerdown'); await pg.waitForTimeout(1900);
     const held = await pg.evaluate(() => ({ game: !!window.__home.sh.S.game, back: window.__back, dol: window.__dol.size }));
-    ok(!held.game && held.back === 4 && held.dol === dol0, 'holding the button still goes home from the Sky, and its listeners go with it: ' + JSON.stringify(held) + ' (was ' + dol0 + ')');
+    ok(!held.game && held.back === 3 + B && held.dol === dol0, 'holding the button still goes home from the Sky, and its listeners go with it: ' + JSON.stringify(held) + ' (was ' + dol0 + ')');
   } catch (e) { fail++; console.log('  FAIL ' + ((e && e.stack) || e)); }
   ok(errors.length === 0, 'no page errors', errors.join(' | '));
   await browser.close(); server.close();

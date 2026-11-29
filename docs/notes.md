@@ -976,13 +976,55 @@ Asked, after the first try on the phone (stereo, constellations, the left half t
 What changed:
 - **The whole sphere.** Stars, lines, names, the Sun, Moon and planets are drawn below the horizon too (one number in each shader, `uClear`; no new draw calls but the ticks). With the see-through ground, what is below is at 70% under a faint tint (opacity 0.15), with a brighter horizon ring, ticks every 10 degrees and N, E, S, W. Solid is v0.1's ground.
 - **Ground button.** "Ground: see-through / solid", four copies 28 degrees up from straight down (one in reach whichever way you face), 25 by 3.2 degrees; the head on it and a quick pinch, or the viewer's button, switches it. G and a desk button on a computer; `?ground=solid|clear` for that visit. Kept on the phone (`skyGround`); see-through when nothing was chosen.
-- **The way home.** Looking down is ordinary use now, so: Home straight down (within 8 degrees), and a pinch there, or 2.5 s resting there with "Going home…" filling; holding the button (the home's way) still works. Inside the home, the home's own look-down way (48 degrees down for 1.5 s) still fires, and only the engine could turn it off for one game. So the Sky looks at run time: if the home offers `VRE_HOST.lookDown`, it calls `lookDown(false)`; today's home does not, so the Sky accepts the home's way: a sign "Looking at your feet / goes home" (four times, 71 to 75 degrees down, near Home), the Home mark kept, and the Ground buttons moved up to 40 degrees down, above the 48-degree line. The ground still starts see-through. The hook is asked of Claude, not built here.
+- **The way home.** Looking down is ordinary use now, so: Home straight down (within 8 degrees), and a pinch there, or 2.5 s resting there with "Going home…" filling; holding the button (the home's way) still works. Inside the home, the home's own look-down way (48 degrees down for 1.5 s) still fires, and only the engine could turn it off for one game. So the Sky looks at run time: if the home offers `VRE_HOST.lookDown`, it calls `lookDown(false)` (the home does from engine 2.38.0, built by Claude as asked); a home without it keeps its way, and the Sky accepts it: a sign "Looking at your feet / goes home" (four times, 71 to 75 degrees down, near Home), the Home mark kept, and the Ground buttons moved up to 40 degrees down, above the 48-degree line. The ground still starts see-through. The hook is Claude's (2.38.0), not built here.
 - **Every exit runs stop()** (QC C1): Exit, Home, and the home's own taking away of the frame (seen by `pagehide`) take the compass listeners off the home's window.
 - **The Moon's phase**: Astronomy Engine's lit fraction and the way to the Sun across the sky, drawn in the shader (2026-11-30 03:00 UTC: 0.625, waning gibbous). **Star colour** runs on to B-V 2.5 (`SKY.bvColour`, which the shader is made from): Betelgeuse (1.85) is now a little redder than Antares (1.83), green 0.590 against 0.598; before both were the same. Their true colours are close, so the difference is small.
 - **Terms**: the Yale Bright Star Catalogue is "VizieR V/50: free for scientific use with citation (Hoffleit & Warren 1991)", no longer called public domain. `provenance.json`'s baseline, and every file's `@baseline`, is 3766a33.
 
-Checks (all green, see the commit): home parses; build-v2 --check; the engine's own tests unchanged and passing; apps/sky run-tests 30/30, render 29/29, home 14/14 (in the real home, which has no lookDown: the sign, Ground at 40 degrees kept open 2 s, looking at your feet goes home, every way out takes the listeners; and against a stand-in home with and without lookDown); the two games' drivers (they load v1 from the site, unchanged) pass, Skeet hand on a second run after a 15 s timeout. Each new check was seen to fail with its code taken out.
+Checks (all green, see the commit): home parses; build-v2 --check; the engine's own tests unchanged and passing (engine.test 53/53, engine-v2.test 173/173 on a38e2b4); apps/sky run-tests 30/30, render 29/29, home 14/14 (in the real home, which offers lookDown from 2.38.0: no sign, Ground at 28 degrees up from straight down kept open 2 s, looking at your feet for 2.5 s keeps the Sky open, Home straight down after the Sky's 2.5 s, every way out takes the listeners; it checks the other way in a home without the hook; and against a stand-in home with and without lookDown); the two games' drivers (they load v1 from the site, unchanged) pass, Skeet hand on a second run after a 15 s timeout. Each new check was seen to fail with its code taken out.
 
 Not known: anything on a phone. Not tried on a phone or in a Cardboard viewer: the neck in looking straight down for Home, the picture rate with the see-through ground over much of the view, the iPhone's compass inside the home's frame, a real pinch on the buttons.
 
-Grade: 68%, so by the 85% rule not for main without the owner's word (asked 10 of 20: inside the home a look at your feet still goes home, so the see-through ground there can be looked at only above 48 degrees down for more than 1.5 s, until the home offers lookDown; safe 20; smooth 7.5 of 15: one more blended layer, unmeasured on the phone; body 5 of 10; owner 5 of 10: Home and Ground to learn, and two ways home that differ by place; clear 5 of 10; rules 5; house 10).
+Grade: 74%, so by the 85% rule not for main without the owner's word (asked 16 of 20: inside the home (2.38.0 on) looking at your feet no longer goes home, so the see-through ground can be looked at; in an older home it still does; safe 20; smooth 7.5 of 15: one more blended layer, unmeasured on the phone; body 5 of 10; owner 5 of 10: Home and Ground to learn, and two ways home that differ by place; clear 5 of 10; rules 5; house 10).
+
+<!-- CODELAB-SKY: Sky v0.3.0 (Code Lab, Grok Bot) -->
+## 29 Nov 2026: Sky v0.3.0 (by Code Lab): nearer a photograph
+
+Asked: "can we try to make it more photo realistic"; then "okay" to the plan. The pictures, colours and sky models were
+chosen by the science check (SRA, `sra-sky-image-sources-v0.3`, frozen 3caa6b53).
+
+What changed (apps/sky only; engine, home and v1 untouched):
+- **The sky itself** is one sphere behind everything, drawn first: the one full-screen pass, in place of the flat
+  background colour. Night: the green-grey of airglow, warmer and brighter low down (Noll et al. 2012), not blue.
+  Twilight from the Sun's true altitude (civil, nautical, astronomical), spread over the sky by the Perez/Preetham rule
+  (turbidity 3) and reddened low down after Hoffman & Preetham; the zenith colours are Code Lab's (Preetham's hold only
+  with the Sun up). A faint haze along the horizon.
+- **The Milky Way**: ESO/S. Brunier's panorama eso0932a (the published 6000 x 3000 JPEG; CC BY 4.0, credit "ESO/S. Brunier"),
+  by the owner's choice (29 Nov, 4:29 pm) over NASA SVS's Deep Star Maps 2020, which is built from Gaia DR2 (CC BY-NC 3.0 IGO)
+  and is not shipped: it is in no commit of this branch. `tools/make-milkyway.py` reprojects ESO's galactic plate carree to
+  J2000 (RA 0h at the middle, RA growing to the left), resizes it to 2048 x 1024 (287 kB), takes its stars out with a 5 x 5
+  median (the Sky draws its own; a few of the brightest are left as faint blurs) and brightens it three times in linear
+  light; the changes are said in SOURCES.md, as CC BY 4.0 asks. `data/SHA256SUMS` lists the shipped pictures. Read through
+  the stars' own matrix, so it turns with them.
+- **Stars**: a glow round those brighter than about magnitude 2, growing with brightness; twinkling below 25 degrees
+  only, more the lower (none overhead); the air's dimming toward the horizon (0.2 magnitudes an airmass; `?ext=0` off).
+- **The Moon**: a sphere with NASA SVS 4720's 2025 LROC colour map (`lroc_color_2k.jpg`, unchanged, public domain),
+  lit from where the Sun is, so its phase and bright limb are true; 2.6 degrees across (5 times true size); no libration.
+- **Planets**: size and strength from Astronomy Engine's magnitude (Venus > Jupiter > Mars, Saturn > Uranus); Mars,
+  Jupiter and Saturn in sRGB computed from Payne et al. 2026's measured spectra (hue only; CC BY 4.0).
+- **`?q=low`**: no Milky Way picture fetched, no glow. **`data/assets.json`** names every picture and colour (file,
+  frame, source, credit, licence, sha256), so a picture can be swapped without touching code (`?mw=`, `?moontex=` to try one).
+
+Frames a second at stereo 844 x 390, headless Chromium on the CPU (SwiftShader; not a phone): v0.2.0 59 (the browser's cap is 60), v0.3.0 48,
+v0.3.0 `?q=low` 59 (medians of three; the rig varies by several frames a second run to run). On the CPU the Milky Way picture is most of the cost (57 with it off by hand).
+
+Checks: home parses; build-v2 --check; node --check both engines; engine.test 53/53; engine-v2.test 173/173 (on a38e2b4); the Sky's node checks 41/41 (new, section 11: the air's dimming and twinkling as the shaders draw them, planets by magnitude, the Milky Way picture's frame, assets.json against the files, SOURCES.md, provenance.json and the page with the CC BY 4.0 link beside ESO's credit, data/SHA256SUMS, and a guard that no non-commercial Milky Way picture or term is shipped or named); render 43/43 (section 3: a stand-in home with and without lookDown; new, section 5: ESO's Milky Way bright through Cygnus (+45 of 765) and the galaxy's middle at RA 17h45.6m Dec -28.9 (+260), faint at Orion's belt (+19); from Sydney the LMC at RA 5h24m Dec -69.8 (+26) against +0 nearby; the night sky green-grey (rgb 3 3 2), warmer low down; Sun -6 to -18: 190 -> 9 low toward the Sun, toward 190 against away 68; the Moon's picture on it (18.9% spread against a plain Moon), lit on the Sun's side at the phase angle (104.7 against 104.1); planets by magnitude and Mars, Jupiter, Saturn in the computed colours; Capella's glow (44.8 against 39.3 in a small box round it, the gate +1); twinkling 5.7% at 11 degrees, 0% at 42; ?q=low fetches no Milky Way picture; both eyes draw); home 14/14 (the real home with lookDown: looking at your feet keeps the Sky open); skeet and fruit drivers, gaze and hand. Seen to fail with the code taken out: each new check, against copies with the Milky Way picture, twilight, Moon picture, q=low, glow, twinkling, planet sizes, night colour or planet colours taken out, and with the Milky Way mirrored and the Moon lit from behind; and the licence guard, against copies with the NASA SVS picture put back as the default and with the CC BY 4.0 link taken off the page.
+
+v0.3c (the owner, 29 Nov, 4:29 pm: "push v0.3b with the ESO Milky Way"): ESO's eso0932a is the Milky Way, NASA SVS's Gaia-based map (non-commercial) is in no commit and no file; rebuilt on main at a38e2b4 (engine 1.15.0 / 2.38.0, Claude's), which offers VRE_HOST.lookDown: inside the home the Sky turns the look-down way out off, shows no feet sign, and keeps Ground at 28 degrees up from straight down (home.cjs checks it in the real home). To be pushed, by the owner's word.
+
+Not known: anything on a phone. Not tried on a phone or in a Cardboard viewer: whether it looks like a photograph
+through the lenses, the frames a second on a phone's graphics chip, whether the twinkling reads as twinkling or as
+flicker, the Moon's size.
+
+Grade: 90% (asked 20: every part in the test rig; safe 20: every check green, engine, home and v1 untouched; smooth 7.5 of 15: 59 -> 48 frames a second on the CPU rig (median of three, stereo 844x390; this rig varies, 42 on an earlier run), 59 with ?q=low, a phone's graphics chip unmeasured; body 10; owner 7 of 10: ?q=low to know of on a slow phone, and the photograph's few blurred bright stars; clear 10; rules 5; house 10). For the owner to push (29 Nov, 4:29 pm).
+

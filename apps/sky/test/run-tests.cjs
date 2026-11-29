@@ -10,6 +10,8 @@
 //   8 (v0.2.0) star colour runs on past B-V 1.8 (Betelgeuse and Antares no longer the same), and it is the shader's ramp
 //   9 (v0.2.0) the Moon's phase at 2026-11-30 03:00 UTC (Astronomy Engine): waning gibbous, about 0.625 lit
 //  10 (v0.2.0) the star catalogue's terms are stated as VizieR V/50's, not as "public domain"
+//  11 (v0.3.0) the air's dimming and twinkling (the shaders' own numbers), planet sizes by magnitude, the Milky Way
+//     picture's frame, and data/assets.json against the files, SOURCES.md and provenance.json
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const dir = path.join(__dirname, '..');
@@ -118,7 +120,35 @@ console.log('9. the Moon at 2026-11-30 03:00 UTC (Astronomy Engine 2.1.19)');
 
 console.log('10. the star catalogue\'s terms');
 { const txt = ['data/SOURCES.md', 'provenance.json', 'index.html', 'README.md', 'tools/provenance.cjs'].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-  ok(!/public domain/i.test(txt) && /VizieR V\/50: free for scientific use with citation \(Hoffleit (&|&amp;) Warren 1991\)/.test(txt), 'no "public domain"; VizieR V/50, free for scientific use with citation (Hoffleit & Warren 1991)'); }
+  ok(!txt.split(/\n|\},/).some((l) => /stars\.bin|Bright Star|V\/50|Hoffleit/i.test(l) && /public domain/i.test(l)) && /* (v0.3.0: the Moon picture is public domain; the stars are not) */ /VizieR V\/50: free for scientific use with citation \(Hoffleit (&|&amp;) Warren 1991\)/.test(txt), 'no "public domain"; VizieR V/50, free for scientific use with citation (Hoffleit & Warren 1991)'); }
+
+console.log('11. (v0.3.0) the air, twinkling, planets, and the pictures (sky-math.js; data/assets.json)');
+if (typeof SKY.extinction !== 'function' || typeof SKY.twinkleAmp !== 'function' || typeof SKY.planetLook !== 'function' || typeof SKY.mwUV !== 'function') ok(false, 'sky-math.js has extinction, twinkleAmp, planetLook and mwUV');
+else {
+  const sa = (deg) => Math.sin(deg * Math.PI / 180), E = SKY.extinction;
+  let mono = true; for (let h = 0; h < 90; h += 0.5) if (E(sa(h + 0.5)) < E(sa(h)) - 1e-12) mono = false;
+  ok(Math.abs(E(1) - 1) < 1e-5 && E(sa(30)) > 0.8 && E(sa(2)) < 0.3 && E(0) > 0 && mono, `the air dims toward the horizon only: kept ${E(1).toFixed(3)} overhead, ${E(sa(30)).toFixed(3)} at 30 deg, ${E(sa(10)).toFixed(3)} at 10, ${E(sa(2)).toFixed(3)} at 2, ${E(0).toFixed(4)} at 0`);
+  const T = SKY.twinkleAmp;
+  ok(T(sa(25)) === 0 && T(sa(45)) === 0 && T(1) === 0 && T(0) > 0.3 && T(sa(10)) > T(sa(20)), `twinkling only near the horizon: ${T(0).toFixed(2)} at 0 deg, ${T(sa(10)).toFixed(2)} at 10, ${T(sa(20)).toFixed(3)} at 20, none from 25 up (none overhead)`);
+  const src = fs.readFileSync(path.join(dir, 'sky.js'), 'utf8');
+  ok(/SK\.extGlsl\(\)/.test(src) && /SK\.twinkleGlsl\(\)/.test(src), 'the shaders take extinction and twinkling from sky-math.js');
+  const t = A.MakeTime(new Date('2026-11-30T03:00:00Z')), L = Object.fromEntries(['Venus', 'Jupiter', 'Mars', 'Saturn', 'Uranus', 'Neptune'].map((n) => [n, SKY.planetLook(A.Illumination(n, t).mag)]));
+  ok(L.Venus.size > L.Jupiter.size && L.Jupiter.size > L.Mars.size && L.Mars.size > L.Uranus.size && L.Uranus.size >= L.Neptune.size && L.Venus.alpha === 1 && L.Neptune.alpha < L.Saturn.alpha, 'planets by magnitude (Astronomy Engine, 30 Nov 2026): ' + Object.entries(L).map(([n, v]) => `${n} ${v.size.toFixed(1)} px`).join(', '));
+  const [u0, v0] = SKY.mwUV(0, 0), [u6] = SKY.mwUV(90, 0), [, vN] = SKY.mwUV(0, 90), [ug, vg] = SKY.mwUV(266.4, -28.94);
+  ok(u0 === 0.5 && Math.abs(u6 - 0.25) < 1e-12 && vN === 1 && Math.abs(ug - 0.76) < 0.01 && vg < 0.5, `the Milky Way picture's frame: RA 0h at the middle (u ${u0}), RA 6h left of it (u ${u6}), the north pole at the top; the galaxy's middle at u ${ug.toFixed(3)}, v ${vg.toFixed(3)}`);
+  ok(/u = fract\(0\.5 - ra \/ 6\.2831853\)/.test(src.replace(/\s+/g, ' ')) || /fract\(0\.5 - ra/.test(src), 'the sky shader reads the picture in that same frame');
+  const asset = JSON.parse(fs.readFileSync(path.join(dir, 'data/assets.json'), 'utf8')), sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, 'data', f))).digest('hex');
+  const mwF = asset.milkyWay.file, moF = asset.moon.file, mwSz = fs.statSync(path.join(dir, 'data', mwF)).size, moSz = fs.statSync(path.join(dir, 'data', moF)).size;
+  ok(sha(mwF) === asset.milkyWay.sha256 && sha(moF) === asset.moon.sha256 && mwSz < 2e6 && moSz < 1e6 && /J2000/.test(asset.milkyWay.frame) && /RA 0h at the middle, RA growing to the left, Dec \+90 at the top/.test(asset.milkyWay.frame), `data/assets.json names pictures that are there, with their true sha256 (${mwF} ${(mwSz / 1024).toFixed(0)} kB, ${moF} ${(moSz / 1024).toFixed(0)} kB; the Milky Way under 2 MB)`);
+  const srcs = fs.readFileSync(path.join(dir, 'data/SOURCES.md'), 'utf8'), prov = JSON.parse(fs.readFileSync(path.join(dir, 'provenance.json'), 'utf8')), pj = JSON.stringify(prov);
+  const page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), skySrc = src, shipped = fs.readdirSync(path.join(dir, 'data'));
+  const sums = fs.readFileSync(path.join(dir, 'data/SHA256SUMS'), 'utf8').trim().split('\n').map((l) => l.split(/\s+/));
+  ok(srcs.includes(asset.milkyWay.sha256) && srcs.includes(asset.moon.sha256) && pj.includes(asset.milkyWay.sha256) && pj.includes(asset.moon.sha256) && [srcs, pj, page].every((t) => /ESO\/S\. Brunier/.test(t) && t.includes('https://creativecommons.org/licenses/by/4.0/')) && /^CC BY 4\.0 \(https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/\)/.test(asset.milkyWay.licence) && /Payne/.test(srcs) && !/PROVISIONAL/.test(srcs + pj), 'SOURCES.md, provenance.json and the page carry the pictures\' sha256, credits and terms (Milky Way ESO/S. Brunier, CC BY 4.0, the licence link beside it; planet colours Payne et al. 2026), none left provisional');
+  ok(/Milky Way: ESO\/S\. Brunier \([^)]*href="https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/"/.test(page) && /`milkyway-eso-2048\.jpg`[^\n]*\| \*\*CC BY 4\.0\*\* \(<https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/>\)/.test(srcs) && prov.deps.some((d) => /eso0932a/.test(d.name) && /^CC BY 4\.0 \(https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/\)/.test(d.license)), 'the CC BY 4.0 link is beside the Milky Way\'s own credit: on the page, in its SOURCES.md row and in its provenance.json entry');
+  ok(sums.length === 2 && sums.every(([h, f]) => sha(f) === h) && sums.some(([, f]) => f === mwF) && sums.some(([, f]) => f === moF), 'data/SHA256SUMS lists the shipped pictures with their true sha256 (' + sums.map(([, f]) => f).join(', ') + ')');
+  const nc = /by-nc|non-commercial|Gaia DR2|milkyway_2020|6e7b5070ae2fee52/i;
+  ok(!shipped.some((f) => /^milkyway-2048|milkyway_2020/.test(f)) && /milkyWay: \{ file: 'milkyway-eso-2048\.jpg' \}/.test(skySrc) && mwF === 'milkyway-eso-2048.jpg' && ![srcs, pj, page, JSON.stringify(asset)].some((t) => nc.test(t)), 'no non-commercial Milky Way picture is shipped or named: the default and assets.json are ESO\'s (' + mwF + '), and no CC BY-NC term, Gaia DR2 map or its file is in data/, SOURCES.md, provenance.json or the page');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

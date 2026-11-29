@@ -1,0 +1,29 @@
+{
+  "_codelab": "CODELAB-SKY v0.3.0: the pictures and colours the Sky draws, kept here so each can be swapped without touching code. Chosen by the science check (SRA, sra-sky-image-sources-v0.3, frozen 3caa6b53, 29 Nov 2026); see SOURCES.md. The Milky Way is ESO's eso0932a (CC BY 4.0), by the owner's choice of 29 Nov 2026, 4:29 pm. Files are bare names in apps/sky/data/.",
+  "milkyWay": {
+    "file": "milkyway-eso-2048.jpg",
+    "frame": "equirectangular, equatorial ICRF/J2000: RA 0h at the middle, RA growing to the left, Dec +90 at the top (as seen from inside the sky); reprojected from ESO's galactic frame, its stars taken out",
+    "source": "ESO/S. Brunier eso0932a, The Milky Way panorama, https://www.eso.org/public/images/eso0932a/, large JPEG https://cdn.eso.org/images/large/eso0932a.jpg (6000x3000, sha256 60400c92c54b7c1bd12299c69e83b16e5b6256e7dabacc478c021758ecd28179), made by tools/make-milkyway.py: reprojected galactic -> ICRF/J2000, resized to 2048x1024, stars taken out (5x5 median), linear light x3, 8-bit sRGB JPEG",
+    "credit": "ESO/S. Brunier",
+    "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); changed by Code Lab (reprojected, resized, stars taken out, brightened); ESO's terms https://www.eso.org/public/outreach/copyright/",
+    "sha256": "6b26b9e693d6e1a9b622e1d7bc2aa2a49757919927794881e110edc86da927f8"
+  },
+  "moon": {
+    "file": "moon-lroc-2k.jpg",
+    "frame": "equirectangular selenographic (IAU): longitude 0 at the middle, east to the right, north at the top",
+    "source": "NASA SVS 4720, CGI Moon Kit (2025 colour), lroc_color_2k.jpg, unchanged",
+    "credit": "NASA's Scientific Visualization Studio (LRO LROC WAC, Arizona State University; LOLA team; visualiser Ernie Wright)",
+    "licence": "public domain (NASA SVS); credit given",
+    "sha256": "f7130a1822681fa7512d7dcfd40db8c10b9ba4f06777910348698260ed7a2170"
+  },
+  "planetColours": {
+    "_source": "Mars, Jupiter, Saturn: sRGB computed by the science check from the geometric-albedo spectra of Payne et al. 2026, PSJ 7, 51 (doi:10.3847/PSJ/ae2feb), data Zenodo 10.5281/zenodo.17470005, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); 5772 K blackbody Sun, CIE 1931, Bradford to D65. The page uses their hue only (scaled so the brightest channel is full): brightness comes from each planet's magnitude. Mercury, Venus, Uranus, Neptune: Code Lab's eye, not measured.",
+    "Mercury": "#d8c8b0",
+    "Venus": "#fff8e0",
+    "Mars": "#8F6635",
+    "Jupiter": "#C1C1B2",
+    "Saturn": "#C5B99B",
+    "Uranus": "#b8f0ff",
+    "Neptune": "#9ab8ff"
+  }
+}

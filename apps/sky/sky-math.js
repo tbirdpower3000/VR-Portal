@@ -91,5 +91,25 @@
       reset() { since = 0; },
     };
   };
+  // ---------- CODELAB-SKY (v0.3.0): more like the real sky. Each rule is written once here, as numbers node can check;
+  // the shaders are made from the same numbers (the *Glsl functions), so what is checked is what is drawn. ----------
+  // Atmospheric extinction near the horizon: k magnitudes per airmass (0.2, a clear site), airmass after Rozenberg (1966),
+  // which stays finite at the horizon. Brightness kept: 10^(-0.4 k (X - 1)); 1 overhead.
+  SKY.EXT_K = 0.2;
+  SKY.airmass = (sinAlt) => { const s = Math.max(0, sinAlt); return 1 / (s + 0.025 * Math.exp(-11 * s)); };
+  SKY.extinction = (sinAlt) => Math.pow(10, -0.4 * SKY.EXT_K * (SKY.airmass(sinAlt) - 1));
+  SKY.extGlsl = () => 'float extinction(float s) { s = max(0.0, s); float X = 1.0 / (s + 0.025 * exp(-11.0 * s)); return pow(10.0, -0.4 * ' + SKY.EXT_K.toFixed(2) + ' * (X - 1.0)); }';
+  // Twinkling (scintillation): only near the horizon, where the light crosses the most air; none above 25 degrees.
+  SKY.TWINKLE = { amp: 0.45, top: Math.sin(25 * D) };
+  SKY.twinkleAmp = (sinAlt) => SKY.TWINKLE.amp * (1 - smooth(-0.05, SKY.TWINKLE.top, sinAlt));
+  SKY.twinkleGlsl = () => 'float twinkleAmp(float s) { return ' + SKY.TWINKLE.amp.toFixed(2) + ' * (1.0 - smoothstep(-0.05, ' + SKY.TWINKLE.top.toFixed(4) + ', s)); }';
+  // Twilight, from the Sun's true altitude (degrees)
+  SKY.twilight = (h) => (h >= -0.833 ? 'day' : h >= -6 ? 'civil' : h >= -12 ? 'nautical' : h >= -18 ? 'astronomical' : 'night');
+  // The Milky Way picture (data/milkyway-eso-2048.jpg, ESO/S. Brunier eso0932a reprojected to J2000): plate
+  // carree, J2000 RA and Dec; RA 0h at the middle, rising to the left; Dec +90 at the top. -> texture u, v (v up)
+  SKY.mwUV = (raDeg, decDeg) => [((((0.5 - raDeg / 360) % 1) + 1) % 1), 0.5 + decDeg / 180];
+  // A planet's look from its magnitude: the same rule as a star's size, carried on past the brightest star, so Venus
+  // (-4) outshines Jupiter (-2.5), Jupiter Mars and Saturn, and Uranus (5.7) is a faint point.
+  SKY.planetLook = (mag) => { const b = Math.max(0, Math.min(1.45, (6.5 - mag) / 8)); return { size: 2.2 + 7.0 * b * b, alpha: Math.min(1, 0.3 + 0.7 * b) }; };
   if (typeof module === 'object' && module.exports) module.exports = SKY; else root.SKY = SKY;
 })(typeof self !== 'undefined' ? self : this);
