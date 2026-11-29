@@ -139,7 +139,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
   { const v = pure.realApps.find((x) => x.name === 'Video'); ok('the Video tile is in the list, as a window of the home itself', !!v && v.inside === false, JSON.stringify(v)); }
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real)); // CODELAB-SKY: 10 -> 11 entries, the Sky tile (apps/sky)
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real)); /* CODELAB-SKY: 10 -> 11 entries, the Sky tile (apps/sky) */
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -398,6 +398,16 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('a game that switches off every camera it can reach as it leaves does the home no harm: same camera, still live, never asked for again', rude.rude >= 1 && rude.track === 'live' && rude.video && rude.playing && rude.restarts === 0 && rude.asked === before.gum, JSON.stringify(rude));
     const stillSees = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.hand.seen, sh.hands.handSys.fails]; });
     ok('back home, the home\'s own looking for the hand carries on with the same finder, unbroken', stillSees[0] === true && stillSees[1] === 0, stillSees.join());
+    /* CODELAB-SKY: the Sky tile (apps/sky) opens inside the home and its Exit closes it, bringing the tiles back */
+    {
+      const skyUrl = await pg.evaluate(() => { const i = window.__home.home.icons.find((x) => x.app.name === 'Sky'); return i ? i.app.url : ''; });
+      if (skyUrl) await pg.evaluate((u) => { window.__skyShown = 0; window.__home.sh.play(VRE.fromHome(u), { onShown() { window.__skyShown++; } }); }, skyUrl);
+      const opened = skyUrl ? await pg.waitForFunction(() => { const g = window.__home.sh.S.game, w = g && g.shown && g.frame.contentWindow; return !!(w && w.__sky && w.__sky.S.on && w.__sky.S.frames > 2 && w.__sky.stars > 9000); }, null, { timeout: 20000 }).then(() => true, () => false) : false;
+      if (opened) { await pg.frameLocator('iframe').locator('#leave').click(); await pg.waitForTimeout(400); }
+      const skyAfter = await pg.evaluate(() => { const S = window.__home.sh.S; return { game: !!S.game, frames: document.querySelectorAll('iframe').length, paused: !!S.paused, tiles: window.__home.home.shown, track: S.stream.getVideoTracks()[0].readyState }; });
+      ok('the Sky tile opens inside the home (its stars drawn), and its Exit closes it and brings the tiles back, the camera still live', skyUrl === 'apps/sky/' && opened && !skyAfter.game && skyAfter.frames === 0 && !skyAfter.paused && skyAfter.tiles === true && skyAfter.track === 'live', JSON.stringify({ skyUrl, opened, skyAfter }));
+      if (!opened) await pg.evaluate(() => { if (window.VRE_HOST) window.VRE_HOST.back(); }); /* a Sky that never came up: shut it so the checks after start from the home as before */
+    }
     // ---- the video screen in the room: YouTube's player, one for each eye, laid over the view where the lens will show it ----
     {
       await pg.route('**/iframe_api', (r) => r.fulfill({ contentType: 'text/javascript', body: `
