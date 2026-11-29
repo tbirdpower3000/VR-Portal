@@ -388,11 +388,19 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
         const eyes = () => pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; return { st: Y.map((p) => p.state), t: Y.map((p) => +p.t.toFixed(2)), blank: V.eyes.map((E) => !!E.blank), vis: V.eyes.map((E) => E.hold.style.visibility), rate: Y[1].rate || 1, hold: V.hold || '', ads: V.log.adverts || 0 }; });
         await pg.evaluate(() => { const Y = window.__yt; Y[0].playVideo(); Y[0].t = 40; Y[1].t = 40; Y[0].dur = Y[1].dur = 100; }); await aim(0); await pg.waitForTimeout(900);
         const e0 = await eyes();
-        await pg.evaluate(() => { const Y = window.__yt; Y[1].dur = 15; Y[1].t = 2; }); await pg.waitForTimeout(700); // an advert begins in the right eye
+        await pg.evaluate(() => { const Y = window.__yt; Y[1].state = -1; Y[1].t = 0; }); await pg.waitForTimeout(700); // an advert begins in the right eye: it stops "playing", and reports the same length as ever
+        const early = await eyes();
+        await pg.waitForTimeout(1600);
         const e1 = await eyes();
-        await pg.evaluate(() => { const Y = window.__yt; Y[1].dur = 100; Y[1].t = 0; }); await pg.waitForTimeout(900);     // it ends
+        await pg.evaluate(() => { const Y = window.__yt; Y[1].state = 1; Y[1].t = 0; }); await pg.waitForTimeout(700);     // it ends, and the video starts in that eye
         const e2 = await eyes();
-        ok('an advert in one eye only: the other eye is held and blanked while the advert plays out in view; when it ends both eyes carry on from the same moment', e0.blank.join() === 'false,false' && e1.st[0] === 2 && e1.st[1] === 1 && e1.blank.join() === 'true,false' && e1.vis.join() === 'hidden,visible' && e1.hold === 'a' && e1.ads === e0.ads + 1 && e2.st.join() === '1,1' && e2.blank.join() === 'false,false' && e2.vis.join() === 'visible,visible' && Math.abs(e2.t[1] - e2.t[0]) < 0.1 && e2.hold === '', JSON.stringify({ e1, e2 }));
+        ok('an advert in the right eye (it stops playing while the left plays on): nothing is done in the first second; then the left eye is held and blanked while the advert stays in view; when the right eye plays again both carry on from the same moment', e0.blank.join() === 'false,false' && early.st[0] === 1 && early.blank.join() === 'false,false' && e1.st[0] === 2 && e1.blank.join() === 'true,false' && e1.vis.join() === 'hidden,visible' && e1.hold === 'a' && e1.ads === e0.ads + 1 && e2.st.join() === '1,1' && e2.blank.join() === 'false,false' && e2.vis.join() === 'visible,visible' && Math.abs(e2.t[1] - e2.t[0]) < 0.1 && e2.hold === '', JSON.stringify({ early, e1, e2 }));
+        // the other way round, as in the phone's screenshot: the advert in the left eye, the video running on in the right
+        await pg.evaluate(() => { const Y = window.__yt; Y[0].state = -1; Y[0].t = 3; Y[1].t = 3; }); await pg.waitForTimeout(2400);
+        const l1 = await eyes();
+        await pg.evaluate(() => { const Y = window.__yt; Y[0].state = 1; Y[0].t = 0; }); await pg.waitForTimeout(700);
+        const l2 = await eyes();
+        ok('an advert in the left eye: the right eye is held and blanked, the advert stays in view on the left; afterwards both play from the left eye\'s moment', l1.st[1] === 2 && l1.blank.join() === 'false,true' && l1.vis.join() === 'visible,hidden' && l1.hold === 'b' && l2.st.join() === '1,1' && l2.blank.join() === 'false,false' && Math.abs(l2.t[1] - l2.t[0]) < 0.1 && l2.hold === '', JSON.stringify({ l1, l2 }));
         await pg.evaluate(() => { const Y = window.__yt; Y[0].t = 50; Y[1].t = 49.8; }); await pg.waitForTimeout(450); const d1 = await eyes();
         await pg.evaluate(() => { const Y = window.__yt; Y[1].t = 50.3; }); await pg.waitForTimeout(450); const d2 = await eyes();
         await pg.evaluate(() => { const Y = window.__yt; Y[1].t = 50; }); await pg.waitForTimeout(450); const d3 = await eyes();

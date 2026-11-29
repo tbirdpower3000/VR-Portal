@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.20.0' };
+  const VRE = { version: '2.20.1' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2111,7 +2111,8 @@
       // strip falls outside the screen's edge, where it is cut off, and the picture fills the screen.
       const notch = () => {
         if (typeof window.__notch === 'number') return window.__notch; // (for the checks)
-        if (!VID.probe) { VID.probe = document.createElement('div'); VID.probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left)'; document.body.appendChild(VID.probe); }
+        if (!VID.probe) { VID.probe = document.createElement('div'); VID.probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(VID.probe); }
+        try { const cs = getComputedStyle(VID.probe); VID.margins = [cs.paddingLeft, cs.paddingRight, cs.paddingTop, cs.paddingBottom].map((v) => Math.round(parseFloat(v) || 0)); } catch (err) {} // (all four, for the report)
         return Math.max(0, Math.round(parseFloat(getComputedStyle(VID.probe).paddingLeft) || 0));
       };
       const fitNotch = () => {
@@ -2189,35 +2190,38 @@
           if (VID.list && a.getPlaylistIndex && b.playVideoAt && a.getPlaylistIndex() >= 0 && a.getPlaylistIndex() !== b.getPlaylistIndex()) { b.playVideoAt(a.getPlaylistIndex()); return; } // (the same film of the list in both eyes)
           // ---- the same picture in both eyes ----
           // The two players are separate, and YouTube may give one of them an advert and not the other, or two
-          // different adverts (the phone, 28 Nov 2026: the video in one eye, an advert in the other). An advert shows as
-          // a different length: the two players report different durations. The video's true length is learned
-          // when both agree on it twice running. Then:
-          //   - one eye on the video, the other in an advert: the video's eye is held (paused) and blanked, and the
-          //     advert plays out in its own eye; when the lengths agree again the held one is let go and both are
-          //     set to the same moment;
-          //   - not yet known which is which, or both in adverts: both run, and only the left eye (which has the
-          //     sound) is shown until they agree.
-          // An advert is never hidden from both eyes. After two minutes apart it gives up and shows both.
-          const dur = (p) => { try { return (p.getDuration && p.getDuration()) || 0; } catch (err) { return 0; } };
-          const now2 = performance.now(), dA = dur(a), dB = dur(b), tA = a.getCurrentTime() || 0, tB = b.getCurrentTime() || 0, sB = b.getPlayerState();
-          const key = (REC.st.cur && REC.st.cur.id) || 'video', E0 = VID.eyes[0], E1 = VID.eyes[1];
-          if (dA > 0 && Math.abs(dA - dB) < 1.5) { VID.agree = (VID.agreeKey === key ? VID.agree || 0 : 0) + 1; VID.agreeKey = key; if (VID.agree >= 2) { VID.trueDur = dA; VID.trueKey = key; } } else VID.agree = 0;
-          const known = VID.trueKey === key ? VID.trueDur : 0, apart = dA > 0 && dB > 0 && Math.abs(dA - dB) >= 1.5;
-          if (apart && !(VID.apartAt && now2 - VID.apartAt > 120000)) {
-            if (!VID.apartAt) { VID.apartAt = now2; VID.log.adverts = (VID.log.adverts || 0) + 1; sh.note(['An advert is playing', 'in one eye: one moment'], 3500); }
-            const aOn = known && Math.abs(dA - known) < 1.5, bOn = known && Math.abs(dB - known) < 1.5;
-            if (aOn && !bOn) { if (st === 1) a.pauseVideo(); VID.hold = 'a'; E0.blank = true; E1.blank = false; if (sB !== 1) b.playVideo(); }       // advert in the right eye
-            else if (bOn && !aOn) { if (sB === 1) b.pauseVideo(); VID.hold = 'b'; E1.blank = true; E0.blank = false; if (st !== 1 && !VID.userPaused) a.playVideo(); } // advert in the left eye
-            else { E1.blank = true; E0.blank = false; if (st === 1 && sB !== 1) b.playVideo(); }
+          // different adverts (the phone, 28 Nov 2026: the video in one eye, an advert in the other). The player
+          // does not say "advert", and it goes on reporting the video's own length through one (the phone's
+          // screenshot of 29 Nov: the eye in the advert showed "0:03 of 67:24"), so length is no sign. What does
+          // show is that a player in an advert, or stuck loading, is not "playing" (its state is unstarted or
+          // buffering) while it should be. So, when that has lasted a second and a half:
+          //   - one eye playing the video, the other not playing: the playing eye is held (paused) and blanked,
+          //     and the other is left in view to play out its advert; when it too is playing, the held one is let
+          //     go and both are set to the same moment;
+          //   - neither playing (an advert each): only the left eye, which has the sound, is shown until one plays.
+          // An advert is never hidden from both eyes. After two and a half minutes it gives up and shows both.
+          const now2 = performance.now(), tA = a.getCurrentTime() || 0, tB = b.getCurrentTime() || 0, sB = b.getPlayerState(), E0 = VID.eyes[0], E1 = VID.eyes[1];
+          const stuck = (s) => s !== 1 && s !== 2 && s !== 0;  // not playing, not paused, not ended: an advert, or loading
+          const aStuck = stuck(st) && VID.hold !== 'a', bStuck = stuck(sB) && VID.hold !== 'b', held = VID.hold === 'a' || VID.hold === 'b';
+          const off = !VID.userPaused && (aStuck || bStuck || (held && (VID.hold === 'a' ? sB !== 1 : st !== 1)));
+          if (off) VID.offAt = VID.offAt || now2; else VID.offAt = 0;
+          if (off && now2 - VID.offAt > 1500 && now2 - VID.offAt < 150000) {
+            if (!VID.apart) { VID.apart = true; VID.log.adverts = (VID.log.adverts || 0) + 1; VID.told = false; }
+            if (!VID.told && now2 - VID.offAt > 4000) { VID.told = true; sh.note(['An advert, or loading,', 'in one eye: one moment'], 3500); } // (said only if it lasts: a video is often a second or two in starting)
+            if (VID.hold === 'a' || (!held && bStuck && st === 1)) { if (st === 1) a.pauseVideo(); VID.hold = 'a'; E0.blank = true; E1.blank = false; }         // the right eye has the advert: the left waits
+            else if (VID.hold === 'b' || (!held && aStuck && sB === 1)) { if (sB === 1) b.pauseVideo(); VID.hold = 'b'; E1.blank = true; E0.blank = false; } // the left eye has the advert: the right waits
+            else { E1.blank = true; E0.blank = false; }                                                                                              // an advert each: the left one is watched
             return;
           }
-          if (VID.apartAt && !apart) { // together again
-            VID.apartAt = 0; E0.blank = false; E1.blank = false;
-            if (VID.hold === 'a' && !VID.userPaused) a.playVideo();
-            VID.hold = ''; b.seekTo((a.getCurrentTime() || 0) + 0.05, true); if (b.getPlayerState() !== 1 && !VID.userPaused) b.playVideo();
+          if (VID.apart && !off) { // both are ready: together again
+            VID.apart = false; E0.blank = false; E1.blank = false;
+            const was = VID.hold; VID.hold = '';
+            if (was === 'a') a.playVideo();
+            b.seekTo((was === 'a' ? tA : a.getCurrentTime() || 0) + 0.05, true); if (b.getPlayerState() !== 1) b.playVideo();
             return;
           }
-          if (E0) E0.blank = false; if (E1) E1.blank = false;
+          if (!VID.apart) { if (E0) E0.blank = false; if (E1) E1.blank = false; }
+          if (off) return; // (not yet a second and a half: wait and see)
           // In step to a sixteenth of a second. A small drift is closed by running the right eye a little fast or
           // slow (it is silent, so that cannot be heard, and nothing stops to reload); only a large one is jumped.
           const rate = (r) => { if (VID.rate !== r && b.setPlaybackRate) { try { b.setPlaybackRate(r); } catch (err) {} VID.rate = r; } };
