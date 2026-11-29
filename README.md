@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.30.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.30.1) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.7.3) plus the parts below, so everything above is in it. The games still load v1. v2 has been tried on a
 phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The notes run through the current version,
@@ -94,6 +94,8 @@ phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The not
 **29 Nov 2026: older versions kept on the site.** Three earlier versions of the home screen are kept whole under `older/` (their page, their app list, their engine), and the start page links to them with plain links: 2.29.0 (before Settings and the light ranger), 2.25.0 (video confirmed on the phone), 2.16.1 (camera confirmed on the phone). If the current version will not start, one of those is a tap away. `node scripts/keep-version.cjs <git ref> "<note>"` keeps another and drops the oldest.
 
 **29 Nov 2026: Settings, and a light ranger (home page).** The wall of tiles is now nine things to do. Hand control, Dev view, Front camera, Status and About, which were tiles of their own, are buttons in a **Settings** window. New tile **Light ranger**: the torch is pulsed slowly and the middle of the camera's picture measured with it on and off; the difference is the torch's own light coming back, which thins with the square of the distance. Told once that a wall is one metre off, it reads other distances from that (a quarter of the light, two metres). It cannot time the light (a camera is millions of times too slow), it is fooled by dark and pale things, and it works only where the browser lets a page switch the torch.
+
+**2.30.1 (29 Nov 2026): the video screen at the edge of the view.** The phone: with Sharpen on, turning the head so the video slides towards the edge of the view makes everything slow, and it stays slow while the screen is there. Three changes. The sharpening now rests while the screen is away from the middle of the view (beyond 23 degrees; back within 18, after four tenths of a second) and returns when the video is looked at again. The player is marked as something that moves, so the browser keeps its picture and moves that, not redraws it. A screen at the limit of the view (45 degrees) is no longer switched on and off at every picture: once gone it comes back at 43. The report says how often the sharpening rested. Not measured: the test rig draws too slowly to tell these cases apart, so only the phone can say whether it is smoother.
 
 **1.11.0 and 2.30.0 (29 Nov 2026): `VRE.orient`, the atlas's reading of the phone's turning, in the engine.** Stage 3 of the atlas onto this engine. `VRE.orient({ onTurn, touch })` turns the motion sensors' answer into a quaternion and tells a phone lying on its side under rotation lock, as the atlas's own text did, with one gain: the page's shape is measured, not taken from the browser's word. For a page that uses the answer its own way (the atlas walks round a world with it); `VRE.head` is unchanged.
 

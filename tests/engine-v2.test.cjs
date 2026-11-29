@@ -433,6 +433,16 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       ok('the buttons are small while not in use, leaving the room to the screen, and grow to full size when the ring comes to them', small.gs < 0.5 && small.gs > 0.35 && near(grown[0], grown[1], 0.05), JSON.stringify({ small: small.gs, grown }));
       const v1 = await aim(15), v2 = await aim(120);
       ok('a screen 15 degrees to the right is drawn to the right in both eyes; one behind you is not drawn', v1.at[0].x > v0.at[0].x + 20 && v1.at[1].x > v0.at[1].x + 20 && v2.vis.every((s) => s === 'hidden'), JSON.stringify({ a: v1.at, hidden: v2.vis }));
+      // smooth before sharp: the sharpening rests while the screen is off towards the edge of the view, and a screen at the limit is not switched on and off
+      {
+        const sharpAt = (dy, wait) => pg.evaluate(async ([dy, wait]) => { const sh = window.__home.sh, w = window.__home.wins.get('video'), f = new THREE.Vector3(); sh.camera.getWorldDirection(f); w.yaw = Math.atan2(f.x, -f.z) + dy * Math.PI / 180; w.pitch = Math.asin(f.y) - (window.__vid.VID.off || 0.4); await new Promise((r) => setTimeout(r, wait)); const V = window.__vid.VID; return { now: V.sharpNow, f: V.eyes.map((E) => E.hold.style.filter), vis: V.eyes.map((E) => E.hold.style.visibility), wc: V.eyes[0].hold.style.willChange, rests: V.log.rests || 0 }; }, [dy, wait]);
+        await pg.evaluate(() => { const V = window.__vid.VID; V.sharp = true; V.sharpen(); });
+        const s0 = await sharpAt(0, 900), s1 = await sharpAt(30, 300), s2 = await sharpAt(20, 900), s3 = await sharpAt(10, 150), s4 = await sharpAt(10, 900);
+        ok('with Sharpen on, the player is sharpened while it is looked at; 30 degrees off it rests at once; coming back to 20 it still rests (it returns within 18, not 23); at 10 it returns, after four tenths of a second and not before', s0.now && s0.f.every((f) => /url/.test(f)) && !s1.now && s1.f.every((f) => f === '') && !s2.now && !s3.now && s4.now && s4.f.every((f) => /url/.test(f)) && s4.rests === s0.rests + 1 && s0.wc === 'transform', JSON.stringify([s0, s1, s2, s3, s4]));
+        const e0 = await sharpAt(41, 300), e1 = await sharpAt(44, 300), e2 = await sharpAt(41, 300), e3 = await sharpAt(47, 300), e4 = await sharpAt(44, 300), e5 = await sharpAt(41, 300);
+        ok('a screen going out of view is drawn to 45 degrees; coming back it is not drawn again until 43, so one held at 44 keeps whichever it had', e0.vis[0] === 'visible' && e1.vis[0] === 'visible' && e2.vis[0] === 'visible' && e3.vis[0] === 'hidden' && e4.vis[0] === 'hidden' && e5.vis[0] === 'visible', JSON.stringify([e0, e1, e2, e3, e4, e5].map((e) => e.vis)));
+        await pg.evaluate(() => { const V = window.__vid.VID; V.sharp = false; V.sharpen(); }); await aim(0);
+      }
       // ---- the same picture in both eyes: an eye that is not playing is dealt with, and nothing is ever paused or left waiting ----
       {
         const eyes = () => pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; return { st: Y.map((p) => p.state), t: Y.map((p) => +p.t.toFixed(2)), blank: V.eyes.map((E) => !!E.blank), vis: V.eyes.map((E) => E.hold.style.visibility), rate: Y[1].rate || 1, out: V.out || '', ads: V.log.adverts || 0, stuck: V.log.stuck || 0, nudges: Y.map((p) => p.calls.filter((c) => c === 'playVideo').length) }; });

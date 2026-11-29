@@ -1,4 +1,4 @@
-// VRE v2 version: 2.30.0
+// VRE v2 version: 2.30.1
 // The parts of the engine that only v2 has (the spatial home: sizes by angle, the ring, windows, tiles, the shell, paint,
 // video). This is NOT a file a page loads. `node scripts/build-v2.cjs` joins it to v1/vr-engine.js to make v2/vr-engine.js.
 // Change v2-only parts here, shared parts in v1/vr-engine.js, then run the build; never edit v2/vr-engine.js by hand.
@@ -1247,7 +1247,8 @@
       // be read (it is another site's), so nothing can be rebuilt from them; but the browser can be asked to run a
       // small sharpening filter over the player as it draws it, at the player's full size, before it is scaled down.
       if (!document.getElementById(SHARP)) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = '<svg width="0" height="0"><filter id="' + SHARP + '" x="0" y="0" width="100%" height="100%"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.6 0 -0.6 3.4 -0.6 0 -0.6 0"/></filter></svg>'; document.body.appendChild(d); }
-      const sharpen = () => VID.eyes.forEach((E) => { E.hold.style.filter = VID.sharp ? 'url(#' + SHARP + ') contrast(1.04) saturate(1.06)' : ''; });
+      const sharpen = () => VID.eyes.forEach((E) => { const f = VID.sharp && VID.sharpNow !== false ? 'url(#' + SHARP + ') contrast(1.04) saturate(1.06)' : ''; if (E.hold.style.filter !== f) E.hold.style.filter = f; }); /* (sharpNow: the sharpening rests while the screen is off towards the edge of the view; see placeVideo) */
+      VID.sharpen = sharpen; VID.sharpNow = true; VID.sharpAt = 0;
       const resume = VID.resume; VID.resume = null;
       const link = VRE.store.get('vrHomeVideo', ''), list = resume && resume.single ? '' : vidList(link), auto = !list; // (a card picked on the wall plays that one video: the pasted playlist is not handed to YouTube, which would start wherever it had last got to)
       // // (resume: reopened at another quality: the same video, from where it was) // (it plays on by itself unless a playlist was pasted, which runs its own order)
@@ -1289,7 +1290,7 @@
       for (let i = 0; i < n; i++) {
         const eye = document.createElement('div'), hold = document.createElement('div'), slot = document.createElement('div');
         eye.style.cssText = 'position:absolute;top:0;bottom:0;overflow:hidden;' + (n === 2 ? 'width:50%;left:' + (i ? '50%' : '0') : 'left:0;right:0');
-        hold.style.cssText = 'position:absolute;left:0;top:0;width:' + VID.W + 'px;height:' + VID.H + 'px;transform-origin:50% 50%;visibility:hidden;background:#000;border-radius:6px;overflow:hidden';
+        hold.style.cssText = 'position:absolute;left:0;top:0;width:' + VID.W + 'px;height:' + VID.H + 'px;transform-origin:50% 50%;visibility:hidden;background:#000;border-radius:6px;overflow:hidden;will-change:transform';
         hold.appendChild(slot); eye.appendChild(hold); box.appendChild(eye); VID.eyes.push({ eye, hold, slot });
       }
       document.getElementById('vreView').appendChild(box);
@@ -1563,13 +1564,23 @@
       dir(pitch, vc).applyQuaternion(vq); dir(pitch + 0.05, vu).applyQuaternion(vq);
       const front = vc.z < -0.25 && vu.z < -0.2, vx = front ? vc.x / -vc.z : 0, vy = front ? vc.y / -vc.z : 0;
       const roll = front ? Math.atan2(vu.x / -vu.z - vx, vu.y / -vu.z - vy) : 0, L = sh.lens, S = sh.S;
+      // Smooth before sharp (the phone, 29 Nov 2026: with Sharpen on, the view "stays slow" for as long as the screen is
+      // near the edge of it). The sharpening is worked out by the browser over the whole player, again whenever the
+      // player is drawn at a new size, and towards the edge of a lens the size changes with every small movement of the
+      // head; at the middle it hardly changes at all. So it is on only while the screen is being looked at: it rests
+      // once the middle of the screen is 23 degrees from the middle of the view, and comes back, after four tenths of a
+      // second, within 18. One switch each way, not one at every picture.
+      { const r = front ? Math.hypot(vx, vy) : 9, tn = performance.now(), want = r < (VID.sharpNow ? 0.42 : 0.32);
+        if (want === VID.sharpNow) VID.sharpAt = tn; else if (!want || tn - VID.sharpAt > 400) { VID.sharpNow = want; VID.sharpAt = tn; VID.log.rests = (VID.log.rests || 0) + (want ? 0 : 1); if (VID.sharpen) VID.sharpen(); } }
       VID.eyes.forEach((E, i) => {
         const side = VID.eyes.length === 2 ? (i ? 1 : -1) : 0, vxe = vx - side * (0.032 / 2.2); // (each eye sees a screen 2.2 m off a little to its own side)
         let x, y, unit, s = 1, off = 0;
         if (side && L.on && L.place && L.unit) { const p = L.place(vxe, vy, side); x = p.x; y = p.y; s = p.s; unit = L.unit; off = i ? S.w / 2 : 0; }
         else { const tanH = Math.tan((sh.camera.fov * Math.PI) / 360), ew = side ? S.w / 2 : S.w; unit = S.h / 2 / tanH; x = ew / 2 + vxe * unit; y = S.h / 2 - vy * unit; }
-        const k = (2 * VID.half * unit * s) / VID.W, show = front && Math.hypot(vxe, vy) < 1.0 && VID.ready > i && !E.blank; // (blank: this eye is held back while the other plays out an advert)
-        E.hold.style.visibility = show ? 'visible' : 'hidden';
+        // (in: once shown, a screen stays shown a little further out than where it comes back, so a head held at the limit does not switch it on and off at every picture)
+        const k = (2 * VID.half * unit * s) / VID.W, show = front && Math.hypot(vxe, vy) < (E.in ? 1.0 : 0.93) && VID.ready > i && !E.blank; // (blank: this eye is held back while the other plays out an advert)
+        E.in = show;
+        const vis = show ? 'visible' : 'hidden'; if (E.hold.style.visibility !== vis) E.hold.style.visibility = vis;
         if (show) E.hold.style.transform = 'translate(' + (x - off - VID.W / 2).toFixed(1) + 'px,' + (y - VID.H / 2).toFixed(1) + 'px) rotate(' + roll.toFixed(4) + 'rad) scale(' + k.toFixed(4) + ')';
         E.at = show ? { x: x, y: y, k: k } : null;
       });

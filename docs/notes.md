@@ -699,3 +699,21 @@ Against JPL Horizons (airless, 2026-11-30 03:00 UTC, 40.7128 N 74.0060 W), altit
 Not known: anything on a phone. The iPhone's compass heading inside the home's frame (the home passes the frame only the plain reading; the page also listens to the home's own window); a real hand's pinch; the picture rate.
 
 Grade: 77%, so by the 85% rule NOT for main yet: it waits on the branch `codelab/sky-viewer` (asked 15 of 20: everything asked works in the rig, inside the real home too, but the compass and a real hand are unproved; safe 20; smooth 15: nothing added to the home's or the games' loops, the sky's own work per picture measured at about 1.5 microseconds and its planets at 0.4 ms a second on the test machine, not on the phone; body 5 of 10: no raised arm, but a sky is looked up at; owner 7 of 10: nothing new asked inside the viewer, north may need a press of the button; clear 5 of 10: names 3.2 degrees, a sign after each action, unseen in the lenses; rules 5; house 5 of 10: versioned and noted, but the pinch rule is copied rather than shared from the engine). What would raise it: the owner trying it on the phone (asked, clear, body), and `VRE.pinch` offered in v1 so the page need not carry a copy (house).
+## 29 Nov 2026: 2.30.1, the video screen at the edge of the view
+
+Asked: "can we look at how we can smooth the frame rate when looking at the youtube view there is a big drop when going from in and out of view". Asked back: it happens on turning the head; it stays slow for as long as the screen is near the edge of the view; Sharpen is on.
+
+Method (efficiency bot): measure first. Tried: a stand-in player whose picture changes every frame, 1280 by 720, the screen held at the middle, swept 34 to 46 degrees off, and trembling near the limit, Sharpen off and on. Result: 57 to 63 ms a picture in every case. The rig draws with software and that swamps everything; it cannot rank these. So what follows is from reading the code, and is unproved until the phone says.
+
+What the code does at the edge and not at the middle:
+1. Sharpen is an SVG filter over the whole player. A browser works such a filter out on the processor, and again when the player is to be drawn at a new size. The size is 2 * half * unit * s / W, where s is the lens's shrink at that place. At the lens centre s is flat (its slope is nought), so a small movement of the head changes nothing; towards the edge it is steep, so every tremor of the head is a new size and the filter is run again over 1280 by 720. That fits "stays slow while it is near the edge" and "Sharpen on".
+2. The limit of drawing (45 degrees) had no slack: a head held there switched the player's visibility at every picture.
+3. The player was not marked as moving, so the browser was free to redraw it at each new size.
+
+Changes: the sharpening rests beyond 23 degrees and returns within 18 after 0.4 s (one switch each way; smooth before sharp); will-change: transform on the holder; the screen goes at 45 degrees and comes back at 43; styles written only when they change. VID.log.rests counts the rests, in the report.
+
+Not done: moving the filter to an inner box of fixed size (it may not then need redoing at all); worth trying if the phone says the rest is not enough. If it is still slow with Sharpen off, the cause is elsewhere (the player's own layers, the rounded corners) and that is the next thing to ask.
+
+Checks: sharpened at 0; resting at 30 and still at 20; not yet back 150 ms after coming to 10, back by 900 ms; one rest counted; shown at 41, 44; hidden at 47; still hidden at 44; shown at 41. Both fail with the change taken out. 149 of 149; v1 39 of 39 (v1 is not touched, so the games are not).
+
+Grade: 86% (asked 14 of 20: aimed at the fault but unmeasured; safe 20; smooth 12 of 15; body 10; owner 8 of 10; clear 8 of 10; rules 5; house 9 of 10).
