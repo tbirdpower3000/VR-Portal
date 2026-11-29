@@ -414,36 +414,47 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       ok('the buttons are small while not in use, leaving the room to the screen, and grow to full size when the ring comes to them', small.gs < 0.5 && small.gs > 0.35 && near(grown[0], grown[1], 0.05), JSON.stringify({ small: small.gs, grown }));
       const v1 = await aim(15), v2 = await aim(120);
       ok('a screen 15 degrees to the right is drawn to the right in both eyes; one behind you is not drawn', v1.at[0].x > v0.at[0].x + 20 && v1.at[1].x > v0.at[1].x + 20 && v2.vis.every((s) => s === 'hidden'), JSON.stringify({ a: v1.at, hidden: v2.vis }));
-      // ---- the same picture in both eyes: an advert in one eye is waited out, and a small drift is closed without a jump ----
+      // ---- the same picture in both eyes: an eye that is not playing is dealt with, and nothing is ever paused or left waiting ----
       {
-        const eyes = () => pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; return { st: Y.map((p) => p.state), t: Y.map((p) => +p.t.toFixed(2)), blank: V.eyes.map((E) => !!E.blank), vis: V.eyes.map((E) => E.hold.style.visibility), rate: Y[1].rate || 1, hold: V.hold || '', ads: V.log.adverts || 0 }; });
-        await pg.evaluate(() => { const Y = window.__yt; Y[0].playVideo(); Y[0].t = 40; Y[1].t = 40; Y[0].dur = Y[1].dur = 100; }); await aim(0); await pg.waitForTimeout(900);
+        const eyes = () => pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; return { st: Y.map((p) => p.state), t: Y.map((p) => +p.t.toFixed(2)), blank: V.eyes.map((E) => !!E.blank), vis: V.eyes.map((E) => E.hold.style.visibility), rate: Y[1].rate || 1, out: V.out || '', ads: V.log.adverts || 0, stuck: V.log.stuck || 0, nudges: Y.map((p) => p.calls.filter((c) => c === 'playVideo').length) }; });
+        await pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; V.grace = 0; V.switchMs = 0; Y[0].playVideo(); Y[0].t = 40; Y[1].t = 40; Y[0].dur = Y[1].dur = 100; }); await aim(0); await pg.waitForTimeout(900);
         const e0 = await eyes();
-        await pg.evaluate(() => { const Y = window.__yt; Y[1].adv = true; Y[1].state = -1; Y[1].t = 0; }); await pg.waitForTimeout(400); // an advert begins in the right eye: it stops "playing", and reports the same length as ever
+        await pg.evaluate(() => { const Y = window.__yt; Y[1].adv = true; Y[1].state = -1; Y[1].t = 0; }); await pg.waitForTimeout(400); // an advert begins in the right eye: it stops "playing"
         const early = await eyes();
         await pg.waitForTimeout(1500);
         const e1 = await eyes();
         await pg.evaluate(() => { const Y = window.__yt; Y[1].adv = false; Y[1].state = 1; Y[1].t = 0; }); await pg.waitForTimeout(700);     // it ends, and the video starts in that eye
         const e2 = await eyes();
-        ok('an advert in the right eye (it stops playing while the left plays on): nothing is done in the first half second; then the left eye is held and blanked while the advert stays in view; when the right eye plays again both carry on from the same moment', e0.blank.join() === 'false,false' && early.st[0] === 1 && early.blank.join() === 'false,false' && e1.st[0] === 2 && e1.blank.join() === 'true,false' && e1.vis.join() === 'hidden,visible' && e1.hold === 'a' && e1.ads === e0.ads + 1 && e2.st.join() === '1,1' && e2.blank.join() === 'false,false' && e2.vis.join() === 'visible,visible' && Math.abs(e2.t[1] - e2.t[0]) < 0.1 && e2.hold === '', JSON.stringify({ early, e1, e2 }));
-        // the other way round, as in the phone's screenshot: the advert in the left eye, the video running on in the right
+        ok('an advert in the right eye: nothing is done in the first half second; then the advert\'s eye is the one shown and the left is hidden but NOT paused; when the right eye plays again both are shown from the same moment', e0.blank.join() === 'false,false' && early.blank.join() === 'false,false' && e1.st[0] === 1 && e1.blank.join() === 'true,false' && e1.vis.join() === 'hidden,visible' && e1.out === 'b' && e1.ads === e0.ads + 1 && e2.st.join() === '1,1' && e2.blank.join() === 'false,false' && e2.vis.join() === 'visible,visible' && Math.abs(e2.t[1] - e2.t[0]) < 0.1 && e2.out === '', JSON.stringify({ early, e1, e2 }));
         await pg.waitForTimeout(3200); // (after a rejoining nothing is judged for three seconds)
-        await pg.evaluate(() => { const Y = window.__yt; Y[0].adv = true; Y[0].state = -1; Y[0].t = 3; Y[1].t = 3; }); await pg.waitForTimeout(2400);
+        await pg.evaluate(() => { const Y = window.__yt; Y[0].adv = true; Y[0].state = -1; Y[0].t = 3; Y[1].t = 3; }); await pg.waitForTimeout(2000);
         const l1 = await eyes();
         await pg.evaluate(() => { const Y = window.__yt; Y[0].adv = false; Y[0].state = 1; Y[0].t = 0; }); await pg.waitForTimeout(700);
         const l2 = await eyes();
-        ok('an advert in the left eye: the right eye is held and blanked, the advert stays in view on the left; afterwards both play from the left eye\'s moment', l1.st[1] === 2 && l1.blank.join() === 'false,true' && l1.vis.join() === 'visible,hidden' && l1.hold === 'b' && l2.st.join() === '1,1' && l2.blank.join() === 'false,false' && Math.abs(l2.t[1] - l2.t[0]) < 0.1 && l2.hold === '', JSON.stringify({ l1, l2 }));
-        // loading for a moment (as after winding) is not an advert: an eye that is only loading for a second and a half is left alone
-        await pg.waitForTimeout(3200); const g0 = await eyes();
+        ok('an advert in the left eye, as on the phone: the left is shown, the right hidden but still playing; afterwards both play from the left eye\'s moment', l1.st[1] === 1 && l1.blank.join() === 'false,true' && l1.vis.join() === 'visible,hidden' && l1.out === 'a' && l2.st.join() === '1,1' && l2.blank.join() === 'false,false' && Math.abs(l2.t[1] - l2.t[0]) < 0.1 && l2.out === '', JSON.stringify({ l1, l2 }));
+        // the phone's case of 29 Nov: after an advert the left eye never starts again (a still picture), and no button helped
+        await pg.waitForTimeout(3200);
+        await pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; V.switchMs = 3000; Y[0].adv = true; Y[0].state = 5; }); await pg.waitForTimeout(2200);
+        const s1 = await eyes();
+        await pg.waitForTimeout(2600);
+        const s2 = await eyes();
+        ok('an eye that never starts again: first it is the one shown (it may be an advert); once it has been out too long the playing eye is shown instead, the stuck one hidden and asked to play every two seconds; the playing eye was never paused', s1.blank.join() === 'false,true' && s1.st[1] === 1 && s2.blank.join() === 'true,false' && s2.vis.join() === 'hidden,visible' && s2.st[1] === 1 && s2.stuck === s1.stuck + 1 && s2.nudges[0] > l2.nudges[0], JSON.stringify({ s1, s2 }));
+        // Play clears it all: both shown, both asked to play
+        await pg.evaluate(() => { const Y = window.__yt; Y[0].adv = false; window.__vid.VID.playing = false; window.__home.wins.get('video').spec.spots.find((s) => s.id === 'play').select(); }); await pg.waitForTimeout(500);
+        const s3 = await eyes();
+        ok('Play clears whatever the eyes were doing: both are shown and both play', s3.blank.join() === 'false,false' && s3.st.join() === '1,1' && s3.out === '', JSON.stringify(s3));
+        await pg.evaluate(() => { const V = window.__vid.VID; V.switchMs = 0; V.grace = 0; }); await pg.waitForTimeout(600);
+        // loading for a moment (as after winding) is not an advert
+        const g0 = await eyes();
         await pg.evaluate(() => { window.__yt[1].state = 3; }); await pg.waitForTimeout(1500); const g1 = await eyes();
         await pg.evaluate(() => { window.__yt[1].state = 1; }); await pg.waitForTimeout(400);
-        ok('an eye that is only loading for a second and a half is not treated as an advert: nothing is held or blanked', g1.st[0] === 1 && g1.blank.join() === 'false,false' && g1.hold === '' && g1.ads === g0.ads, JSON.stringify({ g0: g0.ads, g1 }));
-        // the other sign: the left eye still says "playing" but its clock stands still while the right eye's runs (an advert the player does not own up to)
+        ok('an eye that is only loading for a second and a half is left alone: nothing is hidden', g1.st[0] === 1 && g1.blank.join() === 'false,false' && g1.out === '' && g1.ads === g0.ads, JSON.stringify({ g0: g0.ads, g1 }));
+        // the other sign: the left eye still says "playing" but its clock stands still while the right eye's runs
         await pg.evaluate(() => { const Y = window.__yt; Y[0].t = 20; Y[1].t = 20; window.__tick = setInterval(() => { if (Y[1].state === 1) Y[1].t += 0.1; }, 100); }); await pg.waitForTimeout(2600);
         const c1 = await eyes();
         await pg.evaluate(() => { clearInterval(window.__tick); const Y = window.__yt; window.__tick = setInterval(() => { Y[0].t += 0.1; if (Y[1].state === 1) Y[1].t += 0.1; }, 100); }); await pg.waitForTimeout(1500);
         const c2 = await eyes(); await pg.evaluate(() => clearInterval(window.__tick)); await pg.waitForTimeout(300);
-        ok('a left eye that says it is playing while its clock stands still, as the right eye runs on, is treated the same: the right eye is held and blanked, and let go when the left moves again', c1.st[1] === 2 && c1.blank.join() === 'false,true' && c1.hold === 'b' && c2.blank.join() === 'false,false' && c2.hold === '' && c2.st.join() === '1,1' && Math.abs(c2.t[1] - c2.t[0]) < 0.65 && (Math.abs(c2.t[1] - c2.t[0]) < 0.07 || c2.rate !== 1), JSON.stringify({ c1, c2 })); // (within reach they are not jumped together but eased, by the right eye's speed: so either in step already, or the speed step is at work)
+        ok('a left eye that says it is playing while its clock stands still, as the right eye runs on, is treated as out: it is shown, the right hidden but not paused; and both are shown when the left moves again', c1.st[1] === 1 && c1.blank.join() === 'false,true' && c1.out === 'a' && c2.blank.join() === 'false,false' && c2.out === '' && c2.st.join() === '1,1', JSON.stringify({ c1, c2 }));
         await pg.evaluate(() => { const Y = window.__yt; Y[0].playVideo(); window.__keep = setInterval(() => { Y[0].t += 0.05; Y[1].t += 0.05; }, 50); }); await pg.waitForTimeout(600);
         await pg.evaluate(() => clearInterval(window.__keep));
         await pg.evaluate(() => { const Y = window.__yt; Y[0].t = 50; Y[1].t = 49.8; }); await pg.waitForTimeout(450); const d1 = await eyes();
@@ -492,18 +503,13 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
           sh.head.recenter(); await new Promise((r) => setTimeout(r, 400)); return { opened, lost, again: off() }; });
         ok('the video opens with its middle straight in front of you though its window was last left behind and far below; lost to one side, Recenter brings it back in front', front.opened[0] < 1 && Math.abs(front.opened[1]) < 9 && front.lost[0] > 80 && front.again[0] < 1 && Math.abs(front.again[1]) < 9, JSON.stringify(front));
       }
-      // ---- the QC bot's cases for the two eyes: a wait that is given up really lets go; closing during a hold leaves nothing behind ----
+      // ---- closing the video while an eye is out leaves nothing behind ----
       {
-        const eyes2 = () => pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; return { st: Y.map((p) => p.state), blank: V.eyes.map((E) => !!E.blank), hold: V.hold || '', apart: !!V.apart, gave: V.log.gaveUp || 0, grace: Math.round((V.grace || 0) - performance.now()) }; });
-        await pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; V.grace = 0; V.giveUpMs = 3000; Y[0].playVideo(); Y[1].adv = true; Y[1].state = -1; }); // the right eye will not start, whatever it is told
-        await pg.waitForTimeout(1800); const h1 = await eyes2();
-        const nudged = await pg.evaluate(() => window.__yt[1].calls.filter((c) => c === 'playVideo').length);
-        await pg.waitForTimeout(2600); const h2 = await eyes2();
-        ok('an eye that never comes good: the other is held and it is asked to play again meanwhile; when the wait is given up both eyes are shown, the left plays on, and nothing is judged for a minute', h1.hold === 'a' && h1.blank.join() === 'true,false' && nudged >= 1 && h2.hold === '' && h2.blank.join() === 'false,false' && h2.st[0] === 1 && h2.gave === 1 && h2.grace > 50000, JSON.stringify({ h1, nudged, h2 }));
-        await pg.evaluate(() => { const V = window.__vid.VID; V.grace = 0; V.giveUpMs = 0; }); await pg.waitForTimeout(1500); const h3 = await eyes2(); // held again
+        await pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; V.grace = 0; Y[0].playVideo(); Y[1].adv = true; Y[1].state = -1; }); await pg.waitForTimeout(1800);
+        const h3 = await pg.evaluate(() => { const V = window.__vid.VID; return { out: V.out || '', blank: V.eyes.map((E) => !!E.blank) }; });
         await pg.evaluate(() => { window.__vid.closeVideo(); window.__yt = []; window.__home.APPS.video(); }); await pg.waitForTimeout(900);
-        const h4 = await pg.evaluate(() => { const V = window.__vid.VID; return { hold: V.hold || '', apart: !!V.apart, blank: V.eyes.map((E) => !!E.blank), st: window.__yt.map((p) => p.state) }; });
-        ok('closing the video during a hold leaves nothing behind: opened again, both eyes play and neither is blanked', h3.hold === 'a' && h4.hold === '' && h4.apart === false && h4.blank.join() === 'false,false' && h4.st.join() === '1,1', JSON.stringify({ h3: h3.hold, h4 }));
+        const h4 = await pg.evaluate(() => { const V = window.__vid.VID; return { out: V.out || '', apart: !!V.apart, blank: V.eyes.map((E) => !!E.blank), st: window.__yt.map((p) => p.state) }; });
+        ok('closing the video while one eye is out leaves nothing behind: opened again, both eyes play and neither is hidden', h3.out === 'b' && h3.blank.join() === 'true,false' && h4.out === '' && h4.apart === false && h4.blank.join() === 'false,false' && h4.st.join() === '1,1', JSON.stringify({ h3, h4 }));
       }
       // winding through the video: the bar along the top of the window, slid by a pinch and a turn of the head
       const wind = await pg.evaluate(async () => { const s = window.__home.wins.get('video').spec.spots.find((x) => x.id === 'wind'), P = window.__yt[0]; P.t = 10; const l0 = s.label(), v0 = s.value(); const n0 = P.calls.filter((c) => c === 'seekTo').length; for (let i = 0; i < 10; i++) s.slide(0.5 + i * 0.01); const burst = P.calls.filter((c) => c === 'seekTo').length - n0; await new Promise((r) => setTimeout(r, 900)); return { l0, v0, burst, t: P.t, other: window.__yt[1].t, label: s.label() }; });

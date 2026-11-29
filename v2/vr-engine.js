@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.24.0' };
+  const VRE = { version: '2.25.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2189,7 +2189,7 @@
     function closeVideo(stay) {
       if (!VID.on) return;
       const back = VID.fromWall && !stay; VID.fromWall = false;
-      VID.hold = ''; VID.holdWhy = ''; VID.apart = false; VID.offAt = 0; VID.grace = 0; VID.mv = null; VID.userPaused = false; VID.rate = 1; // (a hold does not outlive its video)
+      VID.out = ''; VID.apart = false; VID.offAt = 0; VID.grace = 0; VID.mv = null; VID.userPaused = false; VID.rate = 1; // (nothing of one video's troubles is carried to the next)
       VID.inFront = null; VID.fade = null; VID.busyAt = null; VID.dim = false; if (VID.btns === false && opts && opts.onFade) opts.onFade(true); VID.btns = true;
       VID.on = false; VID.closedAt = performance.now(); clearInterval(VID.timer);
       VID.players.forEach((p) => { try { p.destroy(); } catch (e) {} });
@@ -2273,7 +2273,8 @@
       const win = wins.open({ id: 'video', title: 'Video', w: 1.3, h: 0.8,
         draw(x, W) { wins.text(x, W, [VID.log.err || (VID.ready < VID.eyes.length ? 'Loading the video' : VID.title || ''), from()], { px: 44, y: 610 }); },
         spots: [bar,
-          B('play', 0, 0, () => (VID.playing ? 'Pause' : 'Play'), () => { const a = P0(); if (!a) return; VID.userPaused = !!VID.playing; if (VID.playing) a.pauseVideo(); else a.playVideo(); }), // (userPaused: paused by the owner, not held for an advert)
+          B('play', 0, 0, () => (VID.playing ? 'Pause' : 'Play'), () => { const a = P0(); if (!a) return; VID.userPaused = !!VID.playing; if (VID.playing) a.pauseVideo(); else { // Play also clears whatever the eyes were doing: both shown, both asked to play, five seconds before anything is judged
+            VID.apart = false; VID.offAt = 0; VID.out = ''; VID.grace = performance.now() + 5000; VID.eyes.forEach((E) => { E.blank = false; }); VID.players.forEach((pl) => { try { pl.playVideo(); } catch (err) {} }); } }), // (userPaused: paused by the owner, not held for an advert)
           B('back', 1, 0, 'Back 10 s', () => { const a = P0(); if (a) a.seekTo(Math.max(0, a.getCurrentTime() - 10), true); }),
           B('fwd', 2, 0, 'On 10 s', () => { const a = P0(); if (a) a.seekTo(a.getCurrentTime() + 10, true); }),
           B('sound', 3, 0, () => (VID.sound ? 'Sound off' : 'Sound on'), () => { const a = P0(); if (!a) return; VID.sound = !VID.sound; if (VID.sound) { a.unMute(); a.setVolume(100); a.playVideo(); VID.log.sound = 'asked'; } else a.mute(); }),
@@ -2303,6 +2304,8 @@
         win.pitch = up - (Math.atan((0.8 * (win.s || 1) * 0.4) / 2 / 1.5) + Math.atan(VID.half * 0.5625) + 0.035);
       };
       inFront(); VID.inFront = inFront;
+      // An iPhone in Low Power Mode draws 30 pictures a second and will not start a video by itself: said here, where it matters
+      if (sh.perf && sh.perf.ft > 30 && sh.perf.ft < 37) setTimeout(() => { if (VID.on) sh.note(['Low Power Mode looks to be on', 'Videos may not start: switch it off'], 5000); }, 1200);
       const make = () => {
         if (!VID.on) return;
         VID.eyes.forEach((E, i) => {
@@ -2332,60 +2335,46 @@
           if (!b || !b.getPlayerState) return;
           if (VID.list && a.getPlaylistIndex && b.playVideoAt && a.getPlaylistIndex() >= 0 && a.getPlaylistIndex() !== b.getPlaylistIndex()) { b.playVideoAt(a.getPlaylistIndex()); return; } // (the same film of the list in both eyes)
           // ---- the same picture in both eyes ----
-          // The two players are separate, and YouTube may give one of them an advert and not the other, or two
-          // different adverts (the phone, 28 Nov 2026: the video in one eye, an advert in the other). The player
-          // does not say "advert", and it goes on reporting the video's own length through one (the phone's
-          // screenshot of 29 Nov: the eye in the advert showed "0:03 of 67:24"), so length is no sign. What does
-          // show is that a player in an advert, or stuck loading, is not "playing" (its state is unstarted or
-          // buffering) while it should be. So, when that has lasted a second:
-          //   - one eye playing the video, the other not playing: the playing eye is held (paused) and blanked,
-          //     and the other is left in view to play out its advert; when it too is playing, the held one is let
-          //     go and both are set to the same moment;
-          //   - neither playing (an advert each): only the left eye, which has the sound, is shown until one plays.
-          // An advert is never hidden from both eyes. After two and a half minutes it gives up and shows both.
+          // The two players are separate, and YouTube may give one of them an advert and not the other; or one may
+          // simply fail to start (an iPhone in Low Power Mode will not start a video by itself). The player does not
+          // say which. An earlier version paused the good eye to wait for the other; on the phone (29 Nov 2026, Low
+          // Power Mode, after an advert) that left one eye on a still picture and the other blank for good, and no
+          // button helped. So now NOTHING IS PAUSED here, and nothing can be left waiting:
+          //   - an eye is "out" when it is not playing (unstarted, loading, cued, or the left one paused by nobody
+          //     here), or says it is playing while its clock stands still and the other's runs;
+          //   - one eye out, for a second (two and a half if it is only loading): for the first 20 seconds the eye
+          //     that is out is the one shown and the playing eye is hidden, since it is most likely an advert, which
+          //     should be seen; after 20 seconds it is taken to be stuck, and the playing eye is shown instead;
+          //   - both out: the left eye, which has the sound, is shown;
+          //   - an eye that is out is asked to play every two seconds;
+          //   - when neither is out, both are shown and the right is brought to the left's moment.
           const now2 = performance.now(), tA = a.getCurrentTime() || 0, tB = b.getCurrentTime() || 0, sB = b.getPlayerState(), E0 = VID.eyes[0], E1 = VID.eyes[1];
-          // Two signs, either of which will do, as it is not known which the phone gives.
-          //   By state: the player is unstarted, loading or cued; or the left one is paused though nobody here paused it.
-          //     (The right one being paused is no sign: it is only ever paused from here, and is simply started again.)
-          //   By clock: it says it is playing but its clock stands still while the other eye's clock runs. A clock
-          //     "runs" when it has gone forward by small steps twice in a row; a jump, as when the video is wound, is not running.
           const mv = (VID.mv = VID.mv || [{ t: -1, at: 0, run: 0 }, { t: -1, at: 0, run: 0 }]);
-          [tA, tB].forEach((t, i) => { const m = mv[i], d = t - m.t; if (d > 0.04 && d < 1.5) { if (++m.run >= 2) m.at = now2; } else m.run = 0; m.t = t; });
+          [tA, tB].forEach((t, i) => { const m = mv[i], d = t - m.t; if (d > 0.04 && d < 1.5) { if (++m.run >= 2) m.at = now2; } else m.run = 0; m.t = t; }); // (a clock "runs" when it has gone forward by small steps twice in a row; a jump is not running)
           const movA = now2 - mv[0].at < 1000, movB = now2 - mv[1].at < 1000, idle = (s) => s === -1 || s === 3 || s === 5;
-          const aState = idle(st) || (st === 2 && VID.hold !== 'a'), bState = idle(sB), aClock = st === 1 && !movA && movB, bClock = sB === 1 && !movB && movA;
-          const aOut = aState || aClock, bOut = bState || bClock, held = VID.hold === 'a' || VID.hold === 'b';
-          // while one eye is held, the wait is for the other to come good by the same sign that showed it bad
-          let off = VID.hold === 'a' ? (VID.holdWhy === 'clock' ? !movB : sB !== 1) : VID.hold === 'b' ? (VID.holdWhy === 'clock' ? !movA : st !== 1) : aOut || bOut;
-          off = off && !VID.userPaused && now2 > (VID.grace || 0);
-          // Loading is ordinary after the video is wound or the eyes are put back in step, and lasts a moment; acted on
-          // at once, each rejoining set the other eye loading and the two took turns going dark. So an eye that is only
-          // loading is given two and a half seconds, and after a rejoining nothing is judged for three.
-          const slow = !held && !aClock && !bClock && st !== -1 && sB !== -1 && !(st === 2 && VID.hold !== 'a') && (st === 3 || sB === 3 || st === 5 || sB === 5);
+          const aOut = idle(st) || st === 2 || (st === 1 && !movA && movB), bOut = idle(sB) || (sB === 1 && !movB && movA); // (the right eye paused is no sign: only the follower below pauses it, and starts it again)
+          const slow = !aOut ? sB === 3 : !bOut ? st === 3 : false; // (only loading: given longer before anything is done)
+          const off = !VID.userPaused && now2 > (VID.grace || 0) && (aOut || bOut);
           if (off) VID.offAt = VID.offAt || now2; else VID.offAt = 0;
-          const gaveUp = off && now2 - VID.offAt >= (VID.giveUpMs || 150000); // (two and a half minutes: stop waiting, show both, and leave them be for a minute)
-          if (off && !gaveUp && now2 - VID.offAt > (slow ? 2500 : 900)) {
+          const since = off ? now2 - VID.offAt : 0;
+          if (off && since > (slow ? 2500 : 900)) {
             if (!VID.apart) { VID.apart = true; VID.log.adverts = (VID.log.adverts || 0) + 1; VID.told = false; }
-            if (!VID.told && now2 - VID.offAt > 4000) { VID.told = true; sh.note(['An advert, or loading,', 'in one eye: one moment'], 3500); } // (said only if it lasts: a video is often a second or two in starting)
-            if (!held && bOut && !aOut) { VID.hold = 'a'; VID.holdWhy = bState ? 'state' : 'clock'; }       // the right eye has the advert: the left waits
-            else if (!held && aOut && !bOut) { VID.hold = 'b'; VID.holdWhy = aState ? 'state' : 'clock'; }  // the left eye has the advert: the right waits
-            // (the eye being waited for is asked to play every two seconds: one that never started would otherwise never start)
-            const nudge = now2 - (VID.nudgeAt || 0) > 2000; if (nudge) VID.nudgeAt = now2;
-            if (VID.hold === 'a') { if (st === 1) a.pauseVideo(); E0.blank = true; E1.blank = false; if (nudge && sB !== 1) { try { b.playVideo(); } catch (err) {} } }
-            else if (VID.hold === 'b') { if (sB === 1) b.pauseVideo(); E1.blank = true; E0.blank = false; if (nudge && st !== 1) { try { a.playVideo(); } catch (err) {} } }
-            else { E1.blank = true; E0.blank = false; }                                                    // an advert each: the left one is watched
+            const stuck = since > (VID.switchMs || 20000);
+            VID.out = aOut && bOut ? 'ab' : aOut ? 'a' : 'b';
+            if (aOut && bOut) { E0.blank = false; E1.blank = true; }
+            else if (aOut) { E0.blank = stuck; E1.blank = !stuck; }
+            else { E1.blank = stuck; E0.blank = !stuck; }
+            if (stuck && !VID.told) { VID.told = true; VID.log.stuck = (VID.log.stuck || 0) + 1; sh.note(aOut && bOut ? ['The video has not started', 'Low Power Mode stops it: switch it off'] : ['One eye has not started', 'Showing the other'], 4000); }
+            if (now2 - (VID.nudgeAt || 0) > 2000) { VID.nudgeAt = now2; try { if (aOut) a.playVideo(); if (bOut) b.playVideo(); } catch (err) {} }
             return;
           }
-          if (VID.apart && (!off || gaveUp)) { // both are ready: together again (or the wait has been given up)
-            VID.apart = false; E0.blank = false; E1.blank = false; VID.offAt = 0;
-            const was = VID.hold; VID.hold = ''; VID.holdWhy = ''; mv[0].at = mv[1].at = now2; VID.grace = now2 + (gaveUp ? 60000 : 3000); // (grace before anything is judged again)
-            if (gaveUp) VID.log.gaveUp = (VID.log.gaveUp || 0) + 1;
-            if (was === 'a' || (gaveUp && a.getPlayerState() !== 1)) a.playVideo();
-            const tNow = a.getCurrentTime() || 0;
-            if (Math.abs(tNow - (b.getCurrentTime() || 0)) > 0.6) b.seekTo(tNow + 0.05, true); // (a jump sets the player loading; within reach, the speed step below closes it instead)
-            if (b.getPlayerState() !== 1) b.playVideo();
+          if (VID.apart && !off) { // neither is out: together again
+            VID.apart = false; VID.out = ''; E0.blank = false; E1.blank = false; mv[0].at = mv[1].at = now2; VID.grace = now2 + 3000; // (three seconds before anything is judged again: the jump below sets a player loading)
+            if (Math.abs(tA - tB) > 0.6) b.seekTo(tA + 0.05, true);
+            if (b.getPlayerState() !== 1 && st === 1) b.playVideo();
             return;
           }
-          if (!VID.apart) { if (E0) E0.blank = false; if (E1) E1.blank = false; }
+          if (!VID.apart) { VID.out = ''; if (E0) E0.blank = false; if (E1) E1.blank = false; }
           if (off) return; // (not yet a second: wait and see)
           // In step to a sixteenth of a second. A small drift is closed by running the right eye a little fast or
           // slow (it is silent, so that cannot be heard, and nothing stops to reload); only a large one is jumped.

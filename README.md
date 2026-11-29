@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.24.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.25.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -84,6 +84,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 **28 Nov 2026: the Planetary Atlas opens inside the home screen too** (atlas v15mk2.68): straight into VR, on the home's camera, picture and hand finder, with Exit VR, looking down or holding the button to come back. While it is borrowed the home's finder sees one hand, so the atlas's two-hand zoom is not available there.
 
 **2.16.1 (28 Nov 2026): no camera, and no word of why.** Screenshots from the phone showed the home saying it had no camera, and a game then asking for the camera itself. The home's camera had not been opened at Start. The camera box on the start page is now ticked afresh every time the page is shown (a browser restores an unticked box through every reload); when there is no camera the room says so and why (the box, or the phone's own word for the failure), and the report carries the same.
+
+**2.25.0 (29 Nov 2026): the two eyes of the video: nothing is paused, nothing is left waiting.** On the phone (Low Power Mode, after an advert) the left eye sat on a still picture, the right was blank, and no button helped: the logic that paused one eye to wait for the other had stuck. That logic is gone. An eye that is not playing is shown for up to 20 seconds, with the playing eye hidden (it is most likely an advert); after that it is taken to be stuck and the playing eye is shown instead. Nothing is paused. Play clears everything and asks both eyes to play. Opening a video in Low Power Mode says so, since an iPhone in that mode will not start a video by itself.
 
 **2.24.0 (29 Nov 2026): Paint.** A Paint tile opens a white sheet in the room with a strip of tools along its foot: eight colours, three brush widths, Eraser, Undo, Clear, and a switch for what the brush is. **Brush: head**: the ring is the brush tip; pinch and turn your head, with no arm travel. **Brush: hand**: the pinching fingers are the brush, the middle of the camera's picture spread over the whole sheet, a gold dot showing where it is. A pinch puts the brush down, opening the fingers lifts it. The drawing lasts while the page is open. It is `VRE.paint()` in the engine.
 

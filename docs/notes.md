@@ -544,3 +544,17 @@ Checks: a held pinch while the head turns draws one black stroke on the way and 
 Also in this push: an older check swept the ring slowly sideways onto a tile; the twelfth tile put another tile in its path, which was picked on the way (a ring kept a second on any tile it crossed onto picks it: as designed, and worth knowing). The check now comes down onto a top-row tile from the empty space above.
 
 Grade: 86% (asked 17 of 20: no saving, and "like MS Paint" has more tools than this; safe 20; smooth 13 of 15: the sheet is sent to the graphics chip each picture while a stroke is being drawn, unmeasured on the phone; body 10; owner 10; clear 6 of 10; rules 5; house 5 of 10).
+
+## 29 Nov 2026: 2.25.0: the hold-and-wait logic for the two eyes is taken out
+
+The owner: "it just keeps the thumbnail in one eye and plays sound". Asked (four questions): the left eye shows the still and the right is empty; it happens after an advert; Low Power Mode is on; no button helps.
+
+Reading: an advert in the left eye, so the right was paused and blanked to wait (hold 'b'); the advert ended but the left never came back to "playing" in a way the logic recognised (in Low Power Mode an iPhone will not start a video without a touch, and a call from the page is not a touch), so the right stayed paused and blank. The give-up was two and a half minutes away. The QC review had flagged the same family of fault (a wait that is never released) and the fix made was only to the give-up.
+
+The design was wrong for what cannot be known. The player will not say "advert", will not say "I need a touch", and a page cannot touch it. Holding one eye for the other assumes the other will come back. So: no pausing at all. An eye that is out (not playing, or its clock still while the other's runs) is shown for 20 s with the playing eye hidden, because it is most likely an advert and an advert should be seen; past 20 s it is taken to be stuck and the playing eye is shown instead, the stuck one hidden and asked to play every two seconds. Both out: the left is shown, and after 20 s a note says Low Power Mode stops videos starting. Play clears all of it. The cost against the old design: during an advert in one eye the other eye's video runs on unseen (its sound is heard if it is the left), so up to 20 s of picture can be missed; Back 10 s is there.
+
+Also: opening a video with pictures arriving at 30 a second says "Low Power Mode looks to be on: videos may not start".
+
+Checks rewritten for the new rule: advert right, advert left (neither eye paused, both rejoined); the phone's case (an eye that never starts again: shown first, then the playing eye shown instead, nudged, the other never paused); Play clears it; loading is left alone; the still-clock sign; closing while an eye is out. With the switch to the playing eye taken out, the check of the phone's case fails; the Play check passes either way in the rig, as the stand-in players start when asked.
+
+Grade: 85% (asked 15 of 20: the phone's case is reasoned from four answers, not seen; and in Low Power Mode a video may still not start at all, which no page can cure; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10).
