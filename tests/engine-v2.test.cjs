@@ -139,7 +139,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
   { const v = pure.realApps.find((x) => x.name === 'Video'); ok('the Video tile is in the list, as a window of the home itself', !!v && v.inside === false, JSON.stringify(v)); }
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real));
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 12 && pure.real[1] === 0, JSON.stringify(pure.real));
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -247,7 +247,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 11 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 12 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   // ---- two hands at home: both are found, one is followed, and it stays the same one ----
   {
@@ -333,6 +333,37 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await pg.evaluate(() => { window.__fake.on = true; window.__home.sh.dev.set(true); }); await pg.waitForTimeout(900);
     const dv = await pg.evaluate(() => { const b = document.getElementById('vreDevBox'), p = b.querySelectorAll('.vreDev'); return { shown: !b.hidden, panels: p.length, text: p[0] ? p[0].querySelector('pre').textContent : '', z: getComputedStyle(b).zIndex, fig: window.__home.sh.dev.figures() }; });
     ok('dev view: a panel in each eye shows the hand seen, how often it is looked for and found, and by whom', dv.shown && dv.panels === 2 && /HAND SEEN \(home looking\)/.test(dv.text) && /looks\/s, found \d+%/.test(dv.text) && dv.fig.perSec > 5 && dv.fig.foundPct > 80, JSON.stringify(dv.text));
+    // ---- paint: a sheet to draw on; the ring or the hand is the brush, a pinch puts it down ----
+    {
+      const at = (px, py) => lookAt(pg, '__home', 'K.paint.mesh', (px / 1200 - 0.5) * 1.5, (0.5 - py / 890) * (1.5 * 890 / 1200));
+      const pix = (px, py) => pg.evaluate(([a, b]) => Array.from(window.__home.paint.canvas.getContext('2d').getImageData(a, b, 1, 1).data).slice(0, 3).join(), [px, py]);
+      const ps = () => pg.evaluate(() => { const S = window.__home.paint.S; return { on: S.on, n: S.strokes.length, col: S.col, size: S.size, mode: S.mode, erase: S.erase, tiles: window.__home.home.shown }; });
+      await pg.evaluate(() => { const K = window.__home; K.wins.closeAll(); window.__fake.on = true; window.__fake.pinch = false; VRE.store.set('vrPaintMode', 'head'); K.paint.S.mode = 'head'; K.APPS.paint(); }); await pg.waitForTimeout(500);
+      const p0 = await ps(), white = await pix(500, 200);
+      await at(300, 200); await pinch(pg, true); await at(400, 200); await pg.waitForTimeout(120); await at(500, 200); await pg.waitForTimeout(120); await at(700, 300); await pg.waitForTimeout(120); await pinch(pg, false);
+      const p1 = await ps(), ink = await pix(500, 200), far = await pix(100, 600);
+      ok('Paint opens a white sheet and the tiles step aside; with the ring as the brush, a pinch held while the head turns draws one black stroke along the way, and nowhere else', p0.on && p0.tiles === false && white === '255,255,255' && p1.n === 1 && ink === '17,17,17' && far === '255,255,255', JSON.stringify({ p0, p1, white, ink, far }));
+      await at(14 + 84 + 38, 765); await pinch(pg, true); await pinch(pg, false);        // the red swatch
+      await at(700 + 2 * 96 + 44, 765); await pinch(pg, true); await pinch(pg, false);   // the widest brush
+      const p2 = await ps();
+      await at(300, 500); await pinch(pg, true); await at(600, 500); await pg.waitForTimeout(150); await pinch(pg, false);
+      const red = await pix(450, 500), p3 = await ps();
+      await at(14 + 236 + 113, 845); await pinch(pg, true); await pinch(pg, false);      // Undo
+      const gone = await pix(450, 500), p4 = await ps(), kept = await pix(500, 200);
+      ok('a pinch on a tool picks it (red, the widest brush) and draws nothing; the next stroke is red; Undo takes back that stroke alone', p2.col === 1 && p2.size === 2 && p2.n === 1 && red === '214,40,40' && p3.n === 2 && gone === '255,255,255' && p4.n === 1 && kept === '17,17,17', JSON.stringify({ p2, red, p3, gone, p4 }));
+      await at(14 + 3 * 236 + 113, 845); await pinch(pg, true); await pinch(pg, false);  // Brush: hand
+      const p5 = await ps();
+      await at(200, 120); await pg.waitForTimeout(300); await pinch(pg, true, 500); await pinch(pg, false);
+      const handSpot = await pg.evaluate(() => { const S = window.__home.paint.S, s = S.strokes[S.strokes.length - 1], L = window.__home.sh.dev.lm, cl = (v) => Math.max(0, Math.min(1, v)); const want = L ? [cl(((L[4].x + L[8].x) / 2 - 0.2) / 0.6) * 1200, cl(((L[4].y + L[8].y) / 2 - 0.2) / 0.6) * 720] : [-1, -1]; return s && s.pts ? [Math.round(s.pts[s.pts.length - 1][0]), Math.round(s.pts[s.pts.length - 1][1]), S.strokes.length, Math.round(want[0]), Math.round(want[1])] : null; });
+      const handInk = handSpot ? await pix(handSpot[0], handSpot[1]) : '';
+      ok('switched to the hand as the brush, a pinch draws where the hand is on the sheet (worked out from where the pinching fingers of the stand-in hand are in the picture from the camera), not where the ring is', p5.mode === 'hand' && !!handSpot && handSpot[2] === 2 && Math.abs(handSpot[0] - handSpot[3]) < 40 && Math.abs(handSpot[1] - handSpot[4]) < 40 && Math.hypot(handSpot[0] - 200, handSpot[1] - 120) > 200 && handInk === '214,40,40', JSON.stringify({ p5, handSpot, handInk }));
+      await at(14 + 2 * 236 + 113, 845); await pinch(pg, true); await pinch(pg, false);  // Clear
+      const cleared = await pix(500, 200);
+      await at(14 + 4 * 236 + 113, 845); await pinch(pg, true); await pinch(pg, false);  // Close
+      const p6 = await ps();
+      ok('Clear wipes the sheet and Close puts it away and brings the tiles back', cleared === '255,255,255' && p6.on === false && p6.tiles === true, JSON.stringify({ cleared, p6 }));
+      await pg.evaluate(() => { window.__home.paint.S.mode = 'head'; VRE.store.set('vrPaintMode', 'head'); window.__home.paint.S.strokes.length = 0; });
+    }
     const before = await pg.evaluate(() => ({ gum: window.__gum, tracks: window.__home.sh.S.stream.getVideoTracks()[0].readyState }));
     await pg.evaluate(() => { window.__shown = 0; window.__back = 0; window.__home.sh.play('tests/fixtures/hosted.html?from=home', { onShown() { window.__shown++; }, onBack() { window.__back++; } }); });
     const early = await pg.evaluate(() => { const S = window.__home.sh.S; return { paused: !!S.paused, opacity: S.game.frame.style.opacity }; });
@@ -678,12 +709,13 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const q2 = await opened(), jumpedSeen = await pr.evaluate(() => window.__home.sh.pointer.state.noArm > 0);
     ok('the view jumping of itself arms nothing: back after a pause with the ring on a tile, and straight ahead set again onto a tile, three seconds each, and nothing has opened', q1 === '' && q2 === '' && jumpedSeen, JSON.stringify({ q1, q2 }));
     // (3) a slow, careful approach from empty space onto a tile (about four degrees a second) is picked
-    const ab = await dirOf('about');
     await look(70, 40); await pr.waitForTimeout(2200);
-    for (let i = 14; i >= 0; i--) { await look(ab[0] + i * 0.9, ab[1]); await pr.waitForTimeout(220); }
+    // (down onto a tile of the top row from the empty space above it, so no other tile lies on the way)
+    const top = await dirOf('Skeet VR');
+    for (let i = 14; i >= 0; i--) { await look(top[0], top[1] + i * 0.9); await pr.waitForTimeout(220); }
     await pr.waitForTimeout(1500);
     const q3 = await opened();
-    ok('a slow, careful approach onto a tile, four degrees a second, is picked when the ring rests there', q3 === 'about', q3);
+    ok('a slow, careful approach onto a tile, four degrees a second, is picked when the ring rests there', q3 === 'card', q3);
     await closeAll();
     await ctx.close();
   }

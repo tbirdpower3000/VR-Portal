@@ -37,6 +37,14 @@
       "about": "A wall of YouTube videos; the one you pick plays on a screen in the room."
     },
     {
+      "name": "Paint",
+      "icon": "🎨",
+      "kind": "window",
+      "app": "paint",
+      "color": "#a8327a",
+      "about": "A sheet to draw on. Pinch to put the brush down."
+    },
+    {
       "name": "Surroundings",
       "icon": "🌗",
       "kind": "window",

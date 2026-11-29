@@ -530,3 +530,17 @@ Grade: 86% (asked 16 of 20: scrolling is by pages, not a free scroll, and withou
 The push of 2.23.0 (03:10 UTC) got "startup_failure" for both the checks and the Pages deploy, twice; nothing in the workflow file had changed. Re-run at about 10:45 UTC they started normally: the deploy passed (so the wall went live then, some seven hours after it was pushed) and the checks ran. Cause not known from here (the account's Actions settings and GitHub's status page are outside this session's reach).
 
 The checks then failed on one line: after a hold made on the "clock stands still" sign, the two eyes were 0.5 s apart where the check allowed 0.4. That is 2.22.0's change working as meant (within 0.6 s the right eye is eased back by speed, not jumped); the check dated from when it was jumped. It now allows up to 0.65 s provided the eyes are either in step or the speed step is on. It had passed here and on the first GitHub run by timing.
+
+## 29 Nov 2026: 2.24.0: Paint
+
+Asked: "can we make a game that works like ms paint so I could draw". Asked back (the owner had said to ask more): brush by head, by hand, or both with a switch (both); a flat sheet or strokes in the air (flat); which tools (colours and sizes; eraser, undo, clear; not fill and shapes, not saving); a tile in the home or its own game (a tile).
+
+How. One board, 1.5 m wide at 1.5 m: a 1200 by 720 sheet above a 170-point strip of tools, one canvas, one pointer target. Tools are picked on the pinch's release, as everything else is. Drawing cannot wait for a release or for the pointer's 2.5 degrees of "this is a drag", so the board reads the pointer's state each picture instead: while the pinch is locked on the board, the ring's place on the sheet is the brush (head), or, in hand mode, the midpoint of thumb tip and finger tip in the camera's picture, the middle six tenths of it mapped to the whole sheet and eased. A pinch that drew a stroke does not also pick the tool it ends on. The drawing is kept as strokes, so Undo removes exactly the last one and Clear is itself undoable; 600 strokes at most. The tiles step aside while the sheet is open, the sheet opens in front of the viewer and follows Recenter, and Home closes it.
+
+Not done: saving the picture; fill; shapes. With no hand in sight nothing can be drawn (a rest or the viewer's button is a single pick, not a held pinch).
+
+Checks: a held pinch while the head turns draws one black stroke on the way and nowhere else; a pinch on red and on the widest brush picks them and draws nothing; the next stroke is red; Undo removes it alone; with the hand as brush the stroke lands where the hand is, not where the ring is; Clear wipes; Close brings the tiles back. Only the rig: how a head-drawn line feels, and whether the hand brush is steady enough, are for the phone.
+
+Also in this push: an older check swept the ring slowly sideways onto a tile; the twelfth tile put another tile in its path, which was picked on the way (a ring kept a second on any tile it crossed onto picks it: as designed, and worth knowing). The check now comes down onto a top-row tile from the empty space above.
+
+Grade: 86% (asked 17 of 20: no saving, and "like MS Paint" has more tools than this; safe 20; smooth 13 of 15: the sheet is sent to the graphics chip each picture while a stroke is being drawn, unmeasured on the phone; body 10; owner 10; clear 6 of 10; rules 5; house 5 of 10).
