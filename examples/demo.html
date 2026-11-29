@@ -66,7 +66,7 @@
     }
   }
   requestAnimationFrame(frame);
-  window.__demo = { lens, camera, look(y, p) { yaw = y * Math.PI / 180; pitch = p * Math.PI / 180; } };
+  window.__demo = { lens, camera, renderer, scene, look(y, p) { yaw = y * Math.PI / 180; pitch = p * Math.PI / 180; } };
 })();
 </script>
 </body>

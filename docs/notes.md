@@ -590,3 +590,13 @@ The check: `node scripts/build-v2.cjs --check`, first in GitHub's run and in the
 For whoever works here next (there is another session): change `v1/vr-engine.js` or `v2/src/spatial.js`, never `v2/vr-engine.js`; bump v2's version on the first line of spatial.js; run the build; commit all three.
 
 Grade: 90% (asked 20; safe 18 of 20: v1 took in twenty additions at once, each inert by reading and by the games' play-through, none tried on the phone; smooth 15; owner 10; house 10; clear, body and rules not affected; 73 of 75, set at 90 for the size of the change to v1).
+
+## 29 Nov 2026: 1.9.0 / 2.28.0: VRE.lensKit (stage 1 of the atlas onto the engine)
+
+Asked: "can we get atlas to run on the VR-Portal when it's in VR mode". Asked back: the atlas already opens in VR inside the home; what it does not do is use the engine (about 1,100 lines of its own lens, hand and head code). The owner chose: move its VR onto the engine, in three stages (the two-lens drawing; the camera and hand finder; the head).
+
+Stage 1, engine side. The atlas's lens fitting and the games' are the same viewer, figures and shader, but not the same shape: the atlas has a drawing surface a view (the globe's and the map's), gives the scene, camera and eye distance at each picture (the eyes are set by how far off the world is), and steps sharpness by the off-screen picture's size (1, 0.85, 0.7, 0.55), not by the screen's pixel ratio. `VRE.lens` binds to one renderer, one scene and the setup page's controls. So the atlas's form came into the engine as it stood: `VRE.lensKit`. The viewer's figures and the shader are now in the engine twice (`lens` and `lensKit`); making `lens` a caller of `lensKit` is the tidy end of this, left for after the atlas is across.
+
+Checks: both eyes drawn with one set of pictures a surface; `lensKit` and `lens` agree on how far each eye sees each way; late pictures for a second step the sharpness down and the page is told the pace. All else as before: drift check, 35 v1 checks, 139 v2 checks, both games in both modes.
+
+Grade: 92% (asked 18 of 20: one stage of three, by agreement; safe 20; smooth 15; house 10; of 65 that apply... 63 of 65, set at 92 until the atlas uses it).

@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
     const out = [], ok = (name, pass, got) => out.push({ name, pass: !!pass, got });
     const near = (a, b, tol) => Math.abs(a - b) <= (tol || 1e-6);
     ok('engine has a version', /^\d+\.\d+\.\d+$/.test(VRE.version), VRE.version);
-    ok('every part is there', ['mirror', 'subdivide', 'store', 'qr', 'screen', 'lens', 'textPlane', 'drawText', 'OneEuro', 'med3', 'Motion', 'camera', 'lensChoice', 'hands', 'head', 'eyes', 'homeStart', 'exitTo', 'steady', 'glide', 'handGuard', 'lookGate', 'fileStore', 'recorder', 'sound'].every((k) => VRE[k]));
+    ok('every part is there', ['mirror', 'subdivide', 'store', 'qr', 'screen', 'lens', 'lensKit', 'textPlane', 'drawText', 'OneEuro', 'med3', 'Motion', 'camera', 'lensChoice', 'hands', 'head', 'eyes', 'homeStart', 'exitTo', 'steady', 'glide', 'handGuard', 'lookGate', 'fileStore', 'recorder', 'sound'].every((k) => VRE[k]));
     ok('mirror calls left then right', JSON.stringify(VRE.mirror((s) => s)) === '[-1,1]');
     ok('subdivide(0) is the whole picture', JSON.stringify(VRE.subdivide(0)) === '[{"s":1,"cx":0.5,"cy":0.5}]');
     const g = VRE.subdivide(1).map((c) => [c.cx, c.cy]);
@@ -43,6 +43,16 @@ const server = http.createServer((req, res) => {
     ok('subdivide(2): forty-nine quarter-size parts, all inside the picture', g2.length === 49 && g2.every((c) => c.s === 0.25 && c.cx - c.s / 2 >= -1e-9 && c.cx + c.s / 2 <= 1 + 1e-9 && c.cy - c.s / 2 >= -1e-9 && c.cy + c.s / 2 <= 1 + 1e-9), g2.length);
     // lens fitting, on an iPhone-sized screen (852 x 393 points)
     const L = __demo.lens, u = L.uniforms, wmm = innerWidth / (460 / 3 / 25.4);
+    { // the lens fitting for a page with several drawing surfaces (the atlas's own, moved into the engine in 1.9.0)
+      const K = window.__demo, D = Math.PI / 180, paced = [];
+      const kit = VRE.lensKit({ size: () => 100, onPace: (ms) => paced.push(ms) });
+      let threw = ''; try { kit.render(K.renderer, K.scene, K.camera, 0.032); kit.render(K.renderer, K.scene, K.camera, 0.032); } catch (e) { threw = String(e); }
+      const L = kit.all()[0] || {}, f = K.lens.fov, e = L.ext || {};
+      ok('lensKit draws both eyes through the lens for a scene and camera given at each picture, and keeps one set of pictures a drawing surface', !threw && kit.all().length === 1 && L.ew > 64 && L.eh > 64 && L.rt && L.rt.width === L.ew * 2, threw || [L.ew, L.eh].join());
+      ok('lensKit and lens agree on how far each eye sees each way (the same viewer, the same figures)', near(Math.atan(e.outer) / D, f.outer, 0.01) && near(Math.atan(e.inner) / D, f.inner, 0.01) && near(Math.atan(e.up) / D, f.up, 0.01) && near(Math.atan(e.down) / D, f.down, 0.01), JSON.stringify([e, f]));
+      const w0 = L.ew, now = performance.now(); L.ema = 30; L.last = now - 30; L.slowAt = now - 1100; kit.render(K.renderer, K.scene, K.camera, 0.032);
+      ok('lensKit puts smooth before sharp: pictures late for a second and each eye is drawn a step less sharp, and the page is told the pace', L.q === 0.85 && L.ew < w0 && L.holdTo > now && paced.length >= 1, [L.q, w0, L.ew, paced.length].join());
+    }
     ok('lens centres are 63.9 mm apart', near((u.cR.value.x - u.cL.value.x) * wmm, 63.9, 0.01), ((u.cR.value.x - u.cL.value.x) * wmm).toFixed(2));
     ok('lens centres mirror about the middle of the screen', near(u.cL.value.x + u.cR.value.x, 1) && near(u.cL.value.y, u.cR.value.y));
     ok('lens centres are 32.2 mm above the bottom edge (35 mm less the bezel)', near(u.cL.value.y * (innerHeight / (460 / 3 / 25.4)), 32.2, 0.01));

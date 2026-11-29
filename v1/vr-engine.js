@@ -5,6 +5,7 @@
 //   VRE.qr()             the QR code on a setup page
 //   VRE.screen()         the drawing surface, with its resolution lowered while frames run slow
 //   VRE.lens()           fitting each eye's picture to the viewer's lenses
+//   VRE.lensKit()        the same fitting for a page with several drawing surfaces and its own cameras (the atlas; 1.9.0)
 //   VRE.textPlane / VRE.drawText   signs made of text, in the scene
 //   VRE.OneEuro / VRE.med3         the filters that steady a hand
 //   VRE.Motion           the atlas's tracker for a moving hand: lead on fast moves, more smoothing on a jittery still one
@@ -26,7 +27,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.8.0' };
+  const VRE = { version: '1.9.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -444,6 +445,124 @@
       return st;
     }
     return { startCamera, stopCam };
+  };
+
+  // ---------- the lens fitting, for a page with several drawing surfaces ----------
+  // The same fitting as VRE.lens, in the form the Planetary Atlas needs and from where it was first written (its own
+  // text, moved here in 1.9.0 so the atlas and the games share one): any number of drawing surfaces (the atlas has
+  // one for a globe and one for the map), each with its own off-screen pictures; the scene, the camera and the
+  // distance between the eyes given afresh at every picture (the atlas sets the eyes by how far away the world is);
+  // and sharpness stepped down when pictures run late, by the size of the off-screen picture rather than the screen's
+  // pixel ratio. Smooth comes before sharp: over 20 ms between pictures for a second, each eye is drawn a step less
+  // sharp (down to 55% across); quick for five seconds, a step sharper again, but not within twelve seconds of a step down.
+  //   const kit = VRE.lensKit({ size: () => 100, onPace: (ms) => {} });   size: the picture size in percent (the vrLens setting)
+  //   kit.render(renderer, scene, camera, halfEyeDistance)                 one picture, both eyes, through the lens
+  //   kit.all()                                                            each surface's state: { q, ema, ew, eh, ... }
+  VRE.lensKit = function (opts) {
+    const o = opts || {}, sizeOf = () => +(o.size ? o.size() : 100) || 100;
+    const VIEWER = { lensSep: 63.9, toScreen: 39.3, baseline: 35, k1: 0.33582564, k2: 0.55348791, maxDeg: 45 }, PT_PER_MM = 460 / 3 / 25.4, BEZEL_MM = 2.8;
+    const lensM = new THREE.Matrix4(), lensCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), lensOf = new Map(), sz = new THREE.Vector2(), LENS_Q = o.steps || [1, 0.85, 0.7, 0.55];
+    const lensStretch = (x) => x * (1 + VIEWER.k1 * x * x + VIEWER.k2 * x * x * x * x);
+    function lensFor(r) {
+      let L = lensOf.get(r);
+      if (L) return L;
+      const mat = new THREE.ShaderMaterial({
+        depthTest: false, depthWrite: false,
+        uniforms: { map: { value: null }, size: { value: new THREE.Vector2() }, cL: { value: new THREE.Vector2() }, cR: { value: new THREE.Vector2() }, fL: { value: new THREE.Vector4() }, fR: { value: new THREE.Vector4() }, k: { value: new THREE.Vector2(VIEWER.k1, VIEWER.k2) }, rmax: { value: 1 } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: [
+          'precision highp float;',
+          'uniform sampler2D map; uniform vec2 size, cL, cR, k; uniform vec4 fL, fR; uniform float rmax; varying vec2 vUv;',
+          'void main() {',
+          '  bool right = vUv.x > 0.5;',
+          '  vec2 c = right ? cR : cL; vec4 f = right ? fR : fL;',
+          '  vec2 p = (vUv - c) * size;',                       // this spot on the screen, from the lens centre, in screen-to-lens distances
+          '  float r2 = dot(p, p);',
+          '  vec2 v = p * (1.0 + k.x * r2 + k.y * r2 * r2);',   // where the lens makes that spot appear: the direction to show there
+          '  vec2 t = vec2((v.x + f.x) / (f.x + f.y), (v.y + f.z) / (f.z + f.w));',
+          '  float shade = 1.0 - smoothstep(rmax * 0.87, rmax, length(v));',
+          '  if (t.x < 0.0 || t.x > 1.0 || t.y < 0.0 || t.y > 1.0) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);',
+          '  else gl_FragColor = vec4(texture2D(map, vec2((t.x + (right ? 1.0 : 0.0)) * 0.5, t.y)).rgb * shade, 1.0);',
+          '}',
+        ].join('\n'),
+      });
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+      quad.frustumCulled = false;
+      const sc = new THREE.Scene();
+      sc.add(quad);
+      L = { q: 1, ema: 16.7, last: 0, slowAt: 0, fastAt: 0, holdTo: 0, mat, sc, rt: null, key: '', eyeL: new THREE.PerspectiveCamera(), eyeR: new THREE.PerspectiveCamera(), ew: 0, eh: 0, ext: null };
+      L.eyeL.matrixAutoUpdate = L.eyeR.matrixAutoUpdate = false;
+      lensOf.set(r, L);
+      return L;
+    }
+    // for this screen: how far each eye sees each way through its lens, and where the lens centres fall
+    function lensFit(r, L, w, h) {
+      const pr = r.getPixelRatio(), size = sizeOf(), key = [w, h, pr, size, L.q].join();
+      if (key === L.key) return;
+      L.key = key;
+      const mm = PT_PER_MM * (size / 100), wmm = w / mm, hmm = h / mm, d = VIEWER.toScreen, cap = Math.tan(VIEWER.maxDeg * D),
+        see = (dist) => Math.min(cap, lensStretch(Math.max(0, dist) / d)),
+        below = Math.min(hmm * 0.7, Math.max(hmm * 0.3, VIEWER.baseline - BEZEL_MM)), // the lens centre above the picture's lower edge
+        outer = see((wmm - VIEWER.lensSep) / 2), inner = see(VIEWER.lensSep / 2), down = see(below), up = see(hmm - below), u = L.mat.uniforms;
+      u.size.value.set(wmm / d, hmm / d);
+      u.cL.value.set(0.5 - VIEWER.lensSep / 2 / wmm, below / hmm);
+      u.cR.value.set(0.5 + VIEWER.lensSep / 2 / wmm, below / hmm);
+      u.fL.value.set(outer, inner, down, up);
+      u.fR.value.set(inner, outer, down, up);
+      u.rmax.value = cap;
+      L.ext = { outer, inner, up, down };
+      // the off-screen picture: as sharp at its middle as the screen is there, held to a size a phone draws comfortably
+      const perTan = d * mm * pr, k = Math.min(1, 1500 / ((outer + inner) * perTan), 1500 / ((up + down) * perTan));
+      L.ew = Math.max(64, Math.round((outer + inner) * perTan * k * L.q));
+      L.eh = Math.max(64, Math.round((up + down) * perTan * k * L.q));
+      if (L.rt) L.rt.dispose();
+      L.rt = new THREE.WebGLRenderTarget(L.ew * 2, L.eh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+      u.map.value = L.rt.texture;
+    }
+    function lensPace(L) {
+      const now = performance.now(), dt = now - L.last;
+      L.last = now;
+      if (!(dt > 0 && dt < 250)) return void (L.slowAt = L.fastAt = 0); // the first picture, or the view was away
+      L.ema += (dt - L.ema) * 0.1;
+      if (o.onPace) o.onPace(L.ema, L);
+      const i = LENS_Q.indexOf(L.q);
+      if (L.ema > 20) {
+        L.fastAt = 0;
+        if (!L.slowAt) L.slowAt = now;
+        else if (now - L.slowAt > 1000 && i < LENS_Q.length - 1) { L.q = LENS_Q[i + 1]; L.slowAt = 0; L.holdTo = now + 12000; } // not straight back up: a view that only just fits would flip between the two
+      } else if (L.ema < 17.5) {
+        L.slowAt = 0;
+        if (!L.fastAt) L.fastAt = now;
+        else if (now - L.fastAt > 5000 && now > L.holdTo && i > 0) { L.q = LENS_Q[i - 1]; L.fastAt = 0; }
+      } else L.slowAt = L.fastAt = 0;
+    }
+    function render(r, sc, cam, half) {
+      const L = lensFor(r);
+      r.getSize(sz);
+      lensPace(L);
+      lensFit(r, L, sz.x, sz.y);
+      const e = L.ext, n = cam.near, f = cam.far;
+      [[L.eyeL, -half, 0, -e.outer, e.inner], [L.eyeR, half, L.ew, -e.inner, e.outer]].forEach(([c, dx, x, lft, rgt]) => {
+        c.near = n;
+        c.far = f; // (a drawing surface may work its depth out from the camera's far distance)
+        c.projectionMatrix.makePerspective(lft * n, rgt * n, e.up * n, -e.down * n, n, f);
+        c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+        c.matrix.copy(cam.matrixWorld).multiply(lensM.makeTranslation(dx, 0, 0));
+        c.matrixWorld.copy(c.matrix);
+        c.matrixWorldInverse.copy(c.matrixWorld).invert();
+        L.rt.viewport.set(x, 0, L.ew, L.eh);
+        L.rt.scissor.set(x, 0, L.ew, L.eh);
+        L.rt.scissorTest = true;
+        r.setRenderTarget(L.rt);
+        r.clear();
+        r.render(sc, c);
+      });
+      r.setRenderTarget(null);
+      r.setScissorTest(false);
+      r.setViewport(0, 0, sz.x, sz.y);
+      r.render(L.sc, lensCam);
+    }
+    return { render, of: lensFor, all: () => [...lensOf.values()], steps: LENS_Q };
   };
 
   // ---------- the hand finder ----------
