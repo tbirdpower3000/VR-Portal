@@ -892,3 +892,21 @@ The Sky viewer in this repository (v0.1.2) does not yet call it; Code Lab's late
 The product engineer bot: asked for in the same message. Written as the bot that owns what to build and in what size, and that closes the loop from the phone's report (the other bots each own one stretch: right, fast, fun, well built). Its rules come from how this project has actually gone today: seven things shipped behind buttons, one report back, made in the dark, that could judge none of them. So: the smallest thing that can be tried; one idea per button, off to begin with; name the report line that will tell us before building; read the conditions of a report before its numbers; a verdict for each waiting thing (keep, tune, unclear, remove); and no new idea while five or more wait. It is in the dispatcher's table and named in CLAUDE.md.
 
 Grade: 90% (asked 19 of 20; safe 20; smooth 15; body 10; owner 9; clear 9; rules 5; house 3 of 10: not tried on the phone, and Sky's own use of the hook is not in this repository yet).
+
+## 29 Nov 2026: 1.16.0 and 2.39.0, the first word from the phone on two hands
+
+The owner, having tried them (lights on this time, by the result): "both hands can brush at the same time although the transform for drawing with hands could be improved. In the fruit game both hands can slice but I can't have them up at the same time". Asked what was wrong with the brush: "Too jumpy or too big". Asked how Fruit Slicer was opened: from the home's tile.
+
+Product engineer bot's reading: Paint's both-hands brush: keep, tune (the scale and the steadiness). Fruit Slicer's both hands: tune (a fault of ours, below). Kept as a known good state before this change: older/2.38.0, and phone-ok-2026-11-29-late.
+
+Fruit Slicer, both blades never up together inside the home. Cause, read in the code: VRE.hands() inside the home returned VRE.host.hands, the one-hand finder, whatever count was asked for; that finder hands back one hand a look, by design, for games written for one. So the game's two cursors were fed one hand at a time. On its own page the game makes its own two-hand finder, which is why the stand-in run (not hosted) cut with both. The checks missed it because the both-hands round was only ever played on the game's own page: the lesson is that a game's new mode must also be played inside the home. Mend: count 2 inside the home is lent VRE.host.hands2; the lent finders now also carry pick and count. The game needs no change: it loads v1 from the site.
+
+Still true after this: two hands held far apart may not both fit the half of the picture the finder is given (see the earlier note). If the owner still loses one, alternate looks per hand is the next thing.
+
+Paint's hand brush. Was: the middle 0.6 of the picture spread over the sheet, eased by 0.45 at every picture drawn (so, at 60 pictures a second, hardly eased at all, and by a different amount at 30). Now: the middle 0.85 (gain down by three tenths: a tenth of the picture is 0.118 of the sheet, was 0.167); and each new sighting goes through VRE.steady(1.3, 6) per axis (median of three, then a One Euro filter: about 1.3 Hz while still, opening with speed), by the sighting's own time, so it does not depend on how fast pictures are drawn. Both the single hand and each of the two.
+
+Not done: drawing where the finger is seen to be (the brush on the fingertip, through the camera's picture). The owner did not pick that; it is the natural next step if the scale still feels wrong.
+
+Checks: a hosted page that asks for two hands gets the two-hand finder, two hands in one look, pick and count; one that asks for one gets the one-hand finder; with the old line put back the first fails. Paint: the hand's place by the new rule, span 0.85, 0.5 to 0.5, 0.075 to the edge, a tenth of the picture to 0.1176 of the sheet. v1 53 of 53, v2 174 of 174, both games in every mode.
+
+Grade: 88% (asked 18 of 20; safe 19; smooth 14 of 15; body 10; owner 9; clear 8; rules 5; house 5 of 10: the hosted both-hands round itself was not replayed here).

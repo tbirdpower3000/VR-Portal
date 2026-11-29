@@ -26,6 +26,15 @@
     // both hands: a cursor, a pinch, a dot and a stroke of its own for each
     const HC = VRE.handCursors(), B = {};
     ['L', 'R'].forEach((id) => { const d = new THREE.Mesh(new THREE.RingGeometry(0.008, 0.013, 24), new THREE.MeshBasicMaterial({ color: id === 'R' ? 0xffb000 : 0x3aa0ff, depthTest: false, depthWrite: false, transparent: true })); d.renderOrder = 29; d.visible = false; g.add(d); B[id] = { id, dot: d, pd: VRE.pinch(), pinch: false, seen: false, hx: 0.5, hy: 0.5, cur: null, last: null }; });
+    // Where a hand is on the sheet (2.39.0; the phone, 29 Nov 2026: "too jumpy or too big"). The hand's place in the
+    // camera's picture is spread over the sheet: the middle SPAN of the picture is the whole sheet. It was six tenths,
+    // so a hand's width of movement crossed a sixth of the sheet; it is now eight and a half tenths (three tenths
+    // less brush for the same hand). And each sighting is cleaned before it is used (VRE.steady: the middle of the
+    // last three, then a filter that is heavy while the hand is slow, for a steady line, and light while it is
+    // fast, so a quick stroke is not left behind), where before it was only eased by a fixed part at each picture.
+    const SPAN = o.span || 0.85, EDGE = (1 - SPAN) / 2, onSheet = (u) => Math.max(0, Math.min(1, (u - EDGE) / SPAN));
+    const mkSteady = () => ({ x: VRE.steady(1.3, 6), y: VRE.steady(1.3, 6) }), ST = { one: mkSteady(), L: mkSteady(), R: mkSteady() };
+    const steadyAt = (st, u, v, now, fresh) => { if (fresh) { st.x.reset(); st.y.reset(); } return [st.x.f(onSheet(u), now), st.y.f(onSheet(v), now)]; };
     const liftBoth = () => { ['L', 'R'].forEach((id) => { const b = B[id]; b.cur = null; b.last = null; b.dot.visible = false; b.seen = false; b.pinch = false; b.pd.feed(null); }); HC.reset(); };
     // the strip of tools: where each one is, in the board's points
     const tools = [];
@@ -67,7 +76,7 @@
       g.position.set(Math.sin(yaw) * Math.cos(pitch) * 1.5, Math.sin(pitch) * 1.5, -Math.cos(yaw) * Math.cos(pitch) * 1.5); g.lookAt(0, 0, 0); g.updateMatrixWorld(true);
     }
     const api = {
-      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC,
+      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, span: SPAN, onSheet,
       get on() { return S.on; },
       attach(shell) {
         sh = shell; sh.scene.add(g);
@@ -92,7 +101,7 @@
           if (fresh && H.allAt !== S.fedAt) { S.fedAt = H.allAt; HC.feed(H.all, H.allAt); ['L', 'R'].forEach((id) => { const cu = HC[id], b = B[id]; b.pinch = b.pd.feed(cu.ok ? (H.worlds && H.worlds[cu.i]) || H.all[cu.i] : null); }); }
           ['L', 'R'].forEach((id) => {
             const cu = HC[id], b = B[id], seen = fresh && cu.ok;
-            if (seen) { const hx = (cu.u - 0.2) / 0.6, hy = (cu.v - 0.2) / 0.6, k = b.seen ? 0.45 : 1; b.hx += (Math.max(0, Math.min(1, hx)) - b.hx) * k; b.hy += (Math.max(0, Math.min(1, hy)) - b.hy) * k; }
+            if (seen && (cu.t !== b.fedT || !b.seen)) { const p = steadyAt(ST[id], cu.u, cu.v, cu.t, !b.seen); b.fedT = cu.t; b.hx = p[0]; b.hy = p[1]; } /* (a new sighting of this hand: cleaned, then used) */
             b.seen = seen; b.dot.visible = seen; if (seen) b.dot.position.set((b.hx - 0.5) * MW, (0.5 - b.hy * PH / CH) * MH, 0.002);
             if (seen && b.pinch && !ringOnBar) { if (!b.cur) { down(b.hx * PW, b.hy * PH, b); S.strokeHere = true; } else move(b.hx * PW, b.hy * PH, b); }
             else if (b.cur) up(b);
@@ -105,7 +114,7 @@
         else {
           // the hand: midway between thumb tip and finger tip, the middle six tenths of the picture spread over the sheet, eased
           const L = sh.dev && sh.dev.lm, seen = !!(L && sh.hand.seen);
-          if (seen) { const hx = ((L[4].x + L[8].x) / 2 - 0.2) / 0.6, hy = ((L[4].y + L[8].y) / 2 - 0.2) / 0.6, k = S.hseen ? 0.45 : 1; S.hx += (Math.max(0, Math.min(1, hx)) - S.hx) * k; S.hy += (Math.max(0, Math.min(1, hy)) - S.hy) * k; }
+          if (seen && (sh.hand.t !== S.fedT || !S.hseen)) { const p = steadyAt(ST.one, (L[4].x + L[8].x) / 2, (L[4].y + L[8].y) / 2, sh.hand.t, !S.hseen); S.fedT = sh.hand.t; S.hx = p[0]; S.hy = p[1]; } /* (a new sighting: cleaned, then used) */
           S.hseen = seen;
           dot.visible = seen; if (seen) dot.position.set((S.hx - 0.5) * MW, (0.5 - S.hy * PH / CH) * MH, 0.002);
           if (seen && sh.hand.pinch && !(P.hover === target && onBar)) pen = [S.hx * PW, S.hy * PH];

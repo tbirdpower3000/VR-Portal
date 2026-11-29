@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.25.0' };
+  const VRE = { version: '2.38.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -454,6 +454,207 @@
     return { startCamera, stopCam };
   };
 
+  // ---------- the lens fitting, for a page with several drawing surfaces ----------
+  // The same fitting as VRE.lens, in the form the Planetary Atlas needs and from where it was first written (its own
+  // text, moved here in 1.9.0 so the atlas and the games share one): any number of drawing surfaces (the atlas has
+  // one for a globe and one for the map), each with its own off-screen pictures; the scene, the camera and the
+  // distance between the eyes given afresh at every picture (the atlas sets the eyes by how far away the world is);
+  // and sharpness stepped down when pictures run late, by the size of the off-screen picture rather than the screen's
+  // pixel ratio. Smooth comes before sharp: over 20 ms between pictures for a second, each eye is drawn a step less
+  // sharp (down to 55% across); quick for five seconds, a step sharper again, but not within twelve seconds of a step down.
+  //   const kit = VRE.lensKit({ size: () => 100, onPace: (ms) => {} });   size: the picture size in percent (the vrLens setting)
+  //   kit.render(renderer, scene, camera, halfEyeDistance)                 one picture, both eyes, through the lens
+  //   kit.all()                                                            each surface's state: { q, ema, ew, eh, ... }
+  VRE.lensKit = function (opts) {
+    const o = opts || {}, sizeOf = () => +(o.size ? o.size() : 100) || 100;
+    const VIEWER = { lensSep: 63.9, toScreen: 39.3, baseline: 35, k1: 0.33582564, k2: 0.55348791, maxDeg: 45 }, PT_PER_MM = 460 / 3 / 25.4, BEZEL_MM = 2.8;
+    const lensM = new THREE.Matrix4(), lensCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), lensOf = new Map(), sz = new THREE.Vector2(), LENS_Q = o.steps || [1, 0.85, 0.7, 0.55];
+    const lensStretch = (x) => x * (1 + VIEWER.k1 * x * x + VIEWER.k2 * x * x * x * x);
+    function lensFor(r) {
+      let L = lensOf.get(r);
+      if (L) return L;
+      const mat = new THREE.ShaderMaterial({
+        depthTest: false, depthWrite: false,
+        uniforms: { map: { value: null }, size: { value: new THREE.Vector2() }, cL: { value: new THREE.Vector2() }, cR: { value: new THREE.Vector2() }, fL: { value: new THREE.Vector4() }, fR: { value: new THREE.Vector4() }, k: { value: new THREE.Vector2(VIEWER.k1, VIEWER.k2) }, rmax: { value: 1 } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: [
+          'precision highp float;',
+          'uniform sampler2D map; uniform vec2 size, cL, cR, k; uniform vec4 fL, fR; uniform float rmax; varying vec2 vUv;',
+          'void main() {',
+          '  bool right = vUv.x > 0.5;',
+          '  vec2 c = right ? cR : cL; vec4 f = right ? fR : fL;',
+          '  vec2 p = (vUv - c) * size;',                       // this spot on the screen, from the lens centre, in screen-to-lens distances
+          '  float r2 = dot(p, p);',
+          '  vec2 v = p * (1.0 + k.x * r2 + k.y * r2 * r2);',   // where the lens makes that spot appear: the direction to show there
+          '  vec2 t = vec2((v.x + f.x) / (f.x + f.y), (v.y + f.z) / (f.z + f.w));',
+          '  float shade = 1.0 - smoothstep(rmax * 0.87, rmax, length(v));',
+          '  if (t.x < 0.0 || t.x > 1.0 || t.y < 0.0 || t.y > 1.0) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);',
+          '  else gl_FragColor = vec4(texture2D(map, vec2((t.x + (right ? 1.0 : 0.0)) * 0.5, t.y)).rgb * shade, 1.0);',
+          '}',
+        ].join('\n'),
+      });
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+      quad.frustumCulled = false;
+      const sc = new THREE.Scene();
+      sc.add(quad);
+      L = { q: 1, ema: 16.7, last: 0, slowAt: 0, fastAt: 0, holdTo: 0, mat, sc, rt: null, key: '', eyeL: new THREE.PerspectiveCamera(), eyeR: new THREE.PerspectiveCamera(), ew: 0, eh: 0, ext: null };
+      L.eyeL.matrixAutoUpdate = L.eyeR.matrixAutoUpdate = false;
+      lensOf.set(r, L);
+      return L;
+    }
+    // for this screen: how far each eye sees each way through its lens, and where the lens centres fall
+    function lensFit(r, L, w, h) {
+      const pr = r.getPixelRatio(), size = sizeOf(), key = [w, h, pr, size, L.q].join();
+      if (key === L.key) return;
+      L.key = key;
+      const mm = PT_PER_MM * (size / 100), wmm = w / mm, hmm = h / mm, d = VIEWER.toScreen, cap = Math.tan(VIEWER.maxDeg * D),
+        see = (dist) => Math.min(cap, lensStretch(Math.max(0, dist) / d)),
+        below = Math.min(hmm * 0.7, Math.max(hmm * 0.3, VIEWER.baseline - BEZEL_MM)), // the lens centre above the picture's lower edge
+        outer = see((wmm - VIEWER.lensSep) / 2), inner = see(VIEWER.lensSep / 2), down = see(below), up = see(hmm - below), u = L.mat.uniforms;
+      u.size.value.set(wmm / d, hmm / d);
+      u.cL.value.set(0.5 - VIEWER.lensSep / 2 / wmm, below / hmm);
+      u.cR.value.set(0.5 + VIEWER.lensSep / 2 / wmm, below / hmm);
+      u.fL.value.set(outer, inner, down, up);
+      u.fR.value.set(inner, outer, down, up);
+      u.rmax.value = cap;
+      L.ext = { outer, inner, up, down };
+      // the off-screen picture: as sharp at its middle as the screen is there, held to a size a phone draws comfortably
+      const perTan = d * mm * pr, k = Math.min(1, 1500 / ((outer + inner) * perTan), 1500 / ((up + down) * perTan));
+      L.ew = Math.max(64, Math.round((outer + inner) * perTan * k * L.q));
+      L.eh = Math.max(64, Math.round((up + down) * perTan * k * L.q));
+      if (L.rt) L.rt.dispose();
+      L.rt = new THREE.WebGLRenderTarget(L.ew * 2, L.eh, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+      u.map.value = L.rt.texture;
+    }
+    function lensPace(L) {
+      const now = performance.now(), dt = now - L.last;
+      L.last = now;
+      if (!(dt > 0 && dt < 250)) return void (L.slowAt = L.fastAt = 0); // the first picture, or the view was away
+      L.ema += (dt - L.ema) * 0.1;
+      if (o.onPace) o.onPace(L.ema, L);
+      const i = LENS_Q.indexOf(L.q);
+      if (L.ema > 20) {
+        L.fastAt = 0;
+        if (!L.slowAt) L.slowAt = now;
+        else if (now - L.slowAt > 1000 && i < LENS_Q.length - 1) { L.q = LENS_Q[i + 1]; L.slowAt = 0; L.holdTo = now + 12000; } // not straight back up: a view that only just fits would flip between the two
+      } else if (L.ema < 17.5) {
+        L.slowAt = 0;
+        if (!L.fastAt) L.fastAt = now;
+        else if (now - L.fastAt > 5000 && now > L.holdTo && i > 0) { L.q = LENS_Q[i - 1]; L.fastAt = 0; }
+      } else L.slowAt = L.fastAt = 0;
+    }
+    function render(r, sc, cam, half) {
+      const L = lensFor(r);
+      r.getSize(sz);
+      lensPace(L);
+      lensFit(r, L, sz.x, sz.y);
+      const e = L.ext, n = cam.near, f = cam.far;
+      [[L.eyeL, -half, 0, -e.outer, e.inner], [L.eyeR, half, L.ew, -e.inner, e.outer]].forEach(([c, dx, x, lft, rgt]) => {
+        c.near = n;
+        c.far = f; // (a drawing surface may work its depth out from the camera's far distance)
+        c.projectionMatrix.makePerspective(lft * n, rgt * n, e.up * n, -e.down * n, n, f);
+        c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+        c.matrix.copy(cam.matrixWorld).multiply(lensM.makeTranslation(dx, 0, 0));
+        c.matrixWorld.copy(c.matrix);
+        c.matrixWorldInverse.copy(c.matrixWorld).invert();
+        L.rt.viewport.set(x, 0, L.ew, L.eh);
+        L.rt.scissor.set(x, 0, L.ew, L.eh);
+        L.rt.scissorTest = true;
+        r.setRenderTarget(L.rt);
+        r.clear();
+        r.render(sc, c);
+      });
+      r.setRenderTarget(null);
+      r.setScissorTest(false);
+      r.setViewport(0, 0, sz.x, sz.y);
+      r.render(L.sc, lensCam);
+    }
+    return { render, of: lensFor, all: () => [...lensOf.values()], steps: LENS_Q };
+  };
+
+  // ---------- the atlas's hand rig: its camera, its finder, and keeping them going ----------
+  // Moved here from the Planetary Atlas as it stood (1.10.0), the second stage of the atlas onto this engine; the
+  // atlas keeps its own way of doing these, which is not the games' (VRE.camera chooses among lenses, VRE.hands looks
+  // at part of the picture; the atlas opens the rear camera plainly and looks at the whole picture for two hands).
+  //   openCamera()            the rear camera at 1280 by 720, 60 pictures a second where it can; gives { stream, vid }
+  //   finder(MP, hands)       the hand finder on the graphics chip, for so many hands
+  //   keeper({ hand, makeFinder, stop, start })   gives keep(t), to call every picture: a paused video is started
+  //       again; a camera that has ended, or a picture that has not changed for four seconds, gets the hands
+  //       restarted (stop, then start), at most once every five seconds; a finder that keeps failing while the camera
+  //       is fine is made afresh with the camera left open. `hand` is the page's own record: state, stream, vid, lm,
+  //       errs, lent, test, and what this keeps on it (wdT, wdAt, remakeAt, remakes, making, retryAt, restarts).
+  VRE.handRig = {
+    async openCamera() {
+      // 60 pictures a second where the camera can give them (a wish, so a 30-a-second camera still opens): the hand is seen twice as often
+      const strm = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } } });
+      const v = document.createElement('video');
+      v.playsInline = true;
+      v.muted = true;
+      v.setAttribute('playsinline', '');
+      v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+      document.body.appendChild(v);
+      v.srcObject = strm;
+      const pl = v.play(); // not waited on: a camera that never gives a picture must not hold anything up
+      if (pl && pl.catch) pl.catch(() => {});
+      return { stream: strm, vid: v };
+    },
+    // the library and its model are fetched once and kept by the browser
+    async finder(MP, hands) {
+      const { FilesetResolver, HandLandmarker } = await import(MP + '/vision_bundle.mjs');
+      const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
+      return HandLandmarker.createFromOptions(fs, {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' },
+        runningMode: 'VIDEO', numHands: hands || 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
+      });
+    },
+    keeper({ hand, makeFinder, stop, start }) {
+      return function keep(t) {
+        if (hand.test || hand.lent) return; // (a lent camera is watched over by the home screen)
+        const v = hand.vid,
+          tr = hand.stream && hand.stream.getVideoTracks()[0];
+        if (v && v.paused) {
+          const pl = v.play();
+          if (pl && pl.catch) pl.catch(() => {});
+        }
+        if (v && v.currentTime !== hand.wdT) {
+          hand.wdT = v.currentTime;
+          hand.wdAt = t;
+        } else if (!hand.wdAt) hand.wdAt = t;
+        const dead = !tr || tr.readyState === 'ended',
+          stuck = t - hand.wdAt > 4000,
+          failing = (hand.errs || 0) > 30;
+        if (failing && !dead && !stuck && hand.state === 'on') {
+          if (hand.making || t < (hand.remakeAt || 0)) return;
+          hand.remakeAt = t + 3000;
+          hand.remakes = (hand.remakes || 0) + 1;
+          hand.errs = 0;
+          const old = hand.lm;
+          hand.lm = null; // nothing is looked for until the new one is ready
+          try {
+            if (old) old.close();
+          } catch (e) {}
+          hand.making = true;
+          makeFinder()
+            .catch(() => {
+              hand.errs = 31; // could not be made: tried again in three seconds
+            })
+            .then(() => {
+              hand.making = false;
+            });
+          return;
+        }
+        if ((dead || stuck) && t > (hand.retryAt || 0)) {
+          hand.retryAt = t + 5000;
+          hand.restarts = (hand.restarts || 0) + 1;
+          hand.errs = 0;
+          hand.wdAt = 0;
+          stop();
+          start();
+        }
+      };
+    },
+  };
+
   // ---------- the hand finder ----------
   // vid: the page's <video>; MP: the address of MediaPipe Tasks Vision
   // count: how many hands to find at once (1, or 2 for the home screen, which lends two-hand finding to the atlas).
@@ -468,6 +669,34 @@
     // slower, but it runs everywhere. What went wrong is kept, to be shown on the setup page and saved with the round.
     const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
     const handSys = { on: '', err: '', make: null, fails: 0, swapping: false };
+    // Hand shapes (1.13.0), for a page that asks: setGestures(true) changes the hand finder for Google's gesture
+    // recogniser, which is the same hand finder with a small reader of hand shapes after it. The hand's points come
+    // out exactly as before, from one look, so everything that used them goes on working; and with them comes a name
+    // for each hand's shape: Open_Palm, Closed_Fist, Pointing_Up, Thumb_Up, Thumb_Down, Victory, ILoveYou, or None.
+    // gestures.all[i] is the shape of the i-th hand of the last look. setGestures(false) puts the plain finder back.
+    // Nothing changes for a page that never asks.
+    const GEST_MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+    const G = { on: false, all: [], err: '', busy: false };
+    let modRef = null, fsRef = null, plainMake = null;
+    async function setGestures(on) {
+      on = !!on;
+      if (on === G.on || G.busy) return G.on;
+      if (!modRef || !plainMake || !landmarker) { G.err = 'the hand finder is not loaded yet'; return G.on; }
+      G.busy = true; G.err = '';
+      try {
+        const gestMake = async (delegate) => {
+          const r = await modRef.GestureRecognizer.createFromOptions(fsRef, { baseOptions: { modelAssetPath: GEST_MODEL, delegate }, runningMode: 'VIDEO', numHands: COUNT, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+          r.detectForVideo = (src, ts) => { const res = r.recognizeForVideo(src, ts), gs = (res && res.gestures) || []; G.all = gs.map((g) => (g && g[0] ? { name: g[0].categoryName || '', score: g[0].score || 0 } : { name: '', score: 0 })); return res; };
+          return r;
+        };
+        const make = on ? gestMake : plainMake; let next;
+        try { next = await make(handSys.on || 'GPU'); } catch (e) { if (handSys.on === 'CPU') throw e; next = await make('CPU'); }
+        const old = landmarker; landmarker = next; handSys.make = make; handSys.fails = 0; // (make: so a change to the processor, if the graphics chip fails, keeps the kind in use)
+        try { old.close(); } catch (e) {}
+        G.on = on; if (!on) G.all = [];
+      } catch (e) { G.err = errText(e); }
+      G.busy = false; return G.on;
+    }
     const errText = (e) => String((e && (e.message || e.name)) || e || 'unknown').slice(0, 120);
     async function loadHands() {
       handSys.err = '';
@@ -475,7 +704,8 @@
       try { mod = await import(MP + '/vision_bundle.mjs'); }
       catch (e) { await new Promise((r) => setTimeout(r, 600)); mod = await import(MP + '/vision_bundle.mjs?again=1'); } // one more try at fetching it
       const fs = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
-      handSys.make = (delegate) => mod.HandLandmarker.createFromOptions(fs, {
+      modRef = mod; fsRef = fs;
+      handSys.make = plainMake = (delegate) => mod.HandLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate },
         runningMode: 'VIDEO', numHands: COUNT, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
       });
@@ -549,7 +779,84 @@
       const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed, d = (h) => Math.hypot(l + h[9].x * s - last.x, t + h[9].y * s - last.y);
       return d(all[1]) < d(all[0]) ? 1 : 0;
     }
-    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; } };
+    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; }, gestures: G, setGestures };
+  };
+
+  // ---------- a cursor for each hand ----------
+  // For an app in which the hands themselves do the pointing (two blades, two brushes), where the home's way (the
+  // head aims, a hand gives the order) would be the wrong tool. Each app chooses: this is asked for, never imposed.
+  // Give it every hand found in a look; it keeps two cursors, 'L' and 'R', and says which hand is which from one look
+  // to the next: by where they were (so the two do not swap when they pass near each other), and, for a hand that
+  // appears with no history, by which side of the picture it is on (through a back camera, the left of the picture is
+  // your left). A cursor is a place in the picture (u, v from 0 to 1, of the fingertip unless another point is asked
+  // for), with its speed, so it can be carried forward between camera pictures.
+  //   const hc = VRE.handCursors();                       hands = VRE.hands({ vid, MP, count: 2 })
+  //   hc.feed(res.landmarks, now)                         after hands.roiAfter(lm, all), so the points are whole-picture
+  //   hc.L, hc.R -> { id, ok, u, v, vu, vv, t, i }           hc.at(hc.L, now, out) -> [u, v] now, carried forward
+  VRE.handCursors = function (o) {
+    o = o || {};
+    const TIP = o.point == null ? 8 : o.point, LIVE = o.live || 350, CARRY = o.carry == null ? 0.05 : o.carry;
+    const mk = (id) => ({ id, ok: false, u: 0.5, v: 0.5, vu: 0, vv: 0, t: -1e9 });
+    const C = { L: mk('L'), R: mk('R'), looks: 0, both: 0 };
+    const put = (c, p, now) => {
+      const ds = (now - c.t) / 1000;
+      if (c.ok && ds > 0 && ds < 0.2) { c.vu += ((p.u - c.u) / ds - c.vu) * 0.5; c.vv += ((p.v - c.v) / ds - c.vv) * 0.5; } else c.vu = c.vv = 0;
+      c.ok = true; c.u = p.u; c.v = p.v; c.t = now; c.fed = now; c.i = p.i; // (i: which of the hands given this one was, for a page that wants the rest of its points)
+    };
+    const dist = (c, p) => Math.hypot(c.u - p.u, c.v - p.v);
+    C.feed = (all, now) => {
+      const pts = (all || []).map((h, i) => (h && h[TIP] ? { u: h[TIP].x, v: h[TIP].y, i } : null)).filter(Boolean).slice(0, 2);
+      const liveL = now - C.L.t < LIVE, liveR = now - C.R.t < LIVE;
+      C.looks++;
+      if (pts.length === 2) {
+        C.both++;
+        let lFirst;
+        if (liveL && liveR) lFirst = dist(C.L, pts[0]) + dist(C.R, pts[1]) <= dist(C.L, pts[1]) + dist(C.R, pts[0]); // (both known: whichever pairing moves them least)
+        else if (liveL) lFirst = dist(C.L, pts[0]) <= dist(C.L, pts[1]);
+        else if (liveR) lFirst = dist(C.R, pts[1]) <= dist(C.R, pts[0]);
+        else lFirst = pts[0].u <= pts[1].u;                                                                          // (neither known: by side)
+        put(C.L, pts[lFirst ? 0 : 1], now); put(C.R, pts[lFirst ? 1 : 0], now);
+      } else if (pts.length === 1) {
+        const p = pts[0];
+        const c = liveL && liveR ? (dist(C.L, p) <= dist(C.R, p) ? C.L : C.R) : liveL ? C.L : liveR ? C.R : p.u < 0.5 ? C.L : C.R;
+        put(c, p, now);
+      }
+      if (C.L.fed !== now) C.L.ok = false;
+      if (C.R.fed !== now) C.R.ok = false;
+      return C;
+    };
+    // where a cursor is now: where it was last seen, carried forward by its speed for at most a twentieth of a second
+    C.at = (c, now, out) => {
+      const a = Math.min(CARRY, Math.max(0, (now - c.t) / 1000)), cl = (x) => Math.max(0, Math.min(1, x));
+      out = out || [0, 0]; out[0] = cl(c.u + c.vu * a); out[1] = cl(c.v + c.vv * a); return out;
+    };
+    C.reset = () => { [C.L, C.R].forEach((c) => { c.ok = false; c.t = -1e9; c.vu = c.vv = 0; }); };
+    return C;
+  };
+
+  // ---------- a hand shape, held ----------
+  // A hand passes through many shapes on its way to somewhere, and a hand at rest looks like an open palm. So a shape
+  // is an order only when it has been held: the same name, sure enough (0.6 or more), at every look for `ms` (600 by
+  // default). It is then given once, and not again until the hand has let go of it (another shape, or none, for 250 ms).
+  //   const gh = VRE.gestureHold({ ms: 600, onGesture: (name) => {} });   gh.feed(name, score, now) at each look
+  VRE.gestureHold = function (o) {
+    o = o || {};
+    const MS = o.ms || 600, MIN = o.min || 0.6, FREE = o.free || 250;
+    const H = { name: '', since: 0, fired: '', gone: 0, count: 0 };
+    H.feed = (name, score, now) => {
+      const n = name && name !== 'None' && (score == null || score >= MIN) ? name : '';
+      if (H.fired) { // one has been given: wait for the hand to let go of it
+        if (n === H.fired) { H.gone = 0; return null; }
+        if (!H.gone) H.gone = now;
+        if (now - H.gone < FREE) return null;
+        H.fired = ''; H.gone = 0; H.name = ''; 
+      }
+      if (n !== H.name) { H.name = n; H.since = now; return null; }
+      if (n && now - H.since >= MS) { H.fired = n; H.count++; if (o.onGesture) o.onGesture(n); return n; }
+      return null;
+    };
+    H.reset = () => { H.name = ''; H.fired = ''; H.gone = 0; };
+    return H;
   };
 
   // ---------- the page's real size ----------
@@ -569,6 +876,39 @@
       return [w, h];
     };
   })();
+
+  // ---------- the phone's own turning ----------
+  // Which way the phone is turned, as a quaternion, from the motion sensors: the Planetary Atlas's own text (it was the
+  // games' before it was VRE.head's, and all three were the same), moved here in 1.11.0 as the third stage of the atlas
+  // onto this engine, for a page that does its own thing with the answer (the atlas walks round a world with it; it
+  // does not simply point a camera). It also tells a phone lying on its side under rotation lock (an upright page, the
+  // phone's right-hand edge pointing up or down): `rot` is then 90 or -90, and onTurn(rot) is called when it changes.
+  // The page's shape is measured (VRE.pageSize), not taken from the browser's word, as in VRE.head.
+  //   const ori = VRE.orient({ onTurn: (rot) => {}, touch });   touch: is this a phone (default: by its touch screen)
+  //   addEventListener('deviceorientation', ori.handle);        then ori.q, ori.rot, ori.motion
+  VRE.orient = function (opts) {
+    const o = opts || {}, TOUCH = o.touch != null ? !!o.touch : 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const q = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), va = new THREE.Vector3();
+    const api = {
+      q, rot: 0, motion: false,
+      handle(e) {
+        if (!e || e.alpha == null) return;
+        api.motion = true;
+        eul.set(e.beta * D, e.alpha * D, -e.gamma * D, 'YXZ');
+        q.setFromEuler(eul).multiply(q1);
+        let a = (screen.orientation && screen.orientation.angle) != null ? screen.orientation.angle : window.orientation || 0;
+        const pg = VRE.pageSize();
+        if (TOUCH && pg[1] > pg[0]) {
+          // rotation lock keeps the page upright: the phone's right-hand edge points up or down when it is on its side
+          const ry = va.set(1, 0, 0).applyQuaternion(q).y, nr = ry > 0.6 ? 90 : ry < -0.6 ? -90 : Math.abs(ry) < 0.3 ? 0 : api.rot;
+          if (nr !== api.rot) { api.rot = nr; if (o.onTurn) o.onTurn(nr); }
+          a = api.rot;
+        } else if (api.rot !== 0) { api.rot = 0; if (o.onTurn) o.onTurn(0); } // (the page itself is sideways now: no quarter turn is wanted)
+        q.multiply(q0.setFromAxisAngle(zee, -a * D));
+      },
+    };
+    return api;
+  };
 
   // ---------- the head ----------
   // Which way the head is turned, from the phone's motion sensors. Taken out of Skeet VR v0.20 by slicing its own text
@@ -624,9 +964,9 @@
           recentre = false; api.jumped = true;
         }
         camera.quaternion.copy(yawQ).multiply(devQ);
-      } else if (drag.q) { if (recentre) { recentre = false; api.jumped = true; } camera.quaternion.fromArray(drag.q).normalize(); } // a replayed head, in tests
+      } else if (drag.q) { if (VRE.v2 && recentre) { recentre = false; api.jumped = true; } camera.quaternion.fromArray(drag.q).normalize(); } // a replayed head, in tests
       else {
-        if (recentre) { recentre = false; api.jumped = true; } // (straight ahead set again while dragging to look: said too, so what follows the view can follow)
+        if (VRE.v2 && recentre) { recentre = false; api.jumped = true; } // (v2: straight ahead set again while dragging to look is said too, so what follows the view can follow)
         eul.set(drag.pitch, drag.yaw, 0, 'YXZ');
         camera.quaternion.setFromEuler(eul);
       }
@@ -651,7 +991,7 @@
       get rot() { return rot; },
       get quaternion() { return camera.quaternion; },
       apply: applyHead,
-      recenter() { recentre = true; drag.yaw = 0; drag.pitch = 0; },
+      recenter() { recentre = true; if (VRE.v2) { drag.yaw = 0; drag.pitch = 0; } }, // (in the games, v1: with no motion sensors, where the picture is dragged, nothing changes; in v2 the drag is undone too)
       async ask() {
         let answer = 'none';
         // motion: iPhone asks once, and only from a button press
@@ -975,6 +1315,87 @@
     return { snd, sndInit, panOf, tone, hiss, listen, wake() { try { ac = ac || (VRE.host && VRE.host.audio) || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} } /* inside the home screen its sound is used: it is already awake, where a new one would stay silent until a press */, get ac() { return ac; } };
   };
 
+  // ---------- things: telling the objects in the room apart ----------
+  // The camera's picture is handed to a small recogniser that runs on the phone itself (Google's object detector,
+  // from the same library that finds the hand; nothing is sent anywhere). It knows about eighty everyday things:
+  // person, chair, couch, bed, table, tv, laptop, cup, bottle, book, plant, cat, dog and so on. It gives a name, how
+  // sure it is, and a box in the picture. From the box, the camera's view across and the way the head is turned, each
+  // thing gets a direction in the room, and the directions are remembered: a map of what is where, kept on the phone
+  // for the home and the games alike.
+  //
+  // A look costs tens of milliseconds, in which no picture is drawn. So it is not left running: things.scan(ms) looks
+  // every 400 ms for a while (the wearer turns round the room), then stops by itself; the map stays.
+  //
+  //   const things = VRE.things();                await things.load();        // the recogniser, once
+  //   things.scan(20000);                                                     // look round for 20 seconds
+  //   things.look(video, now, { yaw, pitch, across, aspect, turn });          // each picture; does nothing unless scanning and due
+  //   things.where('tv') -> { name, yaw, pitch, wide, score, n } or null      things.all() -> every thing, surest first
+  //   VRE.things.saved() -> the map as last kept on this phone (for a game that only wants to read it)
+  VRE.things = function (o) {
+    o = o || {};
+    const KEY = o.key || 'vrThings', MODEL = o.model || 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+    const D2 = Math.PI / 180, T = { on: false, ready: false, loading: false, list: [], map: [], looks: 0, ms: 0, err: '', every: o.every || 400, min: o.min || 0.5, until: 0 };
+    let det = null, last = -1e9;
+    try { const was = VRE.store.get(KEY, []); if (Array.isArray(was)) T.map = was.filter((m) => m && typeof m.name === 'string' && isFinite(m.yaw) && isFinite(m.pitch)); } catch (e) {}
+    T.use = (d) => { det = d; T.ready = !!d; return T; }; // (a recogniser made elsewhere; the checks use a made-up one)
+    T.load = async (MP) => {
+      if (det || T.loading) return T.ready;
+      T.loading = true; T.err = '';
+      try {
+        const base = MP || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', mod = await import(base + '/vision_bundle.mjs');
+        const fs = await mod.FilesetResolver.forVisionTasks(base + '/wasm');
+        det = await mod.ObjectDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', scoreThreshold: T.min, maxResults: o.max || 8 });
+        T.ready = true;
+      } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); }
+      T.loading = false; return T.ready;
+    };
+    // what the recogniser gave, as plain things: a name, how sure (0 to 1), and a box as parts of the picture
+    T.read = (res, vw, vh) => ((res && res.detections) || []).map((d) => {
+      const b = d.boundingBox, c = d.categories && d.categories[0]; if (!b || !c || !(vw > 0) || !(vh > 0) || c.score < T.min) return null;
+      const x = b.originX / vw, y = b.originY / vh, w = b.width / vw, h = b.height / vh;
+      return { name: c.categoryName, score: +c.score.toFixed(2), x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+    }).filter(Boolean);
+    // where a thing in the picture is, as angles off the camera's own axis: across is the picture's view from side to
+    // side in degrees, aspect its height over its width, turn a quarter-turn of the picture (rotation lock)
+    T.dir = (thing, across, aspect, turn) => {
+      const k = 2 * Math.tan(((across || 68) * D2) / 2); let dx = (thing.cx - 0.5) * k, dy = (0.5 - thing.cy) * k * (aspect || 0.75);
+      if (turn) { const a = turn * D2, c = Math.cos(a), s2 = Math.sin(a), ox = dx; dx = ox * c - dy * s2; dy = ox * s2 + dy * c; }
+      return { yaw: Math.atan(dx), pitch: Math.atan(dy), wide: Math.atan(thing.w * k) };
+    };
+    const apart = (a, b) => Math.hypot((((a.yaw - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.cos(a.pitch), a.pitch - b.pitch);
+    // remember what was seen: the same name within 20 degrees is the same thing, seen again (its place is eased
+    // towards the new sighting); otherwise it is another one of them. Four of a kind at most, forty things in all.
+    T.note = (list, view) => {
+      const v = view || {};
+      (list || []).forEach((th) => {
+        const d = T.dir(th, v.across, v.aspect, v.turn), at = { yaw: (v.yaw || 0) + d.yaw, pitch: (v.pitch || 0) + d.pitch };
+        const same = T.map.filter((m) => m.name === th.name), near = same.find((m) => apart(m, at) < 20 * D2);
+        if (near) { const k = 0.3, dy = ((at.yaw - near.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; near.yaw += dy * k; near.pitch += (at.pitch - near.pitch) * k; near.wide += (d.wide - near.wide) * k; near.score = Math.max(near.score, th.score); near.n++; }
+        else if (same.length < 4 && T.map.length < 40) T.map.push({ name: th.name, yaw: at.yaw, pitch: at.pitch, wide: d.wide, score: th.score, n: 1 });
+      });
+      return T.map;
+    };
+    T.scan = (ms) => { T.on = true; T.until = performance.now() + (ms || 20000); return T; };
+    T.stop = () => { if (!T.on) return; T.on = false; T.keep(); if (o.onDone) o.onDone(T); };
+    T.keep = () => { try { VRE.store.set(KEY, T.map.map((m) => ({ name: m.name, yaw: +m.yaw.toFixed(3), pitch: +m.pitch.toFixed(3), wide: +m.wide.toFixed(3), score: m.score, n: m.n }))); } catch (e) {} };
+    T.forget = () => { T.map = []; T.list = []; T.keep(); };
+    // each picture: does nothing unless a scan is on, the recogniser is ready, the camera has a picture and a look is due
+    T.look = (video, now, view) => {
+      if (!T.on) return null;
+      if (performance.now() > T.until) { T.stop(); return null; }
+      if (!det || !video || video.readyState < 2 || !video.videoWidth || now - last < T.every) return null;
+      last = now; const t0 = performance.now();
+      try { T.list = T.read(det.detectForVideo(video, now), video.videoWidth, video.videoHeight); } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); return null; }
+      T.ms = performance.now() - t0; T.looks++;
+      T.note(T.list, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view));
+      return T.list;
+    };
+    T.all = () => T.map.slice().sort((a, b) => b.n * b.score - a.n * a.score);
+    T.where = (name) => T.all().find((m) => m.name === name) || null;
+    return T;
+  };
+  VRE.things.saved = (key) => { try { const m = VRE.store.get(key || 'vrThings', []); return Array.isArray(m) ? m : []; } catch (e) { return []; } };
+
   // =====================================================================================================================
   // v2: the spatial home. Look and pinch, floating windows, a home screen of icons, a see-through mode.
   // What a phone in a browser cannot do, and so what this does not try: it cannot see your eyes, so the middle of
@@ -1119,6 +1540,8 @@
       // how many degrees of the view a target covers (its smaller side), from where the camera is
       degOf(t) { t.object.getWorldPosition(a); camera.getWorldPosition(b); const s = new THREE.Vector3().setFromMatrixScale(t.object.matrixWorld).x; return VRE.angle(2 * Math.min(t.hw, t.hh) * s, a.distanceTo(b)); },
       press() { cast(); pick(P.hover, P.hit); },
+      // let go of whatever a pinch had hold of, without picking it (the two-hand stretch takes the pinch over)
+      cancel() { if (!P.down) return; P.down = false; if (P.drag && P.lock && P.lock.on.dragEnd) P.lock.on.dragEnd(); P.lock = null; P.drag = false; P.held = false; P.fill = 0; },
       update(now, inp) {
         const pinch = !!(inp && inp.pinch), seen = !!(inp && inp.seen);
         if (seen) P.lastSeen = now;
@@ -1202,7 +1625,7 @@
   //   const w = wins.open({ id, title, w, h, draw(ctx, W, H, win), spots: [{ id, x, y, w, h, label, select(win), slide(frac, win) }] })
   //   w.redraw()  w.close()   wins.list   wins.layout()
   VRE.windows = function (o) {
-    const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer;
+    const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer; let NEAR = o.near || R; /* (near: the distance windows float at. They are drawn for R; nearer, they are made smaller in step, so they fill the same angle and only their depth changes) */
     const list = [], saved = store.get(key, {});
     const INK = '#e9eef5', GOLD = '#ffd88a', FONT = '"Instrument Sans", system-ui, sans-serif';
     const fwd = new THREE.Vector3();
@@ -1216,19 +1639,22 @@
       return m;
     };
     function place(w) { // on a ball round you, R away, facing you
-      w.g.position.set(Math.sin(w.yaw) * Math.cos(w.pitch) * R, Math.sin(w.pitch) * R, -Math.cos(w.yaw) * Math.cos(w.pitch) * R);
+      w.g.position.set(Math.sin(w.yaw) * Math.cos(w.pitch) * NEAR, Math.sin(w.pitch) * NEAR, -Math.cos(w.yaw) * Math.cos(w.pitch) * NEAR);
       w.g.lookAt(0, 0, 0);
-      w.g.scale.setScalar(w.s);
+      w.g.scale.setScalar((w.s * NEAR) / R);
       w.g.updateMatrixWorld(true);
     }
     function paint(w) {
       const { c, x } = w, W = c.width, H = c.height;
       x.clearRect(0, 0, W, H);
-      rr(x, 3, 3, W - 6, H - 6, 34);
+      // the same glass as the tiles, thicker: a window carries small words, so it lets less of the room through
+      rr(x, 3, 3, W - 6, H - 6, 46);
       const g = x.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, 'rgba(26,40,66,0.92)'); g.addColorStop(1, 'rgba(8,13,26,0.92)'); // dark enough that white words stand clear of whatever is behind
+      g.addColorStop(0, 'rgba(44,60,94,0.88)'); g.addColorStop(1, 'rgba(9,14,27,0.91)'); // dark enough that white words stand clear of whatever is behind
       x.fillStyle = g; x.fill();
-      x.lineWidth = 3; x.strokeStyle = 'rgba(233,238,245,0.30)'; x.stroke();
+      x.save(); x.clip(); const sheen = x.createLinearGradient(0, 0, 0, Math.min(H * 0.4, 260)); sheen.addColorStop(0, 'rgba(255,255,255,0.12)'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(0, 0, W, Math.min(H * 0.4, 260)); x.restore();
+      const rim = x.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, 'rgba(255,255,255,0.62)'); rim.addColorStop(0.4, 'rgba(255,255,255,0.22)'); rim.addColorStop(1, 'rgba(255,255,255,0.14)');
+      rr(x, 4, 4, W - 8, H - 8, 45); x.lineWidth = 3; x.strokeStyle = rim; x.stroke();
       x.fillStyle = INK; x.font = '700 54px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle';
       x.fillText(w.title, 34, 44);
       x.fillStyle = 'rgba(233,238,245,0.16)'; x.fillRect(28, 76, W - 56, 2);
@@ -1236,8 +1662,8 @@
       if (w.spec.draw) w.spec.draw(x, W, H - 84, w);
       (w.spec.spots || []).forEach((sp) => { // the parts of the window that can be picked
         const hot = w.hot === sp;
-        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(22, sp.h / 2));
-        x.fillStyle = hot ? 'rgba(255,216,138,0.28)' : 'rgba(233,238,245,0.10)'; x.fill();
+        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(30, sp.h / 2));
+        x.fillStyle = hot ? 'rgba(255,216,138,0.26)' : 'rgba(255,255,255,0.10)'; x.fill();
         x.lineWidth = hot ? 4 : 2; x.strokeStyle = hot ? GOLD : 'rgba(233,238,245,0.35)'; x.stroke();
         if (sp.slide) { // a slider: a track with a knob at its value
           const v = Math.max(0, Math.min(1, sp.value ? sp.value(w) : 0));
@@ -1268,7 +1694,9 @@
       if (!quiet && w.spec.onClose) w.spec.onClose(w);
     }
     const api = {
-      list, R, MAX,
+      list, R, MAX, place, save,
+      get NEAR() { return NEAR; },
+      near(n) { NEAR = n || R; list.forEach(place); return NEAR; }, /* (move every window to this distance, now and from here on; nothing: back to R) */
       // Words in a window, at a size that can be read through the lenses (60 pixels: 2.3 degrees at this distance),
       // wrapped to the window's width. Give it the lines or paragraphs; it gives back where the words ended.
       text(x, W, lines, opt) {
@@ -1334,6 +1762,11 @@
         place(w);
         paint(w);
         save();
+        // it comes in softly, over a fifth of a second by the clock (a thing that pops into a moving view is easily missed)
+        { const t0 = performance.now(), mats = [panel, bar, dotM, corner].map((m) => [m.material, m.material.opacity]);
+          mats.forEach((r) => { r[0].opacity = 0; }); w.fadeIn = 0;
+          const step = () => { const f = Math.min(1, (performance.now() - t0) / 200); w.fadeIn = f; if (list.indexOf(w) < 0) return; mats.forEach((r) => { r[0].opacity = r[1] * f; }); if (f < 1) requestAnimationFrame(step); };
+          requestAnimationFrame(step); }
         if (o.sound && o.sound.snd.on && o.sound.ac) o.sound.tone('sine', 520, 780, 0.12, 0.14, { x: w.g.position.x, y: w.g.position.y, z: w.g.position.z });
         return w;
       },
@@ -1376,22 +1809,49 @@
   VRE.home = function (o) {
     const TILE = o.shape === 'tile';
     const R = o.R || 1.5, PER_ROW = o.perRow || (TILE ? 3 : 4), STEP = (TILE ? 16.2 : 11) * D, ROW = (TILE ? 11.6 : 11.5) * D, TOP = (o.pitch != null ? o.pitch : -1) * D, ICON = VRE.sizeAt(7, R) / 2;
-    const TW = VRE.sizeAt(15, R), TH = VRE.sizeAt(10.5, R);
+    const TW = VRE.sizeAt(15, R), TH = VRE.sizeAt(10.5, R), LIFT0 = o.lift || 0; let LIFT = LIFT0; /* (lift: if given, the tile aimed at comes this far towards you, in metres: real depth, seen by the two eyes. The home sets it from a button in Settings: api.setLift) */
     const card = (app) => {
       // a tile carries only what can be read at a glance: its sign, and its name in letters over two degrees tall
       const c = document.createElement('canvas'); c.width = 600; c.height = 420;
       const x = c.getContext('2d'), rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
-      const g = x.createLinearGradient(0, 0, 0, 420);
-      g.addColorStop(0, 'rgba(30,46,76,0.95)'); g.addColorStop(1, 'rgba(8,13,26,0.95)');
-      rr(5, 5, 590, 410, 40); x.fillStyle = g; x.fill(); x.lineWidth = 6; x.strokeStyle = 'rgba(233,238,245,0.5)'; x.stroke();
-      x.fillStyle = app.color; x.beginPath(); x.arc(300, 104, 74, 0, 7); x.fill();
+      // Glass, as far as a phone can afford it (2.31.0; after Apple's and Google's guidance for things that float in a
+      // room: see-through before solid, round before square, a light rim and a soft shadow for depth). The room is not
+      // blurred behind it: that would be a second pass over the camera's picture at every frame. It is tinted, lit from
+      // above and rimmed, and the words carry their own faint shadow so they stand clear of a bright room.
+      const IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = 76;
+      x.save(); x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 20; x.shadowOffsetY = 7; rr(IN, IN, CW, CH, RAD); x.fillStyle = 'rgba(8,13,26,0.35)'; x.fill(); x.restore();
+      const g = x.createLinearGradient(0, IN, 0, IN + CH);
+      g.addColorStop(0, 'rgba(58,76,112,0.50)'); g.addColorStop(1, 'rgba(12,18,34,0.62)');
+      rr(IN, IN, CW, CH, RAD); x.fillStyle = g; x.fill();
+      x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,0.17)'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore();
+      const rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, 'rgba(255,255,255,0.78)'); rim.addColorStop(0.5, 'rgba(255,255,255,0.28)'); rim.addColorStop(1, 'rgba(255,255,255,0.16)');
+      rr(IN + 2, IN + 2, CW - 4, CH - 4, RAD - 2); x.lineWidth = 4; x.strokeStyle = rim; x.stroke();
+      x.fillStyle = app.color; x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
+      { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,0.34)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,0.4)'; x.stroke(); }
       x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 88px ' : '88px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 110);
-      x.font = '700 84px "Instrument Sans", system-ui, sans-serif';
+      x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 122);
+      /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
+      const FACE = '"Instrument Sans", system-ui, sans-serif', AW = CW - 56;
+      x.font = '700 84px ' + FACE;
       const words = app.name.split(' '); let l1 = '', l2 = '';
-      words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < 560) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
-      x.fillText(l1, 300, l2 ? 250 : 296, 570); if (l2) x.fillText(l2, 300, 342, 570);
+      words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < AW) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
+      const widest = Math.max(x.measureText(l1).width, x.measureText(l2).width), px = Math.max(60, Math.min(84, Math.floor((84 * AW) / Math.max(1, widest))));
+      c.fit = px; x.font = '700 ' + px + 'px ' + FACE;
+      x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = 8; x.shadowOffsetY = 2;
+      x.fillText(l1, 300, l2 ? 252 : 292, AW + 30); if (l2) x.fillText(l2, 300, 252 + px * 1.06, AW + 30);
+      x.shadowColor = 'transparent';
       return VRE.sharp(new THREE.CanvasTexture(c));
+    };
+    // what you are aiming at wears an outline (after Google's guidance for glasses: an outline says "this one" more
+    // plainly than a change of size, and the name on the tile does not move). One picture, shared by every tile.
+    let rimTex = null;
+    const outlineTex = () => {
+      if (rimTex) return rimTex;
+      const c = document.createElement('canvas'); c.width = 600; c.height = 420;
+      const x = c.getContext('2d'), IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = 76;
+      x.beginPath(); x.moveTo(IN + RAD, IN); x.arcTo(IN + CW, IN, IN + CW, IN + CH, RAD); x.arcTo(IN + CW, IN + CH, IN, IN + CH, RAD); x.arcTo(IN, IN + CH, IN, IN, RAD); x.arcTo(IN, IN, IN + CW, IN, RAD); x.closePath();
+      x.shadowColor = 'rgba(255,216,138,0.9)'; x.shadowBlur = 12; x.lineWidth = 9; x.strokeStyle = '#fff3d6'; x.stroke();
+      return (rimTex = VRE.sharp(new THREE.CanvasTexture(c)));
     };
     const g = new THREE.Group(), icons = [];
     o.scene.add(g);
@@ -1430,14 +1890,16 @@
       VRE.drawText(label, [app.name], { bg: false });
       label.visible = !TILE; // a tile carries its own name
       holder.add(m, label);
+      const rimM = TILE ? new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({ map: outlineTex(), transparent: true, depthTest: false, depthWrite: false })) : null;
+      if (rimM) { rimM.renderOrder = 26; rimM.visible = false; holder.add(rimM); }
       g.add(holder);
       const t = o.pointer.add({ object: m, hw: TILE ? TW / 2 : ICON * 1.08, hh: TILE ? TH / 2 : ICON * 1.08, round: !TILE, kind: 'icon', pri: 1, app, on: {
-        hover(on) { m.scale.setScalar(on ? (TILE ? 1.08 : 1.16) : 1); m.material.color.setScalar(on || !TILE ? 1 : 0.9); label.material.opacity = on ? 1 : 0.8; },
+        hover(on) { m.scale.setScalar(on ? (TILE ? (LIFT ? 1 : 1.03) : 1.16) : 1); if (TILE && LIFT) { m.position.z = on ? LIFT : 0; m.updateMatrixWorld(true); } if (rimM) { rimM.visible = on; rimM.scale.setScalar(on && !LIFT ? 1.03 : 1); rimM.position.z = on ? LIFT : 0; } m.material.color.setScalar(on || !TILE ? 1 : 0.92); label.material.opacity = on ? 1 : 0.8; },
         select() { if (app.kind === 'page') { if (o.onPage) o.onPage(VRE.fromHome(app.url), app); else location.assign(VRE.fromHome(app.url)); } else if (o.onWindow) o.onWindow(app); },
       } });
       label.material.opacity = 0.8;
-      if (TILE) m.material.color.setScalar(0.9);
-      const ic = { app, mesh: m, holder, target: t, yaw, pitch, slot: i };
+      if (TILE) m.material.color.setScalar(0.92);
+      const ic = { app, mesh: m, rim: rimM, holder, target: t, yaw, pitch, slot: i };
       icons.push(ic);
       if (MOVE) {
         let y0 = 0, p0 = 0;
@@ -1457,6 +1919,7 @@
         };
       }
     });
+    Object.assign(api, { setLift(v) { icons.forEach((ic) => { if (ic.target.on.hover) ic.target.on.hover(false); }); LIFT = v || 0; return LIFT; }, get lift() { return LIFT; } });
     Object.assign(api, { group: g, icons, R, slot, show(on) { g.visible = on; }, order: () => icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name) });
     Object.defineProperty(api, 'shown', { get: () => g.visible });
     return api;
@@ -1518,6 +1981,8 @@
       },
       // dark(true): a completely black surrounding, for watching a video with nothing else in sight; dark(false): back to the dial's setting
       dark(on) { P.dark = !!on; this.set(P.value); return P.dark; },
+      get isDark() { return !!P.dark; },
+      get view() { return { across: P.across, w: P.w, h: P.h, turn: P.turn, live: P.live }; }, /* (what the camera's picture covers: for placing what is recognised in it) */
       // the camera's view across, in degrees (the widest lens is about 100, the ordinary one about 68), and whether the
       // picture is turned a quarter with the phone (rotation lock)
       update(turnDeg) {
@@ -1541,6 +2006,56 @@
     };
     api.set(o.value != null ? o.value : 0);
     return api;
+  };
+
+  // ---------- the floor: lines of equal distance ----------
+  // A flat picture has no depth; a floor with lines on it has. The lines here are level sets: each joins the places
+  // that are the same distance from something. With a room measured (three or more corners marked at the foot of the
+  // walls), that something is the nearest wall: the walls themselves are drawn, and inside them a line every half
+  // metre in from the walls, like the contours of a map. With no room measured, it is you: rings every half metre
+  // out from where you stand. The lines lie at floor height (your eye height below the eyes), so the two eyes see
+  // them running away at their true distances, and what floats in the room is seen to float above a floor.
+  // floor.dist(x, z) is the rule itself: inside the marks, how far to the nearest wall; outside them, the same with
+  // a minus sign; with no room, how far from you.
+  VRE.floor = function (o) {
+    const N = o.px || 1024, c = document.createElement('canvas'); c.width = c.height = N;
+    const x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = -5; mesh.frustumCulled = false; mesh.visible = false; o.scene.add(mesh);
+    const F = { mesh, canvas: c, h: 1.2, pts: [], ext: 4.2, step: o.step || 0.5, drawn: 0, ms: 0 };
+    F.dist = (px, pz) => {
+      const P = F.pts; if (P.length < 3) return Math.sqrt(px * px + pz * pz);
+      let best = 1e9, inside = false;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+        const a = P[j], b = P[i], ex = b.x - a.x, ez = b.z - a.z, t = Math.max(0, Math.min(1, ((px - a.x) * ex + (pz - a.z) * ez) / (ex * ex + ez * ez || 1)));
+        const dx = px - a.x - ex * t, dz = pz - a.z - ez * t, d = dx * dx + dz * dz; if (d < best) best = d;
+        if ((a.z > pz) !== (b.z > pz) && px < ((b.x - a.x) * (pz - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+      }
+      return inside ? Math.sqrt(best) : -Math.sqrt(best);
+    };
+    F.set = (h, pts) => {
+      const t0 = performance.now();
+      F.h = h || 1.2; F.pts = (pts || []).map((q) => ({ x: q.x, z: q.z })); const room = F.pts.length >= 3;
+      F.ext = room ? Math.min(9, Math.max(1.5, ...F.pts.map((q) => Math.max(Math.abs(q.x), Math.abs(q.z)))) + 0.3) : 4.2;
+      const img = x.createImageData(N, N), px = img.data, E = F.ext, S = F.step, SIG = 0.022;
+      for (let j = 0; j < N; j++) {
+        const wz = ((j + 0.5) / N - 0.5) * 2 * E; // (the top of the picture is straight ahead)
+        for (let i = 0; i < N; i++) {
+          const wx = ((i + 0.5) / N - 0.5) * 2 * E, d = F.dist(wx, wz), k = (j * N + i) * 4;
+          let a = 0, r = 190, g = 222, b = 255;
+          if (room) {
+            if (d > -0.035) { const m = d - Math.floor(d / S) * S, e = Math.min(m, S - m); a = 0.06 + 0.5 * Math.exp(-(e * e) / (SIG * SIG));
+              if (Math.abs(d) < 0.035) { a = 0.9; r = 255; g = 216; b = 138; } } // (the walls themselves, in the gold of the posts)
+          } else if (d > 0.45 && d < E - 0.05) { const m = d - Math.floor(d / S) * S, e = Math.min(m, S - m); a = 0.55 * Math.exp(-(e * e) / (SIG * SIG)) * (1 - d / E); } // (rings, fainter further out; none under your feet)
+          px[k] = r; px[k + 1] = g; px[k + 2] = b; px[k + 3] = Math.round(a * 255);
+        }
+      }
+      x.putImageData(img, 0, 0); tex.needsUpdate = true;
+      mesh.scale.set(2 * E, 2 * E, 1); mesh.position.set(0, -F.h, 0); mesh.updateMatrixWorld(true);
+      F.drawn++; F.ms = performance.now() - t0; return F;
+    };
+    F.show = (on) => { mesh.visible = !!on; };
+    return F;
   };
 
   // ---------- the shell: everything a spatial page needs, in one call ----------
@@ -1589,7 +2104,8 @@
     const { lens, lensRender } = VRE.lens({ renderer, scene, camera, stereo });
     const sound = VRE.sound(camera);
     const vid = $('vreVid'), info = {};
-    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0] };
+    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0], gesture: '', gestures: {}, get two() { return two; } };
+    const gestHold = VRE.gestureHold({ ms: 600 });
     // How many hands are in view: none, one or two. Kept for every look, whoever asked for it (this page or a game it
     // lent the finder to, and counted before a game is handed only its one hand): hand.count is the latest answer,
     // hand.tally how many looks found none, one and two.
@@ -1707,18 +2223,46 @@
       try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
-      const all = (res && res.landmarks) || [], pi = hands.pick(all, hand.at), lm = all[pi];
+      const all = (res && res.landmarks) || []; let pi = hands.pick(all, hand.at);
+      if (twoOn() && all.length === 2 && !hand.pinch && !two.stretch) pi = all[0][9].x > all[1][9].x ? 0 : 1; /* (two hands, each with its own order: the one on the right is the one that picks) */
+      const lm = all[pi];
       hands.roiAfter(lm, all);
+      hand.all = all; hand.worlds = (res && res.worldLandmarks) || []; hand.allAt = now; /* (every hand of this look, in whole-picture terms: for a page that gives each hand its own cursor) */
       counted(all.length);
       if (lm) hand.at = { x: lm[9].x, y: lm[9].y };
       const took = performance.now() - t0;
       hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
       dev.saw(lm, 'home', took);
-      if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); return; }
+      { const gs = hands.gestures, g1 = gs && gs.on && lm ? gs.all[pi] : null; hand.gesture = g1 ? g1.name : ''; const fired = gs && gs.on ? gestHold.feed(g1 ? g1.name : '', g1 ? g1.score : 0, now) : null; if (fired) { hand.gestures[fired] = (hand.gestures[fired] || 0) + 1; if (o.onGesture) o.onGesture(fired); } } /* (a hand shape held for six tenths of a second is an order, given once) */
+      if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); twoStep(now, all, pi, res); return; }
       const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
       if (how === 'doubt') return; // a sighting that jumped: not believed, the hand is where it was
       hand.found++; hand.seen = true; hand.t = now;
       hand.pinch = pinch.feed((res.worldLandmarks && res.worldLandmarks[pi]) || lm);
+      twoStep(now, all, pi, res);
+    }
+    // Two hands, each with its own order (o.twoHands() says whether; the head still does all the aiming). With both
+    // hands in the picture, the right-hand one is the one that picks, as one hand does alone. The other one's pinch,
+    // made and let go, is a second order (o.onSecond: the home goes back with it). Both pinched at once is a stretch:
+    // o.onStretch(ratio, 'start' | 'move' | 'end'), the ratio being how far apart the hands are against how far they
+    // were when the second pinch closed; pull them apart to make a thing larger, bring them together to make it
+    // smaller. A stretch takes the pinch away from the ring, so nothing is picked or dragged by it, and the picking
+    // hand must open before it can pick again.
+    const two = { seen: false, pinch: false, stretch: false, hold: false, used: false, t0: 0, d0: 0, ratio: 1, backs: 0, stretches: 0 }, pinch2 = VRE.pinch();
+    const twoOn = () => !!(o.twoHands && o.twoHands());
+    function twoStep(now, all, pi, res) {
+      const on = twoOn() && all.length === 2 && !!all[pi], was = two.pinch, oi = 1 - pi;
+      if (!hand.pinch) two.hold = false;
+      two.seen = on;
+      two.pinch = pinch2.feed(on ? (res.worldLandmarks && res.worldLandmarks[oi]) || all[oi] : null);
+      if (!on) { if (two.stretch) { two.stretch = false; if (o.onStretch) o.onStretch(two.ratio, 'end'); } two.used = true; return; } // (the other hand gone from sight: whatever it was doing is dropped, and is no order)
+      if (two.pinch && !was) { two.t0 = now; two.used = false; }
+      if (two.pinch && hand.pinch) {
+        const d = Math.hypot(all[pi][9].x - all[oi][9].x, all[pi][9].y - all[oi][9].y) || 1e-6;
+        if (!two.stretch) { two.stretch = true; two.hold = true; two.used = true; two.d0 = d; two.ratio = 1; two.stretches++; pointer.cancel(); if (o.onStretch) o.onStretch(1, 'start'); }
+        else { two.ratio += (d / two.d0 - two.ratio) * 0.4; if (o.onStretch) o.onStretch(two.ratio, 'move'); } // (eased: the hands' places tremble)
+      } else if (two.stretch) { two.stretch = false; if (o.onStretch) o.onStretch(two.ratio, 'end'); }
+      if (!two.pinch && was && !two.used && now - two.t0 < 1500) { two.backs++; if (o.onSecond) o.onSecond(); } // (made and let go within a second and a half, with no stretch: the second order)
     }
     function frame(now) {
       if (!S.on) return;
@@ -1747,7 +2291,7 @@
       if (S.hands && !S.handsOff) { lookForHand(now); if (hand.seen && now - hand.t > 500) { hand.seen = false; hand.pinch = pinch.feed(null); } }
       else if (hand.seen || hand.pinch) { hand.seen = false; hand.pinch = pinch.feed(null); }
       if (S.counting) VRE.drawText(noteM, ['Put the phone in the viewer', 'Starting in ' + Math.max(1, Math.ceil((S.count - now) / 1000))]);
-      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
+      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch && !two.hold, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
       if (sound.listen) sound.listen();
       if (o.onFrame) o.onFrame(now, Math.min(0.1, gap / 1000), sh);
       const w = S.w, h = S.h;
@@ -1766,6 +2310,9 @@
       get hands() { return hands; },
       // hand control at home, on or off (kept for next time under the key given, if any)
       cameraFace, // cameraFace(true): the front camera; (false): the back one; (): which is in use. Answers once the switch is made.
+      // hand shapes as orders: gestures(true) asks the hand finder to name them too (see VRE.hands), gestures(false) stops it; (): are they on. o.onGesture(name) is called for a shape held.
+      async gestures(on) { if (on != null && hands && hands.setGestures) { await hands.setGestures(on); gestHold.reset(); if (!on) hand.gesture = ''; } return !!(hands && hands.gestures && hands.gestures.on); },
+      get gestureErr() { return (hands && hands.gestures && hands.gestures.err) || ''; },
       handControl(on, key) { if (on != null) { S.handsOff = !on; if (key) store.set(key, !!on); } return !!S.hands && !S.handsOff; },
       // Start. The sound is woken and the motion question asked at once, from the press itself; the camera comes after.
       async start() {
@@ -1812,7 +2359,7 @@
         const fr = document.createElement('iframe');
         fr.allow = 'camera; microphone; gyroscope; accelerometer; magnetometer; xr-spatial-tracking; autoplay; fullscreen; screen-wake-lock';
         fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;opacity:0;pointer-events:none';
-        const G = (S.game = { frame: fr, url, shown: false, t0: performance.now() });
+        const G = (S.game = { frame: fr, url, shown: false, t0: performance.now(), lookDown: true }); // (lookDown: does looking at your feet go home from this page; see VRE_HOST.lookDown)
         // The way home from inside a game, without taking the viewer off, the same in every game and at any moment:
         // look down at your feet and keep looking for a second and a half, or hold the viewer's button for as long.
         // A card in each eye says so when the game starts, and fills while you do either. (After a round a game waits
@@ -1826,11 +2373,11 @@
           const t = performance.now();
           head.apply(); // (nothing is drawn here meanwhile; this only reads which way the head is turned)
           const pitch = Math.asin(Math.max(-1, Math.min(1, wf.set(0, 0, -1).applyQuaternion(camera.quaternion).y))) / D;
-          downSince = pitch < LOOK_DOWN ? downSince || t : 0;
+          downSince = G.lookDown && pitch < LOOK_DOWN ? downSince || t : 0;
           const held = Math.max(downSince ? t - downSince : 0, pressSince ? t - pressSince : 0);
           if (held >= HOLD_MS) return window.VRE_HOST && window.VRE_HOST.back();
           if (held > 250) card('Going home\u2026', held / HOLD_MS);
-          else if (t < hintUntil) card('To go home: look down at your feet, or hold the button', null);
+          else if (t < hintUntil) card(G.lookDown ? 'To go home: look down at your feet, or hold the button' : 'To go home: hold the button', null);
           else card('', 0);
         };
         const press = () => { pressSince = performance.now(); }, lift = () => { pressSince = 0; };
@@ -1889,6 +2436,12 @@
           stream: S.stream ? { active: true, id: S.stream.id, lent: true, getTracks: () => [], getAudioTracks: () => [], getVideoTracks: () => S.stream.getVideoTracks().map((t) => ({ label: t.label, kind: t.kind, readyState: t.readyState, getSettings: () => t.getSettings(), getCapabilities: () => (t.getCapabilities ? t.getCapabilities() : {}), applyConstraints: async () => {}, stop() {} })) } : null,
           audio: sound.ac, info,
           ready: show,
+          // For a page in which looking down is part of its use (a sky all round you, the ground under your feet):
+          // lookDown(false) and looking at your feet no longer goes home from this page; holding the button still
+          // does, and the card says only that. lookDown(true) puts it back; lookDown() changes nothing. All three
+          // answer with what is now in force. It belongs to this one running of this one page: the next page begins
+          // with it on, and a call from a page that is no longer the one running changes nothing (and is told "on").
+          lookDown(on) { if (S.game !== G) return true; if (on != null) { G.lookDown = !!on; if (!G.lookDown) downSince = 0; } return G.lookDown; },
           back() {
             if (S.game !== G) return;
             window.removeEventListener('deviceorientation', pass);
@@ -1934,6 +2487,8 @@
   //   Head: the ring is the brush tip. Pinch and turn your head. No arm travel at all.
   //   Hand: the pinching fingers are the brush. The middle of the camera's picture is spread over the whole sheet,
   //         so a small movement of the hand covers it; a gold dot on the sheet shows where the brush is.
+  //   Both: each hand is a brush of its own (VRE.handCursors says which is which): a gold dot for the right hand, a
+  //         blue one for the left; each draws while its own fingers are pinched, so two lines can be drawn at once.
   // The tools are picked the usual way, by ring and pinch: eight colours, three widths, Eraser, Undo, Clear, Head or
   // Hand, Close. What is drawn is kept as strokes (so Undo is exact), for as long as the page stays open.
   //   const paint = VRE.paint({ onChange });   onChange(open): the sheet was opened or closed
@@ -1943,7 +2498,7 @@
     let sh = null, target = null;
     const PW = 1200, PH = 720, BAR = 170, CW = PW, CH = PH + BAR, MW = 1.5, MH = MW * CH / CW; // the sheet in points; the whole board in points and in metres
     const COLS = ['#111111', '#d62828', '#f77f00', '#fcbf49', '#2a9d8f', '#1d6fa5', '#6a4c93', '#ffffff'], SIZES = [6, 14, 30];
-    const S = { on: false, mode: store.get('vrPaintMode', 'head') === 'hand' ? 'hand' : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0 };
+    const S = { on: false, mode: ['hand', 'both'].indexOf(store.get('vrPaintMode', 'head')) >= 0 ? store.get('vrPaintMode', 'head') : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0 };
     const c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const x = c.getContext('2d'), tex = VRE.sharp(new THREE.CanvasTexture(c));
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: tex, transparent: false, depthTest: false, depthWrite: false }));
@@ -1951,12 +2506,16 @@
     const dot = new THREE.Mesh(new THREE.RingGeometry(0.008, 0.013, 24), new THREE.MeshBasicMaterial({ color: 0xffb000, depthTest: false, depthWrite: false, transparent: true }));
     dot.renderOrder = 29; dot.visible = false;
     const g = new THREE.Group(); g.add(mesh); g.add(dot); g.visible = false;
+    // both hands: a cursor, a pinch, a dot and a stroke of its own for each
+    const HC = VRE.handCursors(), B = {};
+    ['L', 'R'].forEach((id) => { const d = new THREE.Mesh(new THREE.RingGeometry(0.008, 0.013, 24), new THREE.MeshBasicMaterial({ color: id === 'R' ? 0xffb000 : 0x3aa0ff, depthTest: false, depthWrite: false, transparent: true })); d.renderOrder = 29; d.visible = false; g.add(d); B[id] = { id, dot: d, pd: VRE.pinch(), pinch: false, seen: false, hx: 0.5, hy: 0.5, cur: null, last: null }; });
+    const liftBoth = () => { ['L', 'R'].forEach((id) => { const b = B[id]; b.cur = null; b.last = null; b.dot.visible = false; b.seen = false; b.pinch = false; b.pd.feed(null); }); HC.reset(); };
     // the strip of tools: where each one is, in the board's points
     const tools = [];
     COLS.forEach((col, i) => tools.push({ id: 'col' + i, x: 14 + i * 84, y: PH + 10, w: 76, h: 70, pick() { S.col = i; S.erase = false; } }));
     SIZES.forEach((sz, i) => tools.push({ id: 'size' + i, x: 700 + i * 96, y: PH + 10, w: 88, h: 70, pick() { S.size = i; } }));
     [['erase', 'Eraser', () => { S.erase = !S.erase; }], ['undo', 'Undo', () => { S.strokes.pop(); redraw(); }], ['clear', 'Clear', () => { if (S.strokes.length) { S.strokes.push({ clear: true }); redraw(); } }],
-      ['mode', () => (S.mode === 'head' ? 'Brush: head' : 'Brush: hand'), () => { S.mode = S.mode === 'head' ? 'hand' : 'head'; store.set('vrPaintMode', S.mode); if (sh) sh.note(S.mode === 'head' ? ['The ring is the brush', 'Pinch and turn your head'] : ['Your hand is the brush', 'Pinch to draw; the dot shows where'], 2600); }],
+      ['mode', () => (S.mode === 'head' ? 'Brush: head' : S.mode === 'hand' ? 'Brush: hand' : 'Brush: both'), () => { up(); liftBoth(); S.mode = S.mode === 'head' ? 'hand' : S.mode === 'hand' ? 'both' : 'head'; store.set('vrPaintMode', S.mode); if (sh) sh.note(S.mode === 'head' ? ['The ring is the brush', 'Pinch and turn your head'] : S.mode === 'hand' ? ['Your hand is the brush', 'Pinch to draw; the dot shows where'] : ['Each hand is a brush', 'Pinch with either to draw', 'Gold: right. Blue: left'], 2600); }],
       ['close', 'Close', () => api.close()]].forEach((t, i) => tools.push({ id: t[0], x: 14 + i * 236, y: PH + 90, w: 226, h: 70, label: t[1], pick: t[2] }));
     const toolAt = (px, py) => tools.find((t) => px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h) || null;
     function seg(s, a, b) { x.strokeStyle = s.erase ? '#ffffff' : COLS[s.col]; x.lineWidth = s.w; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
@@ -1980,9 +2539,10 @@
       x.restore(); bar();
     }
     // the brush is put down at, moved to, or lifted from a place on the sheet (in the sheet's points)
-    function down(px, py) { S.cur = { col: S.col, w: S.erase ? SIZES[S.size] * 2.4 : SIZES[S.size], erase: S.erase, pts: [[px, py]] }; S.strokes.push(S.cur); if (S.strokes.length > 600) S.strokes.shift(); S.last = [px, py]; S.drawn++; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); seg(S.cur, S.last, [px + 0.01, py]); x.restore(); tex.needsUpdate = true; }
-    function move(px, py) { if (!S.cur || Math.hypot(px - S.last[0], py - S.last[1]) < 1.5) return; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); seg(S.cur, S.last, [px, py]); x.restore(); S.cur.pts.push([px, py]); S.last = [px, py]; tex.needsUpdate = true; }
-    function up() { S.cur = null; S.last = null; }
+    // (h: whose brush: the sheet's own single one, or one hand's when each hand has its own)
+    function down(px, py, h) { h = h || S; h.cur = { col: S.col, w: S.erase ? SIZES[S.size] * 2.4 : SIZES[S.size], erase: S.erase, pts: [[px, py]] }; S.strokes.push(h.cur); if (S.strokes.length > 600) S.strokes.shift(); h.last = [px, py]; S.drawn++; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); seg(h.cur, h.last, [px + 0.01, py]); x.restore(); tex.needsUpdate = true; }
+    function move(px, py, h) { h = h || S; if (!h.cur || Math.hypot(px - h.last[0], py - h.last[1]) < 1.5) return; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); seg(h.cur, h.last, [px, py]); x.restore(); h.cur.pts.push([px, py]); h.last = [px, py]; tex.needsUpdate = true; }
+    function up(h) { h = h || S; h.cur = null; h.last = null; }
     const toPx = (hit) => [(hit.x / MW + 0.5) * CW, (0.5 - hit.y / MH) * CH];
     function front() { // in front of where you are looking, a little below the line of sight
       const f = new THREE.Vector3(); sh.camera.getWorldDirection(f);
@@ -1990,7 +2550,7 @@
       g.position.set(Math.sin(yaw) * Math.cos(pitch) * 1.5, Math.sin(pitch) * 1.5, -Math.cos(yaw) * Math.cos(pitch) * 1.5); g.lookAt(0, 0, 0); g.updateMatrixWorld(true);
     }
     const api = {
-      S, mesh, canvas: c, tools, PW, PH,
+      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC,
       get on() { return S.on; },
       attach(shell) {
         sh = shell; sh.scene.add(g);
@@ -2000,8 +2560,8 @@
           select(hit) { const p = toPx(hit), t = toolAt(p[0], p[1]); if (t && !S.strokeHere) { t.pick(); bar(); } }, // (a pinch let go on a tool picks it, unless that pinch was a stroke)
         } });
       },
-      open() { if (S.on || !sh) return; S.on = true; g.visible = true; front(); redraw(); if (o.onChange) o.onChange(true); sh.note(S.mode === 'head' ? ['Paint', 'Pinch and turn your head to draw'] : ['Paint', 'Pinch and move your hand to draw'], 2800); },
-      close() { if (!S.on) return; S.on = false; g.visible = false; dot.visible = false; up(); if (o.onChange) o.onChange(false); },
+      open() { if (S.on || !sh) return; S.on = true; g.visible = true; front(); redraw(); if (o.onChange) o.onChange(true); sh.note(S.mode === 'head' ? ['Paint', 'Pinch and turn your head to draw'] : S.mode === 'hand' ? ['Paint', 'Pinch and move your hand to draw'] : ['Paint', 'Pinch with either hand to draw'], 2800); },
+      close() { if (!S.on) return; S.on = false; g.visible = false; dot.visible = false; up(); liftBoth(); if (o.onChange) o.onChange(false); },
       toggle() { if (S.on) api.close(); else api.open(); },
       // each picture while the sheet is open
       update() {
@@ -2009,6 +2569,21 @@
         if (sh.head.jumped) front(); // (straight ahead was set again: the sheet comes with it)
         const P = sh.pointer.state, onMe = P.lock === target || (!P.down && P.hover === target), hit = onMe && P.hit ? toPx(P.hit) : null, onBar = !!hit && hit[1] > PH;
         let pen = null; // where the brush is, when it is down
+        if (S.mode === 'both') {
+          // each hand: its fingertip's place in the middle six tenths of the picture, spread over the sheet and eased; its own pinch puts its own brush down
+          const H = sh.hand, fresh = !!(H.all && sh.handControl() && performance.now() - (H.allAt || 0) < 400), ringOnBar = P.hover === target && onBar;
+          if (fresh && H.allAt !== S.fedAt) { S.fedAt = H.allAt; HC.feed(H.all, H.allAt); ['L', 'R'].forEach((id) => { const cu = HC[id], b = B[id]; b.pinch = b.pd.feed(cu.ok ? (H.worlds && H.worlds[cu.i]) || H.all[cu.i] : null); }); }
+          ['L', 'R'].forEach((id) => {
+            const cu = HC[id], b = B[id], seen = fresh && cu.ok;
+            if (seen) { const hx = (cu.u - 0.2) / 0.6, hy = (cu.v - 0.2) / 0.6, k = b.seen ? 0.45 : 1; b.hx += (Math.max(0, Math.min(1, hx)) - b.hx) * k; b.hy += (Math.max(0, Math.min(1, hy)) - b.hy) * k; }
+            b.seen = seen; b.dot.visible = seen; if (seen) b.dot.position.set((b.hx - 0.5) * MW, (0.5 - b.hy * PH / CH) * MH, 0.002);
+            if (seen && b.pinch && !ringOnBar) { if (!b.cur) { down(b.hx * PW, b.hy * PH, b); S.strokeHere = true; } else move(b.hx * PW, b.hy * PH, b); }
+            else if (b.cur) up(b);
+          });
+          dot.visible = false; if (S.cur) up();
+          if (!P.down && !sh.hand.pinch && !B.L.pinch && !B.R.pinch) S.strokeHere = false;
+          return;
+        }
         if (S.mode === 'head') { if (P.down && P.lock === target && hit && !onBar) pen = hit; }
         else {
           // the hand: midway between thumb tip and finger tip, the middle six tenths of the picture spread over the sheet, eased
@@ -2077,6 +2652,7 @@
         const c = T.ch[v.ch] || { w: 0, follow: false }, age = (now - (Date.parse(v.at || '') || 0)) / 864e5;
         let s = (c.follow ? 2 : 0) + c.w + (age >= 0 && age < 30 ? 1 - age / 30 : 0);
         wordsOf(v.title).forEach((w) => (s += (T.words[w] || 0) * 0.5));
+        if (v.ord != null) s += 3 - Math.min(2.5, v.ord * 0.02); // (from the playlist the owner pasted: in its own order, and ahead of what was merely found)
         return s;
       }
       function pick(now, chance) {
@@ -2173,7 +2749,9 @@
       }
       function forget() { gen++; T.ch = {}; T.words = {}; T.seen = []; T.pool = []; T.fetched = {}; st.cur = null; Object.keys(session).forEach((k) => delete session[k]); save(); }
       const summary = () => { const f = Object.keys(T.ch).filter((id) => T.ch[id].follow).map((id) => T.ch[id].name || id); return (f.length ? 'Following: ' + f.slice(0, 8).join(', ') + '. ' : '') + fresh().length + ' videos lined up.'; };
-      return { on: () => !!key(), T, st, fill, pick, began, went, meta, score, fresh, forget, summary, wordsOf, toText, fromText };
+      // the videos of a playlist, in its order (ids are all the player gives; names come as each is played)
+      function addList(listId, ids) { let n = 0; (ids || []).slice(0, 200).forEach((id, i) => { if (!/^[\w-]{11}$/.test(id)) return; const had = T.pool.find((v) => v.id === id); if (had) { had.ord = i; had.list = listId; } else { T.pool.push({ id, ch: '', title: '', at: '', ord: i, list: listId }); n++; } }); T.fetched['list:' + listId] = Date.now(); save(); return n; }
+      return { on: () => !!key(), T, st, fill, pick, began, went, meta, score, fresh, forget, summary, wordsOf, toText, fromText, addList };
     })();
     // ---------- a video screen in the room ----------
     // A YouTube video on a screen that stays put in the room, the way a headset's own video app shows one. A web page
@@ -2217,8 +2795,11 @@
       // be read (it is another site's), so nothing can be rebuilt from them; but the browser can be asked to run a
       // small sharpening filter over the player as it draws it, at the player's full size, before it is scaled down.
       if (!document.getElementById(SHARP)) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = '<svg width="0" height="0"><filter id="' + SHARP + '" x="0" y="0" width="100%" height="100%"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.6 0 -0.6 3.4 -0.6 0 -0.6 0"/></filter></svg>'; document.body.appendChild(d); }
-      const sharpen = () => VID.eyes.forEach((E) => { E.hold.style.filter = VID.sharp ? 'url(#' + SHARP + ') contrast(1.04) saturate(1.06)' : ''; });
-      const link = VRE.store.get('vrHomeVideo', ''), list = vidList(link), auto = !list, resume = VID.resume; VID.resume = null; // (resume: reopened at another quality: the same video, from where it was) // (it plays on by itself unless a playlist was pasted, which runs its own order)
+      const sharpen = () => VID.eyes.forEach((E) => { const f = VID.sharp && VID.sharpNow !== false ? 'url(#' + SHARP + ') contrast(1.04) saturate(1.06)' : ''; if (E.hold.style.filter !== f) E.hold.style.filter = f; }); /* (sharpNow: the sharpening rests while the screen is off towards the edge of the view; see placeVideo) */
+      VID.sharpen = sharpen; VID.sharpNow = true; VID.sharpAt = 0;
+      const resume = VID.resume; VID.resume = null;
+      const link = VRE.store.get('vrHomeVideo', ''), list = resume && resume.single ? '' : vidList(link), auto = !list; // (a card picked on the wall plays that one video: the pasted playlist is not handed to YouTube, which would start wherever it had last got to)
+      // // (resume: reopened at another quality: the same video, from where it was) // (it plays on by itself unless a playlist was pasted, which runs its own order)
       const lined = auto && !vidId(link) ? REC.pick(Date.now(), 1) : null; // (no link, but things are lined up from before: start with the best of them)
       const id = (resume && resume.id) || vidId(link) || (list ? '' : lined ? lined.id : VID_FIRST);
       VID.list = list; VID.title = ''; VID.auto = auto; VID.asked = {};
@@ -2257,7 +2838,7 @@
       for (let i = 0; i < n; i++) {
         const eye = document.createElement('div'), hold = document.createElement('div'), slot = document.createElement('div');
         eye.style.cssText = 'position:absolute;top:0;bottom:0;overflow:hidden;' + (n === 2 ? 'width:50%;left:' + (i ? '50%' : '0') : 'left:0;right:0');
-        hold.style.cssText = 'position:absolute;left:0;top:0;width:' + VID.W + 'px;height:' + VID.H + 'px;transform-origin:50% 50%;visibility:hidden;background:#000;border-radius:6px;overflow:hidden';
+        hold.style.cssText = 'position:absolute;left:0;top:0;width:' + VID.W + 'px;height:' + VID.H + 'px;transform-origin:50% 50%;visibility:hidden;background:#000;border-radius:6px;overflow:hidden;will-change:transform';
         hold.appendChild(slot); eye.appendChild(hold); box.appendChild(eye); VID.eyes.push({ eye, hold, slot });
       }
       document.getElementById('vreView').appendChild(box);
@@ -2389,12 +2970,31 @@
         }, 250);
       };
       if (auto) (REC.on() ? REC.fill(id === VID_FIRST ? '' : id) : Promise.resolve()).then(() => { const v = REC.T.pool.find((p) => p.id === id); REC.began(v || { id }); if (VID.on && win.redraw) win.redraw(); if (REC.st.err) VID.log.err = 'Auto-play: ' + REC.st.err; });
-      if (window.YT && window.YT.Player) make();
-      else {
-        const prev = window.onYouTubeIframeAPIReady;
-        window.onYouTubeIframeAPIReady = () => { if (prev) prev(); make(); };
-        if (!document.getElementById('ytApi')) { const s = document.createElement('script'); s.id = 'ytApi'; s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { VID.log.err = 'YouTube could not be reached'; if (win.redraw) win.redraw(); }; document.head.appendChild(s); }
-      }
+      withYT(make, () => { VID.log.err = 'YouTube could not be reached'; if (win.redraw) win.redraw(); });
+    }
+    // YouTube's player library, loaded once; then(fn) when it is there
+    function withYT(fn, fail) {
+      if (window.YT && window.YT.Player) { fn(); return; }
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) prev(); fn(); };
+      if (!document.getElementById('ytApi')) { const s = document.createElement('script'); s.id = 'ytApi'; s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { if (fail) fail(); }; document.head.appendChild(s); }
+    }
+    // A pasted playlist, turned into cards. Without a key the only thing that will say what is in a playlist is the
+    // player itself: a small one is made out of sight with the list cued (not played), asked for the list's video
+    // ids, and thrown away. Asked again for the same list at most every six hours.
+    function fetchList(listId, done) {
+      if (!listId || VID.listBusy || Date.now() - (REC.T.fetched['list:' + listId] || 0) < 6 * 36e5) return false;
+      VID.listBusy = true;
+      const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-4000px;top:0;width:200px;height:113px;overflow:hidden;visibility:hidden;pointer-events:none';
+      const slot = document.createElement('div'); box.appendChild(slot); document.body.appendChild(box);
+      let pl = null, tries = 0;
+      const end = (ids) => { VID.listBusy = false; try { if (pl && pl.destroy) pl.destroy(); } catch (err) {} box.remove(); const n = ids ? REC.addList(listId, ids) : 0; VID.log.list = (ids ? ids.length : 0) + ' videos read from the playlist, ' + n + ' new'; if (!ids) VID.log.list = 'the playlist could not be read'; if (done) done(n); };
+      withYT(() => {
+        pl = new YT.Player(slot, { width: 200, height: 113, playerVars: { listType: 'playlist', list: listId, playsinline: 1, mute: 1, autoplay: 0 }, events: {
+          onReady() { const poll = setInterval(() => { let ids = null; try { ids = pl.getPlaylist && pl.getPlaylist(); } catch (err) {} if (ids && ids.length) { clearInterval(poll); end(ids); } else if (++tries > 24) { clearInterval(poll); end(null); } }, 300); },
+          onError() { end(null); } } });
+      }, () => end(null));
+      return true;
     }
     // ---------- the wall: videos to choose from, as a wall of pictures ----------
     // Three shelves: Up next (what the choosing rule would play, best first), Watch again (what has been watched,
@@ -2431,7 +3031,7 @@
     function playFromWall(id) {
       const w = wins.get('wall'); if (w) w.close();
       if (VID.on) closeVideo(true);
-      VID.resume = { id, t: 0 }; VID.fromWall = true; openVideo();
+      VID.resume = { id, t: 0, single: true }; VID.fromWall = true; openVideo();
     }
     function openWall() {
       const had = wins.get('wall'); if (had) { had.close(); return null; }
@@ -2466,6 +3066,7 @@
           { id: 'next', x: 1420, y: 20, w: 150, h: 78, label: '›', select() { WALL.page = (WALL.page + 1) % pages(); win.redraw(); } },
         ].concat([0, 1, 2, 3, 4, 5].map(card)) });
       VID.log.wall = (VID.log.wall || 0) + 1;
+      fetchList(vidList(store.get('vrHomeVideo', '')), () => { const w = wins.get('wall'); if (w) w.redraw(); }); // (a pasted playlist's videos become cards, in its order)
       if (REC.on() && REC.fresh().length < 6) REC.fill('').then(() => { const w = wins.get('wall'); if (w) w.redraw(); }); // (with a key: the followed makers' newest are fetched as the wall opens)
       return win;
     }
@@ -2511,18 +3112,28 @@
       dir(pitch, vc).applyQuaternion(vq); dir(pitch + 0.05, vu).applyQuaternion(vq);
       const front = vc.z < -0.25 && vu.z < -0.2, vx = front ? vc.x / -vc.z : 0, vy = front ? vc.y / -vc.z : 0;
       const roll = front ? Math.atan2(vu.x / -vu.z - vx, vu.y / -vu.z - vy) : 0, L = sh.lens, S = sh.S;
+      // Smooth before sharp (the phone, 29 Nov 2026: with Sharpen on, the view "stays slow" for as long as the screen is
+      // near the edge of it). The sharpening is worked out by the browser over the whole player, again whenever the
+      // player is drawn at a new size, and towards the edge of a lens the size changes with every small movement of the
+      // head; at the middle it hardly changes at all. So it is on only while the screen is being looked at: it rests
+      // once the middle of the screen is 23 degrees from the middle of the view, and comes back, after four tenths of a
+      // second, within 18. One switch each way, not one at every picture.
+      { const r = front ? Math.hypot(vx, vy) : 9, tn = performance.now(), want = r < (VID.sharpNow ? 0.42 : 0.32);
+        if (want === VID.sharpNow) VID.sharpAt = tn; else if (!want || tn - VID.sharpAt > 400) { VID.sharpNow = want; VID.sharpAt = tn; VID.log.rests = (VID.log.rests || 0) + (want ? 0 : 1); if (VID.sharpen) VID.sharpen(); } }
       VID.eyes.forEach((E, i) => {
         const side = VID.eyes.length === 2 ? (i ? 1 : -1) : 0, vxe = vx - side * (0.032 / 2.2); // (each eye sees a screen 2.2 m off a little to its own side)
         let x, y, unit, s = 1, off = 0;
         if (side && L.on && L.place && L.unit) { const p = L.place(vxe, vy, side); x = p.x; y = p.y; s = p.s; unit = L.unit; off = i ? S.w / 2 : 0; }
         else { const tanH = Math.tan((sh.camera.fov * Math.PI) / 360), ew = side ? S.w / 2 : S.w; unit = S.h / 2 / tanH; x = ew / 2 + vxe * unit; y = S.h / 2 - vy * unit; }
-        const k = (2 * VID.half * unit * s) / VID.W, show = front && Math.hypot(vxe, vy) < 1.0 && VID.ready > i && !E.blank; // (blank: this eye is held back while the other plays out an advert)
-        E.hold.style.visibility = show ? 'visible' : 'hidden';
+        // (in: once shown, a screen stays shown a little further out than where it comes back, so a head held at the limit does not switch it on and off at every picture)
+        const k = (2 * VID.half * unit * s) / VID.W, show = front && Math.hypot(vxe, vy) < (E.in ? 1.0 : 0.93) && VID.ready > i && !E.blank; // (blank: this eye is held back while the other plays out an advert)
+        E.in = show;
+        const vis = show ? 'visible' : 'hidden'; if (E.hold.style.visibility !== vis) E.hold.style.visibility = vis;
         if (show) E.hold.style.transform = 'translate(' + (x - off - VID.W / 2).toFixed(1) + 'px,' + (y - VID.H / 2).toFixed(1) + 'px) rotate(' + roll.toFixed(4) + 'rad) scale(' + k.toFixed(4) + ')';
         E.at = show ? { x: x, y: y, k: k } : null;
       });
     }
-    return { VID, REC, WALL, shelf, vidId, vidList, open: openVideo, close: closeVideo, place: placeVideo, wall: openWall, attach(s, w) { sh = s; wins = w; } };
+    return { VID, REC, WALL, shelf, fetchList, vidId, vidList, open: openVideo, close: closeVideo, place: placeVideo, wall: openWall, attach(s, w) { sh = s; wins = w; } };
   };
 
   window.VRE = VRE;

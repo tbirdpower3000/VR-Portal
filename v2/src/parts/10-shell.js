@@ -354,7 +354,7 @@
           };
           const real = () => hands.lm;
           const mk = (both) => {
-            const L = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource,
+            const L = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource, pick: hands.pick, count: both ? 2 : 1, /* (pick and count: what a page's own finder has, so a page written for its own works with the lent one) */
               roiAfter(lm, all) { if (both) hands.roi.two = true; hands.roiAfter(lm, both ? all : null); if (lm) lastAt = { x: lm[9].x, y: lm[9].y }; dev.saw(lm, 'game', took); } }; // (the dev view is told what each look found, whoever asked for it)
             Object.defineProperty(L, 'lm', { get() { return real() ? { detectForVideo: (src) => look(src, both), close() {} } : null; } });
             Object.defineProperty(L, 'looks', { get: () => lent.looks });

@@ -29,6 +29,15 @@
       "inside": true
     },
     {
+      "name": "Sky",
+      "icon": "✨",
+      "kind": "page",
+      "url": "apps/sky/",
+      "color": "#1d2b5a",
+      "about": "The real night sky, where you are.",
+      "inside": true
+    },
+    {
       "name": "Video",
       "icon": "▶",
       "kind": "window",
@@ -53,22 +62,6 @@
       "about": "Your room, your room dimmed, or a sky."
     },
     {
-      "name": "Status",
-      "icon": "📊",
-      "kind": "window",
-      "app": "status",
-      "color": "#2c6e7f",
-      "about": "Pictures a second, the hand finder, the camera."
-    },
-    {
-      "name": "About",
-      "icon": "i",
-      "kind": "window",
-      "app": "about",
-      "color": "#4a5568",
-      "about": "What this is and what it cannot do."
-    },
-    {
       "name": "Recenter",
       "icon": "⌖",
       "kind": "window",
@@ -77,28 +70,36 @@
       "about": "Bring everything back in front of you."
     },
     {
-      "name": "Dev view",
-      "icon": "🛠",
+      "name": "Room measure",
+      "icon": "📐",
       "kind": "window",
-      "app": "dev",
-      "color": "#8a3b3b",
-      "about": "Show what the hand finder sees."
+      "app": "room",
+      "color": "#2c6e7f",
+      "about": "Mark where walls meet the floor to measure the room."
     },
     {
-      "name": "Front camera",
-      "icon": "🤳",
+      "name": "Objects",
+      "icon": "🔍",
       "kind": "window",
-      "app": "frontcam",
-      "color": "#5a4a8a",
-      "about": "Dev: use the camera that faces you, to watch your hand being found."
+      "app": "things",
+      "color": "#2f6f73",
+      "about": "Names the things in your room and where they are."
     },
     {
-      "name": "Hands on/off",
-      "icon": "✋",
+      "name": "Light ranger",
+      "icon": "🔦",
       "kind": "window",
-      "app": "hands",
-      "color": "#2f7d4f",
-      "about": "Switch hand control on or off here at home."
+      "app": "ranger",
+      "color": "#8a6d1e",
+      "about": "Pulses the torch and judges distance by how much brighter things get."
+    },
+    {
+      "name": "Settings",
+      "icon": "⚙",
+      "kind": "window",
+      "app": "settings",
+      "color": "#4a5568",
+      "about": "Hand control, dev view, front camera, status and about."
     }
   ]
 }

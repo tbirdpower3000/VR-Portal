@@ -1,5 +1,11 @@
 [
  {
+  "ver": "2.38.0",
+  "date": "29 Nov",
+  "sha": "a38e2b4",
+  "note": "29 Nov 2026: on the phone, both hands paint at once and both blades slice (one at a time inside the home)"
+ },
+ {
   "ver": "2.30.0",
   "date": "29 Nov",
   "sha": "b216b69",
@@ -10,11 +16,5 @@
   "date": "29 Nov",
   "sha": "e6da676",
   "note": "before Settings and the light ranger"
- },
- {
-  "ver": "2.25.0",
-  "date": "29 Nov",
-  "sha": "f97482c",
-  "note": "video confirmed working on the phone, with Low Power Mode off"
  }
 ]

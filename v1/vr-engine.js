@@ -29,7 +29,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.15.0' };
+  const VRE = { version: '1.16.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -657,7 +657,7 @@
     const COUNT = count === 2 ? 2 : 1;
     // Inside the home screen its hand finder is lent as well, already loaded and already working on this very camera
     // picture. A second one, made here, cost seconds and memory, and on the phone (28 Nov) it did not see the hand.
-    if (VRE.host && VRE.host.hands) return VRE.host.hands;
+    if (VRE.host && VRE.host.hands) return (COUNT === 2 && VRE.host.hands2) || VRE.host.hands; // (a page that asks for two hands is lent the home's two-hand finder: until 1.16.0 it was lent the one-hand one whatever it asked, so a game with a blade for each hand never had both at once inside the home)
     let landmarker = null;
     // The hand finder. It is tried on the phone's graphics chip first, which is quickest. If that cannot be set up, or it
     // is set up but then fails on picture after picture, the same hand finder is made on the ordinary processor instead:
