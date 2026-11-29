@@ -622,3 +622,9 @@ Not known: whether Safari on the owner's iPhone lets a page switch the torch at 
 Checks: Settings holds the five; its Hands button switches hand control off and the viewer's button switches it on again; the ranger refuses where there is no torch; with a stood-in torch and camera, 40 of 255 comes back, is kept as one metre, and 10 reads as two metres; Stop leaves the torch off. Older checks that aimed at the Status, About and Hands tiles now use Surroundings, Settings and the Settings button.
 
 Grade: 86% (asked 16 of 20: the pulse is used for its brightness, not its timing, and the torch is unproved on the phone; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10).
+
+## 29 Nov 2026: the home page was broken on the site for about ten minutes (my doing)
+
+To make the light ranger read "one metre" at once after calibrating, I added a `//` comment inside a handler written on one line; it swallowed the rest of the line and the page's script no longer parsed, so the home did not start. The check run showed it (the home never reached Start), but the same command went on to commit and push. Live from 14:59 to about 15:09 UTC. Repaired by making it a `/* */` comment.
+
+This is the third time a `//` comment in a one-line statement has done this in two days (the fruit game's `az`, the video size, now this), and the third time a chained command has pushed past a failed check. Two rules from here, both mechanical: (1) the push is never in the same command as the checks; (2) `node --check` on the engine and a parse of the home's script are run before the checks, and nothing further runs if they fail.
