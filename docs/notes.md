@@ -640,3 +640,11 @@ Kept now: 2.29.0 (e6da676, before Settings and the ranger), 2.25.0 (f97482c, the
 Limits: what is stored on the phone (settings, the video profile, tile order) is shared by every copy, so a setting written by a newer version is read by an older one. Nothing has needed migrating so far.
 
 Check: the three folders and the index agree, the start page links to each, and each copy is opened and started in the rig: its own engine version, in the room, its notice shown, the games reachable. Grade: 92% (asked 20; safe 20; smooth 15; owner 8 of 10: choosing an older one is done by the owner, outside the viewer; clear 7 of 10; house 10; 80 of 85, body and rules not affected).
+
+## 29 Nov 2026: the owner locked out by the broken ten minutes; the ranger stops itself without a torch
+
+"I can't access the app anymore", with a screenshot of the start page: no engine version beside the title, no word beside "Get the newest version", none of the new links to older versions. So the page's script was not running: the phone held the copy that was on the site between 14:57 and 15:02 UTC. In that copy the button that fetches the newest version is dead too, and a page opened from the home screen icon has no reload. The way out given: close the app fully, wait out the ten minutes the phone trusts its copy for, open again; else the address in Safari, pulled down to refresh; else remove and re-add the icon. The older-version links would have been the answer, and reached the site eleven minutes after they were needed.
+
+What would have prevented the lock-out, not only softened it: the start page not depending on one script. Worth doing: a few lines of script of its own, apart from the main one, that can always fetch the page afresh.
+
+Asked in the same message: "let's pause the pulse mode if we can't access the torch". It already refused to start where the phone reports no torch. Now, where the phone reports one but will not switch it on, two failed tries running stop the pulsing, with a note, and it is not tried again until Start is pinched. Check: a stood-in torch that refuses is tried twice and no more. Grade: 95% (asked 20, safe 20, smooth 15, owner 10, clear 7 of 10, house 10; 82 of 85, body and rules not affected).

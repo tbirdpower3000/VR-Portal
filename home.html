@@ -167,7 +167,10 @@
       const stop = () => { clearTimeout(R.timer); if (R.on) torch(false); R.on = false; };
       const cycle = async () => { // torch on, wait for the camera to show it, measure; torch off, wait, measure
         if (!R.on || !wins.get('ranger') || sh.S.game || !sh.S.on) return stop();
-        await torch(true); await new Promise((r) => setTimeout(r, R.onMs)); const lit = luma();
+        const lit0 = await torch(true);
+        /* the torch would not switch on: once may be a hiccup, twice running and the pulsing is stopped, with a word why, and not tried again by itself */
+        if (!lit0) { R.fail = (R.fail || 0) + 1; if (R.fail >= 2) { R.sup = false; R.blocked = true; stop(); sh.note(['The torch cannot be reached', 'The ranger has stopped'], 3200); const w0 = wins.get('ranger'); if (w0) w0.redraw(); return; } } else R.fail = 0;
+        await new Promise((r) => setTimeout(r, R.onMs)); const lit = luma();
         await torch(false); await new Promise((r) => setTimeout(r, R.offMs)); const dark = luma();
         if (!R.on) return;
         const add = Math.max(0, lit - dark); R.add = R.n ? R.add + (add - R.add) * 0.5 : add; R.n++; R.lit = lit; R.dark = dark;
@@ -175,10 +178,10 @@
         const w = wins.get('ranger'); if (w) w.redraw();
         R.timer = setTimeout(cycle, 20);
       };
-      R.start = () => { const tr = track(), caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; R.sup = !!(caps && caps.torch); if (!tr) { sh.note(['No camera', 'The ranger needs it'], 2200); return false; } if (!R.sup) { sh.note(['This phone will not let', 'a page use the torch'], 3000); return false; } R.on = true; R.n = 0; cycle(); return true; };
+      R.start = () => { const tr = track(), caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; R.sup = !!(caps && caps.torch); R.fail = 0; R.blocked = false; if (!tr) { sh.note(['No camera', 'The ranger needs it'], 2200); return false; } if (!R.sup) { sh.note(['This phone will not let', 'a page use the torch'], 3000); return false; } R.on = true; R.n = 0; cycle(); return true; };
       R.stop = stop;
       return wins.open({ id: 'ranger', title: 'Light ranger', w: 1.1, h: 0.56, onClose() { stop(); setTimeout(tidy, 0); },
-        draw(x, W) { wins.text(x, W, [R.sup === false ? 'The torch cannot be used here.' : !R.on ? 'Pinch Start. The torch will pulse slowly.' : R.n < 2 ? 'Measuring' : R.metres ? 'About ' + (R.metres < 1 ? Math.round(R.metres * 100) + ' cm' : R.metres.toFixed(1) + ' m') + ' (if it is as pale as the wall was)' : R.k ? 'Too far, or too dark, to tell' : 'Face a wall 1 m off and pinch the middle button',
+        draw(x, W) { wins.text(x, W, [R.sup === false ? (R.blocked ? 'The torch could not be switched on: stopped.' : 'The torch cannot be used here.') : !R.on ? 'Pinch Start. The torch will pulse slowly.' : R.n < 2 ? 'Measuring' : R.metres ? 'About ' + (R.metres < 1 ? Math.round(R.metres * 100) + ' cm' : R.metres.toFixed(1) + ' m') + ' (if it is as pale as the wall was)' : R.k ? 'Too far, or too dark, to tell' : 'Face a wall 1 m off and pinch the middle button',
           R.on && R.n ? 'Light coming back: ' + R.add.toFixed(1) + ' (of 255)' : ''], { px: 46, y: 150 }); },
         spots: [
           { id: 'go', x: 30, y: 20, w: 320, h: 100, label: () => (R.on ? 'Stop' : 'Start'), select() { if (R.on) stop(); else R.start(); } },

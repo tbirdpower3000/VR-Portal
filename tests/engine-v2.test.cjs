@@ -627,8 +627,12 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
         sp('cal').select(); await new Promise((r) => setTimeout(r, 300)); const m2 = { k: R.k, metres: +R.metres.toFixed(2) };   // "this is 1 m"
         back = 10; await until(R.n + 8); const m3 = { add: +R.add.toFixed(1), metres: +R.metres.toFixed(2) };   // a quarter of the light back: twice as far
         sp('go').select(); await new Promise((r) => setTimeout(r, 300)); const stopped = { on: R.on, last: calls[calls.length - 1], pulses: calls.filter((c) => c === 'on').length };
-        w.close(); R.track = null; R.luma = null; R.onMs = 250; R.offMs = 430; R.k = 0; VRE.store.set('vrRangeK', 0);
-        return { refused, m1, m2, m3, stopped }; });
+        // a torch the phone says it has but will not switch on: the pulsing stops by itself after two tries
+        let tries = 0; R.track = () => ({ getCapabilities: () => ({ torch: true }), applyConstraints: async (c) => { if (c.advanced[0].torch) { tries++; throw new Error('refused'); } } });
+        sp('go').select(); await new Promise((r) => setTimeout(r, 900)); const blocked = { on: R.on, sup: R.sup, blocked: !!R.blocked, tries };
+        w.close(); R.track = null; R.luma = null; R.onMs = 250; R.offMs = 430; R.k = 0; R.blocked = false; VRE.store.set('vrRangeK', 0);
+        return { refused, m1, m2, m3, stopped, blocked }; });
+      ok('a torch that will not switch on stops the ranger by itself after two tries, and it does not go on pulsing', res.blocked.on === false && res.blocked.sup === false && res.blocked.blocked === true && res.blocked.tries === 2, JSON.stringify(res.blocked));
       ok('the light ranger: where a page may not use the torch it says so and does nothing; where it may, the torch is pulsed and the light coming back measured (40 of 255 here); told that is one metre, a quarter of that light reads as two metres; Stop leaves the torch off', res.refused.on === false && res.refused.sup === false && res.m1.on === true && Math.abs(res.m1.add - 40) < 1 && res.m1.metres === 0 && Math.abs(res.m2.k - 40) < 1 && Math.abs(res.m2.metres - 1) < 0.05 && Math.abs(res.m3.add - 10) < 1.5 && Math.abs(res.m3.metres - 2) < 0.15 && res.stopped.on === false && res.stopped.last === 'off' && res.stopped.pulses >= 10, JSON.stringify(res));
     }
     // the camera box cannot stay unticked from one showing of the page to the next
