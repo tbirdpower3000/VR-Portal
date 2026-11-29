@@ -622,10 +622,11 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'about').mesh"); await pr.waitForTimeout(300);
     await pr.evaluate(() => { const P = window.__home.sh.pointer.state; window.__keepT = P.armedT; }); // (the ring is on About, brought there)
     await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'about').mesh", 0.01, 0); await pr.waitForTimeout(1500);
+    const slipSt = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state, nm = (x) => (x ? (K.home.icons.find((i) => i.target === x || i.t === x) || { app: { app: 'other' } }).app.app : null); return { hover: !!P.hover, armed: P.armed, armedT: !!P.armedT, same: P.armedT === P.hover, spentIsHover: P.spent === P.hover, moved: P.movedAt ? Math.round(performance.now() - P.movedAt) : null, mode: P.mode, fill: +P.fill.toFixed(2), cool: Math.round(P.cool - performance.now()), down: !!P.down, carry: !!P.carry, tiles: K.home.shown }; });
     const slip = await pr.evaluate(() => window.__home.wins.list.map((w) => w.id).join());
     await pr.evaluate(() => { const w = window.__home.wins.get('about'); if (w) w.close(); }); await pr.waitForTimeout(3500);
     const back = await pr.evaluate(() => ({ wins: window.__home.wins.list.map((w) => w.id).join(), tiles: window.__home.home.shown, hover: !!window.__home.sh.pointer.state.hover }));
-    ok('a small shift of the ring on the tile it was brought to still picks it; and when that window closes and the tiles come back under the still ring, nothing launches again', slip === 'about' && back.wins === '' && back.tiles === true, JSON.stringify({ slip, back }));
+    ok('a small shift of the ring on the tile it was brought to still picks it; and when that window closes and the tiles come back under the still ring, nothing launches again', slip === 'about' && back.wins === '' && back.tiles === true, JSON.stringify({ slip, back, slipSt }));
     await ctx.close();
   }
   // ---- a sideways page whose browser says it is upright (an iPhone page opened from the home screen icon, phone already on its side) ----
