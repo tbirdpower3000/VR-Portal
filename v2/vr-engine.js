@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.32.0', v2: true };
+  const VRE = { version: '2.33.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1209,6 +1209,87 @@
     return { snd, sndInit, panOf, tone, hiss, listen, wake() { try { ac = ac || (VRE.host && VRE.host.audio) || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} } /* inside the home screen its sound is used: it is already awake, where a new one would stay silent until a press */, get ac() { return ac; } };
   };
 
+  // ---------- things: telling the objects in the room apart ----------
+  // The camera's picture is handed to a small recogniser that runs on the phone itself (Google's object detector,
+  // from the same library that finds the hand; nothing is sent anywhere). It knows about eighty everyday things:
+  // person, chair, couch, bed, table, tv, laptop, cup, bottle, book, plant, cat, dog and so on. It gives a name, how
+  // sure it is, and a box in the picture. From the box, the camera's view across and the way the head is turned, each
+  // thing gets a direction in the room, and the directions are remembered: a map of what is where, kept on the phone
+  // for the home and the games alike.
+  //
+  // A look costs tens of milliseconds, in which no picture is drawn. So it is not left running: things.scan(ms) looks
+  // every 400 ms for a while (the wearer turns round the room), then stops by itself; the map stays.
+  //
+  //   const things = VRE.things();                await things.load();        // the recogniser, once
+  //   things.scan(20000);                                                     // look round for 20 seconds
+  //   things.look(video, now, { yaw, pitch, across, aspect, turn });          // each picture; does nothing unless scanning and due
+  //   things.where('tv') -> { name, yaw, pitch, wide, score, n } or null      things.all() -> every thing, surest first
+  //   VRE.things.saved() -> the map as last kept on this phone (for a game that only wants to read it)
+  VRE.things = function (o) {
+    o = o || {};
+    const KEY = o.key || 'vrThings', MODEL = o.model || 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+    const D2 = Math.PI / 180, T = { on: false, ready: false, loading: false, list: [], map: [], looks: 0, ms: 0, err: '', every: o.every || 400, min: o.min || 0.5, until: 0 };
+    let det = null, last = -1e9;
+    try { const was = VRE.store.get(KEY, []); if (Array.isArray(was)) T.map = was.filter((m) => m && typeof m.name === 'string' && isFinite(m.yaw) && isFinite(m.pitch)); } catch (e) {}
+    T.use = (d) => { det = d; T.ready = !!d; return T; }; // (a recogniser made elsewhere; the checks use a made-up one)
+    T.load = async (MP) => {
+      if (det || T.loading) return T.ready;
+      T.loading = true; T.err = '';
+      try {
+        const base = MP || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', mod = await import(base + '/vision_bundle.mjs');
+        const fs = await mod.FilesetResolver.forVisionTasks(base + '/wasm');
+        det = await mod.ObjectDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', scoreThreshold: T.min, maxResults: o.max || 8 });
+        T.ready = true;
+      } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); }
+      T.loading = false; return T.ready;
+    };
+    // what the recogniser gave, as plain things: a name, how sure (0 to 1), and a box as parts of the picture
+    T.read = (res, vw, vh) => ((res && res.detections) || []).map((d) => {
+      const b = d.boundingBox, c = d.categories && d.categories[0]; if (!b || !c || !(vw > 0) || !(vh > 0) || c.score < T.min) return null;
+      const x = b.originX / vw, y = b.originY / vh, w = b.width / vw, h = b.height / vh;
+      return { name: c.categoryName, score: +c.score.toFixed(2), x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+    }).filter(Boolean);
+    // where a thing in the picture is, as angles off the camera's own axis: across is the picture's view from side to
+    // side in degrees, aspect its height over its width, turn a quarter-turn of the picture (rotation lock)
+    T.dir = (thing, across, aspect, turn) => {
+      const k = 2 * Math.tan(((across || 68) * D2) / 2); let dx = (thing.cx - 0.5) * k, dy = (0.5 - thing.cy) * k * (aspect || 0.75);
+      if (turn) { const a = turn * D2, c = Math.cos(a), s2 = Math.sin(a), ox = dx; dx = ox * c - dy * s2; dy = ox * s2 + dy * c; }
+      return { yaw: Math.atan(dx), pitch: Math.atan(dy), wide: Math.atan(thing.w * k) };
+    };
+    const apart = (a, b) => Math.hypot((((a.yaw - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.cos(a.pitch), a.pitch - b.pitch);
+    // remember what was seen: the same name within 20 degrees is the same thing, seen again (its place is eased
+    // towards the new sighting); otherwise it is another one of them. Four of a kind at most, forty things in all.
+    T.note = (list, view) => {
+      const v = view || {};
+      (list || []).forEach((th) => {
+        const d = T.dir(th, v.across, v.aspect, v.turn), at = { yaw: (v.yaw || 0) + d.yaw, pitch: (v.pitch || 0) + d.pitch };
+        const same = T.map.filter((m) => m.name === th.name), near = same.find((m) => apart(m, at) < 20 * D2);
+        if (near) { const k = 0.3, dy = ((at.yaw - near.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; near.yaw += dy * k; near.pitch += (at.pitch - near.pitch) * k; near.wide += (d.wide - near.wide) * k; near.score = Math.max(near.score, th.score); near.n++; }
+        else if (same.length < 4 && T.map.length < 40) T.map.push({ name: th.name, yaw: at.yaw, pitch: at.pitch, wide: d.wide, score: th.score, n: 1 });
+      });
+      return T.map;
+    };
+    T.scan = (ms) => { T.on = true; T.until = performance.now() + (ms || 20000); return T; };
+    T.stop = () => { if (!T.on) return; T.on = false; T.keep(); if (o.onDone) o.onDone(T); };
+    T.keep = () => { try { VRE.store.set(KEY, T.map.map((m) => ({ name: m.name, yaw: +m.yaw.toFixed(3), pitch: +m.pitch.toFixed(3), wide: +m.wide.toFixed(3), score: m.score, n: m.n }))); } catch (e) {} };
+    T.forget = () => { T.map = []; T.list = []; T.keep(); };
+    // each picture: does nothing unless a scan is on, the recogniser is ready, the camera has a picture and a look is due
+    T.look = (video, now, view) => {
+      if (!T.on) return null;
+      if (performance.now() > T.until) { T.stop(); return null; }
+      if (!det || !video || video.readyState < 2 || !video.videoWidth || now - last < T.every) return null;
+      last = now; const t0 = performance.now();
+      try { T.list = T.read(det.detectForVideo(video, now), video.videoWidth, video.videoHeight); } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); return null; }
+      T.ms = performance.now() - t0; T.looks++;
+      T.note(T.list, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view));
+      return T.list;
+    };
+    T.all = () => T.map.slice().sort((a, b) => b.n * b.score - a.n * a.score);
+    T.where = (name) => T.all().find((m) => m.name === name) || null;
+    return T;
+  };
+  VRE.things.saved = (key) => { try { const m = VRE.store.get(key || 'vrThings', []); return Array.isArray(m) ? m : []; } catch (e) { return []; } };
+
   // =====================================================================================================================
   // v2: the spatial home. Look and pinch, floating windows, a home screen of icons, a see-through mode.
   // What a phone in a browser cannot do, and so what this does not try: it cannot see your eyes, so the middle of
@@ -1793,6 +1874,7 @@
       // dark(true): a completely black surrounding, for watching a video with nothing else in sight; dark(false): back to the dial's setting
       dark(on) { P.dark = !!on; this.set(P.value); return P.dark; },
       get isDark() { return !!P.dark; },
+      get view() { return { across: P.across, w: P.w, h: P.h, turn: P.turn, live: P.live }; }, /* (what the camera's picture covers: for placing what is recognised in it) */
       // the camera's view across, in degrees (the widest lens is about 100, the ordinary one about 68), and whether the
       // picture is turned a quarter with the phone (rotation lock)
       update(turnDeg) {

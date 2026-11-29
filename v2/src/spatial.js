@@ -1,4 +1,4 @@
-// VRE v2 version: 2.32.0
+// VRE v2 version: 2.33.0
 // The parts of the engine that only v2 has (the spatial home: sizes by angle, the ring, windows, tiles, the shell, paint,
 // video). This is NOT a file a page loads. `node scripts/build-v2.cjs` joins it to v1/vr-engine.js to make v2/vr-engine.js.
 // Change v2-only parts here, shared parts in v1/vr-engine.js, then run the build; never edit v2/vr-engine.js by hand.
@@ -586,6 +586,7 @@
       // dark(true): a completely black surrounding, for watching a video with nothing else in sight; dark(false): back to the dial's setting
       dark(on) { P.dark = !!on; this.set(P.value); return P.dark; },
       get isDark() { return !!P.dark; },
+      get view() { return { across: P.across, w: P.w, h: P.h, turn: P.turn, live: P.live }; }, /* (what the camera's picture covers: for placing what is recognised in it) */
       // the camera's view across, in degrees (the widest lens is about 100, the ordinary one about 68), and whether the
       // picture is turned a quarter with the phone (rotation lock)
       update(turnDeg) {

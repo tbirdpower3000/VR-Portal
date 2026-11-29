@@ -68,6 +68,25 @@ const server = http.createServer((req, res) => {
       const h4 = mk(live, 9), k4 = R.keeper({ hand: h4, makeFinder: () => calls.push('finder'), stop: () => calls.push('stop'), start: () => calls.push('start') }); k4(100); k4(3000); const early = calls.join(); k4(4500);
       ok('handRig: a lent camera is left to its owner; a picture that has not changed for four seconds counts as stuck', early === '' && calls.join() === 'stop,start', calls.join());
     }
+    { // telling objects apart (1.12.0): the recogniser's answers turned into things with directions, and remembered
+      VRE.store.set('vrThingsTest', []);
+      const T = VRE.things({ key: 'vrThingsTest' }), box = (name, score, x, y, w, h) => ({ boundingBox: { originX: x, originY: y, width: w, height: h }, categories: [{ categoryName: name, score }] });
+      let res = { detections: [box('tv', 0.8, 280, 200, 80, 80), box('cup', 0.3, 0, 0, 10, 10)] }, asked = 0;
+      const vid = { readyState: 4, videoWidth: 640, videoHeight: 480 };
+      T.use({ detectForVideo: () => { asked++; return res; } });
+      const r = T.read(res, 640, 480), d0 = T.dir({ cx: 0.5, cy: 0.5, w: 0.125 }, 90, 0.75, 0), d1 = T.dir({ cx: 1, cy: 0.5, w: 0 }, 90, 0.75, 0), d2 = T.dir({ cx: 0.5, cy: 0, w: 0 }, 90, 0.75, 0), d3 = T.dir({ cx: 1, cy: 0.5, w: 0 }, 90, 0.75, 90);
+      ok('things: an answer becomes a name, a sureness and a box in parts of the picture; an unsure one (under a half) is left out', r.length === 1 && r[0].name === 'tv' && r[0].score === 0.8 && near(r[0].cx, 0.5) && near(r[0].cy, 0.5) && near(r[0].w, 0.125), JSON.stringify(r));
+      ok('things: the middle of the picture is straight ahead; its right edge is half the view across (45 of 90 degrees); its top is up by the picture\'s shape (36.9); a picture turned a quarter puts its right edge above', near(d0.yaw, 0) && near(d0.pitch, 0) && near(d1.yaw, Math.PI / 4) && near(d2.pitch, Math.atan(0.75)) && near(d3.pitch, Math.PI / 4) && near(d3.yaw, 0), JSON.stringify([d0, d1, d2, d3]));
+      const idle = T.look(vid, 1000, { yaw: 0, pitch: 0, across: 90 }), a0 = asked;
+      T.scan(60000); const l1 = T.look(vid, 1000, { yaw: 1, pitch: 0.1, across: 90 }), l2 = T.look(vid, 1200, { yaw: 1, pitch: 0.1, across: 90 }), a1 = asked;
+      T.look(vid, 1400, { yaw: 1.1, pitch: 0.1, across: 90 }); const one = T.map.length, m = T.where('tv'), yawA = m.yaw, nA = m.n;
+      T.look(vid, 1800, { yaw: 3, pitch: 0, across: 90 }); const two = T.map.length;
+      ok('things: nothing is looked for until a scan is on; then one look, and not another until 400 ms have gone by', idle === null && a0 === 0 && l1 && l1.length === 1 && l2 === null && a1 === 1, [a0, a1].join());
+      ok('things: a tv seen with the head turned 1 radian is remembered there; seen again 0.1 radian off it is the same tv, its place eased a third of the way (1.03); seen 2 radians off it is a second one', one === 1 && near(yawA, 1.03) && nA === 2 && two === 2 && near(T.where('tv').yaw, 1.03) && T.all().length === 2, JSON.stringify(T.map));
+      T.until = 0; const after = T.look(vid, 5000, {}), kept = VRE.things.saved('vrThingsTest');
+      ok('things: a scan stops by itself when its time is up, and what was found is kept on the phone for the games to read', after === null && T.on === false && kept.length === 2 && kept[0].name === 'tv' && VRE.things({ key: 'vrThingsTest' }).map.length === 2, JSON.stringify(kept));
+      T.forget(); ok('things: forgetting empties the map, here and on the phone', T.map.length === 0 && VRE.things.saved('vrThingsTest').length === 0);
+    }
     { // the phone's turning as a quaternion, for a page that uses it its own way (the atlas's, moved into the engine in 1.11.0)
       const turns = [], o = VRE.orient({ onTurn: (r) => turns.push(r), touch: false }), f = new THREE.Vector3();
       const dir = (alpha, beta, gamma) => { o.handle({ alpha, beta, gamma }); return f.set(0, 0, -1).applyQuaternion(o.q).toArray().map((v) => +v.toFixed(3)); };

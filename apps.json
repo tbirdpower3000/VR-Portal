@@ -78,6 +78,14 @@
       "about": "Mark where walls meet the floor to measure the room."
     },
     {
+      "name": "Objects",
+      "icon": "🔍",
+      "kind": "window",
+      "app": "things",
+      "color": "#2f6f73",
+      "about": "Names the things in your room and where they are."
+    },
+    {
       "name": "Light ranger",
       "icon": "🔦",
       "kind": "window",

@@ -755,3 +755,25 @@ Not done: shapes drawn from a distance rule (the third use offered); windows sta
 Checks: both buttons off to begin with, each kept when switched; floor: 5 m at (3, 4); a line at 1 m, none at 1.25 m, none under the feet, fainter at 3.5 m; room 4 by 4: 2 m in the middle, 0.2 m near a wall, -0.5 m outside; wall gold, a line half a metre in, none between, nothing outside; at -h; not drawn in the dark. Depth: window 1.5 to 1.25 m at the same angle to a millionth; tile 1.5 to 1.43 m with its outline, back to 1.5; off again restores. With the rule's sign and the depth setter broken, those two checks fail. 156 of 156; v1 39 of 39, untouched.
 
 Grade: 87% (asked 18 of 20; safe 19; smooth 12 of 15: a see-through layer, unmeasured on the phone, hence off by default; body 10; owner 9; clear 8; rules 5; house 6 of 10: untried through the lenses).
+
+## 29 Nov 2026: 1.12.0 and 2.33.0, VRE.things: telling objects apart
+
+Asked: "can we add an api that can help the engine decern different objects". Asked back; answers: for placing things by the room and for use in games; recognised on the phone, not by an online service.
+
+Chosen: MediaPipe's ObjectDetector (EfficientDet-Lite0, float16, 7.25 MB, about eighty everyday classes) from tasks-vision 0.10.14, the library the hand finder already loads. No key, no pictures leaving the phone. It lives in v1 so the games get it (v1 only grows: nothing else in v1 is touched).
+
+From a box to a direction: the box's middle (cx, cy) as parts of the picture; dx = (cx - 0.5) * 2 tan(across / 2), dy = (0.5 - cy) * 2 tan(across / 2) * (height / width), turned with the picture if the phone's rotation lock has turned it; yaw and pitch off the camera's axis are atan(dx), atan(dy), added to the head's own. This ignores the head's roll and is only right near level: good enough to say "the tv is over there", not to measure with. It gives no distance: one camera cannot. (Room measure can, for things standing on the floor: a later join.)
+
+Remembering: the same name within 20 degrees is the same thing (its place eased 0.3 of the way to each new sighting, n counted); otherwise another of them; four of a kind, forty in all. Kept under 'vrThings' when a scan stops.
+
+Cost, and why it is a scan and not always on: a look holds the picture up for as long as it takes. In the test rig (software, no graphics chip) the first look took 3.4 s and is no guide. On the phone it is unmeasured: the report gives the last look's milliseconds. Twenty seconds at 400 ms is fifty looks.
+
+Proved here with the real library and model served from disk: it loads, and its answer has the shape the code reads (detections[].boundingBox.originX..., categories[0].categoryName and score). Of the test camera's colour pattern it said "kite", 0.68: wrong names will happen, which is why the window says "seen once or twice" of things seen fewer than three times.
+
+Home: an Objects tile (twelve tiles now). The back camera only (the front one looks the wrong way). Labels 2 m off in each thing's direction while the window is open.
+
+Not done: placing the video screen or windows by what is found; a game using it; distances.
+
+Checks: v1, six new (read, dir at the middle, edge, top and quarter-turned; no look until a scan, one per 400 ms; same thing within 20 degrees eased to 1.03, a second at 2 radians; stops itself and is kept; forget). Home, two new (scan finds the chair straight ahead, labels it at 2 m; stop, forget, close). With the easing and the rate limit broken, two v1 checks fail. v1 45 of 45, v2 158 of 158, both games in gaze and hand modes pass against this engine.
+
+Grade: 86% (asked 16 of 20: the recognising is there, the placing and the games' use are next; safe 19; smooth 12 of 15: scans only, cost unmeasured; body 10; owner 9; clear 8; rules 5; house 7 of 10).

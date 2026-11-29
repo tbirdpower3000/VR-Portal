@@ -139,7 +139,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
   { const v = pure.realApps.find((x) => x.name === 'Video'); ok('the Video tile is in the list, as a window of the home itself', !!v && v.inside === false, JSON.stringify(v)); }
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real)); /* CODELAB-SKY: 10 -> 11 entries, the Sky tile (apps/sky) */
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 12 && pure.real[1] === 0, JSON.stringify(pure.real)); /* CODELAB-SKY: 10 -> 11 entries, the Sky tile (apps/sky) */
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -251,7 +251,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 11 /* CODELAB-SKY: 10 -> 11, the Sky tile */ && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 12 /* CODELAB-SKY: 10 -> 11, the Sky tile */ && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   // the look (2.31.0): see-through tiles with round corners, an outline on the one aimed at, names that fit, windows that fade in
   {
     const look = await pg.evaluate(async () => {
@@ -267,6 +267,26 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     });
     ok('the look: a tile is see-through glass (its middle lets the room through, its corner is cut round); the tile aimed at wears an outline, grows by 3% only, and its name does not change; the outline is one picture shared by all; a long name is set smaller to fit, a short one is not', look.mid > 140 && look.mid < 215 && look.corner === 0 && !look.rim0 && look.rim1 && !look.others && !look.rim2 && Math.abs(look.scale1 - 1.03) < 1e-6 && look.scale2 === 1 && look.map0 === look.map1 && look.sameRim && look.fitLong < 84 && look.fitLong >= 60 && look.fitShort === 84, JSON.stringify(look));
     ok('the look: a window comes in softly (unseen as it opens, whole within a fifth of a second and a little), and is thicker glass than a tile, round at the corner', look.op0 === 0 && look.op1 === 1 && look.wmid > 215 && look.wmid < 245 && look.wcorner === 0, JSON.stringify([look.op0, look.op1, look.wmid, look.wcorner]));
+  }
+  // objects (2.33.0): the Objects tile scans with the phone's recogniser (a made-up one here) and labels what it finds where it is
+  {
+    const ob = await pg.evaluate(async () => {
+      const K = window.__home, T = K.THINGS, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, f = new THREE.Vector3();
+      T.forget(); out.tile = !!K.home.icons.find((i) => i.app.app === 'things');
+      let asked = 0; T.use({ detectForVideo: () => { asked++; return { detections: [{ boundingBox: { originX: 0.4 * K.sh.vid.videoWidth, originY: 0.4 * K.sh.vid.videoHeight, width: 0.2 * K.sh.vid.videoWidth, height: 0.2 * K.sh.vid.videoHeight }, categories: [{ categoryName: 'chair', score: 0.9 }] }] }; } });
+      const w = K.APPS.things(), sp = (id) => w.spec.spots.find((x) => x.id === id);
+      out.before = { label: sp('scan').label(), marks: T.marks.length, asked };
+      await sp('scan').select(); out.scanning = { on: T.on, label: sp('scan').label(), face: K.sh.cameraFace(), cam: !!K.sh.S.stream };
+      await wait(1500); K.sh.camera.getWorldDirection(f);
+      out.found = { asked, n: T.map.length, name: T.map[0] && T.map[0].name, off: T.map[0] ? Math.abs(T.map[0].yaw - Math.atan2(f.x, -f.z)) : 9, marks: T.marks.length, inScene: T.marks.length ? T.marks[0].parent === K.sh.scene : false, far: T.marks.length ? T.marks[0].position.length() : 0 };
+      await sp('scan').select(); const a1 = asked; await wait(700); out.stopped = { on: T.on, label: sp('scan').label(), more: asked - a1, kept: VRE.things.saved().length };
+      sp('forget').select(); out.forgot = { n: T.map.length, marks: T.marks.length };
+      T.note([{ name: 'tv', score: 0.8, cx: 0.5, cy: 0.5, w: 0.2 }], { yaw: 0.5, pitch: 0, across: 90 }); T.sync(); out.again = T.marks.length;
+      w.close(); out.closed = { marks: T.marks.length, shown: T.shown }; T.forget();
+      return out;
+    });
+    ok('the Objects tile opens a window; Scan the room looks through the camera a few times a second and finds the chair in the middle of the picture straight ahead of the head; a label floats there, 2 m off', ob.tile && ob.before.label === 'Scan the room' && ob.before.marks === 0 && ob.before.asked === 0 && ob.scanning.on === true && ob.scanning.label === 'Stop' && ob.found.asked >= 2 && ob.found.asked <= 5 && ob.found.n === 1 && ob.found.name === 'chair' && ob.found.off < 0.02 && ob.found.marks === 1 && ob.found.inScene && near(ob.found.far, 2, 1e-6), JSON.stringify(ob));
+    ok('Stop ends the looking at once and keeps what was found; Forget empties it and takes the labels away; closing the window takes its labels with it', ob.stopped.on === false && ob.stopped.label === 'Scan the room' && ob.stopped.more === 0 && ob.stopped.kept === 1 && ob.forgot.n === 0 && ob.forgot.marks === 0 && ob.again === 1 && ob.closed.marks === 0 && ob.closed.shown === false, JSON.stringify([ob.stopped, ob.forgot, ob.again, ob.closed]));
   }
   // depth (2.32.0), the other thing to try: windows nearer than the tiles, the same size to the eye; the tile aimed at comes towards you
   {

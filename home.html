@@ -96,6 +96,7 @@
       held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
       heat,
       'Room measure: ' + (ROOM.pts.length ? ROOM.pts.length + ' corners at ' + ROOM.pts.map((q) => q.d.toFixed(1)).join(', ') + ' m, eye height ' + ROOM.h.toFixed(2) + ' m' : 'no corners marked'),
+      'Objects: ' + (THINGS.looks || THINGS.map.length ? THINGS_LOG.scans + ' scans, ' + THINGS.looks + ' looks, the last took ' + Math.round(THINGS.ms) + ' ms; remembered: ' + (THINGS.all().map((m) => m.name + ' x' + m.n).join(', ') || 'nothing') : THINGS.err ? 'could not start: ' + THINGS.err : 'not used'),
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
       'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
       'Light ranger: ' + (RNG.n ? 'used; torch ' + (RNG.sup ? 'allowed' : 'not allowed') + '; light back ' + RNG.add.toFixed(1) + '; one metre kept as ' + (RNG.k || 'nothing') : RNG.sup === false ? 'the torch was not allowed' : 'not used'),
@@ -155,6 +156,38 @@
         S2(1, 2, () => 'Floor lines: ' + (FLOOR.on ? 'on' : 'off'), () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
         S2(0, 3, () => 'Depth: ' + (DEPTH.on ? 'on' : 'off'), () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       ] }); },
+    // ---- Objects: what is where in the room ----
+    // The phone's own recogniser (VRE.things) names the everyday things the camera can see and where each is. It is
+    // not left running, as each look holds the picture up: "Scan the room" looks for twenty seconds while you turn
+    // round, then stops. What it found stays, on this phone, with a label floating at each thing while this window
+    // is open. The games can read the same map.
+    things: () => {
+      if (wins.get('things')) return wins.get('things');
+      const T = THINGS, redraw = () => { const w = wins.get('things'); if (w) w.redraw(); };
+      const label = (m) => { const pl = VRE.textPlane(0.62, 0.17, 496, 136), R2 = 2; VRE.drawText(pl, [m.name]);
+        pl.position.set(Math.sin(m.yaw) * Math.cos(m.pitch) * R2, Math.sin(m.pitch) * R2, -Math.cos(m.yaw) * Math.cos(m.pitch) * R2); pl.lookAt(0, 0, 0); pl.renderOrder = 22; sh.scene.add(pl); return pl; };
+      T.marks = T.marks || [];
+      T.sync = () => { T.marks.forEach((pl) => { sh.scene.remove(pl); if (pl.material.map) pl.material.map.dispose(); pl.material.dispose(); pl.geometry.dispose(); }); T.marks = T.shown ? T.all().map(label) : []; redraw(); };
+      const side = (m) => { const f = new THREE.Vector3(); sh.camera.getWorldDirection(f); const d = ((((m.yaw - Math.atan2(f.x, -f.z)) * 180) / Math.PI + 540) % 360) - 180; return Math.abs(d) < 12 ? 'ahead' : Math.abs(d) > 150 ? 'behind' : Math.round(Math.abs(d) / 10) * 10 + '° ' + (d > 0 ? 'right' : 'left'); };
+      T.shown = true;
+      const win = wins.open({ id: 'things', title: 'Objects', w: 1.3, h: 0.78, onClose() { T.shown = false; if (T.on) T.stop(); T.sync(); setTimeout(tidy, 0); },
+        draw(x, W) {
+          const all = T.all(), L = [T.on ? 'Looking: turn slowly round the room. ' + Math.max(0, Math.ceil((T.until - performance.now()) / 1000)) + ' s left.' : T.loading ? 'Getting the recogniser (once, about 7 MB)...' : T.err ? 'It could not start: ' + T.err : all.length ? 'Found ' + all.length + '. Each has a label where it is.' : 'Press Scan, then turn slowly round the room.'];
+          all.slice(0, 8).forEach((m) => L.push(m.name + ': ' + side(m) + (m.n > 2 ? '' : ' (seen once or twice)')));
+          wins.text(x, W, L, { px: 44, y: 140, x: 30, w: W - 60 });
+        },
+        spots: [
+          { id: 'scan', x: 30, y: 20, w: 420, h: 100, label: () => (T.on ? 'Stop' : 'Scan the room'), async select() {
+            if (T.on) { T.stop(); return; }
+            if (sh.cameraFace()) { sh.note(['The front camera is on', 'Objects needs the back one'], 2600); return; }
+            if (!sh.S.stream) { sh.note(['No camera', 'Objects needs it'], 2200); return; }
+            if (!T.ready) { const p = T.load(); redraw(); await p; redraw(); if (!T.ready) return; }
+            T.scan(20000); THINGS_LOG.scans++; redraw(); } },
+          { id: 'forget', x: 470, y: 20, w: 260, h: 100, label: 'Forget', select() { T.forget(); T.sync(); } },
+        ] });
+      T.sync();
+      return win;
+    },
     // ---- Light ranger: how far off is what you are looking at, judged by the torch ----
     // Not by timing the light: it is back from a metre away in under seven billionths of a second, and the camera takes a
     // picture every sixtieth of one. By how the light thins out instead: a torch's light spreads, so a thing twice as
@@ -264,6 +297,8 @@
   // This page gives it the one thing that is the page's own: what the Room button steps through.
   /* depth, a thing to try (a button in Settings): windows float a quarter of a metre nearer than the tiles' 1.5 m, kept the same size to the eye, and the tile aimed at comes 7 cm towards you. The video screen is already further off, at 2.2 m. */
   const DEPTH = { on: VRE.store.get('vrHomeDepth', false), apply() { if (wins) wins.near(DEPTH.on ? 1.25 : 0); if (home) home.setLift(DEPTH.on ? 0.07 : 0); } };
+  /* objects: the recogniser and its map of the room (VRE.things); looks only while a scan is on */
+  const THINGS_LOG = { scans: 0 }, THINGS = VRE.things({ onDone(T) { if (T.sync) T.sync(); if (sh) sh.note(['Scan finished', T.map.length + ' thing' + (T.map.length === 1 ? '' : 's') + ' found'], 2200); } }), thingF = new THREE.Vector3(); let thingAt = 0;
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
   const RNG = { on: false, sup: null, add: 0, n: 0, k: +VRE.store.get('vrRangeK', 0) || 0, metres: 0, onMs: 250, offMs: 430, timer: 0 }; // (the light ranger's figures; onMs and offMs: the torch's beat)
@@ -323,6 +358,7 @@
       onExit(x) { report(x); closeVideo(true); if (RNG.stop) RNG.stop(); tasteShow(); },
       onPick(t) { if (t) LOG.picks++; else { LOG.misses++; if (ROOM.on && ROOM.mark) ROOM.mark(); } }, // (a pinch on nothing, while the room is being measured, marks a corner where the ring is)
       onFrame(now) {
+        if (THINGS.on) { sh.camera.getWorldDirection(thingF); const pv = pass.view, n0 = THINGS.looks; THINGS.look(sh.vid, now, { yaw: Math.atan2(thingF.x, -thingF.z), pitch: Math.asin(Math.max(-1, Math.min(1, thingF.y))), across: pv.across, turn: pv.turn }); if ((THINGS.looks !== n0 || now > thingAt) && THINGS.sync) { thingAt = now + 1000; THINGS.sync(); } } /* (a look only when one is due; the labels and the countdown are brought up to date) */
         if (floor) floor.show(FLOOR.on && !pass.isDark); /* (no floor in the black surrounding: nothing there but the screen) */
         // the camera's story, for the report: every change in its state, with what was going on at the time (a game in front, the video screen open or just closed)
         if (now > (LOG.camAt || 0)) {
@@ -389,7 +425,7 @@
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
     DEPTH.apply();
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM, FLOOR, floor, DEPTH };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM, FLOOR, floor, DEPTH, THINGS };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();
