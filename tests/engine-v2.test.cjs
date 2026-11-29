@@ -338,6 +338,27 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('both hands pinched is a stretch of the window (the ring lets go of what the pinch had, and holds nothing while the picking hand stays closed): pulled apart it grows, brought together it shrinks, within its limits; it is neither a pick nor a back; the picking hand must open before it can pick again; the size is kept', tw.start.stretch === true && tw.start.hold === true && tw.start.down === false && tw.start.fill === 0 && tw.half.down === false && tw.half.pinching === true && tw.start.kind === 'window' && tw.wide.s > 1.2 && tw.wide.s <= 1.8001 && tw.narrow.s < tw.wide.s - 0.3 && tw.narrow.s >= 0.5999 && tw.half.stretch === false && tw.half.hold === true && tw.half.open && tw.end.hold === false && tw.end.backs === 0 && tw.end.picks === 0 && tw.end.open && tw.end.stretches === 1 && Math.abs(tw.end.saved - tw.end.s) < 0.02, JSON.stringify([tw.start, tw.wide, tw.narrow, tw.half, tw.end]));
     ok('a second hand that goes out of sight while pinched gives no order', tw.lost.backs === 0 && tw.lost.open, JSON.stringify(tw.lost));
   }
+  // a window's handles say what they are (2.40.0), and the brush on the finger as seen
+  {
+    const hd = await pg.evaluate(async () => {
+      const K = window.__home, out = {}, w = K.APPS.about(), T = w.targets, tipM = w.g.children.find((c) => c.userData && c.userData.c && c !== w.panel && c.position.y < -w.h / 2 - 0.2);
+      out.sizes = [T[0].hw, T[0].hh, T[1].hw, T[2].hw]; out.kinds = T.slice(0, 3).map((t) => t.kind).join(); out.tip0 = [w.tip || '', tipM ? tipM.visible : null];
+      T[0].on.hover(true); out.bar = [w.tip, tipM && tipM.visible, tipM && tipM.userData.last]; T[0].on.hover(false); out.off = [w.tip, tipM && tipM.visible];
+      T[1].on.hover(true); out.close = w.tip; T[1].on.hover(false); T[2].on.hover(true); out.size = w.tip; T[2].on.hover(false); w.close();
+      // the finger brush: a place on the sheet, seen from the head, is a place in the camera's picture; that place must come back as the same place on the sheet
+      const P = K.paint, opened = !P.on; if (opened) K.APPS.paint(); await new Promise((r) => setTimeout(r, 300));
+      const V = K.pass.view, k = 2 * Math.tan((V.across * Math.PI) / 360), MW = 1.5, CH = P.PH + 170, MH = (MW * CH) / 1200, inv = K.sh.camera.matrixWorld.clone().invert();
+      const back = (hx, hy) => { const p = new THREE.Vector3((hx - 0.5) * MW, (0.5 - (hy * P.PH) / CH) * MH, 0).applyMatrix4(P.mesh.matrixWorld).applyMatrix4(inv), u = 0.5 + p.x / -p.z / k, v = 0.5 - p.y / -p.z / (k * (V.h / V.w)); return [u, v, P.fingerAt(u, v)]; };
+      out.view = [V.across, V.w, V.h, V.turn]; out.a = back(0.7, 0.3); out.b = back(0.2, 0.9); out.offSheet = P.fingerAt(0.01, 0.5); out.above = P.fingerAt(0.5, 0.01);
+      out.spanOfSheet = +(back(1, 0.5)[0] - back(0, 0.5)[0]).toFixed(3);
+      const ws = K.APPS.settings(), sp = ws.spec.spots.find((x) => x.id === 'set14'); out.aim0 = [P.S.aim, sp.label()]; sp.select(); out.aim1 = [P.S.aim, sp.label(), VRE.store.get('vrPaintAim', '')]; sp.select(); out.aim2 = P.S.aim; ws.close();
+      if (opened) P.close(); K.dock.icons[0].target.on.select(); await new Promise((r) => setTimeout(r, 300));
+      return out;
+    });
+    ok('a window\'s three handles are larger (the bar 0.46 m by 0.11, the cross and the corner 0.12 and 0.13 across) and each says what it is for while the ring rests on it, in words under the window: move, close, size', near(hd.sizes[0], 0.23, 1e-9) && near(hd.sizes[1], 0.055, 1e-9) && near(hd.sizes[2], 0.06, 1e-9) && near(hd.sizes[3], 0.065, 1e-9) && hd.kinds === 'bar,close,size' && hd.tip0[0] === '' && hd.tip0[1] === false && /^Move: pinch, turn your head/.test(hd.bar[0]) && hd.bar[1] === true && /Move/.test(String(hd.bar[2])) && hd.off[0] === '' && hd.off[1] === false && /^Close: pinch/.test(hd.close) && /^Size: pinch/.test(hd.size), JSON.stringify(hd));
+    ok('the finger brush: a place on the sheet, looked at from the head, is a place in the camera\'s picture, and that place comes back as the same place on the sheet (to a thousandth); a finger seen off the sheet has no brush; the sheet takes up under half the picture\'s width', hd.a[2] && near(hd.a[2][0], 0.7, 1e-3) && near(hd.a[2][1], 0.3, 1e-3) && hd.b[2] && near(hd.b[2][0], 0.2, 1e-3) && near(hd.b[2][1], 0.9, 1e-3) && hd.offSheet === null && hd.above === null && hd.spanOfSheet > 0.1 && hd.spanOfSheet < 0.5, JSON.stringify([hd.view, hd.a, hd.b, hd.offSheet, hd.above, hd.spanOfSheet]));
+    ok('the finger brush is off until switched on in Settings, and the choice is kept', hd.aim0[0] === 'spread' && hd.aim0[1] === 'Finger brush: off' && hd.aim1[0] === 'finger' && hd.aim1[1] === 'Finger brush: on' && hd.aim1[2] === 'finger' && hd.aim2 === 'spread', JSON.stringify([hd.aim0, hd.aim1, hd.aim2]));
+  }
   // depth (2.32.0), the other thing to try: windows nearer than the tiles, the same size to the eye; the tile aimed at comes towards you
   {
     const dp = await pg.evaluate(async () => {
@@ -386,7 +407,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     // (hand control, dev view and the front camera are under the Settings tile now: the tile opens a window, and the switch is a button on it)
     await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(400);
     const setWin = await pg.evaluate(() => { const w = window.__home.wins.get('settings'); return w ? w.spec.spots.map((s) => (typeof s.label === 'function' ? s.label() : s.label)).join(' | ') : ''; });
-    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the things to try, floor lines, gestures and depth, all off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Gestures: off | Two hands: off | Depth: off', setWin);
+    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the things to try, floor lines, gestures and depth, all off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Gestures: off | Finger brush: off | Two hands: off | Depth: off', setWin);
     await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.36 - (84 + 20 + 50) / 1000); /* (the window is 0.72 high: its top is 0.36 above its middle) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
     const a0 = await looks(); await pg.waitForTimeout(900); const a1 = await looks();
     const off = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.handControl(), sh.hand.seen, VRE.store.get('vrHomeHands', true), !!(sh.hands && sh.hands.lm)]; });

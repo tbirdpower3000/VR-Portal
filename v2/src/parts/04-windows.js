@@ -119,22 +119,27 @@
           for (let k = 1; near(w.yaw) && k <= 6; k++) w.yaw += (k % 2 ? 1 : -1) * k * 38 * D; // not on top of another window
         }
         // the bar, the dot that closes, the corner that sizes
-        const lit = (m) => (on) => { m.material.opacity = on ? 1 : 0.75; m.scale.setScalar(on ? 1.15 : 1); };
-        const bar = glyph([0.34, 0.085], (x) => { x.fillStyle = INK; rr(x, 4, 52, 120, 24, 12); x.fill(); });
-        bar.position.set(0, -hh / 2 - 0.075, 0);
-        const dotM = glyph([0.07, 0.07], (x) => { x.fillStyle = INK; x.beginPath(); x.arc(64, 64, 40, 0, 7); x.fill(); x.strokeStyle = '#070b14'; x.lineWidth = 10; x.beginPath(); x.moveTo(46, 46); x.lineTo(82, 82); x.moveTo(82, 46); x.lineTo(46, 82); x.stroke(); });
-        dotM.position.set(-0.27, -hh / 2 - 0.075, 0);
-        const corner = glyph([0.09, 0.09], (x) => { x.strokeStyle = INK; x.lineWidth = 16; x.lineCap = 'round'; x.beginPath(); x.arc(40, 40, 62, 0.15, Math.PI / 2 - 0.15); x.stroke(); });
-        corner.position.set(ww / 2 + 0.01, -hh / 2 - 0.01, 0);
+        // The three handles under a window, made larger and made to say what they are (2.40.0; the owner, 29 Nov 2026:
+        // "I haven't figured how to use the pinch controls to manipulate the windows"). Rest the ring on one and a line
+        // of words appears beneath: what it is for and what to do. The cross closes; the long bar moves; the corner sizes.
+        const tip = VRE.textPlane(1.0, 0.225, 800, 180); tip.position.set(0, -hh / 2 - 0.27, 0); /* (two lines: what it is, in large letters, and what to do) */ tip.renderOrder = 31; tip.visible = false;
+        const lit = (m, words) => (on) => { m.material.opacity = on ? 1 : 0.8; m.scale.setScalar(on ? 1.12 : 1); if (on) VRE.drawText(tip, words); tip.visible = on; w.tip = on ? words.join(': ') : ''; };
+        const bar = glyph([0.46, 0.1], (x) => { x.fillStyle = 'rgba(9,14,27,0.85)'; rr(x, 2, 30, 124, 68, 34); x.fill(); x.strokeStyle = INK; x.lineWidth = 5; x.stroke(); x.fillStyle = INK; rr(x, 26, 56, 76, 16, 8); x.fill(); });
+        bar.position.set(0, -hh / 2 - 0.08, 0);
+        const dotM = glyph([0.1, 0.1], (x) => { x.fillStyle = INK; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.fill(); x.strokeStyle = '#070b14'; x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(42, 42); x.lineTo(86, 86); x.moveTo(86, 42); x.lineTo(42, 86); x.stroke(); });
+        dotM.position.set(-0.33, -hh / 2 - 0.08, 0);
+        const corner = glyph([0.12, 0.12], (x) => { x.fillStyle = 'rgba(9,14,27,0.85)'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.strokeStyle = INK; x.lineWidth = 5; x.stroke(); x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(40, 40); x.lineTo(88, 88); x.moveTo(88, 60); x.lineTo(88, 88); x.lineTo(60, 88); x.moveTo(40, 68); x.lineTo(40, 40); x.lineTo(68, 40); x.stroke(); });
+        corner.position.set(ww / 2 + 0.01, -hh / 2 - 0.02, 0);
+        g.add(tip);
         g.add(bar, dotM, corner);
         let y0 = 0, p0 = 0, s0 = 1;
         // the patches that can be picked are larger than what is drawn, so each covers 3 degrees or more
-        w.targets.push(pointer.add({ object: bar, hw: 0.17, hh: 0.045, kind: 'bar', pri: 2, win: w, on: {
-          hover: lit(bar), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
+        w.targets.push(pointer.add({ object: bar, hw: 0.23, hh: 0.055, kind: 'bar', pri: 2, win: w, on: {
+          hover: lit(bar, ['Move', 'pinch, turn your head, let go']), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
           drag(d) { w.yaw = y0 + d.dyaw; w.pitch = Math.max(-50 * D, Math.min(50 * D, p0 + d.dpitch)); place(w); }, dragEnd: save } }));
-        w.targets.push(pointer.add({ object: dotM, hw: 0.045, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM), select() { close(w); } } }));
-        w.targets.push(pointer.add({ object: corner, hw: 0.05, hh: 0.05, kind: 'size', pri: 2, win: w, on: {
-          hover: lit(corner), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
+        w.targets.push(pointer.add({ object: dotM, hw: 0.06, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM, ['Close', 'pinch']), select() { close(w); } } }));
+        w.targets.push(pointer.add({ object: corner, hw: 0.065, hh: 0.065, kind: 'size', pri: 2, win: w, on: {
+          hover: lit(corner, ['Size', 'pinch, turn your head, let go']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
         w.targets.push(pointer.add({ object: panel, hw: ww / 2, hh: hh / 2, kind: 'panel', win: w, dwell: true, on: {
           hover(on) { if (!on && w.hot) { w.hot = null; paint(w); } },
           move(hit) { const sp = spotAt(w, hit); if (sp !== w.hot) { w.hot = sp; paint(w); } },

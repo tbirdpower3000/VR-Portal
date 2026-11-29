@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.39.0', v2: true };
+  const VRE = { version: '2.40.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1736,22 +1736,27 @@
           for (let k = 1; near(w.yaw) && k <= 6; k++) w.yaw += (k % 2 ? 1 : -1) * k * 38 * D; // not on top of another window
         }
         // the bar, the dot that closes, the corner that sizes
-        const lit = (m) => (on) => { m.material.opacity = on ? 1 : 0.75; m.scale.setScalar(on ? 1.15 : 1); };
-        const bar = glyph([0.34, 0.085], (x) => { x.fillStyle = INK; rr(x, 4, 52, 120, 24, 12); x.fill(); });
-        bar.position.set(0, -hh / 2 - 0.075, 0);
-        const dotM = glyph([0.07, 0.07], (x) => { x.fillStyle = INK; x.beginPath(); x.arc(64, 64, 40, 0, 7); x.fill(); x.strokeStyle = '#070b14'; x.lineWidth = 10; x.beginPath(); x.moveTo(46, 46); x.lineTo(82, 82); x.moveTo(82, 46); x.lineTo(46, 82); x.stroke(); });
-        dotM.position.set(-0.27, -hh / 2 - 0.075, 0);
-        const corner = glyph([0.09, 0.09], (x) => { x.strokeStyle = INK; x.lineWidth = 16; x.lineCap = 'round'; x.beginPath(); x.arc(40, 40, 62, 0.15, Math.PI / 2 - 0.15); x.stroke(); });
-        corner.position.set(ww / 2 + 0.01, -hh / 2 - 0.01, 0);
+        // The three handles under a window, made larger and made to say what they are (2.40.0; the owner, 29 Nov 2026:
+        // "I haven't figured how to use the pinch controls to manipulate the windows"). Rest the ring on one and a line
+        // of words appears beneath: what it is for and what to do. The cross closes; the long bar moves; the corner sizes.
+        const tip = VRE.textPlane(1.0, 0.225, 800, 180); tip.position.set(0, -hh / 2 - 0.27, 0); /* (two lines: what it is, in large letters, and what to do) */ tip.renderOrder = 31; tip.visible = false;
+        const lit = (m, words) => (on) => { m.material.opacity = on ? 1 : 0.8; m.scale.setScalar(on ? 1.12 : 1); if (on) VRE.drawText(tip, words); tip.visible = on; w.tip = on ? words.join(': ') : ''; };
+        const bar = glyph([0.46, 0.1], (x) => { x.fillStyle = 'rgba(9,14,27,0.85)'; rr(x, 2, 30, 124, 68, 34); x.fill(); x.strokeStyle = INK; x.lineWidth = 5; x.stroke(); x.fillStyle = INK; rr(x, 26, 56, 76, 16, 8); x.fill(); });
+        bar.position.set(0, -hh / 2 - 0.08, 0);
+        const dotM = glyph([0.1, 0.1], (x) => { x.fillStyle = INK; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.fill(); x.strokeStyle = '#070b14'; x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(42, 42); x.lineTo(86, 86); x.moveTo(86, 42); x.lineTo(42, 86); x.stroke(); });
+        dotM.position.set(-0.33, -hh / 2 - 0.08, 0);
+        const corner = glyph([0.12, 0.12], (x) => { x.fillStyle = 'rgba(9,14,27,0.85)'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.strokeStyle = INK; x.lineWidth = 5; x.stroke(); x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(40, 40); x.lineTo(88, 88); x.moveTo(88, 60); x.lineTo(88, 88); x.lineTo(60, 88); x.moveTo(40, 68); x.lineTo(40, 40); x.lineTo(68, 40); x.stroke(); });
+        corner.position.set(ww / 2 + 0.01, -hh / 2 - 0.02, 0);
+        g.add(tip);
         g.add(bar, dotM, corner);
         let y0 = 0, p0 = 0, s0 = 1;
         // the patches that can be picked are larger than what is drawn, so each covers 3 degrees or more
-        w.targets.push(pointer.add({ object: bar, hw: 0.17, hh: 0.045, kind: 'bar', pri: 2, win: w, on: {
-          hover: lit(bar), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
+        w.targets.push(pointer.add({ object: bar, hw: 0.23, hh: 0.055, kind: 'bar', pri: 2, win: w, on: {
+          hover: lit(bar, ['Move', 'pinch, turn your head, let go']), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
           drag(d) { w.yaw = y0 + d.dyaw; w.pitch = Math.max(-50 * D, Math.min(50 * D, p0 + d.dpitch)); place(w); }, dragEnd: save } }));
-        w.targets.push(pointer.add({ object: dotM, hw: 0.045, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM), select() { close(w); } } }));
-        w.targets.push(pointer.add({ object: corner, hw: 0.05, hh: 0.05, kind: 'size', pri: 2, win: w, on: {
-          hover: lit(corner), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
+        w.targets.push(pointer.add({ object: dotM, hw: 0.06, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM, ['Close', 'pinch']), select() { close(w); } } }));
+        w.targets.push(pointer.add({ object: corner, hw: 0.065, hh: 0.065, kind: 'size', pri: 2, win: w, on: {
+          hover: lit(corner, ['Size', 'pinch, turn your head, let go']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
         w.targets.push(pointer.add({ object: panel, hw: ww / 2, hh: hh / 2, kind: 'panel', win: w, dwell: true, on: {
           hover(on) { if (!on && w.hot) { w.hot = null; paint(w); } },
           move(hit) { const sp = spotAt(w, hit); if (sp !== w.hot) { w.hot = sp; paint(w); } },
@@ -2498,7 +2503,7 @@
     let sh = null, target = null;
     const PW = 1200, PH = 720, BAR = 170, CW = PW, CH = PH + BAR, MW = 1.5, MH = MW * CH / CW; // the sheet in points; the whole board in points and in metres
     const COLS = ['#111111', '#d62828', '#f77f00', '#fcbf49', '#2a9d8f', '#1d6fa5', '#6a4c93', '#ffffff'], SIZES = [6, 14, 30];
-    const S = { on: false, mode: ['hand', 'both'].indexOf(store.get('vrPaintMode', 'head')) >= 0 ? store.get('vrPaintMode', 'head') : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0 };
+    const S = { on: false, mode: ['hand', 'both'].indexOf(store.get('vrPaintMode', 'head')) >= 0 ? store.get('vrPaintMode', 'head') : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0, aim: store.get('vrPaintAim', 'spread') === 'finger' ? 'finger' : 'spread' };
     const c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const x = c.getContext('2d'), tex = VRE.sharp(new THREE.CanvasTexture(c));
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: tex, transparent: false, depthTest: false, depthWrite: false }));
@@ -2517,7 +2522,29 @@
     // fast, so a quick stroke is not left behind), where before it was only eased by a fixed part at each picture.
     const SPAN = o.span || 0.85, EDGE = (1 - SPAN) / 2, onSheet = (u) => Math.max(0, Math.min(1, (u - EDGE) / SPAN));
     const mkSteady = () => ({ x: VRE.steady(1.3, 6), y: VRE.steady(1.3, 6) }), ST = { one: mkSteady(), L: mkSteady(), R: mkSteady() };
-    const steadyAt = (st, u, v, now, fresh) => { if (fresh) { st.x.reset(); st.y.reset(); } return [st.x.f(onSheet(u), now), st.y.f(onSheet(v), now)]; };
+    // Where the hand is on the sheet, two ways (S.aim):
+    //   'spread'  the middle SPAN of the camera's picture is the whole sheet (above): a place for the hand, not a sight of it.
+    //   'finger'  the brush is where the finger is SEEN to be on the sheet (2.40.0). The fingertip's place in the
+    //             camera's picture is a direction from the head (the picture's view across, in degrees, sets the
+    //             scale: tan of half of it is half the picture's width); that line of sight is followed to the
+    //             sheet, and the brush is where it lands. The room is drawn by the same directions, and the lenses
+    //             bend both alike (the engine's lens fitting is the bending of light at the lens, as Google measured
+    //             it for this viewer, applied to the whole view), so the dot sits on the finger you see. It is off by
+    //             the few centimetres between the phone's camera and your eyes. Off the sheet's edge, no brush.
+    const fa = new THREE.Vector3(), fb = new THREE.Vector3(), finv = new THREE.Matrix4();
+    const fingerAt = (u, v) => {
+      const V = o.view && o.view(); if (!V || !sh || !(V.w > 0) || !(V.h > 0)) return null;
+      const k = 2 * Math.tan(((V.across || 68) * D) / 2); let dx = (u - 0.5) * k, dy = (0.5 - v) * k * (V.h / V.w);
+      if (V.turn) { const a = V.turn * D, cs = Math.cos(a), sn = Math.sin(a), ox = dx; dx = ox * cs - dy * sn; dy = ox * sn + dy * cs; }
+      sh.camera.updateMatrixWorld(); finv.copy(mesh.matrixWorld).invert();
+      fa.set(0, 0, 0).applyMatrix4(sh.camera.matrixWorld); fb.set(dx, dy, -1).applyMatrix4(sh.camera.matrixWorld);
+      fa.applyMatrix4(finv); fb.applyMatrix4(finv).sub(fa);
+      if (Math.abs(fb.z) < 1e-9) return null; const t = -fa.z / fb.z; if (!(t > 0)) return null;
+      const hx = (fa.x + fb.x * t) / MW + 0.5, hy = ((0.5 - (fa.y + fb.y * t) / MH) * CH) / PH;
+      return hx < 0 || hx > 1 || hy < 0 || hy > 1 ? null : [hx, hy];
+    };
+    const placeOf = (u, v) => (S.aim === 'finger' ? fingerAt(u, v) : [onSheet(u), onSheet(v)]);
+    const steadyAt = (st, p, now, fresh) => { if (fresh) { st.x.reset(); st.y.reset(); } return [st.x.f(p[0], now), st.y.f(p[1], now)]; };
     const liftBoth = () => { ['L', 'R'].forEach((id) => { const b = B[id]; b.cur = null; b.last = null; b.dot.visible = false; b.seen = false; b.pinch = false; b.pd.feed(null); }); HC.reset(); };
     // the strip of tools: where each one is, in the board's points
     const tools = [];
@@ -2559,7 +2586,8 @@
       g.position.set(Math.sin(yaw) * Math.cos(pitch) * 1.5, Math.sin(pitch) * 1.5, -Math.cos(yaw) * Math.cos(pitch) * 1.5); g.lookAt(0, 0, 0); g.updateMatrixWorld(true);
     }
     const api = {
-      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, span: SPAN, onSheet,
+      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, span: SPAN, onSheet, fingerAt,
+      aim(a) { if (a === 'finger' || a === 'spread') { S.aim = a; store.set('vrPaintAim', a); up(); liftBoth(); S.hseen = false; } return S.aim; }, // (where a hand's brush is: 'spread' over the sheet, or on the 'finger' as seen)
       get on() { return S.on; },
       attach(shell) {
         sh = shell; sh.scene.add(g);
@@ -2583,8 +2611,8 @@
           const H = sh.hand, fresh = !!(H.all && sh.handControl() && performance.now() - (H.allAt || 0) < 400), ringOnBar = P.hover === target && onBar;
           if (fresh && H.allAt !== S.fedAt) { S.fedAt = H.allAt; HC.feed(H.all, H.allAt); ['L', 'R'].forEach((id) => { const cu = HC[id], b = B[id]; b.pinch = b.pd.feed(cu.ok ? (H.worlds && H.worlds[cu.i]) || H.all[cu.i] : null); }); }
           ['L', 'R'].forEach((id) => {
-            const cu = HC[id], b = B[id], seen = fresh && cu.ok;
-            if (seen && (cu.t !== b.fedT || !b.seen)) { const p = steadyAt(ST[id], cu.u, cu.v, cu.t, !b.seen); b.fedT = cu.t; b.hx = p[0]; b.hy = p[1]; } /* (a new sighting of this hand: cleaned, then used) */
+            const cu = HC[id], b = B[id], raw = fresh && cu.ok ? placeOf(cu.u, cu.v) : null, seen = !!raw; /* (seen: found, and, when the brush is on the finger, on the sheet) */
+            if (seen && (cu.t !== b.fedT || !b.seen)) { const p = steadyAt(ST[id], raw, cu.t, !b.seen); b.fedT = cu.t; b.hx = p[0]; b.hy = p[1]; } /* (a new sighting of this hand: cleaned, then used) */
             b.seen = seen; b.dot.visible = seen; if (seen) b.dot.position.set((b.hx - 0.5) * MW, (0.5 - b.hy * PH / CH) * MH, 0.002);
             if (seen && b.pinch && !ringOnBar) { if (!b.cur) { down(b.hx * PW, b.hy * PH, b); S.strokeHere = true; } else move(b.hx * PW, b.hy * PH, b); }
             else if (b.cur) up(b);
@@ -2596,8 +2624,8 @@
         if (S.mode === 'head') { if (P.down && P.lock === target && hit && !onBar) pen = hit; }
         else {
           // the hand: midway between thumb tip and finger tip, the middle six tenths of the picture spread over the sheet, eased
-          const L = sh.dev && sh.dev.lm, seen = !!(L && sh.hand.seen);
-          if (seen && (sh.hand.t !== S.fedT || !S.hseen)) { const p = steadyAt(ST.one, (L[4].x + L[8].x) / 2, (L[4].y + L[8].y) / 2, sh.hand.t, !S.hseen); S.fedT = sh.hand.t; S.hx = p[0]; S.hy = p[1]; } /* (a new sighting: cleaned, then used) */
+          const L = sh.dev && sh.dev.lm, raw1 = L && sh.hand.seen ? placeOf((L[4].x + L[8].x) / 2, (L[4].y + L[8].y) / 2) : null, seen = !!raw1;
+          if (seen && (sh.hand.t !== S.fedT || !S.hseen)) { const p = steadyAt(ST.one, raw1, sh.hand.t, !S.hseen); S.fedT = sh.hand.t; S.hx = p[0]; S.hy = p[1]; } /* (a new sighting: cleaned, then used) */
           S.hseen = seen;
           dot.visible = seen; if (seen) dot.position.set((S.hx - 0.5) * MW, (0.5 - S.hy * PH / CH) * MH, 0.002);
           if (seen && sh.hand.pinch && !(P.hover === target && onBar)) pen = [S.hx * PW, S.hy * PH];

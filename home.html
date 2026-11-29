@@ -102,7 +102,7 @@
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
       'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
       'Light ranger: ' + (RNG.n ? 'used; torch ' + (RNG.sup ? 'allowed' : 'not allowed') + '; light back ' + RNG.add.toFixed(1) + '; one metre kept as ' + (RNG.k || 'nothing') : RNG.sup === false ? 'the torch was not allowed' : 'not used'),
-      'Paint: ' + (paint.S.drawn ? paint.S.drawn + ' strokes drawn, brush by ' + paint.S.mode : 'not used') + (paint.cursors.looks ? '; with a brush for each hand, both were in view in ' + paint.cursors.both + ' of ' + paint.cursors.looks + ' looks' : ''),
+      'Paint: ' + (paint.S.drawn ? paint.S.drawn + ' strokes drawn, brush by ' + paint.S.mode + (paint.S.mode !== 'head' ? (paint.S.aim === 'finger' ? ', on the finger as seen' : ', spread over the sheet') : '') : 'not used') + (paint.cursors.looks ? '; with a brush for each hand, both were in view in ' + paint.cursors.both + ' of ' + paint.cursors.looks + ' looks' : ''),
       'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
       VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; ' + 'Sharpen ' + (VID.sharp ? 'on, rested at the edge of the view ' + (VID.log.rests || 0) + ' times' : 'off') + '; ' + (VID.log.list || 'no playlist read') + '; wall opened ' + (VID.log.wall || 0) + ' times, pictures on it loaded ' + (VID.log.thumbs || 0) + ', refused ' + (VID.log.thumbsBad || 0) + '; picture ' + VID.W + ' by ' + VID.H + (VID.sharp ? ', sharpened' : '') + '; times one eye was held for an advert or loading: ' + (VID.log.adverts || 0) + '; jumps to get back in step: ' + (VID.log.jumps || 0) + '; left margin taken off the players ' + (VID.notch || 0) + ' points, and Edge ' + (VID.edge || 0) + ' more (the phone gives left, right, top, bottom: ' + (VID.margins || []).join(', ') + '); sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; profile of ' + REC.T.pool.length + ' videos; auto-play ' + (!REC.on() ? 'from the profile only (no key): moved on ' + (VID.log.auto || 0) + ' times' : 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '')) : 'Video screen: not opened',
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
@@ -157,6 +157,7 @@
         S2(0, 2, 'About', () => APPS.about()),
         S2(1, 2, () => 'Floor lines: ' + (FLOOR.on ? 'on' : 'off'), () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
         S2(1, 3, () => 'Gestures: ' + (GEST.on ? 'on' : 'off'), () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(() => { const w = wins.get('settings'); if (w) w.redraw(); }); }),
+        S2(1, 4, () => 'Finger brush: ' + (paint.S.aim === 'finger' ? 'on' : 'off'), () => { paint.aim(paint.S.aim === 'finger' ? 'spread' : 'finger'); }),
         S2(0, 4, () => 'Two hands: ' + (TWOH.on ? 'on' : 'off'), () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
         S2(0, 3, () => 'Depth: ' + (DEPTH.on ? 'on' : 'off'), () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       ] }); },
@@ -339,7 +340,7 @@
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
   const RNG = { on: false, sup: null, add: 0, n: 0, k: +VRE.store.get('vrRangeK', 0) || 0, metres: 0, onMs: 250, offMs: 430, timer: 0 }; // (the light ranger's figures; onMs and offMs: the torch's beat)
-  const paint = VRE.paint({ onChange: () => { if (tidy) tidy(); } }); // (a sheet to draw on: all of it is in the engine)
+  const paint = VRE.paint({ onChange: () => { if (tidy) tidy(); }, view: () => (pass ? pass.view : null) }); /* (view: what the camera's picture covers, for a brush that sits on the finger as seen) */ // (a sheet to draw on: all of it is in the engine)
   let dockFade = null; // (set once the dock exists: hides the Home button with the video's buttons)
   const video = VRE.video({ onFade: (shown) => dockFade && dockFade(shown), room: {
     label: () => (!pass ? 'sky' : pass.state.dark ? 'black' : !pass.state.live ? 'sky' : pass.value < 0.25 ? 'mine' : pass.value < 0.75 ? 'dim' : 'sky'),

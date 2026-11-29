@@ -15,7 +15,7 @@
     let sh = null, target = null;
     const PW = 1200, PH = 720, BAR = 170, CW = PW, CH = PH + BAR, MW = 1.5, MH = MW * CH / CW; // the sheet in points; the whole board in points and in metres
     const COLS = ['#111111', '#d62828', '#f77f00', '#fcbf49', '#2a9d8f', '#1d6fa5', '#6a4c93', '#ffffff'], SIZES = [6, 14, 30];
-    const S = { on: false, mode: ['hand', 'both'].indexOf(store.get('vrPaintMode', 'head')) >= 0 ? store.get('vrPaintMode', 'head') : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0 };
+    const S = { on: false, mode: ['hand', 'both'].indexOf(store.get('vrPaintMode', 'head')) >= 0 ? store.get('vrPaintMode', 'head') : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0, aim: store.get('vrPaintAim', 'spread') === 'finger' ? 'finger' : 'spread' };
     const c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const x = c.getContext('2d'), tex = VRE.sharp(new THREE.CanvasTexture(c));
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: tex, transparent: false, depthTest: false, depthWrite: false }));
@@ -34,7 +34,29 @@
     // fast, so a quick stroke is not left behind), where before it was only eased by a fixed part at each picture.
     const SPAN = o.span || 0.85, EDGE = (1 - SPAN) / 2, onSheet = (u) => Math.max(0, Math.min(1, (u - EDGE) / SPAN));
     const mkSteady = () => ({ x: VRE.steady(1.3, 6), y: VRE.steady(1.3, 6) }), ST = { one: mkSteady(), L: mkSteady(), R: mkSteady() };
-    const steadyAt = (st, u, v, now, fresh) => { if (fresh) { st.x.reset(); st.y.reset(); } return [st.x.f(onSheet(u), now), st.y.f(onSheet(v), now)]; };
+    // Where the hand is on the sheet, two ways (S.aim):
+    //   'spread'  the middle SPAN of the camera's picture is the whole sheet (above): a place for the hand, not a sight of it.
+    //   'finger'  the brush is where the finger is SEEN to be on the sheet (2.40.0). The fingertip's place in the
+    //             camera's picture is a direction from the head (the picture's view across, in degrees, sets the
+    //             scale: tan of half of it is half the picture's width); that line of sight is followed to the
+    //             sheet, and the brush is where it lands. The room is drawn by the same directions, and the lenses
+    //             bend both alike (the engine's lens fitting is the bending of light at the lens, as Google measured
+    //             it for this viewer, applied to the whole view), so the dot sits on the finger you see. It is off by
+    //             the few centimetres between the phone's camera and your eyes. Off the sheet's edge, no brush.
+    const fa = new THREE.Vector3(), fb = new THREE.Vector3(), finv = new THREE.Matrix4();
+    const fingerAt = (u, v) => {
+      const V = o.view && o.view(); if (!V || !sh || !(V.w > 0) || !(V.h > 0)) return null;
+      const k = 2 * Math.tan(((V.across || 68) * D) / 2); let dx = (u - 0.5) * k, dy = (0.5 - v) * k * (V.h / V.w);
+      if (V.turn) { const a = V.turn * D, cs = Math.cos(a), sn = Math.sin(a), ox = dx; dx = ox * cs - dy * sn; dy = ox * sn + dy * cs; }
+      sh.camera.updateMatrixWorld(); finv.copy(mesh.matrixWorld).invert();
+      fa.set(0, 0, 0).applyMatrix4(sh.camera.matrixWorld); fb.set(dx, dy, -1).applyMatrix4(sh.camera.matrixWorld);
+      fa.applyMatrix4(finv); fb.applyMatrix4(finv).sub(fa);
+      if (Math.abs(fb.z) < 1e-9) return null; const t = -fa.z / fb.z; if (!(t > 0)) return null;
+      const hx = (fa.x + fb.x * t) / MW + 0.5, hy = ((0.5 - (fa.y + fb.y * t) / MH) * CH) / PH;
+      return hx < 0 || hx > 1 || hy < 0 || hy > 1 ? null : [hx, hy];
+    };
+    const placeOf = (u, v) => (S.aim === 'finger' ? fingerAt(u, v) : [onSheet(u), onSheet(v)]);
+    const steadyAt = (st, p, now, fresh) => { if (fresh) { st.x.reset(); st.y.reset(); } return [st.x.f(p[0], now), st.y.f(p[1], now)]; };
     const liftBoth = () => { ['L', 'R'].forEach((id) => { const b = B[id]; b.cur = null; b.last = null; b.dot.visible = false; b.seen = false; b.pinch = false; b.pd.feed(null); }); HC.reset(); };
     // the strip of tools: where each one is, in the board's points
     const tools = [];
@@ -76,7 +98,8 @@
       g.position.set(Math.sin(yaw) * Math.cos(pitch) * 1.5, Math.sin(pitch) * 1.5, -Math.cos(yaw) * Math.cos(pitch) * 1.5); g.lookAt(0, 0, 0); g.updateMatrixWorld(true);
     }
     const api = {
-      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, span: SPAN, onSheet,
+      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, span: SPAN, onSheet, fingerAt,
+      aim(a) { if (a === 'finger' || a === 'spread') { S.aim = a; store.set('vrPaintAim', a); up(); liftBoth(); S.hseen = false; } return S.aim; }, // (where a hand's brush is: 'spread' over the sheet, or on the 'finger' as seen)
       get on() { return S.on; },
       attach(shell) {
         sh = shell; sh.scene.add(g);
@@ -100,8 +123,8 @@
           const H = sh.hand, fresh = !!(H.all && sh.handControl() && performance.now() - (H.allAt || 0) < 400), ringOnBar = P.hover === target && onBar;
           if (fresh && H.allAt !== S.fedAt) { S.fedAt = H.allAt; HC.feed(H.all, H.allAt); ['L', 'R'].forEach((id) => { const cu = HC[id], b = B[id]; b.pinch = b.pd.feed(cu.ok ? (H.worlds && H.worlds[cu.i]) || H.all[cu.i] : null); }); }
           ['L', 'R'].forEach((id) => {
-            const cu = HC[id], b = B[id], seen = fresh && cu.ok;
-            if (seen && (cu.t !== b.fedT || !b.seen)) { const p = steadyAt(ST[id], cu.u, cu.v, cu.t, !b.seen); b.fedT = cu.t; b.hx = p[0]; b.hy = p[1]; } /* (a new sighting of this hand: cleaned, then used) */
+            const cu = HC[id], b = B[id], raw = fresh && cu.ok ? placeOf(cu.u, cu.v) : null, seen = !!raw; /* (seen: found, and, when the brush is on the finger, on the sheet) */
+            if (seen && (cu.t !== b.fedT || !b.seen)) { const p = steadyAt(ST[id], raw, cu.t, !b.seen); b.fedT = cu.t; b.hx = p[0]; b.hy = p[1]; } /* (a new sighting of this hand: cleaned, then used) */
             b.seen = seen; b.dot.visible = seen; if (seen) b.dot.position.set((b.hx - 0.5) * MW, (0.5 - b.hy * PH / CH) * MH, 0.002);
             if (seen && b.pinch && !ringOnBar) { if (!b.cur) { down(b.hx * PW, b.hy * PH, b); S.strokeHere = true; } else move(b.hx * PW, b.hy * PH, b); }
             else if (b.cur) up(b);
@@ -113,8 +136,8 @@
         if (S.mode === 'head') { if (P.down && P.lock === target && hit && !onBar) pen = hit; }
         else {
           // the hand: midway between thumb tip and finger tip, the middle six tenths of the picture spread over the sheet, eased
-          const L = sh.dev && sh.dev.lm, seen = !!(L && sh.hand.seen);
-          if (seen && (sh.hand.t !== S.fedT || !S.hseen)) { const p = steadyAt(ST.one, (L[4].x + L[8].x) / 2, (L[4].y + L[8].y) / 2, sh.hand.t, !S.hseen); S.fedT = sh.hand.t; S.hx = p[0]; S.hy = p[1]; } /* (a new sighting: cleaned, then used) */
+          const L = sh.dev && sh.dev.lm, raw1 = L && sh.hand.seen ? placeOf((L[4].x + L[8].x) / 2, (L[4].y + L[8].y) / 2) : null, seen = !!raw1;
+          if (seen && (sh.hand.t !== S.fedT || !S.hseen)) { const p = steadyAt(ST.one, raw1, sh.hand.t, !S.hseen); S.fedT = sh.hand.t; S.hx = p[0]; S.hy = p[1]; } /* (a new sighting: cleaned, then used) */
           S.hseen = seen;
           dot.visible = seen; if (seen) dot.position.set((S.hx - 0.5) * MW, (0.5 - S.hy * PH / CH) * MH, 0.002);
           if (seen && sh.hand.pinch && !(P.hover === target && onBar)) pen = [S.hx * PW, S.hy * PH];
