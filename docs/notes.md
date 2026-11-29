@@ -459,3 +459,14 @@ Also: a pause made by the owner is told from any other by a flag set on the Paus
 The check "the hand is looked for at most 30 times a second" failed once more on a loaded run here (one pair of looks a shade close); it is a timing check that wobbles under load and wants a tolerance; not touched today.
 
 Grade: 86% (asked 15 of 20: the advert signs are still unproved on the phone; safe 20; smooth 15; body 10; owner 10; clear 6 of 10; rules 5; house 5 of 10).
+## 29 Nov 2026: 2.21.0: Edge: the black strip, third try
+
+The owner: "the black bar is still appearing", with a screenshot (Picture: high). In both eyes a black strip of 27 screenshot pixels runs down the video's left; the screen is 428 pixels tall for 480 of the player's points, so the strip is about 30 points. The picture has no bands above or below, and reaches the right edge. That is close to the 35 noted under 2.20.1.
+
+So taking off the phone's left margin (2.17.1) took away part of the strip, or none of it and the strip has another cause; the page cannot tell which, because it may not look inside YouTube's frame. Two figures do not fit one simple rule: 58 points at standard with nothing taken off, 30 left at high after 59 were taken off (if the margin was read as 59; the report's Video line says).
+
+Instead of a fourth guess at the cause, the slide is made adjustable: an Edge button in the video window (row of Picture and Sharpen, now three across) adds 10 points to the slide per pinch, up to 90, then back to none. Kept per picture size (`vrHomeVideoEdge0/1/2`). Starts at 30 at high (measured); 17 at standard and 45 at top are that figure scaled to the width, unmeasured. The report's Video line gives the Edge in use. Too much Edge cuts off the picture's left edge and leaves a black strip at the right instead; stepping round to none undoes it.
+
+Check: with a 59 point margin, three pinches give each player -89 and 569 wide, the label and stored value 30, and stepping past 90 gives none; fails with Edge left out of the slide. Two existing checks updated: the window's spots now end in `edge`, and at high the player is 884 wide (854 + the starting 30).
+
+Grade: 85% (asked 15 of 20: a dial and a measured default, not a found cause, unseen on the phone; safe 20; smooth 15; body 10; owner 5 of 10: one more button to learn if 30 is not right; clear 5 of 10: unseen in the lenses; rules 5; house 10).

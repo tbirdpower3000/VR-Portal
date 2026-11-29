@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.20.2' };
+  const VRE = { version: '2.21.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2078,10 +2078,16 @@
     // the room, more detail in it. Three steps; the larger ones take more of the connection and of the phone.
     const QUAL = [['standard', 480, 270], ['high', 854, 480], ['top', 1280, 720]];
     const SHARP = 'vreSharp';
+    const EDGE0 = [17, 30, 45], EDGE_STEP = 10, EDGE_MAX = 90; // (the starting Edge for each picture size: 30 measured at high, the others scaled to their width, unmeasured)
     function openVideo() {
       if (VID.on) { closeVideo(); sh.note('Video closed', 1200); return; }
       VID.q = Math.max(0, Math.min(2, Math.round(+store.get('vrHomeVideoQ', 1)) || 0)); VID.W = QUAL[VID.q][1]; VID.H = QUAL[VID.q][2];
       VID.sharp = !!store.get('vrHomeVideoSharp', false);
+      // "Edge": how much more of the player's left side to slide off the screen, on top of the phone's margin, in the
+      // player's own points. The phone (29 Nov 2026, Picture: high) still showed a black strip of about 30 points after
+      // the margin was taken off, so the margin alone is not the whole of it. The page cannot see inside YouTube's frame
+      // to measure the strip, so the owner steps it from the window until the strip is gone; kept for each picture size.
+      VID.edge = Math.max(0, Math.min(EDGE_MAX, Math.round(+store.get('vrHomeVideoEdge' + VID.q, EDGE0[VID.q])) || 0));
       // "Sharpen": the nearest a page can come to the sharpening pass of a game upscaler. The video's own pixels cannot
       // be read (it is another site's), so nothing can be rebuilt from them; but the browser can be asked to run a
       // small sharpening filter over the player as it draws it, at the player's full size, before it is scaled down.
@@ -2116,7 +2122,7 @@
         return Math.max(0, Math.round(parseFloat(getComputedStyle(VID.probe).paddingLeft) || 0));
       };
       const fitNotch = () => {
-        const n = notch(); VID.notch = n;
+        VID.notch = notch(); const n = VID.notch + (VID.edge || 0);
         VID.players.forEach((p) => { try { const f = p.getIframe && p.getIframe(); if (!f || f.__notch === n) return; f.__notch = n; f.style.display = 'block'; f.style.maxWidth = 'none'; f.style.width = VID.W + n + 'px'; f.style.height = VID.H + 'px'; f.style.marginLeft = -n + 'px'; if (p.setSize) p.setSize(VID.W + n, VID.H); } catch (e) {} });
       };
       VID.on = true; VID.log.opened++; VID.log.err = '';
@@ -2156,8 +2162,10 @@
         ] : []).concat([
           // the room round the screen, changed from here: your own room, your room dimmed, or the dusk sky (the Surroundings window has the fine dial)
           B('room', 3, 2, () => 'Room: ' + (room ? room.label() : '-'), () => { const said = room && room.step(); if (said) sh.note(said, 1300); win.redraw(); }),
-          Object.assign(B('qual', 0, 3, () => 'Picture: ' + QUAL[VID.q][0], () => { const a = P0(); let t = 0; try { t = a ? a.getCurrentTime() || 0 : 0; } catch (err) {} const nq = (VID.q + 1) % 3; store.set('vrHomeVideoQ', nq); VID.resume = { id: (REC.st.cur && REC.st.cur.id) || '', t }; sh.note(['Picture: ' + QUAL[nq][0], 'Loading it again'], 2200); closeVideo(); openVideo(); }), { w: 602 }),
-          Object.assign(B('sharp', 2, 3, () => 'Sharpen: ' + (VID.sharp ? 'on' : 'off'), () => { VID.sharp = !VID.sharp; store.set('vrHomeVideoSharp', VID.sharp); sharpen(); win.redraw(); }), { w: 602 }),
+          Object.assign(B('qual', 0, 3, () => 'Picture: ' + QUAL[VID.q][0], () => { const a = P0(); let t = 0; try { t = a ? a.getCurrentTime() || 0 : 0; } catch (err) {} const nq = (VID.q + 1) % 3; store.set('vrHomeVideoQ', nq); VID.resume = { id: (REC.st.cur && REC.st.cur.id) || '', t }; sh.note(['Picture: ' + QUAL[nq][0], 'Loading it again'], 2200); closeVideo(); openVideo(); }), { w: 394 }),
+          Object.assign(B('sharp', 2, 3, () => 'Sharpen: ' + (VID.sharp ? 'on' : 'off'), () => { VID.sharp = !VID.sharp; store.set('vrHomeVideoSharp', VID.sharp); sharpen(); win.redraw(); }), { x: 438, w: 394 }),
+          // a black strip down the video's left: each pinch slides the picture 10 more of its points to the left, then round to none
+          Object.assign(B('edge', 3, 3, () => 'Edge: ' + VID.edge, () => { VID.edge = VID.edge + EDGE_STEP > EDGE_MAX ? 0 : VID.edge + EDGE_STEP; store.set('vrHomeVideoEdge' + VID.q, VID.edge); fitNotch(); sh.note(VID.edge ? ['Edge ' + VID.edge, 'Pinch again if the black strip is still there'] : 'Edge: none', 1600); win.redraw(); }), { x: 846, w: 380 }),
         ]) });
       VID.win = win;
       const make = () => {
@@ -2166,7 +2174,7 @@
           const vars = { playsinline: 1, controls: 0, rel: 0, fs: 0, disablekb: 1, mute: 1, autoplay: 1, iv_load_policy: 3 };
           if (list) { vars.listType = 'playlist'; vars.list = list; }
           if (resume && resume.t > 3) vars.start = Math.floor(resume.t);
-          const opts = { width: VID.W + notch(), height: VID.H, playerVars: vars }; if (id) opts.videoId = id;
+          const opts = { width: VID.W + notch() + (VID.edge || 0), height: VID.H, playerVars: vars }; if (id) opts.videoId = id;
           VID.players[i] = new YT.Player(E.slot, Object.assign(opts, {
             events: {
               onReady(ev) { VID.ready++; VID.log.ready++; fitNotch(); try { ev.target.mute(); ev.target.playVideo(); } catch (e) {} if (win.redraw) win.redraw(); },
