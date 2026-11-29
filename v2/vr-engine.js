@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.34.0', v2: true };
+  const VRE = { version: '2.35.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1488,6 +1488,8 @@
       // how many degrees of the view a target covers (its smaller side), from where the camera is
       degOf(t) { t.object.getWorldPosition(a); camera.getWorldPosition(b); const s = new THREE.Vector3().setFromMatrixScale(t.object.matrixWorld).x; return VRE.angle(2 * Math.min(t.hw, t.hh) * s, a.distanceTo(b)); },
       press() { cast(); pick(P.hover, P.hit); },
+      // let go of whatever a pinch had hold of, without picking it (the two-hand stretch takes the pinch over)
+      cancel() { if (!P.down) return; P.down = false; if (P.drag && P.lock && P.lock.on.dragEnd) P.lock.on.dragEnd(); P.lock = null; P.drag = false; P.held = false; P.fill = 0; },
       update(now, inp) {
         const pinch = !!(inp && inp.pinch), seen = !!(inp && inp.seen);
         if (seen) P.lastSeen = now;
@@ -1640,7 +1642,7 @@
       if (!quiet && w.spec.onClose) w.spec.onClose(w);
     }
     const api = {
-      list, R, MAX,
+      list, R, MAX, place, save,
       get NEAR() { return NEAR; },
       near(n) { NEAR = n || R; list.forEach(place); return NEAR; }, /* (move every window to this distance, now and from here on; nothing: back to R) */
       // Words in a window, at a size that can be read through the lenses (60 pixels: 2.3 degrees at this distance),
@@ -2050,7 +2052,7 @@
     const { lens, lensRender } = VRE.lens({ renderer, scene, camera, stereo });
     const sound = VRE.sound(camera);
     const vid = $('vreVid'), info = {};
-    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0], gesture: '', gestures: {} };
+    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0], gesture: '', gestures: {}, get two() { return two; } };
     const gestHold = VRE.gestureHold({ ms: 600 });
     // How many hands are in view: none, one or two. Kept for every look, whoever asked for it (this page or a game it
     // lent the finder to, and counted before a game is handed only its one hand): hand.count is the latest answer,
@@ -2169,7 +2171,9 @@
       try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
-      const all = (res && res.landmarks) || [], pi = hands.pick(all, hand.at), lm = all[pi];
+      const all = (res && res.landmarks) || []; let pi = hands.pick(all, hand.at);
+      if (twoOn() && all.length === 2 && !hand.pinch && !two.stretch) pi = all[0][9].x > all[1][9].x ? 0 : 1; /* (two hands, each with its own order: the one on the right is the one that picks) */
+      const lm = all[pi];
       hands.roiAfter(lm, all);
       counted(all.length);
       if (lm) hand.at = { x: lm[9].x, y: lm[9].y };
@@ -2177,11 +2181,35 @@
       hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
       dev.saw(lm, 'home', took);
       { const gs = hands.gestures, g1 = gs && gs.on && lm ? gs.all[pi] : null; hand.gesture = g1 ? g1.name : ''; const fired = gs && gs.on ? gestHold.feed(g1 ? g1.name : '', g1 ? g1.score : 0, now) : null; if (fired) { hand.gestures[fired] = (hand.gestures[fired] || 0) + 1; if (o.onGesture) o.onGesture(fired); } } /* (a hand shape held for six tenths of a second is an order, given once) */
-      if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); return; }
+      if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); twoStep(now, all, pi, res); return; }
       const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
       if (how === 'doubt') return; // a sighting that jumped: not believed, the hand is where it was
       hand.found++; hand.seen = true; hand.t = now;
       hand.pinch = pinch.feed((res.worldLandmarks && res.worldLandmarks[pi]) || lm);
+      twoStep(now, all, pi, res);
+    }
+    // Two hands, each with its own order (o.twoHands() says whether; the head still does all the aiming). With both
+    // hands in the picture, the right-hand one is the one that picks, as one hand does alone. The other one's pinch,
+    // made and let go, is a second order (o.onSecond: the home goes back with it). Both pinched at once is a stretch:
+    // o.onStretch(ratio, 'start' | 'move' | 'end'), the ratio being how far apart the hands are against how far they
+    // were when the second pinch closed; pull them apart to make a thing larger, bring them together to make it
+    // smaller. A stretch takes the pinch away from the ring, so nothing is picked or dragged by it, and the picking
+    // hand must open before it can pick again.
+    const two = { seen: false, pinch: false, stretch: false, hold: false, used: false, t0: 0, d0: 0, ratio: 1, backs: 0, stretches: 0 }, pinch2 = VRE.pinch();
+    const twoOn = () => !!(o.twoHands && o.twoHands());
+    function twoStep(now, all, pi, res) {
+      const on = twoOn() && all.length === 2 && !!all[pi], was = two.pinch, oi = 1 - pi;
+      if (!hand.pinch) two.hold = false;
+      two.seen = on;
+      two.pinch = pinch2.feed(on ? (res.worldLandmarks && res.worldLandmarks[oi]) || all[oi] : null);
+      if (!on) { if (two.stretch) { two.stretch = false; if (o.onStretch) o.onStretch(two.ratio, 'end'); } two.used = true; return; } // (the other hand gone from sight: whatever it was doing is dropped, and is no order)
+      if (two.pinch && !was) { two.t0 = now; two.used = false; }
+      if (two.pinch && hand.pinch) {
+        const d = Math.hypot(all[pi][9].x - all[oi][9].x, all[pi][9].y - all[oi][9].y) || 1e-6;
+        if (!two.stretch) { two.stretch = true; two.hold = true; two.used = true; two.d0 = d; two.ratio = 1; two.stretches++; pointer.cancel(); if (o.onStretch) o.onStretch(1, 'start'); }
+        else { two.ratio += (d / two.d0 - two.ratio) * 0.4; if (o.onStretch) o.onStretch(two.ratio, 'move'); } // (eased: the hands' places tremble)
+      } else if (two.stretch) { two.stretch = false; if (o.onStretch) o.onStretch(two.ratio, 'end'); }
+      if (!two.pinch && was && !two.used && now - two.t0 < 1500) { two.backs++; if (o.onSecond) o.onSecond(); } // (made and let go within a second and a half, with no stretch: the second order)
     }
     function frame(now) {
       if (!S.on) return;
@@ -2210,7 +2238,7 @@
       if (S.hands && !S.handsOff) { lookForHand(now); if (hand.seen && now - hand.t > 500) { hand.seen = false; hand.pinch = pinch.feed(null); } }
       else if (hand.seen || hand.pinch) { hand.seen = false; hand.pinch = pinch.feed(null); }
       if (S.counting) VRE.drawText(noteM, ['Put the phone in the viewer', 'Starting in ' + Math.max(1, Math.ceil((S.count - now) / 1000))]);
-      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
+      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch && !two.hold, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
       if (sound.listen) sound.listen();
       if (o.onFrame) o.onFrame(now, Math.min(0.1, gap / 1000), sh);
       const w = S.w, h = S.h;

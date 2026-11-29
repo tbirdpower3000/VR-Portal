@@ -19,8 +19,8 @@ export const HandLandmarker = {
         const w = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
         w[9] = { x: 0, y: -0.09, z: 0 }; w[8] = { x: -0.02, y: -0.16, z: 0 };
         w[4] = f.pinch ? { x: -0.022, y: -0.155, z: 0 } : { x: -0.09, y: -0.1, z: 0 };
-        if (f.two) { // a second hand, to the right of the first, never pinching
-          const lm2 = lm.map((q) => ({ x: q.x + 0.3, y: q.y - 0.05, z: 0 })), w2 = w.map((q) => ({ x: q.x, y: q.y, z: 0 })); w2[4] = { x: -0.09, y: -0.1, z: 0 };
+        if (f.two) { // a second hand, to the right of the first (by dx: 0.3 unless given), pinching only if pinch2 is set
+          const lm2 = lm.map((q) => ({ x: q.x + (f.dx || 0.3), y: q.y - 0.05, z: 0 })), w2 = w.map((q) => ({ x: q.x, y: q.y, z: 0 })); w2[4] = f.pinch2 ? { x: -0.022, y: -0.155, z: 0 } : { x: -0.09, y: -0.1, z: 0 };
           return f.swap ? { landmarks: [lm2, lm], worldLandmarks: [w2, w], handednesses: [[{ categoryName: 'Left' }], [{ categoryName: 'Right' }]] } : { landmarks: [lm, lm2], worldLandmarks: [w, w2], handednesses: [[{ categoryName: 'Right' }], [{ categoryName: 'Left' }]] };
         }
         return { landmarks: [lm], worldLandmarks: [w], handednesses: [[{ categoryName: 'Right' }]] };

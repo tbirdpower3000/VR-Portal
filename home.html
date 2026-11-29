@@ -98,6 +98,7 @@
       'Room measure: ' + (ROOM.pts.length ? ROOM.pts.length + ' corners at ' + ROOM.pts.map((q) => q.d.toFixed(1)).join(', ') + ' m, eye height ' + ROOM.h.toFixed(2) + ' m' : 'no corners marked'),
       'Objects: ' + (THINGS.looks || THINGS.map.length ? THINGS_LOG.scans + ' scans, ' + THINGS.looks + ' looks, the last took ' + Math.round(THINGS.ms) + ' ms; remembered: ' + (THINGS.all().map((m) => m.name + ' x' + m.n).join(', ') || 'nothing') : THINGS.err ? 'could not start: ' + THINGS.err : 'not used'),
       'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
+      'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
       'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
       'Light ranger: ' + (RNG.n ? 'used; torch ' + (RNG.sup ? 'allowed' : 'not allowed') + '; light back ' + RNG.add.toFixed(1) + '; one metre kept as ' + (RNG.k || 'nothing') : RNG.sup === false ? 'the torch was not allowed' : 'not used'),
@@ -148,7 +149,7 @@
     // ---- Settings: the switches that were tiles of their own (hand control, dev view, front camera) and the two windows of facts ----
     // Kept off the wall of tiles so that the wall is things to do; each button here does exactly what its tile did.
     settings: () => { const S2 = (col, row, label, fn) => ({ id: 'set' + col + row, x: 30 + col * 475, y: 20 + row * 118, w: 455, h: 100, label, select() { fn(); const w = wins.get('settings'); if (w) w.redraw(); } });
-      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.6, spots: [
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.72, spots: [
         S2(0, 0, () => 'Hands: ' + (sh.handControl() ? 'on' : 'off'), () => APPS.hands()),
         S2(1, 0, () => 'Dev view: ' + (sh.dev.on ? 'on' : 'off'), () => APPS.dev()),
         S2(0, 1, () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back'), () => APPS.frontcam()),
@@ -156,6 +157,7 @@
         S2(0, 2, 'About', () => APPS.about()),
         S2(1, 2, () => 'Floor lines: ' + (FLOOR.on ? 'on' : 'off'), () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
         S2(1, 3, () => 'Gestures: ' + (GEST.on ? 'on' : 'off'), () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(() => { const w = wins.get('settings'); if (w) w.redraw(); }); }),
+        S2(0, 4, () => 'Two hands: ' + (TWOH.on ? 'on' : 'off'), () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
         S2(0, 3, () => 'Depth: ' + (DEPTH.on ? 'on' : 'off'), () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       ] }); },
     // ---- Objects: what is where in the room ----
@@ -317,6 +319,23 @@
       if (did) sh.note([GEST.names[name] || name, did], 1400);
       return did;
     } };
+  /* two hands, each with its own order; a thing to try (a button in Settings). The head still aims. With both hands
+     in the camera's view: the right one picks, as ever; the left one's pinch goes back (closes the video, else the
+     window last used); both pinched and pulled apart or together makes the video screen, or the window the ring is
+     on, larger or smaller. Not with the front camera, whose picture is the other way round. */
+  const TWOH = { on: VRE.store.get('vrHomeTwoHands', false), backs: 0, stretches: 0, last: '', t: null,
+    back() { let did = ''; if (VID.on) { closeVideo(); tidy(); did = 'video closed'; } else if (wins.list.length) { wins.list.slice().sort((a, b) => b.used - a.used)[0].close(); tidy(); did = 'window closed'; } else if (paint.on) { paint.close(); tidy(); did = 'paint closed'; }
+      TWOH.backs++; TWOH.last = 'back' + (did ? ': ' + did : ': nothing open'); if (did) sh.note(['Left pinch', did], 1400); return did; },
+    stretch(ratio, phase) {
+      if (phase === 'start') { const hv = sh.pointer.hover, w = hv && hv.win && hv.win.id !== 'video' ? hv.win : null;
+        TWOH.t = VID.on && !w ? { kind: 'video', v0: VID.half } : w ? { kind: 'window', w, v0: w.s } : !VID.on && wins.list.length ? { kind: 'window', w: wins.list.slice().sort((a, b) => b.used - a.used)[0], v0: 0 } : null;
+        if (TWOH.t && TWOH.t.kind === 'window' && !TWOH.t.v0) TWOH.t.v0 = TWOH.t.w.s;
+        TWOH.stretches++; TWOH.last = 'stretch: ' + (TWOH.t ? TWOH.t.kind : 'nothing to size'); return; }
+      const t = TWOH.t; if (!t) return;
+      if (t.kind === 'video') VID.half = Math.max(0.42, Math.min(0.7, t.v0 * ratio));
+      else if (wins.list.indexOf(t.w) >= 0) { t.w.s = Math.max(0.6, Math.min(1.8, t.v0 * ratio)); wins.place(t.w); }
+      if (phase === 'end') { if (t.kind === 'video') VRE.store.set('vrHomeVideoSize2', VID.half); else if (wins.list.indexOf(t.w) >= 0) wins.save(); TWOH.t = null; }
+    } };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
   const RNG = { on: false, sup: null, add: 0, n: 0, k: +VRE.store.get('vrRangeK', 0) || 0, metres: 0, onMs: 250, offMs: 430, timer: 0 }; // (the light ranger's figures; onMs and offMs: the torch's beat)
@@ -375,6 +394,7 @@
         sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '', camStory: [], camState: '', camAt: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit(x) { report(x); closeVideo(true); if (RNG.stop) RNG.stop(); tasteShow(); },
       onGesture(name) { if (GEST.on) GEST.act(name); },
+      twoHands: () => TWOH.on && !sh.cameraFace(), onSecond() { TWOH.back(); }, onStretch(ratio, phase) { TWOH.stretch(ratio, phase); },
       onPick(t) { if (t) LOG.picks++; else { LOG.misses++; if (ROOM.on && ROOM.mark) ROOM.mark(); } }, // (a pinch on nothing, while the room is being measured, marks a corner where the ring is)
       onFrame(now) {
         if (THINGS.on) { sh.camera.getWorldDirection(thingF); const pv = pass.view, n0 = THINGS.looks; THINGS.look(sh.vid, now, { yaw: Math.atan2(thingF.x, -thingF.z), pitch: Math.asin(Math.max(-1, Math.min(1, thingF.y))), across: pv.across, turn: pv.turn }); if ((THINGS.looks !== n0 || now > thingAt) && THINGS.sync) { thingAt = now + 1000; THINGS.sync(); } } /* (a look only when one is due; the labels and the countdown are brought up to date) */
@@ -445,7 +465,7 @@
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
     DEPTH.apply();
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM, FLOOR, floor, DEPTH, THINGS, GEST };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

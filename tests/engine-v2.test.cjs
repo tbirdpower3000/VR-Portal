@@ -311,6 +311,33 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('switched on: the hand is still found; an open palm is named at once but is no order until held six tenths of a second; held, it takes you home (the window closes, the tiles return), once only', ge.on.label === 'Gestures: on' && ge.on.on === true && ge.on.kept === true && ge.on.made >= 1 && ge.early.g === 'Open_Palm' && ge.early.wins === 1 && ge.palm.wins === 0 && ge.palm.n === 1 && ge.palm.last === 'Open_Palm: home' && ge.palm.seen && ge.palm.looked && ge.palm.tiles === true && ge.once === 1, JSON.stringify([ge.on, ge.early, ge.palm, ge.once]));
     ok('two fingers held sets straight ahead; thumbs down held closes the window last used; switched off again, a held palm does nothing and the hand is still found', ge.victory === 'Victory: straight ahead set' && ge.down.last === 'Thumb_Down: window closed' && ge.down.had === 1 && ge.down.wins === 0 && ge.off.on === false && ge.off.wins === 1 && ge.off.g === '' && ge.off.seen === true && ge.off.n === 1 && ge.off.kept === false, JSON.stringify([ge.victory, ge.down, ge.off]));
   }
+  // two hands, each with its own order (2.35.0), a thing to try: the right one picks, the left one's pinch goes back, both stretch
+  {
+    const tw = await pg.evaluate(async () => {
+      const K = window.__home, sh = K.sh, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, F = window.__fake, T = K.TWOH, set04 = (w) => w.spec.spots.find((x) => x.id === 'set04');
+      K.wins.closeAll(); F.on = true; F.two = true; F.pinch = false; F.pinch2 = false; F.dx = 0.3; await wait(900);
+      K.APPS.about(); F.pinch2 = true; await wait(400); F.pinch2 = false; await wait(500);
+      out.off = { backs: T.backs, wins: K.wins.list.length, two: sh.hand.count, twoSeen: sh.hand.two.seen }; K.wins.closeAll();
+      const w0 = K.APPS.settings(); set04(w0).select(); out.label = set04(w0).label(); out.kept = VRE.store.get('vrHomeTwoHands', null); w0.close(); await wait(700);
+      // the left hand (the stand-in's first) pinches and lets go: back
+      K.APPS.about(); await wait(300); const picks0 = K.LOG.picks; F.pinch = true; await wait(450); out.during = { down: sh.pointer.P ? sh.pointer.P.down : null, wins: K.wins.list.length }; F.pinch = false; await wait(600);
+      out.back = { backs: T.backs, last: T.last, wins: K.wins.list.length, picks: K.LOG.picks - picks0, seen: sh.hand.two.seen };
+      // both: the right first, then the left; pulled apart
+      const w = K.APPS.about(); await wait(300); const s0 = w.s, backs1 = T.backs, picks1 = K.LOG.picks;
+      F.pinch2 = true; await wait(350); F.pinch = true; await wait(500); out.start = { stretch: sh.hand.two.stretch, hold: sh.hand.two.hold, kind: T.t && T.t.kind, s: w.s / s0, down: sh.pointer.state.down, fill: sh.pointer.state.fill };
+      F.dx = 0.45; await wait(900); out.wide = { s: w.s / s0, ratio: sh.hand.two.ratio };
+      F.dx = 0.2; await wait(900); out.narrow = { s: w.s / s0 };
+      F.pinch = false; await wait(500); out.half = { stretch: sh.hand.two.stretch, hold: sh.hand.two.hold, open: K.wins.list.indexOf(w) >= 0, down: sh.pointer.state.down, pinching: sh.hand.pinch };
+      F.pinch2 = false; await wait(500); out.end = { hold: sh.hand.two.hold, backs: T.backs - backs1, picks: K.LOG.picks - picks1, open: K.wins.list.indexOf(w) >= 0, stretches: T.stretches, s: w.s / s0, saved: (K.wins.layout().about || {}).s / s0 };
+      // the other hand goes out of sight while pinching: no order
+      F.pinch = true; await wait(350); F.two = false; await wait(400); F.pinch = false; await wait(400); out.lost = { backs: T.backs - backs1, open: K.wins.list.indexOf(w) >= 0 };
+      T.on = false; VRE.store.set('vrHomeTwoHands', false); F.two = false; F.dx = 0.3; K.dock.icons[0].target.on.select(); await wait(300); out.tiles = K.home.shown; /* (home, by its own button: the windows close and the tiles return) */
+      return out;
+    });
+    ok('two hands is off until switched on in Settings: off, the other hand\'s pinch is no order; on, the left hand\'s pinch, made and let go, goes back (the window closes) and picks nothing', tw.off.backs === 0 && tw.off.wins === 1 && tw.off.two === 2 && tw.off.twoSeen === false && tw.label === 'Two hands: on' && tw.kept === true && tw.during.wins === 1 && tw.back.backs === 1 && tw.back.last === 'back: window closed' && tw.back.wins === 0 && tw.back.picks === 0 && tw.back.seen === true, JSON.stringify([tw.off, tw.label, tw.during, tw.back]));
+    ok('both hands pinched is a stretch of the window (the ring lets go of what the pinch had, and holds nothing while the picking hand stays closed): pulled apart it grows, brought together it shrinks, within its limits; it is neither a pick nor a back; the picking hand must open before it can pick again; the size is kept', tw.start.stretch === true && tw.start.hold === true && tw.start.down === false && tw.start.fill === 0 && tw.half.down === false && tw.half.pinching === true && tw.start.kind === 'window' && tw.wide.s > 1.2 && tw.wide.s <= 1.8001 && tw.narrow.s < tw.wide.s - 0.3 && tw.narrow.s >= 0.5999 && tw.half.stretch === false && tw.half.hold === true && tw.half.open && tw.end.hold === false && tw.end.backs === 0 && tw.end.picks === 0 && tw.end.open && tw.end.stretches === 1 && Math.abs(tw.end.saved - tw.end.s) < 0.02, JSON.stringify([tw.start, tw.wide, tw.narrow, tw.half, tw.end]));
+    ok('a second hand that goes out of sight while pinched gives no order', tw.lost.backs === 0 && tw.lost.open, JSON.stringify(tw.lost));
+  }
   // depth (2.32.0), the other thing to try: windows nearer than the tiles, the same size to the eye; the tile aimed at comes towards you
   {
     const dp = await pg.evaluate(async () => {
@@ -359,8 +386,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     // (hand control, dev view and the front camera are under the Settings tile now: the tile opens a window, and the switch is a button on it)
     await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(400);
     const setWin = await pg.evaluate(() => { const w = window.__home.wins.get('settings'); return w ? w.spec.spots.map((s) => (typeof s.label === 'function' ? s.label() : s.label)).join(' | ') : ''; });
-    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the things to try, floor lines, gestures and depth, all off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Gestures: off | Depth: off', setWin);
-    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.3 - (84 + 20 + 50) / 1000); /* (the window is 0.6 high: its top is 0.3 above its middle) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
+    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the things to try, floor lines, gestures and depth, all off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Gestures: off | Two hands: off | Depth: off', setWin);
+    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.36 - (84 + 20 + 50) / 1000); /* (the window is 0.72 high: its top is 0.36 above its middle) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
     const a0 = await looks(); await pg.waitForTimeout(900); const a1 = await looks();
     const off = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.handControl(), sh.hand.seen, VRE.store.get('vrHomeHands', true), !!(sh.hands && sh.hands.lm)]; });
     ok('the Hands button in Settings switches hand control off at home: the hand is no longer looked for, the finder stays loaded for the games, and the choice is kept', off[0] === false && off[1] === false && off[2] === false && off[3] === true && a1 === a0, off.join() + ' ' + (a1 - a0));

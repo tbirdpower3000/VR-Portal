@@ -797,3 +797,21 @@ Not known until the phone: how often a resting hand is read as an open palm for 
 Checks: v1, three for the hold rule; home, three (off does nothing and a failure to make it leaves the hand found; on: named at once, an order at 0.6 s, once; two fingers, thumbs down, off again). With the hold rule's wait taken out, two fail. v1 48 of 48, v2 161 of 161, both games in both modes pass.
 
 Grade: 87% (asked 18 of 20; safe 19; smooth 13 of 15; body 10: orders with the hand held low; owner 9; clear 8; rules 5; house 5 of 10: no real shape seen here).
+
+## 29 Nov 2026: 2.35.0, two hands, each with its own order
+
+Asked: "can each hand control a different cursor". Two ways were put: each hand moving its own ring (hands must be up in the camera's view and steady: the raised-arm effort the owner's shoulder rules out, and a hand trembles more than a head); or one ring, aimed by the head as ever, with the two hands meaning different things. The owner: "lets do option 2 for the home".
+
+Which hand is which: not by the finder's "Left" and "Right", which it gives for a mirrored picture and gets wrong for a back camera, but by where the hands are: with two in the picture, the one further right is the picking hand, and the ring's follower is moved to it between pinches (never during one). With one hand in the picture nothing changes: it picks, whichever it is.
+
+The other hand has its own pinch detector (VRE.pinch, the same rule). Its pinch made and let go within a second and a half, with no stretch in between: the second order (the home goes back). Both pinched: a stretch. The ratio is the distance between the two hands' middles (point 9, in whole-picture terms) over what it was when the second pinch closed, eased 0.4 a look as the points tremble. The home applies it to the video's half-width (0.42 to 0.7) when a video is open and the ring is not on another window, else to the window the ring is on or the one last used (0.6 to 1.8), and keeps the size at the end.
+
+So that a stretch is not also a pick or a drag: at its start pointer.cancel() lets go of what the pinch had; while the picking hand stays closed afterwards the ring is told there is no pinch (two.hold), and it is freed when that hand opens.
+
+A hand leaving the view while pinched: dropped, no order (used = true).
+
+Not known until the phone: whether two hands held low are both in the widest camera's view at once; how often a resting second hand is read as pinching (hence a button, off to begin with; the report counts left pinches, stretches, and looks with two hands in view).
+
+Checks: off, the other hand's pinch does nothing; on, the left pinch closes the window and picks nothing; a stretch grows the window past 1.2 and shrinks it again within limits, the ring holding nothing during it or while the picking hand stays closed, no pick, no back, size kept; a hand lost while pinched gives no order. The first form of the stretch check passed with the hold taken out (a long pinch on a window's blank part picks nothing anyway), so it was made to look at the ring's own state; that form fails without the hold. 164 of 164. v1 is not touched: 48 of 48, and the games are as they were.
+
+Grade: 86% (asked 18 of 20: option 2 as chosen; safe 19; smooth 13 of 15; body 9 of 10: both hands must be in view; owner 9; clear 8; rules 5; house 5 of 10: no real hands seen here).
