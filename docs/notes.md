@@ -512,3 +512,15 @@ Left as notes, not fixed: Recenter pulls back a screen placed high on purpose; w
 Checks added: back after a pause with the ring on a tile, and Recenter onto a tile: nothing opens in three seconds; a four-degrees-a-second approach is picked; an eye that never comes good is nudged, given up on, both shown, the left playing, a minute's grace; closing during a hold leaves nothing behind. With the fixes out, three of these fail; the close-during-a-hold check passes either way in the rig (the new video's players start at once), so that fix rests on reading, not on a failing check.
 
 Grade: 88% (asked 18 of 20; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10: the fourth push on one fault).
+
+## 29 Nov 2026: 2.23.0: the wall of videos
+
+How it came about: the owner asked for Prime Video (cannot be embedded; copy-protected), then for a VM in another chatbot streamed here, then for open-source Netflix-likes, then Plex "like Netflix", then Plex's free live channels. Asked, the owner has no media server and no Plex Pass, and meant Plex's own free channels, which are copy-protected streams from Plex's service: not possible in the room. Offered what is possible, the owner chose a browse wall for YouTube first.
+
+The wall is a window (`VRE.video().wall()`), 2.0 by 1.275 m, drawn at 800 points to the metre so 44-point words come out about 2.1 degrees tall (the 2.3 rule nearly met; at the usual 1000 and 34 points the first draft's titles were 1.3 degrees, seen in the rig's picture and enlarged before pushing). Each card is a window "spot" that paints itself: YouTube's own small picture (`i.ytimg.com/vi/<id>/mqdefault.jpg`, asked for with `crossOrigin`), two lines of name or one of name and one of maker, a "Watched" flag. If the picture is refused, a plain panel with a play mark. Shelves: Up next = unseen by score; Watch again = seen, latest first; Following = followed makers' videos, newest first. The pasted link is put first; with an empty profile a free film stands in. A card plays through the same path as a change of picture quality (`VID.resume`), and `VID.fromWall` makes the screen's Close come back to the wall; the window's own dot and Home do not.
+
+Not known until the phone: whether i.ytimg.com lets a page draw its pictures into a canvas (it needs to send the allow header); the report now counts pictures loaded and refused. With no key the shelves hold only what has been watched or added by link, which is thin; the wall is what makes the key worth getting.
+
+Checks: empty profile, the wall opens with the free film, its card plays in both eyes, Close returns to the wall; a profile of eight gives six unseen on Up next (followed maker first), two on Watch again, seven on Following; pictures load for the cards shown and a refused one does no harm. Paging beyond one page is not exercised by a check.
+
+Grade: 86% (asked 16 of 20: scrolling is by pages, not a free scroll, and without a key there is little to show; safe 20; smooth 15; body 10; owner 8 of 10; clear 7 of 10; rules 5; house 5 of 10).

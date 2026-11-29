@@ -528,6 +528,28 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
         global.__slowYT = 0;
         ok('an answer from YouTube that arrives after the profile was cleared is dropped: the profile stays empty', late.join() === '0,0,0', late.join());
         await pg.evaluate(() => { window.__vid.closeVideo(); window.__vid.REC.forget(); VRE.store.set('vrHomeYtKey', ''); VRE.store.set('vrHomeVideo', ''); });
+        // ---- the wall of videos: shelves from the profile, six cards a page, a card plays on the screen, Close comes back to the wall ----
+        {
+          const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+          await pg.route('**/i.ytimg.com/**', (r) => (/refuseme00/.test(r.request().url()) ? r.abort() : r.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG })));
+          await pg.evaluate(() => { const K = window.__home; K.wins.closeAll(); window.__vid.REC.forget(); VRE.store.set('vrHomeVideo', ''); window.__yt = []; K.APPS.wall(); }); await pg.waitForTimeout(500);
+          const w0 = await pg.evaluate(() => { const V = window.__vid.video, w = window.__home.wins.get('wall'); return { open: !!w, first: V.shelf('next').map((v) => v.id), spots: w.spec.spots.map((s) => s.id).join() }; });
+          await pg.evaluate(() => window.__home.wins.get('wall').spec.spots.find((s) => s.id === 'card0').select()); await pg.waitForTimeout(900);
+          const w1 = await pg.evaluate(() => ({ wall: !!window.__home.wins.get('wall'), video: window.__vid.VID.on, ids: window.__yt.map((p) => p.id) }));
+          await pg.evaluate(() => window.__home.wins.get('video').spec.spots.find((s) => s.id === 'close').select()); await pg.waitForTimeout(500);
+          const w2 = await pg.evaluate(() => ({ wall: !!window.__home.wins.get('wall'), video: window.__vid.VID.on }));
+          ok('the wall opens with a free film to try when the profile is empty; pinching its card plays it on the screen in both eyes and puts the wall away; Close on the screen comes back to the wall', w0.open && w0.first.length === 1 && w0.spots === 'tab-next,tab-again,tab-follow,prev,next,card0,card1,card2,card3,card4,card5' && w1.wall === false && w1.video === true && w1.ids.length === 2 && w1.ids.every((i) => i === w0.first[0]) && w2.wall === true && w2.video === false, JSON.stringify({ w0, w1, w2 }));
+          const w3 = await pg.evaluate(async () => { const V = window.__vid.video, R = window.__vid.REC, K = window.__home;
+            const text = 'channel | 2 | follow | Maker One | UCmakerone00000000000000\n' + [1, 2, 3, 4, 5, 6, 7].map((n) => 'video | ' + (n <= 2 ? 'seen' : 'new') + ' | wallvideo0' + n + ' | UCmakerone00000000000000 | 2026-11-2' + n + ' | Film number ' + n).join('\n') + '\nvideo | new | refuseme001 | | 2026-11-01 | A picture the phone refuses\n';
+            R.fromText(text); const w = K.wins.get('wall'), sp = (id) => w.spec.spots.find((s) => s.id === id); w.redraw(); await new Promise((r) => setTimeout(r, 700));
+            const next = V.shelf('next').map((v) => v.id), p0 = V.WALL.page; sp('next').select(); const p1 = V.WALL.page; sp('next').select(); const p2 = V.WALL.page;
+            sp('tab-again').select(); const again = V.shelf('again').map((v) => v.id), tabNow = V.WALL.tab, pageNow = V.WALL.page; sp('tab-follow').select(); const follow = V.shelf('follow').length;
+            sp('tab-next').select(); w.redraw(); await new Promise((r) => setTimeout(r, 500));
+            let drew = true; try { w.redraw(); w.c.getContext('2d').getImageData(0, 0, 1, 1); } catch (e) { drew = String(e); }
+            return { next, p: [p0, p1, p2], again, tabNow, pageNow, follow, thumbs: window.__vid.VID.log.thumbs || 0, bad: window.__vid.VID.log.thumbsBad || 0, drew }; });
+          ok('the shelves come from the profile: Up next holds the six unseen (a followed maker\'s first, newest first), two pages that go round; Watch again the two seen; Following all of that maker\'s; pictures are loaded for the cards shown, and one the phone refuses leaves a plain card and no harm', w3.next.length === 6 && w3.next[0] === 'wallvideo07' && w3.next[5] === 'refuseme001' && w3.p.join() === '0,0,0' && w3.again.length === 2 && w3.tabNow === 'again' && w3.pageNow === 0 && w3.follow === 7 && w3.thumbs >= 5 && w3.drew === true, JSON.stringify(w3));
+          await pg.evaluate(() => { window.__home.wins.closeAll(); window.__vid.REC.forget(); });
+        }
         // ---- with no key: the profile is built from what the player says, plays on from the profile's own links, and goes out and back as a text file ----
         await pg.evaluate(() => { window.__yt = []; VRE.store.set('vrHomeVideo', 'https://youtu.be/nokeyvideo1'); window.__home.APPS.video(); }); await pg.waitForTimeout(1500);
         const k0 = await pg.evaluate(() => { const R = window.__vid.REC; return { pool: R.T.pool.map((v) => [v.id, v.title, v.chName]), spots: window.__home.wins.get('video').spec.spots.map((s) => s.id).join() }; });

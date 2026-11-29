@@ -32,9 +32,9 @@
       "name": "Video",
       "icon": "▶",
       "kind": "window",
-      "app": "video",
+      "app": "wall",
       "color": "#b3261e",
-      "about": "A YouTube video on a screen in the room."
+      "about": "A wall of YouTube videos; the one you pick plays on a screen in the room."
     },
     {
       "name": "Surroundings",

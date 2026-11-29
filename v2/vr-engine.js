@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.22.0' };
+  const VRE = { version: '2.23.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1243,6 +1243,7 @@
           x.fillStyle = 'rgba(127,200,255,0.55)'; rr(x, sp.x + 6, sp.y + sp.h / 2 - 5, (sp.w - 12) * v, 10, 5); x.fill();
           x.fillStyle = INK; x.beginPath(); x.arc(sp.x + 6 + (sp.w - 12) * v, sp.y + sp.h / 2, Math.min(18, sp.h / 2 - 4), 0, 7); x.fill();
         }
+        if (sp.paint) sp.paint(x, sp, hot, w); // (a part that draws itself: a picture card, say)
         if (sp.label) { x.fillStyle = INK; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
       });
       x.restore();
@@ -1287,7 +1288,7 @@
         let w = api.get(spec.id);
         if (w) { w.used = performance.now(); return w; }
         if (list.length >= MAX) close(list.slice().sort((p, q) => p.used - q.used)[0]); // the one used longest ago makes room
-        const ww = spec.w || 0.9, hh = spec.h || 0.6, PX = 1000;
+        const ww = spec.w || 0.9, hh = spec.h || 0.6, PX = spec.px || 1000; // (px: the window's drawing points to a metre; fewer makes everything on it larger)
         const c = document.createElement('canvas'); c.width = Math.round(ww * PX); c.height = Math.round(hh * PX);
         const tex = VRE.sharp(new THREE.CanvasTexture(c));
         const panel = new THREE.Mesh(new THREE.PlaneGeometry(ww, hh), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
@@ -2085,8 +2086,9 @@
     const vidId = (text) => { const t = String(text || '').trim(), m = /(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(t); return m ? m[1] : /^[\w-]{11}$/.test(t) ? t : ''; };
     const vidList = (text) => { const m = /[?&]list=([\w-]{10,})/.exec(String(text || '')); return m ? m[1] : ''; }; // a playlist link: Next and Previous then work in the viewer
     const VID_FIRST = 'aqz-KE-bpKQ'; // a free film (Big Buck Bunny, from the Blender Foundation), until the owner pastes a link
-    function closeVideo() {
+    function closeVideo(stay) {
       if (!VID.on) return;
+      const back = VID.fromWall && !stay; VID.fromWall = false;
       VID.hold = ''; VID.holdWhy = ''; VID.apart = false; VID.offAt = 0; VID.grace = 0; VID.mv = null; VID.userPaused = false; VID.rate = 1; // (a hold does not outlive its video)
       VID.inFront = null; VID.fade = null; VID.busyAt = null; VID.dim = false; if (VID.btns === false && opts && opts.onFade) opts.onFade(true); VID.btns = true;
       VID.on = false; VID.closedAt = performance.now(); clearInterval(VID.timer);
@@ -2094,6 +2096,7 @@
       VID.players = []; VID.eyes = []; VID.ready = 0;
       if (VID.box) { VID.box.remove(); VID.box = null; }
       const w = wins.get('video'); if (w) w.close();
+      if (back && sh && sh.S.on && !sh.S.game) setTimeout(() => { if (!VID.on && !wins.get('wall') && sh.S.on && !sh.S.game) openWall(); }, 60); // (back to the wall it was chosen from)
     }
     // How fine a picture YouTube sends is its own choice, made from the size of the player it is given. So a finer
     // picture is asked for by making each player larger (in its own points) and drawing it smaller: the same size in
@@ -2184,7 +2187,7 @@
         ] : []).concat([
           // the room round the screen, changed from here: your own room, your room dimmed, or the dusk sky (the Surroundings window has the fine dial)
           B('room', 3, 2, () => 'Room: ' + (room ? room.label() : '-'), () => { const said = room && room.step(); if (said) sh.note(said, 1300); win.redraw(); }),
-          Object.assign(B('qual', 0, 3, () => 'Picture: ' + QUAL[VID.q][0], () => { const a = P0(); let t = 0; try { t = a ? a.getCurrentTime() || 0 : 0; } catch (err) {} const nq = (VID.q + 1) % 3; store.set('vrHomeVideoQ', nq); VID.resume = { id: (REC.st.cur && REC.st.cur.id) || '', t }; sh.note(['Picture: ' + QUAL[nq][0], 'Loading it again'], 2200); closeVideo(); openVideo(); }), { w: 394 }),
+          Object.assign(B('qual', 0, 3, () => 'Picture: ' + QUAL[VID.q][0], () => { const a = P0(); let t = 0; try { t = a ? a.getCurrentTime() || 0 : 0; } catch (err) {} const nq = (VID.q + 1) % 3; store.set('vrHomeVideoQ', nq); VID.resume = { id: (REC.st.cur && REC.st.cur.id) || '', t }; sh.note(['Picture: ' + QUAL[nq][0], 'Loading it again'], 2200); const fw = VID.fromWall; closeVideo(true); VID.fromWall = fw; openVideo(); }), { w: 394 }),
           Object.assign(B('sharp', 2, 3, () => 'Sharpen: ' + (VID.sharp ? 'on' : 'off'), () => { VID.sharp = !VID.sharp; store.set('vrHomeVideoSharp', VID.sharp); sharpen(); win.redraw(); }), { x: 438, w: 394 }),
           // a black strip down the video's left: each pinch slides the picture 10 more of its points to the left, then round to none
           Object.assign(B('edge', 3, 3, () => 'Edge: ' + VID.edge, () => { VID.edge = VID.edge + EDGE_STEP > EDGE_MAX ? 0 : VID.edge + EDGE_STEP; store.set('vrHomeVideoEdge' + VID.q, VID.edge); fitNotch(); sh.note(VID.edge ? ['Edge ' + VID.edge, 'Pinch again if the black strip is still there'] : 'Edge: none', 1600); win.redraw(); }), { x: 846, w: 380 }),
@@ -2304,11 +2307,84 @@
         if (!document.getElementById('ytApi')) { const s = document.createElement('script'); s.id = 'ytApi'; s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { VID.log.err = 'YouTube could not be reached'; if (win.redraw) win.redraw(); }; document.head.appendChild(s); }
       }
     }
+    // ---------- the wall: videos to choose from, as a wall of pictures ----------
+    // Three shelves: Up next (what the choosing rule would play, best first), Watch again (what has been watched,
+    // latest first) and Following (videos of followed channels, newest first), six to a page. A card is the video's
+    // picture, its name and its maker; pinch it and it plays on the screen. Closing the screen comes back here.
+    // The pictures are YouTube's own small ones (i.ytimg.com), drawn into the window; if the phone will not let a
+    // page use them, a card shows a plain panel with the name instead. What is on the shelves is the profile: with
+    // no key, only what has been watched or added by link; with a key, the makers' newest and videos like them.
+    const thumbs = {};
+    const thumb = (id, again) => {
+      let t = thumbs[id];
+      if (!t) {
+        t = thumbs[id] = { img: new Image(), ok: false, bad: false };
+        t.img.crossOrigin = 'anonymous';
+        t.img.onload = () => { t.ok = true; VID.log.thumbs = (VID.log.thumbs || 0) + 1; again(); };
+        t.img.onerror = () => { t.bad = true; VID.log.thumbsBad = (VID.log.thumbsBad || 0) + 1; };
+        t.img.src = 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg';
+      }
+      return t;
+    };
+    const WALL = { tab: 'next', page: 0 };
+    const shelf = (tab) => {
+      const now = Date.now(), T = REC.T, seen = (v) => T.seen.indexOf(v.id) >= 0, ok = T.pool.filter((v) => !v.bad);
+      let list = tab === 'again' ? ok.filter(seen).sort((a, b) => String(b.last || '').localeCompare(String(a.last || '')))
+        : tab === 'follow' ? ok.filter((v) => T.ch[v.ch] && T.ch[v.ch].follow).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))
+        : REC.fresh().map((v) => [REC.score(v, now), v]).sort((a, b) => b[0] - a[0]).map((r) => r[1]);
+      if (tab === 'next') { // the link pasted on the start page comes first, and a free film when there is nothing at all
+        const pasted = vidId(store.get('vrHomeVideo', ''));
+        if (pasted && !list.some((v) => v.id === pasted)) list = [T.pool.find((v) => v.id === pasted) || { id: pasted, title: 'The video you pasted' }].concat(list);
+        if (!list.length && !ok.length) list = [{ id: VID_FIRST, title: 'Big Buck Bunny (a free film, to try the screen)', chName: 'Blender Foundation' }];
+      }
+      return list;
+    };
+    function playFromWall(id) {
+      const w = wins.get('wall'); if (w) w.close();
+      if (VID.on) closeVideo(true);
+      VID.resume = { id, t: 0 }; VID.fromWall = true; openVideo();
+    }
+    function openWall() {
+      const had = wins.get('wall'); if (had) { had.close(); return null; }
+      const PER = 6, pages = () => Math.max(1, Math.ceil(shelf(WALL.tab).length / PER));
+      const tab = (id, x, w, label) => ({ id: 'tab-' + id, x, y: 20, w, h: 78, label: () => label, select() { WALL.tab = id; WALL.page = 0; win.redraw(); }, paint(c, sp) { if (WALL.tab === id) { c.fillStyle = 'rgba(255,216,138,0.9)'; c.fillRect(sp.x + 18, sp.y + sp.h - 9, sp.w - 36, 5); } } });
+      const lines = (c, text, max, n) => { const words = String(text || '').split(/\s+/), out = []; let cur = ''; words.forEach((wd) => { const t = cur ? cur + ' ' + wd : wd; if (c.measureText(t).width > max && cur) { out.push(cur); cur = wd; } else cur = t; }); if (cur) out.push(cur); if (out.length > n) { out.length = n; out[n - 1] = out[n - 1].replace(/.{0,3}$/, '') + '...'; } return out; };
+      const card = (i) => ({ id: 'card' + i, x: 30 + (i % 3) * 515, y: 118 + Math.floor(i / 3) * 400, w: 495, h: 384,
+        select() { const v = shelf(WALL.tab)[WALL.page * PER + i]; if (v) playFromWall(v.id); },
+        paint(c, sp, hot) {
+          const v = shelf(WALL.tab)[WALL.page * PER + i];
+          if (!v) { c.clearRect(sp.x - 3, sp.y - 3, sp.w + 6, sp.h + 6); c.fillStyle = 'rgba(8,13,26,0.92)'; c.fillRect(sp.x - 3, sp.y - 3, sp.w + 6, sp.h + 6); return; } // (an empty place on the shelf: no card)
+          const t = thumb(v.id, () => { const w = wins.get('wall'); if (w) w.redraw(); }), px = sp.x + 8, py = sp.y + 8, pw = sp.w - 16, ph = Math.round(pw * 9 / 16);
+          if (t.ok) { try { c.drawImage(t.img, px, py, pw, ph); } catch (err) { t.ok = false; t.bad = true; } }
+          if (!t.ok) { c.fillStyle = 'rgba(127,200,255,0.16)'; c.fillRect(px, py, pw, ph); c.fillStyle = INK2; c.font = '700 90px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('▶', px + pw / 2, py + ph / 2); }
+          if (REC.T.seen.indexOf(v.id) >= 0) { c.fillStyle = 'rgba(8,13,26,0.78)'; c.fillRect(px, py + ph - 44, 170, 44); c.fillStyle = INK2; c.font = '600 36px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('Watched', px + 12, py + ph - 21); }
+          // (words: 44 points on a wall drawn a quarter larger than its canvas, about 2.1 degrees: near the 2.3 that reads easily, the most that fits two lines to a card)
+          c.fillStyle = INK2; c.font = '600 44px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
+          const tl = lines(c, v.title || 'A video (named when it plays)', pw - 8, 2);
+          tl.forEach((ln, k) => c.fillText(ln, px + 4, py + ph + 6 + k * 48));
+          if (v.chName && tl.length < 2) { c.fillStyle = 'rgba(233,238,245,0.66)'; c.font = '500 38px system-ui, sans-serif'; c.fillText(lines(c, v.chName, pw - 8, 1)[0] || '', px + 4, py + ph + 6 + 50); }
+        } });
+      const INK2 = '#e9eef5';
+      const win = wins.open({ id: 'wall', title: 'Videos', w: 2.0, h: 1.275, px: 800,
+        draw(c, W) {
+          const n = shelf(WALL.tab).length;
+          c.fillStyle = 'rgba(233,238,245,0.7)'; c.font = '500 40px system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+          c.fillText(n ? (WALL.page + 1) + ' of ' + pages() : '', 1240, 59);
+          if (!n) wins.text(c, W, WALL.tab === 'again' ? ['Nothing watched yet.'] : WALL.tab === 'follow' ? ['No channels followed yet.', 'Pick More like this while a video plays.'] : ['Nothing is lined up.', 'Add links to your profile file, or a', 'YouTube key, on the start page.'], { px: 50, y: 330 });
+        },
+        spots: [tab('next', 30, 300, 'Up next'), tab('again', 345, 360, 'Watch again'), tab('follow', 720, 300, 'Following'),
+          { id: 'prev', x: 1260, y: 20, w: 150, h: 78, label: '‹', select() { WALL.page = (WALL.page - 1 + pages()) % pages(); win.redraw(); } },
+          { id: 'next', x: 1420, y: 20, w: 150, h: 78, label: '›', select() { WALL.page = (WALL.page + 1) % pages(); win.redraw(); } },
+        ].concat([0, 1, 2, 3, 4, 5].map(card)) });
+      VID.log.wall = (VID.log.wall || 0) + 1;
+      if (REC.on() && REC.fresh().length < 6) REC.fill('').then(() => { const w = wins.get('wall'); if (w) w.redraw(); }); // (with a key: the followed makers' newest are fetched as the wall opens)
+      return win;
+    }
     // each picture: where the screen is in the room (above its window, so moving the window moves the screen), and so where each eye's player goes
     const vq = new THREE.Quaternion(), vc = new THREE.Vector3(), vu = new THREE.Vector3();
     function placeVideo() {
       const w = wins.get('video');
-      if (!w) { closeVideo(); return; }
+      if (!w) { closeVideo(true); return; } // (its window was closed from outside, by its own dot or by Home: no going back to the wall)
       if (sh.head.jumped && VID.inFront) VID.inFront(); // (straight ahead was set again: the screen comes with it)
       // The window of buttons is small while it is not being used, so the screen has the room, and grows to full size as
       // the ring comes near it (within 13 degrees; it stays grown until the ring is 20 degrees off). It grows downwards:
@@ -2357,7 +2433,7 @@
         E.at = show ? { x: x, y: y, k: k } : null;
       });
     }
-    return { VID, REC, vidId, vidList, open: openVideo, close: closeVideo, place: placeVideo, attach(s, w) { sh = s; wins = w; } };
+    return { VID, REC, WALL, shelf, vidId, vidList, open: openVideo, close: closeVideo, place: placeVideo, wall: openWall, attach(s, w) { sh = s; wins = w; } };
   };
 
   window.VRE = VRE;
