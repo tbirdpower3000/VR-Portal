@@ -1,0 +1,126 @@
+  // ---------- the home screen ----------
+  // Round icons on a gentle curve a metre and a half away, a little below eye level. Each covers about 7 degrees, with
+  // 11 degrees from one to the next, so the ring cannot rest on two at once. Look at one and pinch: a game opens as its
+  // own page; a window app opens a window.
+  // const home = VRE.home({ scene, pointer, apps, onPage(url, app), onWindow(app) });   home.show(true / false)
+  // With shape: 'tile' each app is a card in place of a round icon: its sign over its name, 15 degrees wide and 10.5
+  // tall, three to a row, the name in letters over 2 degrees tall.
+  VRE.home = function (o) {
+    const TILE = o.shape === 'tile';
+    const R = o.R || 1.5, PER_ROW = o.perRow || (TILE ? 3 : 4), STEP = (TILE ? 16.2 : 11) * D, ROW = (TILE ? 11.6 : 11.5) * D, TOP = (o.pitch != null ? o.pitch : -1) * D, ICON = VRE.sizeAt(7, R) / 2;
+    const TW = VRE.sizeAt(15, R), TH = VRE.sizeAt(10.5, R), LIFT0 = o.lift || 0; let LIFT = LIFT0; /* (lift: if given, the tile aimed at comes this far towards you, in metres: real depth, seen by the two eyes. The home sets it from a button in Settings: api.setLift) */
+    const card = (app) => {
+      // a tile carries only what can be read at a glance: its sign, and its name in letters over two degrees tall
+      const c = document.createElement('canvas'); c.width = 600; c.height = 420;
+      const x = c.getContext('2d'), rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+      // Glass, as far as a phone can afford it (2.31.0; after Apple's and Google's guidance for things that float in a
+      // room: see-through before solid, round before square, a light rim and a soft shadow for depth). The room is not
+      // blurred behind it: that would be a second pass over the camera's picture at every frame. It is tinted, lit from
+      // above and rimmed, and the words carry their own faint shadow so they stand clear of a bright room.
+      const IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = 76;
+      x.save(); x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 20; x.shadowOffsetY = 7; rr(IN, IN, CW, CH, RAD); x.fillStyle = 'rgba(8,13,26,0.35)'; x.fill(); x.restore();
+      const g = x.createLinearGradient(0, IN, 0, IN + CH);
+      g.addColorStop(0, 'rgba(58,76,112,0.50)'); g.addColorStop(1, 'rgba(12,18,34,0.62)');
+      rr(IN, IN, CW, CH, RAD); x.fillStyle = g; x.fill();
+      x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,0.17)'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore();
+      const rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, 'rgba(255,255,255,0.78)'); rim.addColorStop(0.5, 'rgba(255,255,255,0.28)'); rim.addColorStop(1, 'rgba(255,255,255,0.16)');
+      rr(IN + 2, IN + 2, CW - 4, CH - 4, RAD - 2); x.lineWidth = 4; x.strokeStyle = rim; x.stroke();
+      x.fillStyle = app.color; x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
+      { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,0.34)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,0.4)'; x.stroke(); }
+      x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 122);
+      /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
+      const FACE = '"Instrument Sans", system-ui, sans-serif', AW = CW - 56;
+      x.font = '700 84px ' + FACE;
+      const words = app.name.split(' '); let l1 = '', l2 = '';
+      words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < AW) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
+      const widest = Math.max(x.measureText(l1).width, x.measureText(l2).width), px = Math.max(60, Math.min(84, Math.floor((84 * AW) / Math.max(1, widest))));
+      c.fit = px; x.font = '700 ' + px + 'px ' + FACE;
+      x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = 8; x.shadowOffsetY = 2;
+      x.fillText(l1, 300, l2 ? 252 : 292, AW + 30); if (l2) x.fillText(l2, 300, 252 + px * 1.06, AW + 30);
+      x.shadowColor = 'transparent';
+      return VRE.sharp(new THREE.CanvasTexture(c));
+    };
+    // what you are aiming at wears an outline (after Google's guidance for glasses: an outline says "this one" more
+    // plainly than a change of size, and the name on the tile does not move). One picture, shared by every tile.
+    let rimTex = null;
+    const outlineTex = () => {
+      if (rimTex) return rimTex;
+      const c = document.createElement('canvas'); c.width = 600; c.height = 420;
+      const x = c.getContext('2d'), IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = 76;
+      x.beginPath(); x.moveTo(IN + RAD, IN); x.arcTo(IN + CW, IN, IN + CW, IN + CH, RAD); x.arcTo(IN + CW, IN + CH, IN, IN + CH, RAD); x.arcTo(IN, IN + CH, IN, IN, RAD); x.arcTo(IN, IN, IN + CW, IN, RAD); x.closePath();
+      x.shadowColor = 'rgba(255,216,138,0.9)'; x.shadowBlur = 12; x.lineWidth = 9; x.strokeStyle = '#fff3d6'; x.stroke();
+      return (rimTex = VRE.sharp(new THREE.CanvasTexture(c)));
+    };
+    const g = new THREE.Group(), icons = [];
+    o.scene.add(g);
+    const disc = (app) => {
+      const c = document.createElement('canvas'); c.width = c.height = 256;
+      const x = c.getContext('2d'), gr = x.createRadialGradient(96, 80, 20, 128, 128, 128);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.12, app.color); gr.addColorStop(1, '#0b1424');
+      x.fillStyle = gr; x.beginPath(); x.arc(128, 128, 120, 0, 7); x.fill();
+      x.lineWidth = 6; x.strokeStyle = 'rgba(233,238,245,0.55)'; x.stroke();
+      x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = (/[\u0000-ÿ]/.test(app.icon[0]) ? '700 120px ' : '120px ') + 'system-ui, sans-serif';
+      x.fillText(app.icon, 128, 136);
+      return new THREE.CanvasTexture(c);
+    };
+    // Moving them about (movable: true, with a key to remember the order under). Pinch a tile and turn your head: it
+    // comes with you. Let go and it settles into the nearest place on the grid, and the tile that was there takes the
+    // place it left. A pinch without a turn of the head is still a pick. The order is kept on this phone.
+    const MOVE = !!o.movable, orderKey = o.key || 'vrHomeOrder';
+    if (MOVE) { const saved = store.get(orderKey, []); if (Array.isArray(saved) && saved.length) o.apps = o.apps.slice().sort((a, b) => { const x = saved.indexOf(a.name), y = saved.indexOf(b.name); return (x < 0 ? 1e3 : x) - (y < 0 ? 1e3 : y); }); }
+    const rows = Math.ceil(o.apps.length / PER_ROW);
+    const slot = (i) => { // where the i-th place on the grid is
+      const r = Math.floor(i / PER_ROW), inRow = Math.min(PER_ROW, o.apps.length - r * PER_ROW), k = i - r * PER_ROW;
+      return { yaw: (k - (inRow - 1) / 2) * STEP, pitch: TOP - r * ROW + ((rows - 1) * ROW) / 2 };
+    };
+    const put = (ic, yaw, pitch) => { ic.yaw = yaw; ic.pitch = pitch; ic.holder.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R, -Math.cos(yaw) * Math.cos(pitch) * R); ic.holder.lookAt(0, 0, 0); ic.holder.updateMatrixWorld(true); };
+    const api = { moves: 0 };
+    o.apps.forEach((app, i) => {
+      const { yaw, pitch } = slot(i);
+      const m = new THREE.Mesh(TILE ? new THREE.PlaneGeometry(TW, TH) : new THREE.CircleGeometry(ICON, 48), new THREE.MeshBasicMaterial({ map: TILE ? card(app) : disc(app), transparent: true, depthTest: false, depthWrite: false }));
+      m.renderOrder = 25;
+      const holder = new THREE.Group();
+      holder.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R, -Math.cos(yaw) * Math.cos(pitch) * R);
+      holder.lookAt(0, 0, 0);
+      const label = VRE.textPlane(ICON * 3.6, ICON * 0.86, 432, 104);
+      label.position.set(0, -ICON * 1.56, 0);
+      VRE.drawText(label, [app.name], { bg: false });
+      label.visible = !TILE; // a tile carries its own name
+      holder.add(m, label);
+      const rimM = TILE ? new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({ map: outlineTex(), transparent: true, depthTest: false, depthWrite: false })) : null;
+      if (rimM) { rimM.renderOrder = 26; rimM.visible = false; holder.add(rimM); }
+      g.add(holder);
+      const t = o.pointer.add({ object: m, hw: TILE ? TW / 2 : ICON * 1.08, hh: TILE ? TH / 2 : ICON * 1.08, round: !TILE, kind: 'icon', pri: 1, app, on: {
+        hover(on) { m.scale.setScalar(on ? (TILE ? (LIFT ? 1 : 1.03) : 1.16) : 1); if (TILE && LIFT) { m.position.z = on ? LIFT : 0; m.updateMatrixWorld(true); } if (rimM) { rimM.visible = on; rimM.scale.setScalar(on && !LIFT ? 1.03 : 1); rimM.position.z = on ? LIFT : 0; } m.material.color.setScalar(on || !TILE ? 1 : 0.92); label.material.opacity = on ? 1 : 0.8; },
+        select() { if (app.kind === 'page') { if (o.onPage) o.onPage(VRE.fromHome(app.url), app); else location.assign(VRE.fromHome(app.url)); } else if (o.onWindow) o.onWindow(app); },
+      } });
+      label.material.opacity = 0.8;
+      if (TILE) m.material.color.setScalar(0.92);
+      const ic = { app, mesh: m, rim: rimM, holder, target: t, yaw, pitch, slot: i };
+      icons.push(ic);
+      if (MOVE) {
+        let y0 = 0, p0 = 0;
+        t.on.dragStart = () => { y0 = ic.yaw; p0 = ic.pitch; m.renderOrder = 27; holder.scale.setScalar(1.12); }; // lifted a little, and drawn over the others
+        t.on.drag = (d) => put(ic, y0 + d.dyaw, Math.max(-55 * D, Math.min(55 * D, p0 + d.dpitch)));
+        t.on.dragEnd = () => {
+          m.renderOrder = 25; holder.scale.setScalar(1);
+          // the nearest place on the grid; whoever is there swaps with this one
+          let best = ic.slot, bd = Infinity;
+          for (let j = 0; j < icons.length; j++) { const q = slot(j), dd = Math.hypot((q.yaw - ic.yaw) * Math.cos(ic.pitch), q.pitch - ic.pitch); if (dd < bd) { bd = dd; best = j; } }
+          const other = icons.find((x) => x.slot === best);
+          if (other && other !== ic) { other.slot = ic.slot; const q = slot(other.slot); put(other, q.yaw, q.pitch); api.moves++; }
+          ic.slot = best;
+          const q = slot(best); put(ic, q.yaw, q.pitch);
+          store.set(orderKey, icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name));
+          if (o.onMoved) o.onMoved(ic, other && other !== ic ? other : null);
+        };
+      }
+    });
+    Object.assign(api, { setLift(v) { icons.forEach((ic) => { if (ic.target.on.hover) ic.target.on.hover(false); }); LIFT = v || 0; return LIFT; }, get lift() { return LIFT; } });
+    Object.assign(api, { group: g, icons, R, slot, show(on) { g.visible = on; }, order: () => icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name) });
+    Object.defineProperty(api, 'shown', { get: () => g.visible });
+    return api;
+  };
+

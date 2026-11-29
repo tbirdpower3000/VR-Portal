@@ -10,6 +10,7 @@ Standing rules:
 - Every game or atlas change bumps its version and its README's version list.
 - Smooth comes before sharp; the head comes before the hand; the hand gives orders, it does not hold the view.
 - **The 85% rule (28 Nov 2026).** Before every push, grade the change with the `grader` skill (`.claude/skills/grader/SKILL.md`). 85% or more with no hard stop: push without asking, the atlas included. Less: it waits on a branch and the owner is told what is missing.
+- **Build in modules (29 Nov 2026, the owner: "so it can be simple to fix").** A new part of v2 is a new file in `v2/src/parts/` with the next number, not more lines in an existing one; a part that has grown two jobs is split. A new part of v1 is its own headed section with its own checks. The build names the file that does not read as whole statements.
 - Never claim something was tested on a phone: the test rig is a desktop browser with a stand-in hand.
 
 ## Not breaking what works
@@ -17,7 +18,7 @@ Standing rules:
 The games and the home screen load the engine straight from the site, so a push to `v1/` or `v2/` reaches every
 player on their next load. Before pushing:
 
-0. **v2/vr-engine.js is built, not written.** The parts both engines share live in `v1/vr-engine.js` only; the parts only v2 has live in `v2/src/spatial.js` (its first line carries v2's version). After changing either, run `node scripts/build-v2.cjs` and commit the result with the sources. Never edit `v2/vr-engine.js` by hand: the check `node scripts/build-v2.cjs --check` fails the run on GitHub if it is not what its sources make. Where v2 must differ inside a shared part, v1's text asks `VRE.v2`.
+0. **v2/vr-engine.js is built, not written.** The parts both engines share live in `v1/vr-engine.js` only; the parts only v2 has live one to a file in `v2/src/parts/` (`01-sizes.js` … `12-video.js`; `v2/src/spatial.js` is their heading, and its first line carries v2's version). After changing any, run `node scripts/build-v2.cjs` and commit the result with the sources. Never edit `v2/vr-engine.js` by hand: the check `node scripts/build-v2.cjs --check` fails the run on GitHub if it is not what its sources make. Where v2 must differ inside a shared part, v1's text asks `VRE.v2`.
 1. **v1 only grows.** Add to it; never change what an existing part does or returns. A change that would is a new folder.
 2. **Run everything**: `node scripts/build-v2.cjs --check`, `node tests/engine.test.cjs`, `node tests/engine-v2.test.cjs`, and each game's driver in gaze
    and hand modes (they use this checkout's engine when it sits beside the game as `../vr-portal`).

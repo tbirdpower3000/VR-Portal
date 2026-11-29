@@ -845,3 +845,19 @@ Clash found and closed: with Two hands on in Settings, a left pinch is "back", w
 Checks: the button's order and the kept choice; two dots, left of the picture is L; nothing drawn until a pinch; right pinched, one line; left as well, a second at the same time in another place, following the hand; no "back"; a hand out of sight lifts its brush; changing brush lifts both. With both brushes made to read the first hand's pinch, two checks fail. The first form of these checks assumed where the stand-in hands sit and failed on that, on a carried-over count, and on leaving the sheet open for the Sky tile's check after it; the checks were put right, not the code. v1 53 of 53, v2 167 of 167; both games in every mode pass, Fruit Slicer's both hands included (17 of 18, 7 by the left).
 
 Grade: 88% (asked 19 of 20; safe 19; smooth 13 of 15; body 9 of 10: by the owner's word; owner 9; clear 8; rules 5; house 6 of 10: no real hands here).
+
+## 29 Nov 2026: v2's source in modules
+
+Asked: "lets build in module when possible so it can be simple to fix".
+
+v2/src/spatial.js had grown to 1,737 lines in twelve headed sections. It was cut at the headings into v2/src/parts/01-sizes.js to 12-video.js (15 to 533 lines each; the shell 417 and the video 533 are the large ones and are the next to split), leaving spatial.js as the four-line heading (the version on its first line, as before) and the opening comment. The build joins spatial.js and then every part in the order of their names.
+
+Proof that nothing running changed: before the build was run again, `--check` compared the join of the new files with the v2/vr-engine.js already there: the same, 3,135 lines. Git shows v2/vr-engine.js untouched by this commit.
+
+The parts are stretches of one enclosing function, not ES modules a page could import: a page still loads one file, which is what the games, the kept older versions and the phone's cache all rely on. What the split buys: a fault is looked for in a file of a few hundred lines; two people (or two agents) changing different parts no longer collide in one file; and the build reads each part by itself (new Function) and says which file does not read as whole statements.
+
+Not done: v1/vr-engine.js is still one file, because pages load it as it is from the site; giving it a build as well is possible and is the next step if wanted. home.html's own tiles (room, light ranger, objects, settings) are still in the page.
+
+Rules written down: CLAUDE.md (Build in modules; rule 0 now names v2/src/parts/), AGENTS.md (the same, for other agents).
+
+Grade: 92% (asked 17 of 20: v2 done, v1 and the home page not yet; safe 20: byte-identical; smooth 15; body 10; owner 10; clear 10; rules 5; house 5 of 10).

@@ -1,10 +1,14 @@
-// Makes v2/vr-engine.js from its two sources, so the parts both engines share are kept in one place.
+// Makes v2/vr-engine.js from its sources, so the parts both engines share are kept in one place, and each part of v2 is a file of its own.
 //   node scripts/build-v2.cjs           writes v2/vr-engine.js
 //   node scripts/build-v2.cjs --check   writes nothing; exit code 1 if v2/vr-engine.js is not what the sources make
 // v2/vr-engine.js = v2/src/head.txt (v2's own opening comment)
 //                 + v1/vr-engine.js from "(function () {" to the end of its last part, with v2's version and the flag v2: true
-//                 + v2/src/spatial.js (the parts only v2 has; its first line carries v2's version)
+//                 + v2/src/spatial.js (the heading of what only v2 has; its first line carries v2's version)
+//                 + every file in v2/src/parts/, in the order of their names (01-sizes.js, 02-pinch.js, ...): one part of v2 each
 //                 + the closing lines
+// A part is a stretch of the engine's one enclosing function, not a file a page can load by itself; but each must read as
+// whole statements by itself, and the build says which file does not (so a slip is found in a file of a few hundred lines).
+// To add a part: a new file in v2/src/parts/ with the next number. To change one: change its file. Then run the build.
 // The shared parts live in v1/vr-engine.js alone. Where v2 must behave differently inside a shared part, v1's text asks `VRE.v2`.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -18,12 +22,21 @@ function build() {
   const line = /  const VRE = \{ version: '\d+\.\d+\.\d+' \};\n/;
   if (!line.test(shared)) throw new Error('the version line was not found in v1/vr-engine.js');
   shared = shared.replace(line, `  const VRE = { version: '${ver[1]}', v2: true };\n`);
-  const body = sp.split('\n').slice(4).join('\n'); // (the four lines of its own heading are for readers of the source)
+  const dir = path.join(root, 'v2/src/parts'), names = fs.readdirSync(dir).filter((f) => /^\d\d-[a-z0-9-]+\.js$/.test(f)).sort();
+  if (!names.length) throw new Error('no parts found in v2/src/parts/');
+  const parts = names.map((f) => {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    try { new Function(text); } catch (e) { throw new Error('v2/src/parts/' + f + ' does not read as whole statements: ' + e.message); }
+    if (!text.endsWith('\n')) throw new Error('v2/src/parts/' + f + ' must end with a new line');
+    return text;
+  });
+  build.parts = names;
+  const body = sp.split('\n').slice(4).join('\n') + parts.join(''); // (the four lines of spatial.js's own heading are for readers of the source)
   return head + shared + '\n' + body.replace(/\n+$/, '\n') + TAIL.replace(/^\n/, '\n');
 }
 const out = build(), file = path.join(root, 'v2/vr-engine.js');
 if (process.argv.includes('--check')) {
   const have = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  if (have !== out) { console.error('v2/vr-engine.js is not what its sources make. Change v1/vr-engine.js or v2/src/spatial.js, then run: node scripts/build-v2.cjs'); process.exit(1); }
-  console.log('v2/vr-engine.js matches its sources (' + out.split('\n').length + ' lines)');
+  if (have !== out) { console.error('v2/vr-engine.js is not what its sources make. Change v1/vr-engine.js or a file in v2/src/parts/, then run: node scripts/build-v2.cjs'); process.exit(1); }
+  console.log('v2/vr-engine.js matches its sources (' + out.split('\n').length + ' lines, ' + build.parts.length + ' parts)');
 } else { fs.writeFileSync(file, out); console.log('wrote v2/vr-engine.js, ' + out.split('\n').length + ' lines'); }

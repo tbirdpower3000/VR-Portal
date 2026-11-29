@@ -33,13 +33,19 @@ inside the home.
 
 ## Do not touch
 
-- **Never edit `v2/vr-engine.js` by hand.** It is built from `v1/vr-engine.js` and `v2/src/spatial.js` by
+- **Never edit `v2/vr-engine.js` by hand.** It is built from `v1/vr-engine.js` and the files in `v2/src/parts/` (one part of v2 each) by
   `node scripts/build-v2.cjs`. A hand edit turns the check on GitHub red.
 - **Do not change what anything in `v1/vr-engine.js` does or returns.** Two games and the Planetary Atlas load it live
   from the site. It only grows.
 - Leave `older/` alone, and the lines between `<!-- older:start -->` and `<!-- older:end -->` in `home.html`. They are
   the owner's way back when something breaks.
 - Do not rewrite or force-push history on `main`.
+
+## Build in modules
+
+The owner asked for this so that a fault is simple to find and fix. A new part of the v2 engine is a new file in
+`v2/src/parts/` with the next number; do not add a second job to an existing file. Change a part in its own file, then
+run `node scripts/build-v2.cjs`: it names the file that does not read as whole statements.
 
 ## The checks count the tiles
 
