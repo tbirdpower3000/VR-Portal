@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.36.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.37.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.7.3) plus the parts below, so everything above is in it. The games still load v1. v2 has been tried on a
 phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The notes run through the current version,
@@ -94,6 +94,8 @@ phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The not
 **29 Nov 2026: older versions kept on the site.** Three earlier versions of the home screen are kept whole under `older/` (their page, their app list, their engine), and the start page links to them with plain links: 2.29.0 (before Settings and the light ranger), 2.25.0 (video confirmed on the phone), 2.16.1 (camera confirmed on the phone). If the current version will not start, one of those is a tap away. `node scripts/keep-version.cjs <git ref> "<note>"` keeps another and drops the oldest.
 
 **29 Nov 2026: Settings, and a light ranger (home page).** The wall of tiles is now nine things to do. Hand control, Dev view, Front camera, Status and About, which were tiles of their own, are buttons in a **Settings** window. New tile **Light ranger**: the torch is pulsed slowly and the middle of the camera's picture measured with it on and off; the difference is the torch's own light coming back, which thins with the square of the distance. Told once that a wall is one metre off, it reads other distances from that (a quarter of the light, two metres). It cannot time the light (a camera is millions of times too slow), it is fooled by dark and pale things, and it works only where the browser lets a page switch the torch.
+
+**1.15.0 and 2.37.0 (29 Nov 2026): Paint, a brush for each hand.** The Brush button on the sheet now goes head, hand, both. With *both*, each hand is a brush of its own: a gold dot for the right hand, a blue one for the left, and each draws while its own fingers are pinched, so two lines can be drawn at once. `VRE.handCursors` says which hand is which (and now also which of the hands it was given each cursor is, `i`, so a page can read the rest of that hand's points); the shell hands on every hand of a look (`hand.all`, `hand.worlds`). While each hand is a brush, the home's Two hands orders stand aside: a left pinch there is a line, not "back". Head and hand brushes are as they were.
 
 **1.14.0 and 2.36.0 (29 Nov 2026): `VRE.handCursors`, a cursor for each hand, for the apps where the hands do the pointing.** Two ways of using the hands now sit side by side, and each app takes the one that suits it. The home's way is unchanged: the head aims and a hand gives the order (with Two hands on, each hand its own order). `VRE.handCursors` is the other: give it every hand a look found, and it keeps two cursors, L and R, each a place in the camera's picture with its speed, and says which hand is which from look to look, by where they were (so they do not swap when they cross) and, for a hand with no history, by its side of the picture. Fruit Slicer VR v0.23 is the first to use it: a blade for each hand. Nothing changes for an app that does not ask.
 

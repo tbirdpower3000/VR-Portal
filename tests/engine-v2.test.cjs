@@ -489,6 +489,26 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       await at(14 + 4 * 236 + 113, 845); await pinch(pg, true); await pinch(pg, false);  // Close
       const p6 = await ps();
       ok('Clear wipes the sheet and Close puts it away and brings the tiles back', cleared === '255,255,255' && p6.on === false && p6.tiles === true, JSON.stringify({ cleared, p6 }));
+
+      // a brush for each hand (2.37.0): the third way, after head and hand
+      {
+        const bh = await pg.evaluate(async () => {
+          const K = window.__home, P = K.paint, F = window.__fake, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, tool = (id) => P.tools.find((t) => t.id === id);
+          const opened = !P.on, backs0 = K.TWOH.backs; if (opened) K.APPS.paint(); P.S.mode = 'hand'; P.S.strokes.length = 0; tool('mode').pick(); out.mode = [P.S.mode, tool('mode').label(), VRE.store.get('vrPaintMode', '')];
+          K.TWOH.on = true; F.on = true; F.two = true; F.pinch = false; F.pinch2 = false; F.ox = 0; F.oy = 0; F.dx = 0.3; await wait(900);
+          out.seen = { L: P.both.L.seen, R: P.both.R.seen, dotL: P.both.L.dot.visible, dotR: P.both.R.dot.visible, lx: +P.both.L.hx.toFixed(2), rx: +P.both.R.hx.toFixed(2), strokes: P.S.strokes.length, oneDot: P.mesh.parent.children.filter((c) => c.visible).length };
+          F.pinch2 = true; await wait(500); out.right = { strokes: P.S.strokes.length, R: !!P.both.R.cur, L: !!P.both.L.cur };
+          F.pinch = true; await wait(400); F.ox = 0.1; F.oy = -0.1; await wait(700);
+          const sL = P.both.L.cur, sR = P.both.R.cur; out.both = { strokes: P.S.strokes.length, L: !!sL, R: !!sR, lPts: sL ? sL.pts.length : 0, rPts: sR ? sR.pts.length : 0, lMoved: sL ? +(sL.pts[sL.pts.length - 1][0] - sL.pts[0][0]).toFixed(0) : 0, apart: sL && sR ? Math.abs(sL.pts[0][0] - sR.pts[0][0]) > 20 : false, backs: K.TWOH.backs - backs0, open: P.on };
+          F.pinch = false; await wait(500); out.leftUp = { L: !!P.both.L.cur, R: !!P.both.R.cur, backs: K.TWOH.backs - backs0, open: P.on };
+          F.two = false; await wait(700); out.oneGone = { seen: [P.both.L.seen, P.both.R.seen], R: !!P.both.R.cur };
+          F.pinch2 = false; F.pinch = false; F.ox = 0; F.oy = 0; tool('mode').pick(); out.after = [P.S.mode, P.both.L.dot.visible, P.both.R.dot.visible, !!P.both.L.cur]; K.TWOH.on = false; VRE.store.set('vrHomeTwoHands', false); if (opened) { P.close(); await wait(200); } out.tiles = K.home.shown;
+          return out;
+        });
+        ok('Paint, a brush for each hand: the Brush button goes head, hand, both; each hand has its own dot (the left of the picture is the left hand); neither draws until its own fingers pinch', bh.mode[0] === 'both' && bh.mode[1] === 'Brush: both' && bh.mode[2] === 'both' && bh.seen.L && bh.seen.R && bh.seen.dotL && bh.seen.dotR && bh.seen.lx < bh.seen.rx - 0.02 && bh.seen.strokes === 0, JSON.stringify([bh.mode, bh.seen]));
+        ok('Paint, a brush for each hand: the right hand pinched draws one line; the left pinched as well draws a second at the same time, in its own place, and its line follows it as it moves; with Two hands on, the left pinch is a line here and not "back"', bh.right.strokes === 1 && bh.right.R && !bh.right.L && bh.both.strokes === 2 && bh.both.L && bh.both.R && bh.both.lPts > 2 && bh.both.lMoved > 30 && bh.both.apart && bh.both.backs === 0 && bh.both.open && bh.leftUp.L === false && bh.leftUp.R === true && bh.leftUp.backs === 0 && bh.leftUp.open, JSON.stringify([bh.right, bh.both, bh.leftUp]));
+        ok('Paint, a brush for each hand: a hand that goes out of sight lifts its brush; changing the brush lifts both and hides the dots', bh.oneGone.seen.filter(Boolean).length === 1 && bh.after[0] === 'head' && bh.after[1] === false && bh.after[2] === false && bh.after[3] === false, JSON.stringify([bh.oneGone, bh.after]));
+      }
       await pg.evaluate(() => { window.__home.paint.S.mode = 'head'; VRE.store.set('vrPaintMode', 'head'); window.__home.paint.S.strokes.length = 0; });
     }
     const before = await pg.evaluate(() => ({ gum: window.__gum, tracks: window.__home.sh.S.stream.getVideoTracks()[0].readyState }));

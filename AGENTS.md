@@ -70,8 +70,9 @@ because the site has already gone live.
 
 ## How a tile should behave in the headset
 
-- The head aims; the hand gives orders (a pinch). The owner has a sore shoulder: nothing may need a raised or held-up
-  arm.
+- In the home, the head aims and the hand gives orders (a pinch); that stays the default there. Apps where the hands
+  do the pointing (two blades, two brushes) may offer that as a choice: on 29 Nov 2026 the owner said not to hold
+  back on account of the shoulder. Keep the low-effort way available beside it.
 - Smooth comes before sharp. Nothing may drop the frame rate or make the view jump.
 - Words in the viewer are large. Keep labels short and plain; no jargon.
 - A window must close and give the tiles back. Use the existing windows (`wins.open`) the way Settings, Paint and Room

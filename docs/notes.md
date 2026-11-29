@@ -829,3 +829,19 @@ It is the games' own single-hand arithmetic, made for two and given a memory of 
 Checks: by side whatever order the finder lists them; crossing in ten steps with the order alternating, each cursor stays with its hand; one hand gone, the other keeps its cursor; a lone hand with no history by side, kept as it moves across, by side again after being lost; carried forward 0.24 at 20 ms, capped at 0.255. With the least-movement pairing replaced by pairing by side, the crossing check fails. v1 53 of 53, v2 164 of 164, both games in both modes pass; Fruit Slicer's both-hands round played with two stand-in hands: 15 of 17 cut, 8 by the left blade.
 
 Grade: 87% (asked 18 of 20; safe 20: nothing existing touched; smooth 13 of 15; body 8 of 10: this way of playing lifts the arms, which is why it is a choice; owner 9; clear 8; rules 5; house 6 of 10).
+
+## 29 Nov 2026: 1.15.0 and 2.37.0, Paint with a brush for each hand
+
+Asked: "can we put it in paint and don't worry about my shoulder".
+
+Taken to mean, and written into AGENTS.md as such: the arm's effort no longer rules a way of playing out. The home's own way (head aims, hand orders) stays the default there; apps where the hands do the pointing may offer it. If the owner meant it for Paint alone, that line is to be put back.
+
+Paint had two brushes: the ring (head) and the pinching hand. The third, *both*: VRE.handCursors is fed every hand of each look (the shell now keeps them: hand.all, hand.worlds, hand.allAt); each cursor's fingertip, taken from the middle six tenths of the picture and spread over the sheet as the single hand's is, eased 0.45; each hand its own pinch detector (VRE.pinch on that hand's own points, found by the cursor's new `i`), its own dot (gold right, blue left), its own stroke. down, move and up take whose brush it is; the single brushes pass nothing and behave as before. Both strokes go into the one list, so Undo takes back the last begun, whichever hand's.
+
+The tools are still picked with the ring and a pinch; a hand's pinch while the ring is on the tool strip draws nothing.
+
+Clash found and closed: with Two hands on in Settings, a left pinch is "back", which closes Paint. So the shell's twoHands answer is no while Paint's brush is *both*.
+
+Checks: the button's order and the kept choice; two dots, left of the picture is L; nothing drawn until a pinch; right pinched, one line; left as well, a second at the same time in another place, following the hand; no "back"; a hand out of sight lifts its brush; changing brush lifts both. With both brushes made to read the first hand's pinch, two checks fail. The first form of these checks assumed where the stand-in hands sit and failed on that, on a carried-over count, and on leaving the sheet open for the Sky tile's check after it; the checks were put right, not the code. v1 53 of 53, v2 167 of 167; both games in every mode pass, Fruit Slicer's both hands included (17 of 18, 7 by the left).
+
+Grade: 88% (asked 19 of 20; safe 19; smooth 13 of 15; body 9 of 10: by the owner's word; owner 9; clear 8; rules 5; house 6 of 10: no real hands here).

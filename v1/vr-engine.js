@@ -29,7 +29,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.14.0' };
+  const VRE = { version: '1.15.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -787,7 +787,7 @@
   // for), with its speed, so it can be carried forward between camera pictures.
   //   const hc = VRE.handCursors();                       hands = VRE.hands({ vid, MP, count: 2 })
   //   hc.feed(res.landmarks, now)                         after hands.roiAfter(lm, all), so the points are whole-picture
-  //   hc.L, hc.R -> { id, ok, u, v, vu, vv, t }           hc.at(hc.L, now, out) -> [u, v] now, carried forward
+  //   hc.L, hc.R -> { id, ok, u, v, vu, vv, t, i }           hc.at(hc.L, now, out) -> [u, v] now, carried forward
   VRE.handCursors = function (o) {
     o = o || {};
     const TIP = o.point == null ? 8 : o.point, LIVE = o.live || 350, CARRY = o.carry == null ? 0.05 : o.carry;
@@ -796,11 +796,11 @@
     const put = (c, p, now) => {
       const ds = (now - c.t) / 1000;
       if (c.ok && ds > 0 && ds < 0.2) { c.vu += ((p.u - c.u) / ds - c.vu) * 0.5; c.vv += ((p.v - c.v) / ds - c.vv) * 0.5; } else c.vu = c.vv = 0;
-      c.ok = true; c.u = p.u; c.v = p.v; c.t = now; c.fed = now;
+      c.ok = true; c.u = p.u; c.v = p.v; c.t = now; c.fed = now; c.i = p.i; // (i: which of the hands given this one was, for a page that wants the rest of its points)
     };
     const dist = (c, p) => Math.hypot(c.u - p.u, c.v - p.v);
     C.feed = (all, now) => {
-      const pts = (all || []).filter((h) => h && h[TIP]).slice(0, 2).map((h) => ({ u: h[TIP].x, v: h[TIP].y }));
+      const pts = (all || []).map((h, i) => (h && h[TIP] ? { u: h[TIP].x, v: h[TIP].y, i } : null)).filter(Boolean).slice(0, 2);
       const liveL = now - C.L.t < LIVE, liveR = now - C.R.t < LIVE;
       C.looks++;
       if (pts.length === 2) {
