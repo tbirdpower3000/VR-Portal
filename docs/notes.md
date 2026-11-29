@@ -815,3 +815,17 @@ Not known until the phone: whether two hands held low are both in the widest cam
 Checks: off, the other hand's pinch does nothing; on, the left pinch closes the window and picks nothing; a stretch grows the window past 1.2 and shrinks it again within limits, the ring holding nothing during it or while the picking hand stays closed, no pick, no back, size kept; a hand lost while pinched gives no order. The first form of the stretch check passed with the hold taken out (a long pinch on a window's blank part picks nothing anyway), so it was made to look at the ring's own state; that form fails without the hold. 164 of 164. v1 is not touched: 48 of 48, and the games are as they were.
 
 Grade: 86% (asked 18 of 20: option 2 as chosen; safe 19; smooth 13 of 15; body 9 of 10: both hands must be in view; owner 9; clear 8; rules 5; house 5 of 10: no real hands seen here).
+
+## 29 Nov 2026: 1.14.0 and 2.36.0, VRE.handCursors: a cursor for each hand
+
+Asked: "and option one for games that it makes sense lets keep the old system too and have them be used depending on the app".
+
+So there are two systems, and an app picks. (1) The head aims, a hand orders: the home, and Skeet's gaze and Fruit Slicer's gaze. Easy on the arm. (2) The hands point: where the game is about the hands (blades, brushes). VRE.handCursors is the shared part for (2); it lives in v1 so the games get it.
+
+Which hand is which. The finder gives hands in no promised order and its Left/Right is for a mirrored picture. So: two cursors, L and R. With both known (seen within 350 ms), the pairing of the two hands found to the two cursors is whichever moves them least in total: that holds through a crossing. With one known, the hand nearer it is its own. With neither, the one further left in the picture is L. A hand alone goes to the nearer known cursor, or, with none known, to its side of the picture. Each cursor keeps the fingertip's place and its speed (half-eased, as the games' own code did), and at(c, now) carries it forward by that speed for a twentieth of a second at most, so a blade moves at every picture drawn though the camera's come less often.
+
+It is the games' own single-hand arithmetic, made for two and given a memory of who is who; Fruit Slicer's one-hand blade is left exactly as it was.
+
+Checks: by side whatever order the finder lists them; crossing in ten steps with the order alternating, each cursor stays with its hand; one hand gone, the other keeps its cursor; a lone hand with no history by side, kept as it moves across, by side again after being lost; carried forward 0.24 at 20 ms, capped at 0.255. With the least-movement pairing replaced by pairing by side, the crossing check fails. v1 53 of 53, v2 164 of 164, both games in both modes pass; Fruit Slicer's both-hands round played with two stand-in hands: 15 of 17 cut, 8 by the left blade.
+
+Grade: 87% (asked 18 of 20; safe 20: nothing existing touched; smooth 13 of 15; body 8 of 10: this way of playing lifts the arms, which is why it is a choice; owner 9; clear 8; rules 5; house 6 of 10).

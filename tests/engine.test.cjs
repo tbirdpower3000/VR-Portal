@@ -68,6 +68,21 @@ const server = http.createServer((req, res) => {
       const h4 = mk(live, 9), k4 = R.keeper({ hand: h4, makeFinder: () => calls.push('finder'), stop: () => calls.push('stop'), start: () => calls.push('start') }); k4(100); k4(3000); const early = calls.join(); k4(4500);
       ok('handRig: a lent camera is left to its owner; a picture that has not changed for four seconds counts as stuck', early === '' && calls.join() === 'stop,start', calls.join());
     }
+    { // a cursor for each hand (1.14.0), for an app in which the hands do the pointing
+      const hand = (u, v) => { const h = Array.from({ length: 21 }, () => ({ x: 0, y: 0 })); h[8] = { x: u, y: v }; return h; };
+      const C = VRE.handCursors();
+      C.feed([hand(0.7, 0.5), hand(0.3, 0.6)], 0);
+      ok('hand cursors: two hands appearing together are told apart by side (the one on the left of the picture is L), whatever order the finder lists them in', C.L.ok && C.R.ok && near(C.L.u, 0.3) && near(C.R.u, 0.7) && C.both === 1, JSON.stringify([C.L, C.R]));
+      // they cross: L moves right and R moves left, a little at a time, the finder's order changing as it likes
+      let t = 0; for (let k = 1; k <= 10; k++) { t += 33; const a = hand(0.3 + 0.05 * k, 0.6), b = hand(0.7 - 0.05 * k, 0.5); C.feed(k % 2 ? [a, b] : [b, a], t); }
+      ok('hand cursors: when the hands cross, each cursor stays with its own hand (L is now on the right of the picture)', near(C.L.u, 0.8) && near(C.R.u, 0.2) && near(C.L.v, 0.6) && near(C.R.v, 0.5), JSON.stringify([C.L.u, C.R.u]));
+      t += 33; C.feed([hand(0.22, 0.5)], t);
+      ok('hand cursors: with one hand out of sight, the other keeps its own cursor and the missing one is marked not seen', C.R.ok && near(C.R.u, 0.22) && !C.L.ok && near(C.L.u, 0.8), JSON.stringify([C.L, C.R]));
+      const C2 = VRE.handCursors(); C2.feed([hand(0.8, 0.5)], 0); const side = [C2.L.ok, C2.R.ok]; C2.feed([hand(0.4, 0.5)], 33); C2.feed([], 66); C2.feed([hand(0.2, 0.5)], 1000);
+      ok('hand cursors: a hand alone, with no history, takes the cursor of its side; it keeps it as it moves across; after being lost for a while it is placed by side again', side[0] === false && side[1] === true && C2.L.ok && near(C2.L.u, 0.2) && !C2.R.ok, JSON.stringify([side, C2.L.u, C2.R.ok]));
+      const C3 = VRE.handCursors(); C3.feed([hand(0.2, 0.5)], 0); C3.feed([hand(0.23, 0.5)], 30); const a20 = C3.at(C3.L, 50, [0, 0])[0], a200 = C3.at(C3.L, 230, [0, 0])[0];
+      ok('hand cursors: between camera pictures a cursor is carried forward by its speed (half-eased: 0.5 a second here), for a twentieth of a second at most', near(C3.L.vu, 0.5) && near(a20, 0.24) && near(a200, 0.255), [C3.L.vu, a20, a200].join());
+    }
     { // a hand shape, held (1.13.0)
       const got = [], H = VRE.gestureHold({ ms: 600, onGesture: (n) => got.push(n) });
       const r = [H.feed('Thumb_Up', 0.9, 0), H.feed('Thumb_Up', 0.9, 300), H.feed('Thumb_Up', 0.9, 590)], first = got.length;

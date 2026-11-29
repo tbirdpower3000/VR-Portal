@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.35.0', v2: true };
+  const VRE = { version: '2.36.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -780,6 +780,58 @@
       return d(all[1]) < d(all[0]) ? 1 : 0;
     }
     return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; }, gestures: G, setGestures };
+  };
+
+  // ---------- a cursor for each hand ----------
+  // For an app in which the hands themselves do the pointing (two blades, two brushes), where the home's way (the
+  // head aims, a hand gives the order) would be the wrong tool. Each app chooses: this is asked for, never imposed.
+  // Give it every hand found in a look; it keeps two cursors, 'L' and 'R', and says which hand is which from one look
+  // to the next: by where they were (so the two do not swap when they pass near each other), and, for a hand that
+  // appears with no history, by which side of the picture it is on (through a back camera, the left of the picture is
+  // your left). A cursor is a place in the picture (u, v from 0 to 1, of the fingertip unless another point is asked
+  // for), with its speed, so it can be carried forward between camera pictures.
+  //   const hc = VRE.handCursors();                       hands = VRE.hands({ vid, MP, count: 2 })
+  //   hc.feed(res.landmarks, now)                         after hands.roiAfter(lm, all), so the points are whole-picture
+  //   hc.L, hc.R -> { id, ok, u, v, vu, vv, t }           hc.at(hc.L, now, out) -> [u, v] now, carried forward
+  VRE.handCursors = function (o) {
+    o = o || {};
+    const TIP = o.point == null ? 8 : o.point, LIVE = o.live || 350, CARRY = o.carry == null ? 0.05 : o.carry;
+    const mk = (id) => ({ id, ok: false, u: 0.5, v: 0.5, vu: 0, vv: 0, t: -1e9 });
+    const C = { L: mk('L'), R: mk('R'), looks: 0, both: 0 };
+    const put = (c, p, now) => {
+      const ds = (now - c.t) / 1000;
+      if (c.ok && ds > 0 && ds < 0.2) { c.vu += ((p.u - c.u) / ds - c.vu) * 0.5; c.vv += ((p.v - c.v) / ds - c.vv) * 0.5; } else c.vu = c.vv = 0;
+      c.ok = true; c.u = p.u; c.v = p.v; c.t = now; c.fed = now;
+    };
+    const dist = (c, p) => Math.hypot(c.u - p.u, c.v - p.v);
+    C.feed = (all, now) => {
+      const pts = (all || []).filter((h) => h && h[TIP]).slice(0, 2).map((h) => ({ u: h[TIP].x, v: h[TIP].y }));
+      const liveL = now - C.L.t < LIVE, liveR = now - C.R.t < LIVE;
+      C.looks++;
+      if (pts.length === 2) {
+        C.both++;
+        let lFirst;
+        if (liveL && liveR) lFirst = dist(C.L, pts[0]) + dist(C.R, pts[1]) <= dist(C.L, pts[1]) + dist(C.R, pts[0]); // (both known: whichever pairing moves them least)
+        else if (liveL) lFirst = dist(C.L, pts[0]) <= dist(C.L, pts[1]);
+        else if (liveR) lFirst = dist(C.R, pts[1]) <= dist(C.R, pts[0]);
+        else lFirst = pts[0].u <= pts[1].u;                                                                          // (neither known: by side)
+        put(C.L, pts[lFirst ? 0 : 1], now); put(C.R, pts[lFirst ? 1 : 0], now);
+      } else if (pts.length === 1) {
+        const p = pts[0];
+        const c = liveL && liveR ? (dist(C.L, p) <= dist(C.R, p) ? C.L : C.R) : liveL ? C.L : liveR ? C.R : p.u < 0.5 ? C.L : C.R;
+        put(c, p, now);
+      }
+      if (C.L.fed !== now) C.L.ok = false;
+      if (C.R.fed !== now) C.R.ok = false;
+      return C;
+    };
+    // where a cursor is now: where it was last seen, carried forward by its speed for at most a twentieth of a second
+    C.at = (c, now, out) => {
+      const a = Math.min(CARRY, Math.max(0, (now - c.t) / 1000)), cl = (x) => Math.max(0, Math.min(1, x));
+      out = out || [0, 0]; out[0] = cl(c.u + c.vu * a); out[1] = cl(c.v + c.vv * a); return out;
+    };
+    C.reset = () => { [C.L, C.R].forEach((c) => { c.ok = false; c.t = -1e9; c.vu = c.vv = 0; }); };
+    return C;
   };
 
   // ---------- a hand shape, held ----------
