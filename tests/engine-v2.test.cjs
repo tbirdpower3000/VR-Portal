@@ -599,6 +599,11 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
         await pg.evaluate(() => { window.__vid.closeVideo(); window.__vid.REC.forget(); VRE.store.set('vrHomeVideo', ''); });
       }
     }
+    // the Low Power Mode warning: told from the beat of the pictures, shown on the start page
+    const lp = await pg.evaluate(() => { const L = window.__lpm, steady = (ms, n) => Array.from({ length: n }, (_, i) => ms + (i % 3) - 1), el = document.getElementById('lpm');
+      const out = { half: L.from(steady(33.3, 45)), full: L.from(steady(16.7, 90)), mixed: L.from(steady(33.3, 40).concat(steady(16.7, 10))), few: L.from(steady(33.3, 8)), slow: L.from(steady(52, 30)) };
+      L.show(true); out.shown = !el.hidden && /Low Power Mode/.test(el.textContent) && /Settings/.test(el.textContent); L.show(false); out.hidden = el.hidden; return out; });
+    ok('Low Power Mode is told from the beat of the pictures (a steady 30 a second and none sooner; not 60, not a mix, not too few to judge, not merely slow), and the start page then shows the warning with where to switch it off', lp.half === true && lp.full === false && lp.mixed === false && lp.few === false && lp.slow === false && lp.shown && lp.hidden, JSON.stringify(lp));
     // the camera box cannot stay unticked from one showing of the page to the next
     const box = await pg.evaluate(async () => { const b = document.getElementById('useCam'); b.checked = false; window.dispatchEvent(new Event('pageshow')); return [b.checked, window.__home.sh.S.camAsked]; });
     ok('the camera box is ticked afresh each time the page is shown (a stray untick does not outlive the visit), and the room knows a camera was asked for at Start', box[0] === true && box[1] === true, box.join());

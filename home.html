@@ -21,6 +21,7 @@
   <p class="muted">A home screen for a phone in a Cardboard viewer. Look at a tile and pinch: a window opens, or a card for a game with an Open button. The room around you is your own, through the camera; a dial fades it down, or swaps it for a dusk sky.</p>
   <p><button id="go">Start</button></p>
   <p id="status" class="muted" role="status"></p>
+  <p id="lpm" role="alert" hidden style="background:#ffd88a;color:#070b14;padding:10px 14px;border-radius:10px;font-weight:600">Low Power Mode looks to be on (the yellow battery sign). Switch it off before you start: <b>Settings &gt; Battery &gt; Low Power Mode</b>. With it on, the picture runs at half speed and videos may not start.</p>
   <p><button id="fresh" style="font:inherit;padding:8px 14px;border-radius:10px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Get the newest version</button> <span id="freshNote" class="muted"></span></p>
   <label><input type="checkbox" id="lensOn" checked /> Fit the picture to the Cardboard's lenses</label>
   <label>Picture size <output id="lensSizeO">100%</output><br /><input type="range" id="lensSize" min="80" max="125" step="1" value="100" style="width: 100%" /></label>
@@ -201,7 +202,8 @@
   async function build() {
     const list = await VRE.loadApps('apps.json');
     sh = VRE.shell({ hands: () => $('useCam').checked, camera: () => $('useCam').checked, status: $('status'),
-      onStart() { if (!sh.S.stream) setTimeout(() => sh.note(['No camera this time', !sh.S.camAsked ? 'Its box was not ticked at Start' : sh.S.camErr ? 'The phone said: ' + sh.S.camErr : 'It did not open', 'Exit and press Start to try again'], 6000), 4200); // (said in the room, where it will be seen)
+      onStart() { setTimeout(() => { if (sh.S.on && (lpm.low || (fps > 26 && fps < 33))) sh.note(['Low Power Mode looks to be on', 'Exit and switch it off:', 'Settings, Battery'], 7000); }, 9000); // (said in the room too, once the count and any camera note have passed)
+        if (!sh.S.stream) setTimeout(() => sh.note(['No camera this time', !sh.S.camAsked ? 'Its box was not ticked at Start' : sh.S.camErr ? 'The phone said: ' + sh.S.camErr : 'It did not open', 'Exit and press Start to try again'], 6000), 4200); // (said in the room, where it will be seen)
         sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '', camStory: [], camState: '', camAt: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit(x) { report(x); closeVideo(true); tasteShow(); },
       onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
@@ -284,6 +286,20 @@
   // lasts for the one visit.
   const camBox = () => { $('useCam').checked = true; };
   camBox(); addEventListener('pageshow', camBox); addEventListener('load', () => setTimeout(camBox, 0));
+  // ---- Low Power Mode: a warning before the viewer goes on ----
+  // An iPhone in Low Power Mode gives a page 30 pictures a second, not 60, and will not start a video by itself (the
+  // owner's phone, 28 and 29 Nov 2026: half-speed home, then a video stuck on a still picture). A page is not told the
+  // mode, but it can see the beat: the gaps between pictures sit at 33 ms and none comes sooner. So the page listens
+  // to its own beat for a second and a half whenever it is shown, and says so if that is what it hears. A screen that
+  // only does 30 a second would look the same, so the words say "looks to be".
+  const lpm = {
+    low: false,
+    from(gaps) { const g = gaps.filter((v) => v > 4 && v < 200).sort((a, b) => a - b); if (g.length < 20) return false; const mid = g[g.length >> 1], quick = g.filter((v) => v < 24).length; return mid > 30 && mid < 37 && quick < g.length * 0.05; },
+    show(on) { lpm.low = !!on; $('lpm').hidden = !on; },
+    listen() { const gaps = []; let last = 0, t0 = 0; const step = (now) => { if (!t0) t0 = now; if (last) gaps.push(now - last); last = now; if (now - t0 < 1500) requestAnimationFrame(step); else lpm.show(lpm.from(gaps)); }; requestAnimationFrame(step); },
+  };
+  window.__lpm = lpm;
+  lpm.listen(); addEventListener('pageshow', () => lpm.listen()); document.addEventListener('visibilitychange', () => { if (!document.hidden && !(sh && sh.S.on)) lpm.listen(); });
   $('devOn').checked = !!VRE.store.get('vrDev', false);
   $('ytKey').value = VRE.store.get('vrHomeYtKey', ''); $('ytKey').onchange = () => { VRE.store.set('vrHomeYtKey', $('ytKey').value.trim()); $('status').textContent = $('ytKey').value.trim() ? 'Key saved on this phone. The Video tile will now play on by itself.' : 'Key removed.'; };
   const tasteShow = (extra) => { $('tasteNote').textContent = (extra ? extra + ' ' : '') + REC.T.pool.length + ' videos in it. ' + REC.summary() + (REC.on() ? '' : ' With no key it chooses from the profile only.'); }; tasteShow();

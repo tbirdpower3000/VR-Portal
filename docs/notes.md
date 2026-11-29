@@ -558,3 +558,9 @@ Also: opening a video with pictures arriving at 30 a second says "Low Power Mode
 Checks rewritten for the new rule: advert right, advert left (neither eye paused, both rejoined); the phone's case (an eye that never starts again: shown first, then the playing eye shown instead, nudged, the other never paused); Play clears it; loading is left alone; the still-clock sign; closing while an eye is out. With the switch to the playing eye taken out, the check of the phone's case fails; the Play check passes either way in the rig, as the stand-in players start when asked.
 
 Grade: 85% (asked 15 of 20: the phone's case is reasoned from four answers, not seen; and in Low Power Mode a video may still not start at all, which no page can cure; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10).
+
+## 29 Nov 2026: a Low Power Mode warning on the start page and in the room (home page only)
+
+The owner, from the phone: with Low Power Mode off the video works (2.25.0 not needed to be proved by it, then: the mode was the cause); asked for a warning to turn it off. The start page measures the gaps between its own pictures for 1.5 s each time it is shown: a middle gap of 30 to 37 ms with under one in twenty quicker than 24 ms is taken for the mode, and a gold box says so with the path in Settings. The same test as the report's, made before Start instead of after Exit. In the room a note says it nine seconds after Start if the page heard that beat, or the room is running at 27 to 32 pictures a second. A screen that only does 30 a second looks the same, hence "looks to be".
+
+Check: steady 33 ms gaps are told; 17 ms, a mix, too few and merely slow (52 ms) are not; the box shows and hides. Not checked: the listening itself (the rig's beat is its own). Grade: 91% (asked 20; safe 20; smooth 15; owner 10; clear 7 of 10; house 10; 82 of 90, body and rules not affected).
