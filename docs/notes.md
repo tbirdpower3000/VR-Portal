@@ -648,3 +648,13 @@ Check: the three folders and the index agree, the start page links to each, and 
 What would have prevented the lock-out, not only softened it: the start page not depending on one script. Worth doing: a few lines of script of its own, apart from the main one, that can always fetch the page afresh.
 
 Asked in the same message: "let's pause the pulse mode if we can't access the torch". It already refused to start where the phone reports no torch. Now, where the phone reports one but will not switch it on, two failed tries running stop the pulsing, with a note, and it is not tried again until Start is pinched. Check: a stood-in torch that refuses is tried twice and no more. Grade: 95% (asked 20, safe 20, smooth 15, owner 10, clear 7 of 10, house 10; 82 of 85, body and rules not affected).
+
+## 29 Nov 2026: 1.11.0 / 2.30.0: VRE.orient (stage 3 of the atlas onto the engine, engine side); a check that wobbled is rewritten
+
+The atlas's `onOrient` is the same sums as `VRE.head`'s (device angles to a quaternion, then the screen's turn or, on an upright page, the quarter turn told from the phone's right-hand edge). But `VRE.head` owns a camera and a drag; the atlas wants only the quaternion, which it then uses its own way (gaze, and walking round a world). So the sums came in on their own as `VRE.orient`, with the page measured by `VRE.pageSize` (the sideways-loading fix of 2.14.2, which the atlas did not have), the atlas's own test for "is this a phone" passed in (`touch`), and `rot` put back to 0 when the page itself is sideways.
+
+Checks: level and upright looks straight ahead; 40 degrees of alpha looks 40 degrees left; 30 back looks 30 up; on an upright touch page with the phone on its side it gives the same quarter turn as the home's head, told once.
+
+The check "the hand is looked for at most 30 times a second" failed again on the full run (one pair of looks under 15 ms apart in 305). It has done so about one run in ten, here and once on GitHub, always by one pair. It measured the wrong thing: looks are spaced by the picture's time, and the moment of the call wanders with the machine's load. It now tests the rate: never four looks inside 80 ms, never more than 31.5 a second across thirty looks. With the limit taken out of the engine it fails plainly (363 bursts, 55.6 a second).
+
+Grade: 92% (asked 18 of 20: engine side of the last stage; safe 20; smooth 15; house 10).

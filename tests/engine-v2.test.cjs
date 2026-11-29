@@ -187,8 +187,12 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   await pg.waitForTimeout(700);
   let s5 = await st();
   ok('no hand for three seconds: resting the ring on a disc for a second picks it, and the ring fills meanwhile', mid.mode === 'dwell' && mid.fill > 0.3 && mid.fill < 1 && s5.T[gBefore].hit >= 1, JSON.stringify({ mode: mid.mode, fill: +mid.fill.toFixed(2), hit: s5.T[gBefore].hit }));
-  const looks = await pg.evaluate(() => { const a = window.__looks || []; let dup = 0, fast = 0; for (let i = 1; i < a.length; i++) { if (a[i] <= a[i - 1]) dup++; if (a[i] - a[i - 1] < 15) fast++; /* looks are spaced by the frame's time (31 ms or more); the moment each is made can wander by most of a frame */ } return [a.length, dup, fast]; });
-  ok('the hand is looked for at most 30 times a second and never with a repeated time', looks[0] > 20 && looks[1] === 0 && looks[2] === 0, looks.join());
+  // Looks are spaced by the picture's own time (31 ms or more), but the moment each is made can wander by most of a
+  // picture, so on a loaded machine two may fall close together now and then (this check used to count any pair under
+  // 15 ms apart, and failed about one run in ten here by a single pair). What must hold is the rate: never four looks
+  // inside 80 ms (that would be 50 a second, kept up), and no more than 31.5 a second over any stretch of thirty looks.
+  const looks = await pg.evaluate(() => { const a = window.__looks || []; let dup = 0, burst = 0, top = 0; for (let i = 1; i < a.length; i++) { if (a[i] <= a[i - 1]) dup++; if (i >= 3 && a[i] - a[i - 3] < 80) burst++; if (i >= 30) top = Math.max(top, 30000 / (a[i] - a[i - 30])); } return [a.length, dup, burst, +top.toFixed(1)]; });
+  ok('the hand is looked for at most 30 times a second (never four looks within 80 ms, never over 31.5 a second across thirty) and never with a repeated time', looks[0] > 40 && looks[1] === 0 && looks[2] === 0 && looks[3] > 5 && looks[3] <= 31.5, looks.join());
   await pg.screenshot({ path: path.join(OUT, 'v2-pointer.png') });
   ok('look and pinch: no errors on the page', pg.errors.length === 0, pg.errors.join(' | '));
   await pg.context().close();
@@ -818,6 +822,9 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const box = await pt.evaluate(() => { const m = document.getElementById('vreMid').getBoundingClientRect(), v = document.getElementById('vreView').getBoundingClientRect(), S = window.__home.sh.S; return { turned: S.turned, rot: S.rot, mw: m.width, mh: m.height, my: m.top + m.height / 2, vy: v.top + v.height / 2, vw: v.width, vh: v.height }; });
     ok('rotation lock: the view is turned a quarter, and the line between the eyes turns with it (across the page, at its middle)', box.turned && Math.abs(box.rot) === 90 && box.mw > 300 && box.mh < 4 && near(box.my, 426, 2) && near(box.vw, 393, 1) && near(box.vh, 852, 1), JSON.stringify(box));
     fs.mkdirSync(OUT, { recursive: true }); await pt.waitForTimeout(3600); await pt.screenshot({ path: path.join(OUT, 'v2-home-turned.png') });
+    // VRE.orient (the atlas's way of reading the phone's turning) tells the same quarter turn as the home's own head does
+    const ori = await pt.evaluate(() => { const turns = [], o = VRE.orient({ onTurn: (r) => turns.push(r) }); o.handle({ alpha: 0, beta: 0, gamma: -90 }); o.handle({ alpha: 0, beta: 0, gamma: -90 }); return { rot: o.rot, turns, home: window.__home.sh.S.rot }; });
+    ok('orient: on an upright page with the phone on its side it reports the same quarter turn as the home screen, and says so once', Math.abs(ori.rot) === 90 && ori.rot === ori.home && ori.turns.length === 1 && ori.turns[0] === ori.rot, JSON.stringify(ori));
     // the page then goes sideways and the browser does not say so (no "resize" reaches the page): the view must still be refitted
     await pt.evaluate(() => (window.__noResize = true));
     await pt.setViewportSize({ width: 852, height: 393 }); await pt.waitForTimeout(400);

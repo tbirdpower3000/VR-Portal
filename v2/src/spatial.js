@@ -1,4 +1,4 @@
-// VRE v2 version: 2.29.0
+// VRE v2 version: 2.30.0
 // The parts of the engine that only v2 has (the spatial home: sizes by angle, the ring, windows, tiles, the shell, paint,
 // video). This is NOT a file a page loads. `node scripts/build-v2.cjs` joins it to v1/vr-engine.js to make v2/vr-engine.js.
 // Change v2-only parts here, shared parts in v1/vr-engine.js, then run the build; never edit v2/vr-engine.js by hand.

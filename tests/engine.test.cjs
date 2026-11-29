@@ -34,7 +34,7 @@ const server = http.createServer((req, res) => {
     const out = [], ok = (name, pass, got) => out.push({ name, pass: !!pass, got });
     const near = (a, b, tol) => Math.abs(a - b) <= (tol || 1e-6);
     ok('engine has a version', /^\d+\.\d+\.\d+$/.test(VRE.version), VRE.version);
-    ok('every part is there', ['mirror', 'subdivide', 'store', 'qr', 'screen', 'lens', 'lensKit', 'handRig', 'textPlane', 'drawText', 'OneEuro', 'med3', 'Motion', 'camera', 'lensChoice', 'hands', 'head', 'eyes', 'homeStart', 'exitTo', 'steady', 'glide', 'handGuard', 'lookGate', 'fileStore', 'recorder', 'sound'].every((k) => VRE[k]));
+    ok('every part is there', ['mirror', 'subdivide', 'store', 'qr', 'screen', 'lens', 'lensKit', 'handRig', 'orient', 'textPlane', 'drawText', 'OneEuro', 'med3', 'Motion', 'camera', 'lensChoice', 'hands', 'head', 'eyes', 'homeStart', 'exitTo', 'steady', 'glide', 'handGuard', 'lookGate', 'fileStore', 'recorder', 'sound'].every((k) => VRE[k]));
     ok('mirror calls left then right', JSON.stringify(VRE.mirror((s) => s)) === '[-1,1]');
     ok('subdivide(0) is the whole picture', JSON.stringify(VRE.subdivide(0)) === '[{"s":1,"cx":0.5,"cy":0.5}]');
     const g = VRE.subdivide(1).map((c) => [c.cx, c.cy]);
@@ -67,6 +67,13 @@ const server = http.createServer((req, res) => {
       const h3 = mk({ readyState: 'ended' }, 1); h3.lent = true; R.keeper({ hand: h3, makeFinder: () => calls.push('finder'), stop: () => calls.push('stop'), start: () => calls.push('start') })(1000);
       const h4 = mk(live, 9), k4 = R.keeper({ hand: h4, makeFinder: () => calls.push('finder'), stop: () => calls.push('stop'), start: () => calls.push('start') }); k4(100); k4(3000); const early = calls.join(); k4(4500);
       ok('handRig: a lent camera is left to its owner; a picture that has not changed for four seconds counts as stuck', early === '' && calls.join() === 'stop,start', calls.join());
+    }
+    { // the phone's turning as a quaternion, for a page that uses it its own way (the atlas's, moved into the engine in 1.11.0)
+      const turns = [], o = VRE.orient({ onTurn: (r) => turns.push(r), touch: false }), f = new THREE.Vector3();
+      const dir = (alpha, beta, gamma) => { o.handle({ alpha, beta, gamma }); return f.set(0, 0, -1).applyQuaternion(o.q).toArray().map((v) => +v.toFixed(3)); };
+      const before = o.motion, level = dir(0, 90, 0), left = dir(40, 90, 0), up = dir(0, 120, 0);
+      o.handle({ alpha: null });
+      ok('orient: a phone held upright and level looks straight ahead; turned 40 degrees it looks 40 degrees to the left; tipped back 30 it looks 30 up; and it knows the sensors have answered', before === false && o.motion === true && near(level[0], 0, 0.002) && near(level[1], 0, 0.002) && near(level[2], -1, 0.002) && near(left[0], -Math.sin(40 * Math.PI / 180), 0.002) && near(left[2], -Math.cos(40 * Math.PI / 180), 0.002) && near(up[1], 0.5, 0.002) && o.rot === 0 && turns.length === 0, JSON.stringify([level, left, up]));
     }
     ok('lens centres are 63.9 mm apart', near((u.cR.value.x - u.cL.value.x) * wmm, 63.9, 0.01), ((u.cR.value.x - u.cL.value.x) * wmm).toFixed(2));
     ok('lens centres mirror about the middle of the screen', near(u.cL.value.x + u.cR.value.x, 1) && near(u.cL.value.y, u.cR.value.y));

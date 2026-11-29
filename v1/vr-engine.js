@@ -7,6 +7,7 @@
 //   VRE.lens()           fitting each eye's picture to the viewer's lenses
 //   VRE.lensKit()        the same fitting for a page with several drawing surfaces and its own cameras (the atlas; 1.9.0)
 //   VRE.handRig          the atlas's own camera, hand finder, and the keeping of them going (1.10.0)
+//   VRE.orient()         which way the phone is turned, for a page that uses the answer its own way (the atlas; 1.11.0)
 //   VRE.textPlane / VRE.drawText   signs made of text, in the scene
 //   VRE.OneEuro / VRE.med3         the filters that steady a hand
 //   VRE.Motion           the atlas's tracker for a moving hand: lead on fast moves, more smoothing on a jittery still one
@@ -28,7 +29,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.10.0' };
+  const VRE = { version: '1.11.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -764,6 +765,39 @@
       return [w, h];
     };
   })();
+
+  // ---------- the phone's own turning ----------
+  // Which way the phone is turned, as a quaternion, from the motion sensors: the Planetary Atlas's own text (it was the
+  // games' before it was VRE.head's, and all three were the same), moved here in 1.11.0 as the third stage of the atlas
+  // onto this engine, for a page that does its own thing with the answer (the atlas walks round a world with it; it
+  // does not simply point a camera). It also tells a phone lying on its side under rotation lock (an upright page, the
+  // phone's right-hand edge pointing up or down): `rot` is then 90 or -90, and onTurn(rot) is called when it changes.
+  // The page's shape is measured (VRE.pageSize), not taken from the browser's word, as in VRE.head.
+  //   const ori = VRE.orient({ onTurn: (rot) => {}, touch });   touch: is this a phone (default: by its touch screen)
+  //   addEventListener('deviceorientation', ori.handle);        then ori.q, ori.rot, ori.motion
+  VRE.orient = function (opts) {
+    const o = opts || {}, TOUCH = o.touch != null ? !!o.touch : 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const q = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), va = new THREE.Vector3();
+    const api = {
+      q, rot: 0, motion: false,
+      handle(e) {
+        if (!e || e.alpha == null) return;
+        api.motion = true;
+        eul.set(e.beta * D, e.alpha * D, -e.gamma * D, 'YXZ');
+        q.setFromEuler(eul).multiply(q1);
+        let a = (screen.orientation && screen.orientation.angle) != null ? screen.orientation.angle : window.orientation || 0;
+        const pg = VRE.pageSize();
+        if (TOUCH && pg[1] > pg[0]) {
+          // rotation lock keeps the page upright: the phone's right-hand edge points up or down when it is on its side
+          const ry = va.set(1, 0, 0).applyQuaternion(q).y, nr = ry > 0.6 ? 90 : ry < -0.6 ? -90 : Math.abs(ry) < 0.3 ? 0 : api.rot;
+          if (nr !== api.rot) { api.rot = nr; if (o.onTurn) o.onTurn(nr); }
+          a = api.rot;
+        } else if (api.rot !== 0) { api.rot = 0; if (o.onTurn) o.onTurn(0); } // (the page itself is sideways now: no quarter turn is wanted)
+        q.multiply(q0.setFromAxisAngle(zee, -a * D));
+      },
+    };
+    return api;
+  };
 
   // ---------- the head ----------
   // Which way the head is turned, from the phone's motion sensors. Taken out of Skeet VR v0.20 by slicing its own text

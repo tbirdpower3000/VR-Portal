@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.29.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.30.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.5.0) plus the parts below, so everything above is in it. The games stay on v1 until v2 has been tried on a
 phone. None of v2 has been tried on a phone yet: its checks run in a desktop browser with a made-up camera and hand.
@@ -88,6 +88,8 @@ phone. None of v2 has been tried on a phone yet: its checks run in a desktop bro
 **29 Nov 2026: older versions kept on the site.** Three earlier versions of the home screen are kept whole under `older/` (their page, their app list, their engine), and the start page links to them with plain links: 2.29.0 (before Settings and the light ranger), 2.25.0 (video confirmed on the phone), 2.16.1 (camera confirmed on the phone). If the current version will not start, one of those is a tap away. `node scripts/keep-version.cjs <git ref> "<note>"` keeps another and drops the oldest.
 
 **29 Nov 2026: Settings, and a light ranger (home page).** The wall of tiles is now nine things to do. Hand control, Dev view, Front camera, Status and About, which were tiles of their own, are buttons in a **Settings** window. New tile **Light ranger**: the torch is pulsed slowly and the middle of the camera's picture measured with it on and off; the difference is the torch's own light coming back, which thins with the square of the distance. Told once that a wall is one metre off, it reads other distances from that (a quarter of the light, two metres). It cannot time the light (a camera is millions of times too slow), it is fooled by dark and pale things, and it works only where the browser lets a page switch the torch.
+
+**1.11.0 and 2.30.0 (29 Nov 2026): `VRE.orient`, the atlas's reading of the phone's turning, in the engine.** Stage 3 of the atlas onto this engine. `VRE.orient({ onTurn, touch })` turns the motion sensors' answer into a quaternion and tells a phone lying on its side under rotation lock, as the atlas's own text did, with one gain: the page's shape is measured, not taken from the browser's word. For a page that uses the answer its own way (the atlas walks round a world with it); `VRE.head` is unchanged.
 
 **1.10.0 and 2.29.0 (29 Nov 2026): `VRE.handRig`, the atlas's camera, hand finder and their keeping going, in the engine.** Stage 2 of the atlas onto this engine, by the owner's rule for it: the atlas keeps its own functions, and they are ported here as they stand. `handRig.openCamera()`, `handRig.finder(MP, hands)` and `handRig.keeper({ hand, makeFinder, stop, start })`, word for word from the atlas. (Its `steady` and `glide` were already here, the same to the letter.) Nothing that existed changes.
 
