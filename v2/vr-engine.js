@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.25.0' };
+  const VRE = { version: '2.26.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2077,6 +2077,7 @@
         const c = T.ch[v.ch] || { w: 0, follow: false }, age = (now - (Date.parse(v.at || '') || 0)) / 864e5;
         let s = (c.follow ? 2 : 0) + c.w + (age >= 0 && age < 30 ? 1 - age / 30 : 0);
         wordsOf(v.title).forEach((w) => (s += (T.words[w] || 0) * 0.5));
+        if (v.ord != null) s += 3 - Math.min(2.5, v.ord * 0.02); // (from the playlist the owner pasted: in its own order, and ahead of what was merely found)
         return s;
       }
       function pick(now, chance) {
@@ -2173,7 +2174,9 @@
       }
       function forget() { gen++; T.ch = {}; T.words = {}; T.seen = []; T.pool = []; T.fetched = {}; st.cur = null; Object.keys(session).forEach((k) => delete session[k]); save(); }
       const summary = () => { const f = Object.keys(T.ch).filter((id) => T.ch[id].follow).map((id) => T.ch[id].name || id); return (f.length ? 'Following: ' + f.slice(0, 8).join(', ') + '. ' : '') + fresh().length + ' videos lined up.'; };
-      return { on: () => !!key(), T, st, fill, pick, began, went, meta, score, fresh, forget, summary, wordsOf, toText, fromText };
+      // the videos of a playlist, in its order (ids are all the player gives; names come as each is played)
+      function addList(listId, ids) { let n = 0; (ids || []).slice(0, 200).forEach((id, i) => { if (!/^[\w-]{11}$/.test(id)) return; const had = T.pool.find((v) => v.id === id); if (had) { had.ord = i; had.list = listId; } else { T.pool.push({ id, ch: '', title: '', at: '', ord: i, list: listId }); n++; } }); T.fetched['list:' + listId] = Date.now(); save(); return n; }
+      return { on: () => !!key(), T, st, fill, pick, began, went, meta, score, fresh, forget, summary, wordsOf, toText, fromText, addList };
     })();
     // ---------- a video screen in the room ----------
     // A YouTube video on a screen that stays put in the room, the way a headset's own video app shows one. A web page
@@ -2218,7 +2221,9 @@
       // small sharpening filter over the player as it draws it, at the player's full size, before it is scaled down.
       if (!document.getElementById(SHARP)) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = '<svg width="0" height="0"><filter id="' + SHARP + '" x="0" y="0" width="100%" height="100%"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.6 0 -0.6 3.4 -0.6 0 -0.6 0"/></filter></svg>'; document.body.appendChild(d); }
       const sharpen = () => VID.eyes.forEach((E) => { E.hold.style.filter = VID.sharp ? 'url(#' + SHARP + ') contrast(1.04) saturate(1.06)' : ''; });
-      const link = VRE.store.get('vrHomeVideo', ''), list = vidList(link), auto = !list, resume = VID.resume; VID.resume = null; // (resume: reopened at another quality: the same video, from where it was) // (it plays on by itself unless a playlist was pasted, which runs its own order)
+      const resume = VID.resume; VID.resume = null;
+      const link = VRE.store.get('vrHomeVideo', ''), list = resume && resume.single ? '' : vidList(link), auto = !list; // (a card picked on the wall plays that one video: the pasted playlist is not handed to YouTube, which would start wherever it had last got to)
+      // // (resume: reopened at another quality: the same video, from where it was) // (it plays on by itself unless a playlist was pasted, which runs its own order)
       const lined = auto && !vidId(link) ? REC.pick(Date.now(), 1) : null; // (no link, but things are lined up from before: start with the best of them)
       const id = (resume && resume.id) || vidId(link) || (list ? '' : lined ? lined.id : VID_FIRST);
       VID.list = list; VID.title = ''; VID.auto = auto; VID.asked = {};
@@ -2389,12 +2394,31 @@
         }, 250);
       };
       if (auto) (REC.on() ? REC.fill(id === VID_FIRST ? '' : id) : Promise.resolve()).then(() => { const v = REC.T.pool.find((p) => p.id === id); REC.began(v || { id }); if (VID.on && win.redraw) win.redraw(); if (REC.st.err) VID.log.err = 'Auto-play: ' + REC.st.err; });
-      if (window.YT && window.YT.Player) make();
-      else {
-        const prev = window.onYouTubeIframeAPIReady;
-        window.onYouTubeIframeAPIReady = () => { if (prev) prev(); make(); };
-        if (!document.getElementById('ytApi')) { const s = document.createElement('script'); s.id = 'ytApi'; s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { VID.log.err = 'YouTube could not be reached'; if (win.redraw) win.redraw(); }; document.head.appendChild(s); }
-      }
+      withYT(make, () => { VID.log.err = 'YouTube could not be reached'; if (win.redraw) win.redraw(); });
+    }
+    // YouTube's player library, loaded once; then(fn) when it is there
+    function withYT(fn, fail) {
+      if (window.YT && window.YT.Player) { fn(); return; }
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) prev(); fn(); };
+      if (!document.getElementById('ytApi')) { const s = document.createElement('script'); s.id = 'ytApi'; s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { if (fail) fail(); }; document.head.appendChild(s); }
+    }
+    // A pasted playlist, turned into cards. Without a key the only thing that will say what is in a playlist is the
+    // player itself: a small one is made out of sight with the list cued (not played), asked for the list's video
+    // ids, and thrown away. Asked again for the same list at most every six hours.
+    function fetchList(listId, done) {
+      if (!listId || VID.listBusy || Date.now() - (REC.T.fetched['list:' + listId] || 0) < 6 * 36e5) return false;
+      VID.listBusy = true;
+      const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-4000px;top:0;width:200px;height:113px;overflow:hidden;visibility:hidden;pointer-events:none';
+      const slot = document.createElement('div'); box.appendChild(slot); document.body.appendChild(box);
+      let pl = null, tries = 0;
+      const end = (ids) => { VID.listBusy = false; try { if (pl && pl.destroy) pl.destroy(); } catch (err) {} box.remove(); const n = ids ? REC.addList(listId, ids) : 0; VID.log.list = (ids ? ids.length : 0) + ' videos read from the playlist, ' + n + ' new'; if (!ids) VID.log.list = 'the playlist could not be read'; if (done) done(n); };
+      withYT(() => {
+        pl = new YT.Player(slot, { width: 200, height: 113, playerVars: { listType: 'playlist', list: listId, playsinline: 1, mute: 1, autoplay: 0 }, events: {
+          onReady() { const poll = setInterval(() => { let ids = null; try { ids = pl.getPlaylist && pl.getPlaylist(); } catch (err) {} if (ids && ids.length) { clearInterval(poll); end(ids); } else if (++tries > 24) { clearInterval(poll); end(null); } }, 300); },
+          onError() { end(null); } } });
+      }, () => end(null));
+      return true;
     }
     // ---------- the wall: videos to choose from, as a wall of pictures ----------
     // Three shelves: Up next (what the choosing rule would play, best first), Watch again (what has been watched,
@@ -2431,7 +2455,7 @@
     function playFromWall(id) {
       const w = wins.get('wall'); if (w) w.close();
       if (VID.on) closeVideo(true);
-      VID.resume = { id, t: 0 }; VID.fromWall = true; openVideo();
+      VID.resume = { id, t: 0, single: true }; VID.fromWall = true; openVideo();
     }
     function openWall() {
       const had = wins.get('wall'); if (had) { had.close(); return null; }
@@ -2466,6 +2490,7 @@
           { id: 'next', x: 1420, y: 20, w: 150, h: 78, label: '›', select() { WALL.page = (WALL.page + 1) % pages(); win.redraw(); } },
         ].concat([0, 1, 2, 3, 4, 5].map(card)) });
       VID.log.wall = (VID.log.wall || 0) + 1;
+      fetchList(vidList(store.get('vrHomeVideo', '')), () => { const w = wins.get('wall'); if (w) w.redraw(); }); // (a pasted playlist's videos become cards, in its order)
       if (REC.on() && REC.fresh().length < 6) REC.fill('').then(() => { const w = wins.get('wall'); if (w) w.redraw(); }); // (with a key: the followed makers' newest are fetched as the wall opens)
       return win;
     }
@@ -2522,7 +2547,7 @@
         E.at = show ? { x: x, y: y, k: k } : null;
       });
     }
-    return { VID, REC, WALL, shelf, vidId, vidList, open: openVideo, close: closeVideo, place: placeVideo, wall: openWall, attach(s, w) { sh = s; wins = w; } };
+    return { VID, REC, WALL, shelf, fetchList, vidId, vidList, open: openVideo, close: closeVideo, place: placeVideo, wall: openWall, attach(s, w) { sh = s; wins = w; } };
   };
 
   window.VRE = VRE;

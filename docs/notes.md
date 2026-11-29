@@ -564,3 +564,15 @@ Grade: 85% (asked 15 of 20: the phone's case is reasoned from four answers, not 
 The owner, from the phone: with Low Power Mode off the video works (2.25.0 not needed to be proved by it, then: the mode was the cause); asked for a warning to turn it off. The start page measures the gaps between its own pictures for 1.5 s each time it is shown: a middle gap of 30 to 37 ms with under one in twenty quicker than 24 ms is taken for the mode, and a gold box says so with the path in Settings. The same test as the report's, made before Start instead of after Exit. In the room a note says it nine seconds after Start if the page heard that beat, or the room is running at 27 to 32 pictures a second. A screen that only does 30 a second looks the same, hence "looks to be".
 
 Check: steady 33 ms gaps are told; 17 ms, a mix, too few and merely slow (52 ms) are not; the box shows and hides. Not checked: the listening itself (the rig's beat is its own). Grade: 91% (asked 20; safe 20; smooth 15; owner 10; clear 7 of 10; house 10; 82 of 90, body and rules not affected).
+
+## 29 Nov 2026: 2.26.0: playlists on the wall; the card picked is the video played
+
+The owner: "in the video viewer it is showing a later video and the playlist isn't populating the tiles". Two faults, one gap: the wall (2.23.0) knew nothing of playlists. (1) Its shelves are the profile, and a pasted playlist link put one card there at most. (2) A card went to `openVideo`, which still read the pasted link, found `list=`, and gave YouTube the playlist with the card's video; YouTube resumes a playlist where it was last left.
+
+Now a card sets `resume.single`, and the pasted list is then ignored: one video, auto-play after it by the profile. And `fetchList` reads a playlist without a key: an out-of-sight player with `listType: 'playlist'`, not played, polled for `getPlaylist()` (ids only) for up to seven seconds, then destroyed; `REC.addList` puts the ids in the pool with their place in the list, and the score gives a playlist's videos 3 points less a little for each place, so they come first and in order. Read again at most every six hours a list.
+
+Not known until the phone: whether `getPlaylist()` answers for a cued, unplayed list in the embedded player on an iPhone (the report's Video line now says how many videos were read, or that the playlist could not be read); cards from a playlist have no names until played, as ids are all the player gives.
+
+Check: a link with `list=` fills Up next with the four stand-in videos in order, no helper player left behind; picking the third plays that id in both eyes with no list given to the players. With `single` taken out the players are given the list again and the check fails.
+
+Grade: 86% (asked 16 of 20: the reading of a playlist is unproved on the phone and its cards have no names; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10).
