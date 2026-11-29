@@ -777,3 +777,23 @@ Not done: placing the video screen or windows by what is found; a game using it;
 Checks: v1, six new (read, dir at the middle, edge, top and quarter-turned; no look until a scan, one per 400 ms; same thing within 20 degrees eased to 1.03, a second at 2 radians; stops itself and is kept; forget). Home, two new (scan finds the chair straight ahead, labels it at 2 m; stop, forget, close). With the easing and the rate limit broken, two v1 checks fail. v1 45 of 45, v2 158 of 158, both games in gaze and hand modes pass against this engine.
 
 Grade: 86% (asked 16 of 20: the recognising is there, the placing and the games' use are next; safe 19; smooth 12 of 15: scans only, cost unmeasured; body 10; owner 9; clear 8; rules 5; house 7 of 10).
+
+## 29 Nov 2026: 1.13.0 and 2.34.0, hand shapes as orders
+
+Asked: which other Google libraries could help; of those offered, "gesture recognizer".
+
+What it is: MediaPipe's GestureRecognizer (gesture_recognizer.task, float16, 8.4 MB). Inside it is the hand landmarker, then a small classifier over the hand's points. So one look gives the points (as HandLandmarker does: landmarks, worldLandmarks, handedness) and, with them, gestures[i][0] = { categoryName, score } for each hand.
+
+How it was added without changing what works: VRE.hands gains setGestures(on). On: a recogniser is made (on the chip in use, else the processor), given a detectForVideo that calls its recognizeForVideo and keeps the names in gestures.all, and put in the plain finder's place; the old one is closed. Every caller goes on calling lm.detectForVideo and reading landmarks, the games and the atlas (which borrow the home's finder) included. handSys.make is set to whichever kind is in use, so the fall-back from graphics chip to processor keeps the kind. Off: the plain finder is made again. If the recogniser cannot be made, nothing is swapped and gestures.err says why.
+
+Proved here with the real library and both real models served from disk: the plain finder's answer has landmarks, worldLandmarks, handedness; switched on, the same and gestures; switched off, as at first. No hand was in the test camera's picture, so no real shape has been named here: that is for the phone.
+
+When a shape is an order (VRE.gestureHold): a hand at rest looks like an open palm, and a hand passes through shapes on its way. So: the same name, 0.6 sure or more, at every look for 600 ms; given once; not again until let go for 250 ms. A dropped look or two inside a holding (under 250 ms) does not start it again once given.
+
+The home's orders, chosen to need no lifted arm and to do little harm if misread: Thumb_Up picks what the ring is on (pointer.press); Open_Palm play or pause with the video open, else home if anything is open, else nothing; Thumb_Down closes the video, else the window last used; Victory sets straight ahead. Closed_Fist, Pointing_Up and ILoveYou do nothing yet (a pinch on its way can look like a fist).
+
+Not known until the phone: how often a resting hand is read as an open palm for 0.6 s (the reason this is a button, off to begin with, and why the report counts each shape held); whether the look takes longer (the report's look time will say).
+
+Checks: v1, three for the hold rule; home, three (off does nothing and a failure to make it leaves the hand found; on: named at once, an order at 0.6 s, once; two fingers, thumbs down, off again). With the hold rule's wait taken out, two fail. v1 48 of 48, v2 161 of 161, both games in both modes pass.
+
+Grade: 87% (asked 18 of 20; safe 19; smooth 13 of 15; body 10: orders with the hand held low; owner 9; clear 8; rules 5; house 5 of 10: no real shape seen here).

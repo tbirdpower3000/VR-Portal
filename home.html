@@ -97,6 +97,7 @@
       heat,
       'Room measure: ' + (ROOM.pts.length ? ROOM.pts.length + ' corners at ' + ROOM.pts.map((q) => q.d.toFixed(1)).join(', ') + ' m, eye height ' + ROOM.h.toFixed(2) + ' m' : 'no corners marked'),
       'Objects: ' + (THINGS.looks || THINGS.map.length ? THINGS_LOG.scans + ' scans, ' + THINGS.looks + ' looks, the last took ' + Math.round(THINGS.ms) + ' ms; remembered: ' + (THINGS.all().map((m) => m.name + ' x' + m.n).join(', ') || 'nothing') : THINGS.err ? 'could not start: ' + THINGS.err : 'not used'),
+      'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
       'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
       'Light ranger: ' + (RNG.n ? 'used; torch ' + (RNG.sup ? 'allowed' : 'not allowed') + '; light back ' + RNG.add.toFixed(1) + '; one metre kept as ' + (RNG.k || 'nothing') : RNG.sup === false ? 'the torch was not allowed' : 'not used'),
@@ -154,6 +155,7 @@
         S2(1, 1, 'Status', () => APPS.status()),
         S2(0, 2, 'About', () => APPS.about()),
         S2(1, 2, () => 'Floor lines: ' + (FLOOR.on ? 'on' : 'off'), () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
+        S2(1, 3, () => 'Gestures: ' + (GEST.on ? 'on' : 'off'), () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(() => { const w = wins.get('settings'); if (w) w.redraw(); }); }),
         S2(0, 3, () => 'Depth: ' + (DEPTH.on ? 'on' : 'off'), () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       ] }); },
     // ---- Objects: what is where in the room ----
@@ -299,6 +301,22 @@
   const DEPTH = { on: VRE.store.get('vrHomeDepth', false), apply() { if (wins) wins.near(DEPTH.on ? 1.25 : 0); if (home) home.setLift(DEPTH.on ? 0.07 : 0); } };
   /* objects: the recogniser and its map of the room (VRE.things); looks only while a scan is on */
   const THINGS_LOG = { scans: 0 }, THINGS = VRE.things({ onDone(T) { if (T.sync) T.sync(); if (sh) sh.note(['Scan finished', T.map.length + ' thing' + (T.map.length === 1 ? '' : 's') + ' found'], 2200); } }), thingF = new THREE.Vector3(); let thingAt = 0;
+  /* hand shapes as orders, a thing to try (a button in Settings). A shape held for six tenths of a second:
+     thumbs up picks what the ring is on; an open palm pauses or plays the video, or with no video goes home;
+     thumbs down closes the video or the window last used; two fingers (victory) sets straight ahead. */
+  const GEST = { on: VRE.store.get('vrHomeGestures', false), log: {}, last: '',
+    names: { Thumb_Up: 'Thumbs up', Open_Palm: 'Open palm', Thumb_Down: 'Thumbs down', Victory: 'Two fingers' },
+    async apply() { if (!sh) return false; const got = await sh.gestures(GEST.on); if (GEST.on && !got) { sh.note(['Gestures could not start', sh.gestureErr || 'no hand finder'], 2600); } return got; },
+    act(name) {
+      let did = '';
+      if (name === 'Thumb_Up') { sh.pointer.press(); did = 'pick'; }
+      else if (name === 'Victory') { sh.head.recenter(); did = 'straight ahead set'; }
+      else if (name === 'Open_Palm') { const w = wins.get('video'), sp = w && VID.on ? w.spec.spots.find((s) => s.id === 'play') : null; if (sp) { sp.select(w); w.redraw(); did = 'play or pause'; } else if (wins.list.length || paint.on) { wins.closeAll(); paint.close(); tidy(); did = 'home'; } }
+      else if (name === 'Thumb_Down') { if (VID.on) { closeVideo(); tidy(); did = 'video closed'; } else if (wins.list.length) { wins.list.slice().sort((a, b) => b.used - a.used)[0].close(); tidy(); did = 'window closed'; } }
+      GEST.log[name] = (GEST.log[name] || 0) + 1; GEST.last = name + (did ? ': ' + did : '');
+      if (did) sh.note([GEST.names[name] || name, did], 1400);
+      return did;
+    } };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
   const RNG = { on: false, sup: null, add: 0, n: 0, k: +VRE.store.get('vrRangeK', 0) || 0, metres: 0, onMs: 250, offMs: 430, timer: 0 }; // (the light ranger's figures; onMs and offMs: the torch's beat)
@@ -356,9 +374,11 @@
         if (!sh.S.stream) setTimeout(() => sh.note(['No camera this time', !sh.S.camAsked ? 'Its box was not ticked at Start' : sh.S.camErr ? 'The phone said: ' + sh.S.camErr : 'It did not open', 'Exit and press Start to try again'], 6000), 4200); // (said in the room, where it will be seen)
         sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '', camStory: [], camState: '', camAt: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit(x) { report(x); closeVideo(true); if (RNG.stop) RNG.stop(); tasteShow(); },
+      onGesture(name) { if (GEST.on) GEST.act(name); },
       onPick(t) { if (t) LOG.picks++; else { LOG.misses++; if (ROOM.on && ROOM.mark) ROOM.mark(); } }, // (a pinch on nothing, while the room is being measured, marks a corner where the ring is)
       onFrame(now) {
         if (THINGS.on) { sh.camera.getWorldDirection(thingF); const pv = pass.view, n0 = THINGS.looks; THINGS.look(sh.vid, now, { yaw: Math.atan2(thingF.x, -thingF.z), pitch: Math.asin(Math.max(-1, Math.min(1, thingF.y))), across: pv.across, turn: pv.turn }); if ((THINGS.looks !== n0 || now > thingAt) && THINGS.sync) { thingAt = now + 1000; THINGS.sync(); } } /* (a look only when one is due; the labels and the countdown are brought up to date) */
+        if (GEST.on && !GEST.tried && sh.S.hands) { GEST.tried = true; GEST.apply(); } /* (kept on from last time: asked for once the hand finder is there) */
         if (floor) floor.show(FLOOR.on && !pass.isDark); /* (no floor in the black surrounding: nothing there but the screen) */
         // the camera's story, for the report: every change in its state, with what was going on at the time (a game in front, the video screen open or just closed)
         if (now > (LOG.camAt || 0)) {
@@ -425,7 +445,7 @@
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
     DEPTH.apply();
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM, FLOOR, floor, DEPTH, THINGS };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM, FLOOR, floor, DEPTH, THINGS, GEST };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

@@ -28,3 +28,14 @@ export const HandLandmarker = {
     };
   },
 };
+
+// The gesture recogniser's stand-in: the same hand finder, and with each hand a name for its shape, from
+// window.__fake.gesture (and .gscore, how sure: 0.9 unless given). A second hand always shows None.
+export const GestureRecognizer = {
+  createFromOptions: async (fs, opt) => {
+    if (window.__fake && window.__fake.noGestures) throw new Error('stand-in: no gesture recogniser');
+    const h = await HandLandmarker.createFromOptions(fs, opt);
+    (window.__gestMade = window.__gestMade || []).push(opt.baseOptions.delegate);
+    return { close() { h.close(); }, recognizeForVideo(src, now) { const res = h.detectForVideo(src, now), f = window.__fake || {}; res.gestures = res.landmarks.map((_, i) => [{ categoryName: i === (f.swap ? 1 : 0) ? f.gesture || 'None' : 'None', score: f.gscore == null ? 0.9 : f.gscore }]); return res; } };
+  },
+};

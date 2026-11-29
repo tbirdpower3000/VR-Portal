@@ -1,4 +1,4 @@
-// VRE v2 version: 2.33.0
+// VRE v2 version: 2.34.0
 // The parts of the engine that only v2 has (the spatial home: sizes by angle, the ring, windows, tiles, the shell, paint,
 // video). This is NOT a file a page loads. `node scripts/build-v2.cjs` joins it to v1/vr-engine.js to make v2/vr-engine.js.
 // Change v2-only parts here, shared parts in v1/vr-engine.js, then run the build; never edit v2/vr-engine.js by hand.
@@ -708,7 +708,8 @@
     const { lens, lensRender } = VRE.lens({ renderer, scene, camera, stereo });
     const sound = VRE.sound(camera);
     const vid = $('vreVid'), info = {};
-    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0] };
+    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0], gesture: '', gestures: {} };
+    const gestHold = VRE.gestureHold({ ms: 600 });
     // How many hands are in view: none, one or two. Kept for every look, whoever asked for it (this page or a game it
     // lent the finder to, and counted before a game is handed only its one hand): hand.count is the latest answer,
     // hand.tally how many looks found none, one and two.
@@ -833,6 +834,7 @@
       const took = performance.now() - t0;
       hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
       dev.saw(lm, 'home', took);
+      { const gs = hands.gestures, g1 = gs && gs.on && lm ? gs.all[pi] : null; hand.gesture = g1 ? g1.name : ''; const fired = gs && gs.on ? gestHold.feed(g1 ? g1.name : '', g1 ? g1.score : 0, now) : null; if (fired) { hand.gestures[fired] = (hand.gestures[fired] || 0) + 1; if (o.onGesture) o.onGesture(fired); } } /* (a hand shape held for six tenths of a second is an order, given once) */
       if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); return; }
       const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
       if (how === 'doubt') return; // a sighting that jumped: not believed, the hand is where it was
@@ -885,6 +887,9 @@
       get hands() { return hands; },
       // hand control at home, on or off (kept for next time under the key given, if any)
       cameraFace, // cameraFace(true): the front camera; (false): the back one; (): which is in use. Answers once the switch is made.
+      // hand shapes as orders: gestures(true) asks the hand finder to name them too (see VRE.hands), gestures(false) stops it; (): are they on. o.onGesture(name) is called for a shape held.
+      async gestures(on) { if (on != null && hands && hands.setGestures) { await hands.setGestures(on); gestHold.reset(); if (!on) hand.gesture = ''; } return !!(hands && hands.gestures && hands.gestures.on); },
+      get gestureErr() { return (hands && hands.gestures && hands.gestures.err) || ''; },
       handControl(on, key) { if (on != null) { S.handsOff = !on; if (key) store.set(key, !!on); } return !!S.hands && !S.handsOff; },
       // Start. The sound is woken and the motion question asked at once, from the press itself; the camera comes after.
       async start() {

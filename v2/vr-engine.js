@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.33.0', v2: true };
+  const VRE = { version: '2.34.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -669,6 +669,34 @@
     // slower, but it runs everywhere. What went wrong is kept, to be shown on the setup page and saved with the round.
     const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
     const handSys = { on: '', err: '', make: null, fails: 0, swapping: false };
+    // Hand shapes (1.13.0), for a page that asks: setGestures(true) changes the hand finder for Google's gesture
+    // recogniser, which is the same hand finder with a small reader of hand shapes after it. The hand's points come
+    // out exactly as before, from one look, so everything that used them goes on working; and with them comes a name
+    // for each hand's shape: Open_Palm, Closed_Fist, Pointing_Up, Thumb_Up, Thumb_Down, Victory, ILoveYou, or None.
+    // gestures.all[i] is the shape of the i-th hand of the last look. setGestures(false) puts the plain finder back.
+    // Nothing changes for a page that never asks.
+    const GEST_MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+    const G = { on: false, all: [], err: '', busy: false };
+    let modRef = null, fsRef = null, plainMake = null;
+    async function setGestures(on) {
+      on = !!on;
+      if (on === G.on || G.busy) return G.on;
+      if (!modRef || !plainMake || !landmarker) { G.err = 'the hand finder is not loaded yet'; return G.on; }
+      G.busy = true; G.err = '';
+      try {
+        const gestMake = async (delegate) => {
+          const r = await modRef.GestureRecognizer.createFromOptions(fsRef, { baseOptions: { modelAssetPath: GEST_MODEL, delegate }, runningMode: 'VIDEO', numHands: COUNT, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+          r.detectForVideo = (src, ts) => { const res = r.recognizeForVideo(src, ts), gs = (res && res.gestures) || []; G.all = gs.map((g) => (g && g[0] ? { name: g[0].categoryName || '', score: g[0].score || 0 } : { name: '', score: 0 })); return res; };
+          return r;
+        };
+        const make = on ? gestMake : plainMake; let next;
+        try { next = await make(handSys.on || 'GPU'); } catch (e) { if (handSys.on === 'CPU') throw e; next = await make('CPU'); }
+        const old = landmarker; landmarker = next; handSys.make = make; handSys.fails = 0; // (make: so a change to the processor, if the graphics chip fails, keeps the kind in use)
+        try { old.close(); } catch (e) {}
+        G.on = on; if (!on) G.all = [];
+      } catch (e) { G.err = errText(e); }
+      G.busy = false; return G.on;
+    }
     const errText = (e) => String((e && (e.message || e.name)) || e || 'unknown').slice(0, 120);
     async function loadHands() {
       handSys.err = '';
@@ -676,7 +704,8 @@
       try { mod = await import(MP + '/vision_bundle.mjs'); }
       catch (e) { await new Promise((r) => setTimeout(r, 600)); mod = await import(MP + '/vision_bundle.mjs?again=1'); } // one more try at fetching it
       const fs = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
-      handSys.make = (delegate) => mod.HandLandmarker.createFromOptions(fs, {
+      modRef = mod; fsRef = fs;
+      handSys.make = plainMake = (delegate) => mod.HandLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate },
         runningMode: 'VIDEO', numHands: COUNT, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
       });
@@ -750,7 +779,32 @@
       const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed, d = (h) => Math.hypot(l + h[9].x * s - last.x, t + h[9].y * s - last.y);
       return d(all[1]) < d(all[0]) ? 1 : 0;
     }
-    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; } };
+    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; }, gestures: G, setGestures };
+  };
+
+  // ---------- a hand shape, held ----------
+  // A hand passes through many shapes on its way to somewhere, and a hand at rest looks like an open palm. So a shape
+  // is an order only when it has been held: the same name, sure enough (0.6 or more), at every look for `ms` (600 by
+  // default). It is then given once, and not again until the hand has let go of it (another shape, or none, for 250 ms).
+  //   const gh = VRE.gestureHold({ ms: 600, onGesture: (name) => {} });   gh.feed(name, score, now) at each look
+  VRE.gestureHold = function (o) {
+    o = o || {};
+    const MS = o.ms || 600, MIN = o.min || 0.6, FREE = o.free || 250;
+    const H = { name: '', since: 0, fired: '', gone: 0, count: 0 };
+    H.feed = (name, score, now) => {
+      const n = name && name !== 'None' && (score == null || score >= MIN) ? name : '';
+      if (H.fired) { // one has been given: wait for the hand to let go of it
+        if (n === H.fired) { H.gone = 0; return null; }
+        if (!H.gone) H.gone = now;
+        if (now - H.gone < FREE) return null;
+        H.fired = ''; H.gone = 0; H.name = ''; 
+      }
+      if (n !== H.name) { H.name = n; H.since = now; return null; }
+      if (n && now - H.since >= MS) { H.fired = n; H.count++; if (o.onGesture) o.onGesture(n); return n; }
+      return null;
+    };
+    H.reset = () => { H.name = ''; H.fired = ''; H.gone = 0; };
+    return H;
   };
 
   // ---------- the page's real size ----------
@@ -1996,7 +2050,8 @@
     const { lens, lensRender } = VRE.lens({ renderer, scene, camera, stereo });
     const sound = VRE.sound(camera);
     const vid = $('vreVid'), info = {};
-    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0] };
+    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0], gesture: '', gestures: {} };
+    const gestHold = VRE.gestureHold({ ms: 600 });
     // How many hands are in view: none, one or two. Kept for every look, whoever asked for it (this page or a game it
     // lent the finder to, and counted before a game is handed only its one hand): hand.count is the latest answer,
     // hand.tally how many looks found none, one and two.
@@ -2121,6 +2176,7 @@
       const took = performance.now() - t0;
       hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
       dev.saw(lm, 'home', took);
+      { const gs = hands.gestures, g1 = gs && gs.on && lm ? gs.all[pi] : null; hand.gesture = g1 ? g1.name : ''; const fired = gs && gs.on ? gestHold.feed(g1 ? g1.name : '', g1 ? g1.score : 0, now) : null; if (fired) { hand.gestures[fired] = (hand.gestures[fired] || 0) + 1; if (o.onGesture) o.onGesture(fired); } } /* (a hand shape held for six tenths of a second is an order, given once) */
       if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); return; }
       const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
       if (how === 'doubt') return; // a sighting that jumped: not believed, the hand is where it was
@@ -2173,6 +2229,9 @@
       get hands() { return hands; },
       // hand control at home, on or off (kept for next time under the key given, if any)
       cameraFace, // cameraFace(true): the front camera; (false): the back one; (): which is in use. Answers once the switch is made.
+      // hand shapes as orders: gestures(true) asks the hand finder to name them too (see VRE.hands), gestures(false) stops it; (): are they on. o.onGesture(name) is called for a shape held.
+      async gestures(on) { if (on != null && hands && hands.setGestures) { await hands.setGestures(on); gestHold.reset(); if (!on) hand.gesture = ''; } return !!(hands && hands.gestures && hands.gestures.on); },
+      get gestureErr() { return (hands && hands.gestures && hands.gestures.err) || ''; },
       handControl(on, key) { if (on != null) { S.handsOff = !on; if (key) store.set(key, !!on); } return !!S.hands && !S.handsOff; },
       // Start. The sound is woken and the motion question asked at once, from the press itself; the camera comes after.
       async start() {

@@ -68,6 +68,18 @@ const server = http.createServer((req, res) => {
       const h4 = mk(live, 9), k4 = R.keeper({ hand: h4, makeFinder: () => calls.push('finder'), stop: () => calls.push('stop'), start: () => calls.push('start') }); k4(100); k4(3000); const early = calls.join(); k4(4500);
       ok('handRig: a lent camera is left to its owner; a picture that has not changed for four seconds counts as stuck', early === '' && calls.join() === 'stop,start', calls.join());
     }
+    { // a hand shape, held (1.13.0)
+      const got = [], H = VRE.gestureHold({ ms: 600, onGesture: (n) => got.push(n) });
+      const r = [H.feed('Thumb_Up', 0.9, 0), H.feed('Thumb_Up', 0.9, 300), H.feed('Thumb_Up', 0.9, 590)], first = got.length;
+      const at600 = H.feed('Thumb_Up', 0.9, 600), again = [H.feed('Thumb_Up', 0.9, 900), H.feed('Thumb_Up', 0.9, 2000)].filter(Boolean).length;
+      ok('a hand shape held: nothing until it has been held 600 ms, then it is given once, and not again however long it is held', r.every((x) => x === null) && first === 0 && at600 === 'Thumb_Up' && again === 0 && got.join() === 'Thumb_Up', got.join());
+      H.feed('None', 0.9, 2100); H.feed('Thumb_Up', 0.9, 2200); const tooSoon = H.feed('Thumb_Up', 0.9, 2900); // (let go for only 100 ms: still the same holding)
+      H.feed('', 0, 3000); H.feed('', 0, 3300); H.feed('Thumb_Up', 0.9, 3400); const anew = H.feed('Thumb_Up', 0.9, 4000);
+      ok('a hand shape held: it must be let go for a quarter of a second before it can be given again', tooSoon === null && anew === 'Thumb_Up' && got.length === 2, got.join());
+      const H2 = VRE.gestureHold({ ms: 600 }); H2.feed('Open_Palm', 0.9, 0); H2.feed('Victory', 0.9, 400); const broken = H2.feed('Victory', 0.9, 700), kept = H2.feed('Victory', 0.9, 1000);
+      const H3 = VRE.gestureHold({ ms: 600 }); H3.feed('Open_Palm', 0.4, 0); const unsure = H3.feed('Open_Palm', 0.4, 900); H3.feed('None', 0.99, 1000); const none = H3.feed('None', 0.99, 2000);
+      ok('a hand shape held: a change of shape starts the count again; an unsure shape (under 0.6) and "None" are never given', broken === null && kept === 'Victory' && unsure === null && none === null, [broken, kept, unsure, none].join());
+    }
     { // telling objects apart (1.12.0): the recogniser's answers turned into things with directions, and remembered
       VRE.store.set('vrThingsTest', []);
       const T = VRE.things({ key: 'vrThingsTest' }), box = (name, score, x, y, w, h) => ({ boundingBox: { originX: x, originY: y, width: w, height: h }, categories: [{ categoryName: name, score }] });

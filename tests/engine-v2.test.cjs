@@ -288,6 +288,29 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('the Objects tile opens a window; Scan the room looks through the camera a few times a second and finds the chair in the middle of the picture straight ahead of the head; a label floats there, 2 m off', ob.tile && ob.before.label === 'Scan the room' && ob.before.marks === 0 && ob.before.asked === 0 && ob.scanning.on === true && ob.scanning.label === 'Stop' && ob.found.asked >= 2 && ob.found.asked <= 5 && ob.found.n === 1 && ob.found.name === 'chair' && ob.found.off < 0.02 && ob.found.marks === 1 && ob.found.inScene && near(ob.found.far, 2, 1e-6), JSON.stringify(ob));
     ok('Stop ends the looking at once and keeps what was found; Forget empties it and takes the labels away; closing the window takes its labels with it', ob.stopped.on === false && ob.stopped.label === 'Scan the room' && ob.stopped.more === 0 && ob.stopped.kept === 1 && ob.forgot.n === 0 && ob.forgot.marks === 0 && ob.again === 1 && ob.closed.marks === 0 && ob.closed.shown === false, JSON.stringify([ob.stopped, ob.forgot, ob.again, ob.closed]));
   }
+  // hand shapes as orders (2.34.0), a thing to try: a shape held for six tenths of a second
+  {
+    const ge = await pg.evaluate(async () => {
+      const K = window.__home, sh = K.sh, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, F = window.__fake, set13 = (w) => w.spec.spots.find((x) => x.id === 'set13');
+      F.on = true; F.pinch = false; F.gesture = 'Open_Palm'; await wait(1200);
+      const w0 = K.APPS.settings(); out.before = { on: await sh.gestures(), seen: sh.hand.seen, label: set13(w0).label(), g: sh.hand.gesture, wins: K.wins.list.length };
+      F.noGestures = true; set13(w0).select(); await wait(500); out.failed = { on: await sh.gestures(), err: sh.gestureErr, seen: sh.hand.seen, lm: !!sh.hands.lm }; F.noGestures = false; K.GEST.on = false;
+      F.gesture = 'None'; set13(w0).select(); await wait(600); const looks0 = sh.hand.looks;
+      out.on = { label: set13(w0).label(), on: await sh.gestures(), kept: VRE.store.get('vrHomeGestures', null), made: (window.__gestMade || []).length };
+      F.gesture = 'Open_Palm'; await wait(300); out.early = { g: sh.hand.gesture, wins: K.wins.list.length };
+      await wait(1100); out.palm = { wins: K.wins.list.length, n: K.GEST.log.Open_Palm, last: K.GEST.last, seen: sh.hand.seen, looked: sh.hand.looks > looks0, tiles: K.home.shown };
+      await wait(1200); out.once = K.GEST.log.Open_Palm;
+      F.gesture = 'None'; await wait(600); F.gesture = 'Victory'; await wait(1300); out.victory = K.GEST.last;
+      F.gesture = 'None'; await wait(600); K.APPS.about(); const had = K.wins.list.length; F.gesture = 'Thumb_Down'; await wait(1300); out.down = { last: K.GEST.last, had, wins: K.wins.list.length };
+      F.gesture = 'None'; await wait(600); const w2 = K.APPS.settings(); set13(w2).select(); await wait(600);
+      F.gesture = 'Open_Palm'; await wait(1300); out.off = { on: await sh.gestures(), wins: K.wins.list.length, g: sh.hand.gesture, seen: sh.hand.seen, n: K.GEST.log.Open_Palm, kept: VRE.store.get('vrHomeGestures', null) };
+      w2.close(); F.gesture = ''; K.wins.closeAll(); await wait(100);
+      return out;
+    });
+    ok('gestures are off until switched on in Settings, and an open palm then does nothing; if the recogniser cannot be made the hand goes on being found as before and the reason is kept', ge.before.on === false && ge.before.seen === true && ge.before.label === 'Gestures: off' && ge.before.g === '' && ge.before.wins === 1 && ge.failed.on === false && /no gesture recogniser/.test(ge.failed.err) && ge.failed.lm === true, JSON.stringify([ge.before, ge.failed]));
+    ok('switched on: the hand is still found; an open palm is named at once but is no order until held six tenths of a second; held, it takes you home (the window closes, the tiles return), once only', ge.on.label === 'Gestures: on' && ge.on.on === true && ge.on.kept === true && ge.on.made >= 1 && ge.early.g === 'Open_Palm' && ge.early.wins === 1 && ge.palm.wins === 0 && ge.palm.n === 1 && ge.palm.last === 'Open_Palm: home' && ge.palm.seen && ge.palm.looked && ge.palm.tiles === true && ge.once === 1, JSON.stringify([ge.on, ge.early, ge.palm, ge.once]));
+    ok('two fingers held sets straight ahead; thumbs down held closes the window last used; switched off again, a held palm does nothing and the hand is still found', ge.victory === 'Victory: straight ahead set' && ge.down.last === 'Thumb_Down: window closed' && ge.down.had === 1 && ge.down.wins === 0 && ge.off.on === false && ge.off.wins === 1 && ge.off.g === '' && ge.off.seen === true && ge.off.n === 1 && ge.off.kept === false, JSON.stringify([ge.victory, ge.down, ge.off]));
+  }
   // depth (2.32.0), the other thing to try: windows nearer than the tiles, the same size to the eye; the tile aimed at comes towards you
   {
     const dp = await pg.evaluate(async () => {
@@ -336,7 +359,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     // (hand control, dev view and the front camera are under the Settings tile now: the tile opens a window, and the switch is a button on it)
     await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(400);
     const setWin = await pg.evaluate(() => { const w = window.__home.wins.get('settings'); return w ? w.spec.spots.map((s) => (typeof s.label === 'function' ? s.label() : s.label)).join(' | ') : ''; });
-    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the two things to try, floor lines and depth, both off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Depth: off', setWin);
+    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the things to try, floor lines, gestures and depth, all off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Gestures: off | Depth: off', setWin);
     await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.3 - (84 + 20 + 50) / 1000); /* (the window is 0.6 high: its top is 0.3 above its middle) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
     const a0 = await looks(); await pg.waitForTimeout(900); const a1 = await looks();
     const off = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.handControl(), sh.hand.seen, VRE.store.get('vrHomeHands', true), !!(sh.hands && sh.hands.lm)]; });
