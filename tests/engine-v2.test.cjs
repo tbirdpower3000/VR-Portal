@@ -757,6 +757,30 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await closeAll();
     await ctx.close();
   }
+  // ---- the older versions kept on the site: each a whole copy that starts by itself, linked from the start page by plain links ----
+  {
+    const kept = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'older', 'index.json'), 'utf8')), homeNow = fs.readFileSync(path.join(__dirname, '..', 'home.html'), 'utf8');
+    const files = kept.every((e) => ['home.html', 'apps.json', 'v2/vr-engine.js'].every((f) => fs.existsSync(path.join(__dirname, '..', 'older', e.ver, f))));
+    const linked = kept.every((e) => homeNow.includes(`<a href="older/${e.ver}/home.html">${e.ver}</a>`)), dirs = fs.readdirSync(path.join(__dirname, '..', 'older')).filter((d) => d !== 'index.json').sort().join();
+    ok('two or three older versions are kept, each with its page, its list of apps and its engine, and the start page links to each with a plain link', kept.length >= 2 && kept.length <= 3 && files && linked && dirs === kept.map((e) => e.ver).sort().join(), JSON.stringify(kept.map((e) => e.ver)) + ' ' + dirs);
+    const ran = [];
+    for (const e of kept) {
+      const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 1, permissions: ['camera'] });
+      const po = await ctx.newPage(); const oerr = []; po.on('pageerror', (x) => oerr.push(x.message));
+      await po.route('**/three.min.js', (r) => r.fulfill({ path: threeJs(), contentType: 'text/javascript' }));
+      await po.route('**/vision_bundle.mjs*', (r) => r.fulfill({ path: path.join(__dirname, 'fake-hands-v2.mjs'), contentType: 'text/javascript' }));
+      await po.addInitScript(() => { try { delete DeviceOrientationEvent.requestPermission; } catch (x) {} window.__fake = { on: true, pinch: false }; });
+      await po.goto(base + '/older/' + e.ver + '/home.html?stereo=1', { waitUntil: 'load' });
+      let got = { ver: '', on: false, tiles: 0, notice: false, inside: '' };
+      try {
+        await po.waitForFunction(() => window.__home && window.__home.home, null, { timeout: 15000 }); await start(po, '__home');
+        got = await po.evaluate(() => ({ ver: VRE.version, on: window.__home.sh.S.on, tiles: window.__home.home.icons.length, notice: /older copy/.test(document.getElementById('setup').textContent) && !!document.querySelector('#setup a[href="../../home.html"]'), inside: (window.__home.list.apps.find((a) => a.inside) || {}).url || '' }));
+      } catch (x) { oerr.push(String(x).slice(0, 120)); }
+      ran.push({ want: e.ver, got, errs: oerr.length });
+      await ctx.close();
+    }
+    ok('each older copy opens and starts by itself with its own engine, says on its start page that it is an older copy with the way back, and still reaches the games from where it sits', ran.every((r) => r.got.ver === r.want && r.got.on && r.got.tiles >= 9 && r.got.notice && r.got.inside.indexOf('../../../') === 0 && r.errs === 0), JSON.stringify(ran));
+  }
   // ---- a sideways page whose browser says it is upright (an iPhone page opened from the home screen icon, phone already on its side) ----
   {
     const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, permissions: ['camera'] });

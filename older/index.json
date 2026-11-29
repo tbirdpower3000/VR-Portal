@@ -1,0 +1,20 @@
+[
+ {
+  "ver": "2.29.0",
+  "date": "29 Nov",
+  "sha": "e6da676",
+  "note": "before Settings and the light ranger"
+ },
+ {
+  "ver": "2.25.0",
+  "date": "29 Nov",
+  "sha": "f97482c",
+  "note": "video confirmed working on the phone, with Low Power Mode off"
+ },
+ {
+  "ver": "2.16.1",
+  "date": "28 Nov",
+  "sha": "fc4ae3a",
+  "note": "the camera confirmed working on the phone"
+ }
+]

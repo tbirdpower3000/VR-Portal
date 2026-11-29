@@ -628,3 +628,15 @@ Grade: 86% (asked 16 of 20: the pulse is used for its brightness, not its timing
 To make the light ranger read "one metre" at once after calibrating, I added a `//` comment inside a handler written on one line; it swallowed the rest of the line and the page's script no longer parsed, so the home did not start. The check run showed it (the home never reached Start), but the same command went on to commit and push. Live from 14:59 to about 15:09 UTC. Repaired by making it a `/* */` comment.
 
 This is the third time a `//` comment in a one-line statement has done this in two days (the fruit game's `az`, the video size, now this), and the third time a chained command has pushed past a failed check. Two rules from here, both mechanical: (1) the push is never in the same command as the checks; (2) `node --check` on the engine and a parse of the home's script are run before the checks, and nothing further runs if they fail.
+
+## 29 Nov 2026: older versions kept on the site
+
+Asked, after the home was broken on the site for ten minutes: "can we have like 2-3 older versions ready in case anything breaks next time".
+
+The branches `phone-ok-...` are a place to go back to for whoever can use git; the owner cannot, and the site serves only `main`. So the older versions are kept on the site itself: `older/<engine version>/home.html` with its own `apps.json` and `v2/vr-engine.js`, taken from a commit by `scripts/keep-version.cjs`. Each copy is as it was, but for a gold notice on its start page (an older copy, engine such, date such, the way back) and the addresses of the games and the atlas lengthened by the two folders it sits deeper. The start page's list of them is written into the page as plain links between two markers, because the case they are for is the page's script not running.
+
+Kept now: 2.29.0 (e6da676, before Settings and the ranger), 2.25.0 (f97482c, the owner had just confirmed video with Low Power Mode off), 2.16.1 (fc4ae3a, the `phone-ok-2026-11-28-late` state: camera confirmed). The games and the atlas are not frozen with them: a copy runs today's game on today's v1, as the games load the engine by its full address.
+
+Limits: what is stored on the phone (settings, the video profile, tile order) is shared by every copy, so a setting written by a newer version is read by an older one. Nothing has needed migrating so far.
+
+Check: the three folders and the index agree, the start page links to each, and each copy is opened and started in the rig: its own engine version, in the room, its notice shown, the games reachable. Grade: 92% (asked 20; safe 20; smooth 15; owner 8 of 10: choosing an older one is done by the owner, outside the viewer; clear 7 of 10; house 10; 80 of 85, body and rules not affected).

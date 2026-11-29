@@ -27,5 +27,7 @@ player on their next load. Before pushing:
 5. **Checks that pass here can fail on a faster machine.** Read the result on GitHub after every push, not only the deploy.
 6. **Tag what the owner has confirmed on the phone** (`phone-ok-YYYY-MM-DD`, the same tag in each repo), so there is
    always a named state to go back to: `git revert` back to it, or reset a branch to the tag and push that.
+8. **Older versions are kept on the site** (`older/<engine version>/`, three of them, linked from the start page by plain links that work even when the page's script does not). When the owner confirms something on the phone, or before a change that could stop the home starting, keep the current good state: `node scripts/keep-version.cjs <git ref> "<what was known good>"` (the fourth drops the oldest), and commit `older/` and `home.html` together.
+9. **The push is never in the same command as the checks**, and the page's script is parsed (`node --check` for the engine; the home's `<script>` through `new Function`) before the checks are run. Three times in two days a chained command pushed past a failed check, once breaking the home on the site.
 7. **The site deploys whether or not the checks pass.** Until that is changed (Pages set to deploy from a workflow that
    runs the checks first), a red check after a push means: fix or revert at once.
