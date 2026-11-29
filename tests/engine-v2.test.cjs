@@ -139,7 +139,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
   { const v = pure.realApps.find((x) => x.name === 'Video'); ok('the Video tile is in the list, as a window of the home itself', !!v && v.inside === false, JSON.stringify(v)); }
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 9 && pure.real[1] === 0, JSON.stringify(pure.real));
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 10 && pure.real[1] === 0, JSON.stringify(pure.real));
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -251,7 +251,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 9 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 10 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   // ---- two hands at home: both are found, one is followed, and it stays the same one ----
   {
@@ -763,6 +763,24 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const q3 = await opened();
     ok('a slow, careful approach onto a tile, four degrees a second, is picked when the ring rests there', q3 === 'card', q3);
     await closeAll();
+    // ---- room measure: the distance to a corner from how far below level its foot is seen, and the wall between two ----
+    {
+      await pr.evaluate(() => { window.__fake.on = true; window.__fake.pinch = false; const R = window.__home.ROOM; R.pts.length = 0; R.h = 1.2; window.__home.APPS.room(); }); await pr.waitForTimeout(900);
+      const mark = async (yaw, down) => { await look(yaw, -down); await pr.waitForTimeout(250); await pinch(pr, true); await pinch(pr, false); await pr.waitForTimeout(200); };
+      const DOWN = Math.atan(1.2 / 3) * 180 / Math.PI; // 21.8 degrees below level is three metres off, from 1.2 m up
+      await mark(0, DOWN); await mark(-60, DOWN); await mark(-120, DOWN);
+      const m1 = await pr.evaluate(() => { const R = window.__home.ROOM; return { d: R.pts.map((q) => q.d), walls: R.walls(), area: R.area(), posts: R.posts.length }; });
+      await mark(-30, -5); // above level: no floor there
+      const m2 = await pr.evaluate(() => window.__home.ROOM.pts.length);
+      await pr.evaluate(() => { const s = window.__home.wins.get('room').spec.spots.find((x) => x.id === 'higher'); s.select(); s.select(); }); await pr.waitForTimeout(200);
+      const m3 = await pr.evaluate(() => { const R = window.__home.ROOM; return { h: R.h, d: R.pts.map((q) => q.d), kept: (VRE.store.get('vrRoom', {}).pts || []).length }; });
+      await pr.evaluate(() => window.__home.wins.get('room').close()); await pr.waitForTimeout(300);
+      const m4 = await pr.evaluate(() => ({ posts: window.__home.ROOM.posts.length, on: window.__home.ROOM.on, tiles: window.__home.home.shown }));
+      const nr = (a, b, tol) => Math.abs(a - b) <= tol;
+      ok('room measure: from 1.2 m up, the foot of a corner seen 21.8 degrees below level is 3 m off; two such, 60 degrees apart, are 3 m from each other; three enclose 3.9 square metres; a gold post stands at each; aiming above level marks nothing', m1.d.length === 3 && m1.d.every((d) => nr(d, 3, 0.03)) && m1.walls.every((w) => nr(w, 3, 0.05)) && nr(m1.area, 3.9, 0.1) && m1.posts === 3 && m2 === 3, JSON.stringify({ m1, m2 }));
+      ok('raising the eye height by 10 cm moves every mark out in proportion (3.25 m) and it is all kept; closing the window takes the posts away and brings the tiles back', nr(m3.h, 1.3, 0.001) && m3.d.every((d) => nr(d, 3.25, 0.03)) && m3.kept === 3 && m4.posts === 0 && m4.on === false && m4.tiles === true, JSON.stringify({ m3, m4 }));
+      await pr.evaluate(() => { const R = window.__home.ROOM; R.pts.length = 0; R.h = 1.2; VRE.store.set('vrRoom', { h: 1.2, pts: [] }); window.__fake.on = false; });
+    }
     await ctx.close();
   }
   // ---- the older versions kept on the site: each a whole copy that starts by itself, linked from the start page by plain links ----

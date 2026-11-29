@@ -95,6 +95,7 @@
       'A picture takes ' + (LOG.withLook[0] ? (LOG.withLook[1] / LOG.withLook[0]).toFixed(0) : '-') + ' ms when the hand is looked for in it (' + LOG.withLook[0] + ' of them) and ' + (LOG.without[0] ? (LOG.without[1] / LOG.without[0]).toFixed(0) : '-') + ' ms when it is not (' + LOG.without[0] + '); the room was sent to the graphics chip ' + (pass.state.sent || 0) + ' times',
       held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
       heat,
+      'Room measure: ' + (ROOM.pts.length ? ROOM.pts.length + ' corners at ' + ROOM.pts.map((q) => q.d.toFixed(1)).join(', ') + ' m, eye height ' + ROOM.h.toFixed(2) + ' m' : 'no corners marked'),
       'Light ranger: ' + (RNG.n ? 'used; torch ' + (RNG.sup ? 'allowed' : 'not allowed') + '; light back ' + RNG.add.toFixed(1) + '; one metre kept as ' + (RNG.k || 'nothing') : RNG.sup === false ? 'the torch was not allowed' : 'not used'),
       'Paint: ' + (paint.S.drawn ? paint.S.drawn + ' strokes drawn, brush by ' + paint.S.mode : 'not used'),
       'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
@@ -188,6 +189,61 @@
           { id: 'cal', x: 370, y: 20, w: 400, h: 100, label: 'This is 1 m', select() { if (R.on && R.n >= 2 && R.add > 0.4) { R.k = R.add; R.metres = 1; /* it reads one metre at once, not at the next pulse */ VRE.store.set('vrRangeK', +R.k.toFixed(2)); sh.note(['Kept', 'That much light is one metre'], 2000); } else sh.note(['Start it first, facing', 'a wall one metre away'], 2400); } },
           { id: 'forget', x: 790, y: 20, w: 280, h: 100, label: 'Forget', select() { R.k = 0; R.metres = 0; VRE.store.set('vrRangeK', 0); } },
         ] }); },
+    // ---- Room measure: how far off the walls are, and how long, from where they meet the floor ----
+    // One camera cannot tell a small room near from a large one far: something of known length is needed. That thing
+    // is your own eye height. The motion sensors say how far below level you are looking, to about a degree; so a
+    // spot on the floor is (eye height) / tan(that angle) away. Aim the ring at the foot of a corner, where two walls
+    // and the floor meet, and pinch (or press the viewer's button): its distance is known, and its direction. Two
+    // corners give the wall between them, from the two distances and the angle turned through; three or more give a
+    // floor plan and its area. Each mark is left standing in the room as a gold post, which should sit on the real
+    // corner when the room is shown: that is the check on it. Good to a hand's breadth or two at three metres if the
+    // eye height is right; worse far off, as the angle there is small. Setting straight ahead again turns the marks
+    // with the view, so they no longer stand on their corners: mark again.
+    room: () => {
+      if (wins.get('room')) return wins.get('room');
+      const R = ROOM, redraw = () => { const w = wins.get('room'); if (w) w.redraw(); };
+      const post = (pt) => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xffd88a, depthTest: false, transparent: true, opacity: 0.9 });
+        const line = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.4, 6), m); line.position.y = 1.2; g.add(line);
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), m); g.add(foot);
+        g.position.set(pt.x, -R.h, pt.z); g.renderOrder = 20; sh.scene.add(g); return g; };
+      R.sync = () => { R.posts.forEach((g) => sh.scene.remove(g)); R.posts = R.on ? R.pts.map(post) : []; VRE.store.set('vrRoom', { h: R.h, pts: R.pts }); redraw(); };
+      R.mark = () => { // the ring is where it is: if that is below level, a mark is made there on the floor
+        const f = new THREE.Vector3(); sh.camera.getWorldDirection(f);
+        const down = -Math.asin(Math.max(-1, Math.min(1, f.y))), yaw = Math.atan2(f.x, -f.z);
+        if (down < 4 * Math.PI / 180) { sh.note(['Aim lower', 'at where the wall meets the floor'], 2200); return false; }
+        if (R.pts.length >= 12) { sh.note('Twelve marks is the most', 1800); return false; }
+        const d = R.h / Math.tan(down);
+        R.pts.push({ d: +d.toFixed(3), yaw: +yaw.toFixed(4), x: +(Math.sin(yaw) * d).toFixed(3), z: +(-Math.cos(yaw) * d).toFixed(3) });
+        sh.note(['Corner ' + R.pts.length, d.toFixed(2) + ' m away'], 1800); R.sync(); return true; };
+      const span = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+      R.walls = () => R.pts.slice(1).map((pt, i) => +span(R.pts[i], pt).toFixed(2));
+      R.area = () => { const P = R.pts; if (P.length < 3) return 0; let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; s += a.x * b.z - b.x * a.z; } return +Math.abs(s / 2).toFixed(2); };
+      R.on = true;
+      const win = wins.open({ id: 'room', title: 'Room measure', w: 1.3, h: 0.74, onClose() { R.on = false; R.sync(); setTimeout(tidy, 0); },
+        draw(x, W) {
+          const P = R.pts, L = ['Eye height ' + R.h.toFixed(2) + ' m. Aim at the foot of a corner and pinch.'];
+          if (P.length) L.push('Corners: ' + P.map((q) => q.d.toFixed(1)).join(', ') + ' m away');
+          if (P.length > 1) L.push('Walls: ' + R.walls().map((v) => v.toFixed(1)).join(', ') + ' m');
+          if (P.length > 2) L.push('Floor inside the marks: ' + R.area().toFixed(1) + ' square m');
+          wins.text(x, W, L, { px: 42, y: 140, w: 820, x: 30 });
+          // the plan, seen from above: you in the middle, straight ahead upwards
+          const cx = 1090, cy = 400, far = Math.max(1.5, ...P.map((q) => q.d)), k = 170 / far;
+          x.strokeStyle = 'rgba(233,238,245,0.35)'; x.lineWidth = 2; x.strokeRect(cx - 190, cy - 190, 380, 380);
+          x.fillStyle = '#7fc8ff'; x.beginPath(); x.arc(cx, cy, 9, 0, 7); x.fill();
+          if (P.length) { x.strokeStyle = '#ffd88a'; x.lineWidth = 4; x.beginPath(); P.forEach((q, i) => { const px = cx + q.x * k, py = cy + q.z * k; if (i) x.lineTo(px, py); else x.moveTo(px, py); }); if (P.length > 2) x.closePath(); x.stroke();
+            x.fillStyle = '#ffd88a'; P.forEach((q) => { x.beginPath(); x.arc(cx + q.x * k, cy + q.z * k, 8, 0, 7); x.fill(); }); }
+        },
+        spots: [
+          { id: 'lower', x: 30, y: 20, w: 190, h: 100, label: 'Eye −', select() { R.h = Math.max(0.6, +(R.h - 0.05).toFixed(2)); R.rescale(); } },
+          { id: 'higher', x: 235, y: 20, w: 190, h: 100, label: 'Eye +', select() { R.h = Math.min(2.2, +(R.h + 0.05).toFixed(2)); R.rescale(); } },
+          { id: 'undo', x: 440, y: 20, w: 200, h: 100, label: 'Undo', select() { R.pts.pop(); R.sync(); } },
+          { id: 'clear', x: 655, y: 20, w: 200, h: 100, label: 'Clear', select() { R.pts.length = 0; R.sync(); } },
+        ] });
+      // a change of eye height moves every mark out or in along its own direction: the angles were what was measured
+      R.rescale = () => { const was = R.hWas || R.h; R.pts.forEach((q) => { const d = q.d * R.h / was; q.d = +d.toFixed(3); q.x = +(Math.sin(q.yaw) * d).toFixed(3); q.z = +(-Math.cos(q.yaw) * d).toFixed(3); }); R.hWas = R.h; R.sync(); };
+      R.hWas = R.h; R.sync();
+      sh.note(['Room measure', 'Aim at the foot of a corner, pinch'], 3200);
+      return win; },
     paint: () => { closeVideo(true); wins.closeAll(); paint.toggle(); }, // (the sheet has the view to itself)
     video: () => openVideo(),
     wall: () => video.wall(), // (the Video tile: a wall of videos to choose from; the one chosen plays on the screen)
@@ -202,6 +258,7 @@
   };
   // ---------- the video screen in the room: all of it is in the engine now (VRE.video) ----------
   // This page gives it the one thing that is the page's own: what the Room button steps through.
+  const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
   const RNG = { on: false, sup: null, add: 0, n: 0, k: +VRE.store.get('vrRangeK', 0) || 0, metres: 0, onMs: 250, offMs: 430, timer: 0 }; // (the light ranger's figures; onMs and offMs: the torch's beat)
   const paint = VRE.paint({ onChange: () => { if (tidy) tidy(); } }); // (a sheet to draw on: all of it is in the engine)
   let dockFade = null; // (set once the dock exists: hides the Home button with the video's buttons)
@@ -257,7 +314,7 @@
         if (!sh.S.stream) setTimeout(() => sh.note(['No camera this time', !sh.S.camAsked ? 'Its box was not ticked at Start' : sh.S.camErr ? 'The phone said: ' + sh.S.camErr : 'It did not open', 'Exit and press Start to try again'], 6000), 4200); // (said in the room, where it will be seen)
         sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '', camStory: [], camState: '', camAt: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit(x) { report(x); closeVideo(true); if (RNG.stop) RNG.stop(); tasteShow(); },
-      onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
+      onPick(t) { if (t) LOG.picks++; else { LOG.misses++; if (ROOM.on && ROOM.mark) ROOM.mark(); } }, // (a pinch on nothing, while the room is being measured, marks a corner where the ring is)
       onFrame(now) {
         // the camera's story, for the report: every change in its state, with what was going on at the time (a game in front, the video screen open or just closed)
         if (now > (LOG.camAt || 0)) {
@@ -322,7 +379,7 @@
     newest().then((n) => { $('freshNote').textContent = n.failed ? '' : n.newer ? 'A newer version is ready' + (n.engine ? ' (engine ' + n.engine + ')' : '') + '. Press the button to get it.' : 'You have the newest (engine ' + VRE.version + ').'; if (n.newer) $('fresh').style.background = '#ffd88a', $('fresh').style.color = '#070b14'; });
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

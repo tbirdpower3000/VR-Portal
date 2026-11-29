@@ -658,3 +658,19 @@ Checks: level and upright looks straight ahead; 40 degrees of alpha looks 40 deg
 The check "the hand is looked for at most 30 times a second" failed again on the full run (one pair of looks under 15 ms apart in 305). It has done so about one run in ten, here and once on GitHub, always by one pair. It measured the wrong thing: looks are spaced by the picture's time, and the moment of the call wanders with the machine's load. It now tests the rate: never four looks inside 80 ms, never more than 31.5 a second across thirty looks. With the limit taken out of the engine it fails plainly (363 bursts, 55.6 a second).
 
 Grade: 92% (asked 18 of 20: engine side of the last stage; safe 20; smooth 15; house 10).
+
+## 29 Nov 2026: Room measure (home page only)
+
+Asked: "can we estimate distance by finding corners in the room where two walls meet and using that distance between them".
+
+Corners alone give no distance: a picture has no scale, and turning the head on the spot gives no parallax to make one. A known length is needed, and there is one: the height of the eyes above the floor. The sensors give the angle below level to about a degree (pitch is against gravity, so Recenter does not disturb it). A point on the floor seen at angle a below level is h / tan(a) away; its bearing is the yaw. Two marked points give the distance between them outright; the corners of the room, marked in turn, give its plan and (shoelace sum) its area.
+
+The finding of the corners is left to the person: aim the ring at where the two walls and the floor meet, pinch on nothing (or press the viewer's button). Finding them in the camera's picture was considered and left: edges in a furnished room are mostly not wall corners, and the person is already looking at the right one.
+
+Error: at h = 1.2 m and 3 m off, a = 21.8 degrees; one degree of error is about 14 cm, and it grows as the square of the distance. A wrong eye height scales everything alike, which is why the height buttons move all the marks in proportion rather than clearing them: the angles are what was measured. Recenter turns the marks with the view, so they come off their corners; they have to be marked again (to be mended by keeping the yaw of the room, not of the view).
+
+What this is for: the gold posts are the first things in the home placed by the real room's shape. Windows and the video screen could be set against a measured wall next.
+
+Checks: three marks at 21.8 degrees down from 1.2 m, 60 degrees apart: each 3.00 m off, each wall 3.00 m, area 3.9 square metres, three posts; a mark above level is refused; two presses of Eye + give 1.30 m and 3.25 m; closing removes the posts and returns the tiles.
+
+Grade: 85% (asked 17 of 20: the corners are pointed out by the owner, not found by the page; safe 20; smooth 15; body 10; owner 8 of 10; clear 5 of 10; rules 5; house 5 of 10).

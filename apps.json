@@ -61,6 +61,14 @@
       "about": "Bring everything back in front of you."
     },
     {
+      "name": "Room measure",
+      "icon": "📐",
+      "kind": "window",
+      "app": "room",
+      "color": "#2c6e7f",
+      "about": "Mark where walls meet the floor to measure the room."
+    },
+    {
       "name": "Light ranger",
       "icon": "🔦",
       "kind": "window",
