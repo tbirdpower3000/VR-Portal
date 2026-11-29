@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.20.1' };
+  const VRE = { version: '2.20.2' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2170,7 +2170,7 @@
           VID.players[i] = new YT.Player(E.slot, Object.assign(opts, {
             events: {
               onReady(ev) { VID.ready++; VID.log.ready++; fitNotch(); try { ev.target.mute(); ev.target.playVideo(); } catch (e) {} if (win.redraw) win.redraw(); },
-              onStateChange(ev) { if (i === 0) { VID.playing = ev.data === 1; if (VID.playing) VID.log.played = true; if (ev.data === 0 && VID.auto) advance('end'); if (win.redraw) win.redraw(); } }, // (0: the video played out: on to the next)
+              onStateChange(ev) { if (i === 0) { VID.playing = ev.data === 1; if (ev.data === 1) VID.userPaused = false; if (VID.playing) VID.log.played = true; if (ev.data === 0 && VID.auto) advance('end'); if (win.redraw) win.redraw(); } }, // (0: the video played out: on to the next)
               onError(ev) { VID.log.err = ev.data === 101 || ev.data === 150 ? 'This video may only be played on YouTube itself' : ev.data === 100 ? 'This video was not found' : 'The video did not play (' + ev.data + ')'; if (win.redraw) win.redraw(); if (i === 0 && VID.auto) { clearTimeout(VID.badT); VID.badT = setTimeout(() => { if (VID.on) advance('bad'); }, 1200); } }, // (auto-play: one that will not play is set aside and the next tried)
             } }));
         });
@@ -2194,34 +2194,46 @@
           // does not say "advert", and it goes on reporting the video's own length through one (the phone's
           // screenshot of 29 Nov: the eye in the advert showed "0:03 of 67:24"), so length is no sign. What does
           // show is that a player in an advert, or stuck loading, is not "playing" (its state is unstarted or
-          // buffering) while it should be. So, when that has lasted a second and a half:
+          // buffering) while it should be. So, when that has lasted a second:
           //   - one eye playing the video, the other not playing: the playing eye is held (paused) and blanked,
           //     and the other is left in view to play out its advert; when it too is playing, the held one is let
           //     go and both are set to the same moment;
           //   - neither playing (an advert each): only the left eye, which has the sound, is shown until one plays.
           // An advert is never hidden from both eyes. After two and a half minutes it gives up and shows both.
           const now2 = performance.now(), tA = a.getCurrentTime() || 0, tB = b.getCurrentTime() || 0, sB = b.getPlayerState(), E0 = VID.eyes[0], E1 = VID.eyes[1];
-          const stuck = (s) => s !== 1 && s !== 2 && s !== 0;  // not playing, not paused, not ended: an advert, or loading
-          const aStuck = stuck(st) && VID.hold !== 'a', bStuck = stuck(sB) && VID.hold !== 'b', held = VID.hold === 'a' || VID.hold === 'b';
-          const off = !VID.userPaused && (aStuck || bStuck || (held && (VID.hold === 'a' ? sB !== 1 : st !== 1)));
+          // Two signs, either of which will do, as it is not known which the phone gives.
+          //   By state: the player is unstarted, loading or cued; or the left one is paused though nobody here paused it.
+          //     (The right one being paused is no sign: it is only ever paused from here, and is simply started again.)
+          //   By clock: it says it is playing but its clock stands still while the other eye's clock runs. A clock
+          //     "runs" when it has gone forward by small steps twice in a row; a jump, as when the video is wound, is not running.
+          const mv = (VID.mv = VID.mv || [{ t: -1, at: 0, run: 0 }, { t: -1, at: 0, run: 0 }]);
+          [tA, tB].forEach((t, i) => { const m = mv[i], d = t - m.t; if (d > 0.04 && d < 1.5) { if (++m.run >= 2) m.at = now2; } else m.run = 0; m.t = t; });
+          const movA = now2 - mv[0].at < 1000, movB = now2 - mv[1].at < 1000, idle = (s) => s === -1 || s === 3 || s === 5;
+          const aState = idle(st) || (st === 2 && VID.hold !== 'a'), bState = idle(sB), aClock = st === 1 && !movA && movB, bClock = sB === 1 && !movB && movA;
+          const aOut = aState || aClock, bOut = bState || bClock, held = VID.hold === 'a' || VID.hold === 'b';
+          // while one eye is held, the wait is for the other to come good by the same sign that showed it bad
+          let off = VID.hold === 'a' ? (VID.holdWhy === 'clock' ? !movB : sB !== 1) : VID.hold === 'b' ? (VID.holdWhy === 'clock' ? !movA : st !== 1) : aOut || bOut;
+          off = off && !VID.userPaused;
           if (off) VID.offAt = VID.offAt || now2; else VID.offAt = 0;
-          if (off && now2 - VID.offAt > 1500 && now2 - VID.offAt < 150000) {
+          if (off && now2 - VID.offAt > 900 && now2 - VID.offAt < 150000) {
             if (!VID.apart) { VID.apart = true; VID.log.adverts = (VID.log.adverts || 0) + 1; VID.told = false; }
             if (!VID.told && now2 - VID.offAt > 4000) { VID.told = true; sh.note(['An advert, or loading,', 'in one eye: one moment'], 3500); } // (said only if it lasts: a video is often a second or two in starting)
-            if (VID.hold === 'a' || (!held && bStuck && st === 1)) { if (st === 1) a.pauseVideo(); VID.hold = 'a'; E0.blank = true; E1.blank = false; }         // the right eye has the advert: the left waits
-            else if (VID.hold === 'b' || (!held && aStuck && sB === 1)) { if (sB === 1) b.pauseVideo(); VID.hold = 'b'; E1.blank = true; E0.blank = false; } // the left eye has the advert: the right waits
-            else { E1.blank = true; E0.blank = false; }                                                                                              // an advert each: the left one is watched
+            if (!held && bOut && !aOut) { VID.hold = 'a'; VID.holdWhy = bState ? 'state' : 'clock'; }       // the right eye has the advert: the left waits
+            else if (!held && aOut && !bOut) { VID.hold = 'b'; VID.holdWhy = aState ? 'state' : 'clock'; }  // the left eye has the advert: the right waits
+            if (VID.hold === 'a') { if (st === 1) a.pauseVideo(); E0.blank = true; E1.blank = false; }
+            else if (VID.hold === 'b') { if (sB === 1) b.pauseVideo(); E1.blank = true; E0.blank = false; }
+            else { E1.blank = true; E0.blank = false; }                                                    // an advert each: the left one is watched
             return;
           }
           if (VID.apart && !off) { // both are ready: together again
             VID.apart = false; E0.blank = false; E1.blank = false;
-            const was = VID.hold; VID.hold = '';
+            const was = VID.hold; VID.hold = ''; VID.holdWhy = ''; mv[0].at = mv[1].at = now2; // (and a moment's grace before the clocks are judged again)
             if (was === 'a') a.playVideo();
-            b.seekTo((was === 'a' ? tA : a.getCurrentTime() || 0) + 0.05, true); if (b.getPlayerState() !== 1) b.playVideo();
+            b.seekTo((a.getCurrentTime() || 0) + 0.05, true); if (b.getPlayerState() !== 1) b.playVideo();
             return;
           }
           if (!VID.apart) { if (E0) E0.blank = false; if (E1) E1.blank = false; }
-          if (off) return; // (not yet a second and a half: wait and see)
+          if (off) return; // (not yet a second: wait and see)
           // In step to a sixteenth of a second. A small drift is closed by running the right eye a little fast or
           // slow (it is silent, so that cannot be heard, and nothing stops to reload); only a large one is jumped.
           const rate = (r) => { if (VID.rate !== r && b.setPlaybackRate) { try { b.setPlaybackRate(r); } catch (err) {} VID.rate = r; } };
@@ -2252,18 +2264,22 @@
       // its top edge stays where it was, so the screen above it never moves.
       const halfH = (k) => Math.atan(((w.h || 0.45) * (w.s || 1) * k) / 2 / 1.5), pd = w.pitch - (halfH(VID.shrink) - halfH(0.4)); // (pd: where the window is drawn)
       sh.camera.getWorldDirection(vu);
-      const wd = Math.acos(Math.max(-1, Math.min(1, vu.x * Math.sin(w.yaw) * Math.cos(pd) + vu.y * Math.sin(pd) - vu.z * Math.cos(w.yaw) * Math.cos(pd))));
-      VID.near = wd < (VID.near ? 20 : 13) * Math.PI / 180;
+      // "Near" is the window's own patch of the view, with a little to spare at the sides and below, and nothing to
+      // spare above: above its top edge is the screen, and looking at the lower part of the picture (the captions)
+      // must not keep the buttons awake (the phone, 29 Nov: "the buttons still stay when focusing just on the video").
+      { const D2 = Math.PI / 180, cy = Math.atan2(vu.x, -vu.z), cp = Math.asin(Math.max(-1, Math.min(1, vu.y))), dy = Math.abs(((cy - w.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        const halfW = Math.atan((1.3 * (w.s || 1) * VID.shrink) / 2 / 1.5), top = w.pitch + halfH(0.4), bottom = pd - halfH(VID.shrink), slack = (VID.near ? 5 : 2) * D2;
+        VID.near = dy < halfW + slack && cp < top + (VID.near ? 1 : -0.5) * D2 && cp > bottom - slack - 3 * D2; }
       { const tn = performance.now(), dt = Math.min(200, tn - (VID.lastT || tn)); VID.lastT = tn; VID.shrink += ((VID.near ? 1 : 0.4) - VID.shrink) * (1 - Math.exp(-dt / 80)); } // (eased by the clock, not by the picture count: the same third of a second on a slow phone as on a fast one)
       if (w.g) { w.g.position.set(Math.sin(w.yaw) * Math.cos(pd) * 1.5, Math.sin(pd) * 1.5, -Math.cos(w.yaw) * Math.cos(pd) * 1.5); w.g.lookAt(0, 0, 0); w.g.scale.setScalar((w.s || 1) * VID.shrink); w.g.updateMatrixWorld(true); }
-      // The buttons go away when left alone: four seconds after the ring was last near them or a pinch was last made,
-      // with the video playing, they fade out slowly, over two or three seconds, and cannot be picked once gone. Looking at where
+      // The buttons go away when left alone: two seconds after the ring was last on them or a pinch was last made,
+      // with the video playing, they fade out over a second and a half, and cannot be picked once gone. Looking at where
       // they were, or pinching, brings them back at once. While the video is paused they stay.
       {
         const tf = performance.now(), dtf = Math.min(200, tf - (VID.lastF || tf)); VID.lastF = tf;
         if (VID.near || sh.hand.pinch || !VID.playing || VID.busyAt == null) VID.busyAt = tf;
-        const want = tf - VID.busyAt > 4000 ? 0 : 1;
-        VID.fade = VID.fade == null ? 1 : VID.fade + (want - VID.fade) * (1 - Math.exp(-dtf / (want ? 70 : 700))); // (back in a blink; away slowly, over two or three seconds)
+        const want = tf - VID.busyAt > 2000 ? 0 : 1;
+        VID.fade = VID.fade == null ? 1 : VID.fade + (want - VID.fade) * (1 - Math.exp(-dtf / (want ? 70 : 450))); // (back in a blink; away in a second and a half)
         if (want && VID.fade > 0.995) VID.fade = 1; if (!want && VID.fade < 0.02) VID.fade = 0;
         if (w.g) {
           const each = (fn) => w.g.traverse((o) => { const m = o.material; if (m && m.opacity != null) fn(m); });

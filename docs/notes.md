@@ -444,3 +444,18 @@ Still open from the same screenshot:
 - the advert's picture was black with Sharpen on, while the video in the other eye was not. One frame is not proof of anything; to watch.
 
 Checks: advert in the right eye, then in the left, each held, blanked on the right side, and rejoined; nothing done in the first second. Grade: 86% (asked 15 of 20: the sign is read off one screenshot; safe 20; smooth 15; body 10; owner 10; clear 6 of 10; rules 5; house 5 of 10: a second try at the same fault).
+
+## 29 Nov 2026: 2.20.2: buttons cling less; a second sign of an advert; two faults of my own caught by the checks
+
+The owner: "the buttons still stay when focusing just on the video", then "or it stays too long actually". Two causes. (1) "Near the buttons" was a circle of 13 degrees round the window, kept until 20: the bottom of the picture, where the captions are, is inside 20, so reading captions held the buttons. Now it is the window's own patch (its width and height, 2 degrees to spare at the sides and below, 5 to let go), and nothing above its top edge. (2) Four seconds was long: now two, and the fade a second and a half.
+
+Another screenshot of an advert in one eye was taken one second into the advert, inside the wait, so it says nothing about 2.20.1. Rather than wait on proof, a second sign that needs no knowledge of the player's states: its clock stands still (though it says it is playing) while the other eye's clock runs. "Runs" is two small forward steps in a row; a jump (winding, being put back in step) is not running. The wait is now 0.9 s.
+
+Writing that broke two older checks, both pointing at real faults in the first draft, fixed before pushing:
+- a right-eye player left paused by the follower counted as "stuck", so the left was held to wait for it and nothing ever started it: a deadlock for two and a half minutes. Now a paused right eye is no sign (only this code ever pauses it).
+- once the running eye was held, its clock stopped, so the still eye no longer looked still by comparison and was let go at once, round and round. Now the hold remembers which sign it was made on and waits for that same sign to clear.
+Also: a pause made by the owner is told from any other by a flag set on the Pause button and cleared when the left player next plays.
+
+The check "the hand is looked for at most 30 times a second" failed once more on a loaded run here (one pair of looks a shade close); it is a timing check that wobbles under load and wants a tolerance; not touched today.
+
+Grade: 86% (asked 15 of 20: the advert signs are still unproved on the phone; safe 20; smooth 15; body 10; owner 10; clear 6 of 10; rules 5; house 5 of 10).
