@@ -181,7 +181,7 @@
           R.on && R.n ? 'Light coming back: ' + R.add.toFixed(1) + ' (of 255)' : ''], { px: 46, y: 150 }); },
         spots: [
           { id: 'go', x: 30, y: 20, w: 320, h: 100, label: () => (R.on ? 'Stop' : 'Start'), select() { if (R.on) stop(); else R.start(); } },
-          { id: 'cal', x: 370, y: 20, w: 400, h: 100, label: 'This is 1 m', select() { if (R.on && R.n >= 2 && R.add > 0.4) { R.k = R.add; VRE.store.set('vrRangeK', +R.k.toFixed(2)); sh.note(['Kept', 'That much light is one metre'], 2000); } else sh.note(['Start it first, facing', 'a wall one metre away'], 2400); } },
+          { id: 'cal', x: 370, y: 20, w: 400, h: 100, label: 'This is 1 m', select() { if (R.on && R.n >= 2 && R.add > 0.4) { R.k = R.add; R.metres = 1; VRE.store.set('vrRangeK', +R.k.toFixed(2)); // (and it reads one metre at once, not at the next pulse) sh.note(['Kept', 'That much light is one metre'], 2000); } else sh.note(['Start it first, facing', 'a wall one metre away'], 2400); } },
           { id: 'forget', x: 790, y: 20, w: 280, h: 100, label: 'Forget', select() { R.k = 0; R.metres = 0; VRE.store.set('vrRangeK', 0); } },
         ] }); },
     paint: () => { closeVideo(true); wins.closeAll(); paint.toggle(); }, // (the sheet has the view to itself)
