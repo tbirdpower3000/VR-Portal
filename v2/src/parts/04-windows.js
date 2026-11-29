@@ -31,30 +31,31 @@
       const { c, x } = w, W = c.width, H = c.height;
       x.clearRect(0, 0, W, H);
       // the same glass as the tiles, thicker: a window carries small words, so it lets less of the room through
-      rr(x, 3, 3, W - 6, H - 6, 46);
+      const T = VRE.style.win; // (the colours, corners and rim come from the style in use: see VRE.styles)
+      rr(x, 3, 3, W - 6, H - 6, T.rad);
       const g = x.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, 'rgba(44,60,94,0.88)'); g.addColorStop(1, 'rgba(9,14,27,0.91)'); // dark enough that white words stand clear of whatever is behind
+      g.addColorStop(0, T.body[0]); g.addColorStop(1, T.body[1]); // dark enough that light words stand clear of whatever is behind
       x.fillStyle = g; x.fill();
-      x.save(); x.clip(); const sheen = x.createLinearGradient(0, 0, 0, Math.min(H * 0.4, 260)); sheen.addColorStop(0, 'rgba(255,255,255,0.12)'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(0, 0, W, Math.min(H * 0.4, 260)); x.restore();
-      const rim = x.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, 'rgba(255,255,255,0.62)'); rim.addColorStop(0.4, 'rgba(255,255,255,0.22)'); rim.addColorStop(1, 'rgba(255,255,255,0.14)');
-      rr(x, 4, 4, W - 8, H - 8, 45); x.lineWidth = 3; x.strokeStyle = rim; x.stroke();
-      x.fillStyle = INK; x.font = '700 54px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.save(); x.clip(); if (T.sheen) { const sheen = x.createLinearGradient(0, 0, 0, Math.min(H * 0.4, 260)); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(0, 0, W, Math.min(H * 0.4, 260)); } x.restore();
+      const rim = x.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, T.rim[0]); rim.addColorStop(0.4, T.rim[1]); rim.addColorStop(1, T.rim[2]);
+      rr(x, 4, 4, W - 8, H - 8, Math.max(2, T.rad - 1)); x.lineWidth = 3; x.strokeStyle = rim; x.stroke();
+      x.fillStyle = T.ink; x.font = '700 54px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle';
       x.fillText(w.title, 34, 44);
-      x.fillStyle = 'rgba(233,238,245,0.16)'; x.fillRect(28, 76, W - 56, 2);
+      x.fillStyle = T.rule; x.fillRect(28, 76, W - 56, 2);
       x.save(); x.translate(0, 84);
       if (w.spec.draw) w.spec.draw(x, W, H - 84, w);
       (w.spec.spots || []).forEach((sp) => { // the parts of the window that can be picked
         const hot = w.hot === sp;
-        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(30, sp.h / 2));
-        x.fillStyle = hot ? 'rgba(255,216,138,0.26)' : 'rgba(255,255,255,0.10)'; x.fill();
-        x.lineWidth = hot ? 4 : 2; x.strokeStyle = hot ? GOLD : 'rgba(233,238,245,0.35)'; x.stroke();
+        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(30, T.rad, sp.h / 2));
+        x.fillStyle = hot ? T.hot[0] : T.spot[0]; x.fill();
+        x.lineWidth = hot ? 4 : 2; x.strokeStyle = hot ? T.hot[1] : T.spot[1]; x.stroke();
         if (sp.slide) { // a slider: a track with a knob at its value
           const v = Math.max(0, Math.min(1, sp.value ? sp.value(w) : 0));
           x.fillStyle = 'rgba(127,200,255,0.55)'; rr(x, sp.x + 6, sp.y + sp.h / 2 - 5, (sp.w - 12) * v, 10, 5); x.fill();
-          x.fillStyle = INK; x.beginPath(); x.arc(sp.x + 6 + (sp.w - 12) * v, sp.y + sp.h / 2, Math.min(18, sp.h / 2 - 4), 0, 7); x.fill();
+          x.fillStyle = T.ink; x.beginPath(); x.arc(sp.x + 6 + (sp.w - 12) * v, sp.y + sp.h / 2, Math.min(18, sp.h / 2 - 4), 0, 7); x.fill();
         }
         if (sp.paint) sp.paint(x, sp, hot, w); // (a part that draws itself: a picture card, say)
-        if (sp.label) { x.fillStyle = INK; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
+        if (sp.label) { x.fillStyle = T.ink; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
       });
       x.restore();
       w.tex.needsUpdate = true;
@@ -78,6 +79,7 @@
     }
     const api = {
       list, R, MAX, place, save,
+      restyle() { list.forEach(paint); }, // (the style was changed: every open window is painted again in it)
       get NEAR() { return NEAR; },
       near(n) { NEAR = n || R; list.forEach(place); return NEAR; }, /* (move every window to this distance, now and from here on; nothing: back to R) */
       // Words in a window, at a size that can be read through the lenses (60 pixels: 2.3 degrees at this distance),
@@ -85,7 +87,7 @@
       text(x, W, lines, opt) {
         const px = (opt && opt.px) || 60, left = (opt && opt.x) || 34, width = (opt && opt.w) || W - left - 34;
         let y = (opt && opt.y) || 12;
-        x.fillStyle = (opt && opt.color) || INK; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '600 ' + px + 'px ' + FONT;
+        x.fillStyle = (opt && opt.color) || VRE.style.win.ink; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '600 ' + px + 'px ' + FONT;
         (Array.isArray(lines) ? lines : [lines]).forEach((para) => {
           let line = '';
           String(para).split(' ').forEach((wd) => { if (line && x.measureText(line + ' ' + wd).width > width) { x.fillText(line, left, y); y += px * 1.22; line = wd; } else line = line ? line + ' ' + wd : wd; });

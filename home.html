@@ -99,6 +99,7 @@
       'Objects: ' + (THINGS.looks || THINGS.map.length ? THINGS_LOG.scans + ' scans, ' + THINGS.looks + ' looks, the last took ' + Math.round(THINGS.ms) + ' ms; remembered: ' + (THINGS.all().map((m) => m.name + ' x' + m.n).join(', ') || 'nothing') : THINGS.err ? 'could not start: ' + THINGS.err : 'not used'),
       'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
+      'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
       'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
       'Light ranger: ' + (RNG.n ? 'used; torch ' + (RNG.sup ? 'allowed' : 'not allowed') + '; light back ' + RNG.add.toFixed(1) + '; one metre kept as ' + (RNG.k || 'nothing') : RNG.sup === false ? 'the torch was not allowed' : 'not used'),
@@ -149,7 +150,7 @@
     // ---- Settings: the switches that were tiles of their own (hand control, dev view, front camera) and the two windows of facts ----
     // Kept off the wall of tiles so that the wall is things to do; each button here does exactly what its tile did.
     settings: () => { const S2 = (col, row, label, fn) => ({ id: 'set' + col + row, x: 30 + col * 475, y: 20 + row * 118, w: 455, h: 100, label, select() { fn(); const w = wins.get('settings'); if (w) w.redraw(); } });
-      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.72, spots: [
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.84, spots: [
         S2(0, 0, () => 'Hands: ' + (sh.handControl() ? 'on' : 'off'), () => APPS.hands()),
         S2(1, 0, () => 'Dev view: ' + (sh.dev.on ? 'on' : 'off'), () => APPS.dev()),
         S2(0, 1, () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back'), () => APPS.frontcam()),
@@ -157,6 +158,7 @@
         S2(0, 2, 'About', () => APPS.about()),
         S2(1, 2, () => 'Floor lines: ' + (FLOOR.on ? 'on' : 'off'), () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
         S2(1, 3, () => 'Gestures: ' + (GEST.on ? 'on' : 'off'), () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(() => { const w = wins.get('settings'); if (w) w.redraw(); }); }),
+        S2(0, 5, () => 'Style: ' + VRE.style.label, () => { const n = VRE.styleNames; VRE.setStyle(n[(n.indexOf(VRE.styleName) + 1) % n.length]); if (home) home.restyle(); wins.restyle(); LOG.styles = (LOG.styles || 0) + 1; }), /* (the look of the tiles and windows: each press is the next one) */
         S2(1, 4, () => 'Finger brush: ' + (paint.S.aim === 'finger' ? 'on' : 'off'), () => { paint.aim(paint.S.aim === 'finger' ? 'spread' : 'finger'); }),
         S2(0, 4, () => 'Two hands: ' + (TWOH.on ? 'on' : 'off'), () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
         S2(0, 3, () => 'Depth: ' + (DEPTH.on ? 'on' : 'off'), () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),

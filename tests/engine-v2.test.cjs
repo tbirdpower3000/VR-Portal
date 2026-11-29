@@ -359,6 +359,22 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('the finger brush: a place on the sheet, looked at from the head, is a place in the camera\'s picture, and that place comes back as the same place on the sheet (to a thousandth); a finger seen off the sheet has no brush; the sheet takes up under half the picture\'s width', hd.a[2] && near(hd.a[2][0], 0.7, 1e-3) && near(hd.a[2][1], 0.3, 1e-3) && hd.b[2] && near(hd.b[2][0], 0.2, 1e-3) && near(hd.b[2][1], 0.9, 1e-3) && hd.offSheet === null && hd.above === null && hd.spanOfSheet > 0.1 && hd.spanOfSheet < 0.5, JSON.stringify([hd.view, hd.a, hd.b, hd.offSheet, hd.above, hd.spanOfSheet]));
     ok('the finger brush is off until switched on in Settings, and the choice is kept', hd.aim0[0] === 'spread' && hd.aim0[1] === 'Finger brush: off' && hd.aim1[0] === 'finger' && hd.aim1[1] === 'Finger brush: on' && hd.aim1[2] === 'finger' && hd.aim2 === 'spread', JSON.stringify([hd.aim0, hd.aim1, hd.aim2]));
   }
+  // styles (2.41.0): the look of tiles and windows comes from one place, and can be changed from Settings
+  {
+    const st = await pg.evaluate(async () => {
+      const K = window.__home, out = {}, ic = K.home.icons, px = (c, x, y) => Array.from(c.getContext('2d').getImageData(x, y, 1, 1).data), tile = () => ic[0].mesh.material.map.image;
+      out.names = VRE.styleNames.join(); out.first = [VRE.styleName, VRE.style.label];
+      const w = K.APPS.settings(), sp = w.spec.spots.find((x) => x.id === 'set05'), look = () => ({ name: VRE.styleName, label: sp.label(), mid: px(tile(), 300, 330), corner: px(tile(), 26, 26)[3], map: ic[0].mesh.material.map.uuid, rim: ic[0].rim.material.map.uuid, sameRim: ic.every((i) => i.rim.material.map === ic[0].rim.material.map), win: px(w.c, 12, Math.round(w.c.height / 2)), kept: VRE.store.get('vrStyle', ''), fit: tile().fit, n: ic.length });
+      out.glass = look(); const seen = [];
+      for (let k = 0; k < 5; k++) { sp.select(); seen.push(look()); }
+      out.seen = seen; out.bad = [VRE.setStyle('nonsense'), VRE.styleName];
+      w.close(); K.dock.icons[0].target.on.select(); await new Promise((r) => setTimeout(r, 300)); out.tiles = K.home.shown;
+      return out;
+    });
+    const byName = (n) => st.seen.find((x) => x.name === n) || {};
+    ok('there are five styles and Glass is the one to begin with; the Style button in Settings goes through them in turn and back to Glass, each kept on the phone, each drawing every tile and the open window again', st.names === 'glass,paper,neon,colour,plain' && st.first[0] === 'glass' && st.glass.label === 'Style: Glass' && st.seen.map((x) => x.name).join() === 'paper,neon,colour,plain,glass' && st.seen.every((x, i) => x.kept === x.name && x.map !== (i ? st.seen[i - 1].map : st.glass.map) && x.rim !== (i ? st.seen[i - 1].rim : st.glass.rim) && x.sameRim && x.n === st.glass.n && x.fit === st.glass.fit) && st.seen[4].label === 'Style: Glass' && st.bad[0] === 'glass' && st.bad[1] === 'glass', JSON.stringify([st.names, st.first, st.seen.map((x) => [x.name, x.label, x.kept]), st.bad]));
+    ok('the styles differ where they should: Paper is a light, solid card; Neon is near black; Colour is in the app\'s own colour; Plain is solid with square-ish corners (ink where the others are cut round); the window\'s ground changes with them', byName('paper').mid[0] > 215 && byName('paper').mid[3] > 235 && byName('neon').mid[0] < 20 && byName('neon').mid[3] > 200 && byName('colour').mid[0] > byName('colour').mid[2] + 30 && byName('plain').mid[3] === 255 && byName('plain').corner > 200 && byName('paper').corner === 0 && st.glass.corner === 0 && byName('plain').win.join() !== st.glass.win.join() && byName('neon').win.join() !== byName('paper').win.join(), JSON.stringify(st.seen.map((x) => [x.name, x.mid, x.corner, x.win])));
+  }
   // depth (2.32.0), the other thing to try: windows nearer than the tiles, the same size to the eye; the tile aimed at comes towards you
   {
     const dp = await pg.evaluate(async () => {
@@ -407,8 +423,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     // (hand control, dev view and the front camera are under the Settings tile now: the tile opens a window, and the switch is a button on it)
     await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(400);
     const setWin = await pg.evaluate(() => { const w = window.__home.wins.get('settings'); return w ? w.spec.spots.map((s) => (typeof s.label === 'function' ? s.label() : s.label)).join(' | ') : ''; });
-    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the things to try, floor lines, gestures and depth, all off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Gestures: off | Finger brush: off | Two hands: off | Depth: off', setWin);
-    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.36 - (84 + 20 + 50) / 1000); /* (the window is 0.72 high: its top is 0.36 above its middle) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
+    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the things to try, floor lines, gestures and depth, all off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Gestures: off | Style: Glass | Finger brush: off | Two hands: off | Depth: off', setWin);
+    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.42 - (84 + 20 + 50) / 1000); /* (the window is 0.84 high: its top is 0.42 above its middle) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
     const a0 = await looks(); await pg.waitForTimeout(900); const a1 = await looks();
     const off = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.handControl(), sh.hand.seen, VRE.store.get('vrHomeHands', true), !!(sh.hands && sh.hands.lm)]; });
     ok('the Hands button in Settings switches hand control off at home: the hand is no longer looked for, the finder stays loaded for the games, and the choice is kept', off[0] === false && off[1] === false && off[2] === false && off[3] === true && a1 === a0, off.join() + ' ' + (a1 - a0));

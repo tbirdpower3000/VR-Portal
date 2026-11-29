@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.40.0', v2: true };
+  const VRE = { version: '2.41.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1648,30 +1648,31 @@
       const { c, x } = w, W = c.width, H = c.height;
       x.clearRect(0, 0, W, H);
       // the same glass as the tiles, thicker: a window carries small words, so it lets less of the room through
-      rr(x, 3, 3, W - 6, H - 6, 46);
+      const T = VRE.style.win; // (the colours, corners and rim come from the style in use: see VRE.styles)
+      rr(x, 3, 3, W - 6, H - 6, T.rad);
       const g = x.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, 'rgba(44,60,94,0.88)'); g.addColorStop(1, 'rgba(9,14,27,0.91)'); // dark enough that white words stand clear of whatever is behind
+      g.addColorStop(0, T.body[0]); g.addColorStop(1, T.body[1]); // dark enough that light words stand clear of whatever is behind
       x.fillStyle = g; x.fill();
-      x.save(); x.clip(); const sheen = x.createLinearGradient(0, 0, 0, Math.min(H * 0.4, 260)); sheen.addColorStop(0, 'rgba(255,255,255,0.12)'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(0, 0, W, Math.min(H * 0.4, 260)); x.restore();
-      const rim = x.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, 'rgba(255,255,255,0.62)'); rim.addColorStop(0.4, 'rgba(255,255,255,0.22)'); rim.addColorStop(1, 'rgba(255,255,255,0.14)');
-      rr(x, 4, 4, W - 8, H - 8, 45); x.lineWidth = 3; x.strokeStyle = rim; x.stroke();
-      x.fillStyle = INK; x.font = '700 54px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.save(); x.clip(); if (T.sheen) { const sheen = x.createLinearGradient(0, 0, 0, Math.min(H * 0.4, 260)); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(0, 0, W, Math.min(H * 0.4, 260)); } x.restore();
+      const rim = x.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, T.rim[0]); rim.addColorStop(0.4, T.rim[1]); rim.addColorStop(1, T.rim[2]);
+      rr(x, 4, 4, W - 8, H - 8, Math.max(2, T.rad - 1)); x.lineWidth = 3; x.strokeStyle = rim; x.stroke();
+      x.fillStyle = T.ink; x.font = '700 54px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle';
       x.fillText(w.title, 34, 44);
-      x.fillStyle = 'rgba(233,238,245,0.16)'; x.fillRect(28, 76, W - 56, 2);
+      x.fillStyle = T.rule; x.fillRect(28, 76, W - 56, 2);
       x.save(); x.translate(0, 84);
       if (w.spec.draw) w.spec.draw(x, W, H - 84, w);
       (w.spec.spots || []).forEach((sp) => { // the parts of the window that can be picked
         const hot = w.hot === sp;
-        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(30, sp.h / 2));
-        x.fillStyle = hot ? 'rgba(255,216,138,0.26)' : 'rgba(255,255,255,0.10)'; x.fill();
-        x.lineWidth = hot ? 4 : 2; x.strokeStyle = hot ? GOLD : 'rgba(233,238,245,0.35)'; x.stroke();
+        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(30, T.rad, sp.h / 2));
+        x.fillStyle = hot ? T.hot[0] : T.spot[0]; x.fill();
+        x.lineWidth = hot ? 4 : 2; x.strokeStyle = hot ? T.hot[1] : T.spot[1]; x.stroke();
         if (sp.slide) { // a slider: a track with a knob at its value
           const v = Math.max(0, Math.min(1, sp.value ? sp.value(w) : 0));
           x.fillStyle = 'rgba(127,200,255,0.55)'; rr(x, sp.x + 6, sp.y + sp.h / 2 - 5, (sp.w - 12) * v, 10, 5); x.fill();
-          x.fillStyle = INK; x.beginPath(); x.arc(sp.x + 6 + (sp.w - 12) * v, sp.y + sp.h / 2, Math.min(18, sp.h / 2 - 4), 0, 7); x.fill();
+          x.fillStyle = T.ink; x.beginPath(); x.arc(sp.x + 6 + (sp.w - 12) * v, sp.y + sp.h / 2, Math.min(18, sp.h / 2 - 4), 0, 7); x.fill();
         }
         if (sp.paint) sp.paint(x, sp, hot, w); // (a part that draws itself: a picture card, say)
-        if (sp.label) { x.fillStyle = INK; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
+        if (sp.label) { x.fillStyle = T.ink; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
       });
       x.restore();
       w.tex.needsUpdate = true;
@@ -1695,6 +1696,7 @@
     }
     const api = {
       list, R, MAX, place, save,
+      restyle() { list.forEach(paint); }, // (the style was changed: every open window is painted again in it)
       get NEAR() { return NEAR; },
       near(n) { NEAR = n || R; list.forEach(place); return NEAR; }, /* (move every window to this distance, now and from here on; nothing: back to R) */
       // Words in a window, at a size that can be read through the lenses (60 pixels: 2.3 degrees at this distance),
@@ -1702,7 +1704,7 @@
       text(x, W, lines, opt) {
         const px = (opt && opt.px) || 60, left = (opt && opt.x) || 34, width = (opt && opt.w) || W - left - 34;
         let y = (opt && opt.y) || 12;
-        x.fillStyle = (opt && opt.color) || INK; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '600 ' + px + 'px ' + FONT;
+        x.fillStyle = (opt && opt.color) || VRE.style.win.ink; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '600 ' + px + 'px ' + FONT;
         (Array.isArray(lines) ? lines : [lines]).forEach((para) => {
           let line = '';
           String(para).split(' ').forEach((wd) => { if (line && x.measureText(line + ' ' + wd).width > width) { x.fillText(line, left, y); y += px * 1.22; line = wd; } else line = line ? line + ' ' + wd : wd; });
@@ -1823,18 +1825,21 @@
       // room: see-through before solid, round before square, a light rim and a soft shadow for depth). The room is not
       // blurred behind it: that would be a second pass over the camera's picture at every frame. It is tinted, lit from
       // above and rimmed, and the words carry their own faint shadow so they stand clear of a bright room.
-      const IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = 76;
-      x.save(); x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 20; x.shadowOffsetY = 7; rr(IN, IN, CW, CH, RAD); x.fillStyle = 'rgba(8,13,26,0.35)'; x.fill(); x.restore();
-      const g = x.createLinearGradient(0, IN, 0, IN + CH);
-      g.addColorStop(0, 'rgba(58,76,112,0.50)'); g.addColorStop(1, 'rgba(12,18,34,0.62)');
+      // (the colours, corners, rim and shadow come from the style in use: see VRE.styles)
+      const T = VRE.style.tile, IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = T.rad, tint = VRE.styleTint(app);
+      x.save(); x.shadowColor = T.shadow[0]; x.shadowBlur = T.shadow[1]; x.shadowOffsetY = T.shadow[2]; rr(IN, IN, CW, CH, RAD); x.fillStyle = T.shadow[3]; x.fill(); x.restore();
+      const body = T.body(app), g = x.createLinearGradient(0, IN, 0, IN + CH);
+      g.addColorStop(0, body[0]); g.addColorStop(1, body[1]);
       rr(IN, IN, CW, CH, RAD); x.fillStyle = g; x.fill();
-      x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,0.17)'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore();
-      const rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, 'rgba(255,255,255,0.78)'); rim.addColorStop(0.5, 'rgba(255,255,255,0.28)'); rim.addColorStop(1, 'rgba(255,255,255,0.16)');
-      rr(IN + 2, IN + 2, CW - 4, CH - 4, RAD - 2); x.lineWidth = 4; x.strokeStyle = rim; x.stroke();
-      x.fillStyle = app.color; x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
-      { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,0.34)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,0.4)'; x.stroke(); }
-      x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 122);
+      if (T.sheen) { x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore(); }
+      { const rc = T.rimApp ? [tint, tint, tint] : T.rim, rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, rc[0]); rim.addColorStop(0.5, rc[1]); rim.addColorStop(1, rc[2]);
+        x.save(); if (T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow; } rr(IN + 2, IN + 2, CW - 4, CH - 4, Math.max(2, RAD - 2)); x.lineWidth = T.rimW; x.strokeStyle = rim; x.stroke(); x.restore(); }
+      x.fillStyle = T.disc(app); x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
+      if (T.discHi) { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,' + T.discHi + ')'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); }
+      if (T.discRing || T.discApp) { x.save(); if (T.discApp && T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow * 0.7; } x.lineWidth = T.discApp || 3; x.strokeStyle = T.discApp ? tint : T.discRing; x.stroke(); x.restore(); }
+      x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = (/[\u0000-ÿ]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 122);
+      x.fillStyle = T.text;
       /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
       const FACE = '"Instrument Sans", system-ui, sans-serif', AW = CW - 56;
       x.font = '700 84px ' + FACE;
@@ -1842,7 +1847,7 @@
       words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < AW) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
       const widest = Math.max(x.measureText(l1).width, x.measureText(l2).width), px = Math.max(60, Math.min(84, Math.floor((84 * AW) / Math.max(1, widest))));
       c.fit = px; x.font = '700 ' + px + 'px ' + FACE;
-      x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = 8; x.shadowOffsetY = 2;
+      x.shadowColor = T.textShadow; x.shadowBlur = 8; x.shadowOffsetY = 2;
       x.fillText(l1, 300, l2 ? 252 : 292, AW + 30); if (l2) x.fillText(l2, 300, 252 + px * 1.06, AW + 30);
       x.shadowColor = 'transparent';
       return VRE.sharp(new THREE.CanvasTexture(c));
@@ -1853,9 +1858,9 @@
     const outlineTex = () => {
       if (rimTex) return rimTex;
       const c = document.createElement('canvas'); c.width = 600; c.height = 420;
-      const x = c.getContext('2d'), IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = 76;
+      const x = c.getContext('2d'), IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = VRE.style.tile.rad, OL = VRE.style.tile.outline;
       x.beginPath(); x.moveTo(IN + RAD, IN); x.arcTo(IN + CW, IN, IN + CW, IN + CH, RAD); x.arcTo(IN + CW, IN + CH, IN, IN + CH, RAD); x.arcTo(IN, IN + CH, IN, IN, RAD); x.arcTo(IN, IN, IN + CW, IN, RAD); x.closePath();
-      x.shadowColor = 'rgba(255,216,138,0.9)'; x.shadowBlur = 12; x.lineWidth = 9; x.strokeStyle = '#fff3d6'; x.stroke();
+      x.shadowColor = OL[1]; x.shadowBlur = 12; x.lineWidth = 9; x.strokeStyle = OL[0]; x.stroke();
       return (rimTex = VRE.sharp(new THREE.CanvasTexture(c)));
     };
     const g = new THREE.Group(), icons = [];
@@ -1925,6 +1930,8 @@
       }
     });
     Object.assign(api, { setLift(v) { icons.forEach((ic) => { if (ic.target.on.hover) ic.target.on.hover(false); }); LIFT = v || 0; return LIFT; }, get lift() { return LIFT; } });
+    // the style was changed: every tile's picture is drawn again in it, and the outline with them
+    api.restyle = () => { const old = rimTex; rimTex = null; icons.forEach((ic) => { if (!TILE) return; const was = ic.mesh.material.map; ic.mesh.material.map = card(ic.app); ic.mesh.material.needsUpdate = true; if (was) was.dispose(); if (ic.rim) { ic.rim.material.map = outlineTex(); ic.rim.material.needsUpdate = true; } }); if (old) old.dispose(); };
     Object.assign(api, { group: g, icons, R, slot, show(on) { g.visible = on; }, order: () => icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name) });
     Object.defineProperty(api, 'shown', { get: () => g.visible });
     return api;
@@ -3172,6 +3179,46 @@
     }
     return { VID, REC, WALL, shelf, fetchList, vidId, vidList, open: openVideo, close: closeVideo, place: placeVideo, wall: openWall, attach(s, w) { sh = s; wins = w; } };
   };
+  // ---------- styles: how tiles and windows look ----------
+  // One place for the look of the home's tiles and windows, so a look can be changed, added or taken away without
+  // touching the code that lays them out. A style says, for a tile and for a window: the ground (its two colours, top
+  // and bottom), the sheen, the rim, the corners, the shadow, the words' colour, and the outline of the tile aimed at.
+  // Windows keep a dark ground and light words in every style: what apps draw inside them is drawn in light colours.
+  //   VRE.styles            the looks, by name          VRE.style            the one in use
+  //   VRE.setStyle(name)    change it, and keep it on this phone; then ask home.restyle() and windows.restyle()
+  {
+    const W = (a) => 'rgba(255,255,255,' + a + ')';
+    const hex = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); const n = m ? parseInt(m[1], 16) : 0x35507a; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+    const mix = (c, to, k, a) => { const p = hex(c); return 'rgba(' + p.map((v, i) => Math.round(v + (to[i] - v) * k)).join(',') + ',' + a + ')'; };
+    VRE.styles = {
+      // tinted glass: see-through, lit from above, a light rim (the first look, 2.31.0)
+      glass: { label: 'Glass',
+        tile: { rad: 76, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(58,76,112,0.50)', 'rgba(12,18,34,0.62)'], sheen: 0.17, rim: [W(0.78), W(0.28), W(0.16)], rimW: 4, disc: (app) => app.color, discHi: 0.34, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
+        win: { rad: 46, body: ['rgba(44,60,94,0.88)', 'rgba(9,14,27,0.91)'], sheen: 0.12, rim: [W(0.62), W(0.22), W(0.14)], ink: '#e9eef5', rule: 'rgba(233,238,245,0.16)', spot: [W(0.10), 'rgba(233,238,245,0.35)'], hot: ['rgba(255,216,138,0.26)', '#ffd88a'] } },
+      // paper: light cards with dark words and a soft shadow; easy to read in a bright room
+      paper: { label: 'Paper',
+        tile: { rad: 54, shadow: ['rgba(0,0,0,0.45)', 22, 9, 'rgba(0,0,0,0.10)'], body: () => ['rgba(250,247,240,0.96)', 'rgba(232,227,216,0.96)'], sheen: 0, rim: ['rgba(255,255,255,0.95)', 'rgba(210,204,190,0.9)', 'rgba(170,163,148,0.9)'], rimW: 3, disc: (app) => app.color, discHi: 0.22, discRing: 'rgba(0,0,0,0.12)', glyph: '#ffffff', text: '#1c2230', textShadow: 'rgba(255,255,255,0)', outline: ['#1d6fa5', 'rgba(29,111,165,0.85)'] },
+        win: { rad: 36, body: ['rgba(52,58,70,0.94)', 'rgba(30,34,43,0.95)'], sheen: 0.05, rim: ['rgba(250,247,240,0.85)', 'rgba(250,247,240,0.35)', 'rgba(250,247,240,0.25)'], ink: '#f4f1ea', rule: 'rgba(250,247,240,0.22)', spot: ['rgba(250,247,240,0.12)', 'rgba(250,247,240,0.45)'], hot: ['rgba(120,190,240,0.30)', '#8fd0ff'] } },
+      // neon: near black, each tile edged and lit in its own app's colour
+      neon: { label: 'Neon',
+        tile: { rad: 40, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(6,8,14,0.86)', 'rgba(2,3,6,0.90)'], sheen: 0, rim: null, rimApp: 1, rimW: 6, glow: 18, disc: () => 'rgba(0,0,0,0)', discHi: 0, discRing: null, discApp: 5, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.6)', outline: ['#ffffff', 'rgba(255,255,255,0.95)'] },
+        win: { rad: 26, body: ['rgba(8,10,18,0.93)', 'rgba(2,3,6,0.95)'], sheen: 0, rim: ['rgba(90,230,255,0.95)', 'rgba(90,230,255,0.55)', 'rgba(180,110,255,0.75)'], ink: '#eafcff', rule: 'rgba(90,230,255,0.45)', spot: ['rgba(90,230,255,0.07)', 'rgba(90,230,255,0.6)'], hot: ['rgba(255,90,200,0.25)', '#ff7bd5'] } },
+      // colour: each tile filled with its own app's colour, bold and flat
+      colour: { label: 'Colour',
+        tile: { rad: 64, shadow: ['rgba(0,0,0,0.45)', 18, 8, 'rgba(0,0,0,0.20)'], body: (app) => [mix(app.color, [255, 255, 255], 0.16, 0.95), mix(app.color, [0, 0, 0], 0.30, 0.95)], sheen: 0.10, rim: [W(0.55), W(0.2), W(0.1)], rimW: 3, disc: () => W(0.18), discHi: 0, discRing: W(0.55), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.45)', outline: ['#ffffff', 'rgba(255,255,255,0.9)'] },
+        win: { rad: 40, body: ['rgba(38,50,84,0.93)', 'rgba(16,22,42,0.95)'], sheen: 0.08, rim: [W(0.5), W(0.2), W(0.12)], ink: '#f2f5fb', rule: 'rgba(242,245,251,0.2)', spot: ['rgba(120,150,255,0.18)', 'rgba(170,190,255,0.5)'], hot: ['rgba(255,200,90,0.30)', '#ffc85a'] } },
+      // plain: flat and solid, square-ish, nothing see-through: the cheapest to draw and the highest contrast
+      plain: { label: 'Plain',
+        tile: { rad: 18, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], rimW: 4, disc: (app) => app.color, discHi: 0, discRing: null, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0)', outline: ['#ffd400', 'rgba(255,212,0,0)'] },
+        win: { rad: 14, body: ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], ink: '#ffffff', rule: W(0.5), spot: ['rgba(255,255,255,0.08)', W(0.75)], hot: ['rgba(255,212,0,0.25)', '#ffd400'] } },
+    };
+    VRE.styleNames = Object.keys(VRE.styles);
+    const kept = store.get('vrStyle', 'glass');
+    VRE.styleName = VRE.styles[kept] ? kept : 'glass';
+    VRE.style = VRE.styles[VRE.styleName];
+    VRE.setStyle = (name) => { if (VRE.styles[name]) { VRE.styleName = name; VRE.style = VRE.styles[name]; store.set('vrStyle', name); } return VRE.styleName; };
+    VRE.styleTint = (app, a) => mix(app.color, [255, 255, 255], 0.25, a == null ? 1 : a); // (an app's colour, lightened a little: for an edge or a glow in it)
+  }
 
   window.VRE = VRE;
 })();

@@ -926,3 +926,19 @@ Cost in feel: by this rule the sheet (53 degrees wide at 1.5 m) takes up under h
 Checks: handle sizes; nothing shown at first; "Move: pinch, turn your head" on the bar and gone when the ring leaves; Close; Size. Finger brush: two places on the sheet, worked back to the picture by the inverse rule from the head, come back to the same place to a thousandth; off the side and above give no brush; the sheet spans between 0.1 and 0.5 of the picture; the button and the kept choice. With the picture's shape left out of the up-and-down scale, the finger check fails. 177 of 177; v1 untouched, 53 of 53.
 
 Grade: 87% (asked 17 of 20: the handles are answered; "Snell's law" is answered with what it can honestly give here; safe 19; smooth 14 of 15; body 10; owner 9; clear 9; rules 5; house 4 of 10).
+
+## 29 Nov 2026: 2.41.0, styles
+
+Asked: "can you give a few new styles for the UI".
+
+Product engineer: the smallest thing that can be tried is the looks themselves on the phone, switchable, since a look can only be judged through the lenses against the real room. So: one Style button, five looks, the present one first and the default. The line in the report: "Style: <name> (changed n times this visit)". The owner's word on which to keep decides the rest: looks not wanted are deleted from the one table.
+
+Built as a module of its own (the house rule), 13-styles.js: a table of looks, each giving for a tile and for a window the ground's two colours, sheen, rim, corner radius, shadow, the words' colour and the outline of the tile aimed at; where a look uses the app's own colour (Neon's edge and glow, Colour's ground) the entry is a function of the app. 06-home.js and 04-windows.js no longer hold any colours for these: they read VRE.style when they draw. home.restyle() draws every tile's picture again and the shared outline, letting the old textures go; windows.restyle() repaints the open ones. Glass's numbers are the old literals, moved: its tiles and windows are drawn as they were (the earlier look check, which reads the tile's pixels, still passes unchanged).
+
+Windows stay dark with light words in every look, Paper included: the things apps draw inside a window (the room's plan, sliders, the video's bar) are drawn in light colours and would vanish on a light ground. A fully light Paper would mean going through each of those; left until the owner says Paper is the one.
+
+Cost: none while running; a change of style redraws twelve small canvases once. Plain draws no shadow, sheen or see-through and is the cheapest; Neon's glow is a canvas shadow, drawn once per tile, not per frame.
+
+Checks: five names, Glass first; the button goes paper, neon, colour, plain, glass, each kept, each giving every tile a new picture and one shared outline, with the same number of tiles and the same fitted name size; an unknown name changes nothing. Pixels: Paper's tile light and solid, Neon's near black, Colour's redder than blue on the first tile (Skeet's brown), Plain's solid with ink at the corner where the others are cut round; the window's edge pixel differs between looks. With the change of style made to do nothing, the pixel check fails. 179 of 179; v1 untouched, 53 of 53.
+
+Grade: 89% (asked 19 of 20; safe 19; smooth 15; body 10; owner 9; clear 9; rules 5; house 3 of 10: looks can only be judged on the phone).
