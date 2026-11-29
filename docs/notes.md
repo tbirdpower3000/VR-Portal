@@ -717,3 +717,23 @@ Not done: moving the filter to an inner box of fixed size (it may not then need 
 Checks: sharpened at 0; resting at 30 and still at 20; not yet back 150 ms after coming to 10, back by 900 ms; one rest counted; shown at 41, 44; hidden at 47; still hidden at 44; shown at 41. Both fail with the change taken out. 149 of 149; v1 39 of 39 (v1 is not touched, so the games are not).
 
 Grade: 86% (asked 14 of 20: aimed at the fault but unmeasured; safe 20; smooth 12 of 15; body 10; owner 8 of 10; clear 8 of 10; rules 5; house 9 of 10).
+
+## 29 Nov 2026: 2.31.0, the look, first pass
+
+Asked: "can you look at the specs product and see how we can make ours look as polished as that or apples head set", then "what about google glass", then "yes" to a polish pass.
+
+Read: Apple's guidelines for visionOS (materials, eyes, spatial layout): prefer translucency to opaque colour; thicker material under fine text; the rounder a thing, the easier to aim at; centres 60 points apart with 16 between; a hover that leaves part of the thing unchanged; avoid depth on text. Google's Glimmer for glasses: an outline says what is in focus; few, soft shadows in fixed levels; things fade in and out slowly so they are not lost in a moving view. Snap's own design pages could not be reached from here; from the news, its windows float in the room and are moved by hand, which ours do. The first Google Glass (from memory): one card at a time, large thin words.
+
+Done, in VRE.home and VRE.windows only:
+- tile: body 50 to 62% tint over a 35% shadow layer (the middle of a tile is about 72% opaque), a sheen over the top half, a rim bright at the top, corners of 76 in 420, a shadow of 20 below. The words carry a faint shadow of their own.
+- name: 84 px unless the widest line would pass the tile's inner width, then smaller, to 60 at least. "Surroundings" is set at 77. Before, the canvas squeezed it sideways.
+- aimed at: an outline (one texture shared by all tiles, shown only on the one), 3% growth; was 8% growth and a brightening.
+- window: 88 to 91% tint (small words need the thicker glass), sheen, rim, corners 46; buttons rounder. Opens over 200 ms by the clock.
+
+Not done, and why: no blur of the room behind (a second pass over the camera picture each frame; smooth before sharp). The tiles are not yet split into two groups (eleven now, against Snap's seven to a list): that changes how the home works and is the owner's to decide. Fixed depth levels and fades for notes are left for a second pass.
+
+Cost: the same number and size of textures as before, plus one shared outline texture; one more mesh per tile, drawn only for the tile aimed at.
+
+Checks: a tile's middle is between 55 and 84% opaque and its corner is clear; outline off, on for the one, off again; 3%; the name's picture is the same object lit or not; one outline picture for all; long name under 84 and at least 60, short name 84; a window is unseen as it opens and whole 0.7 s later, 84 to 96% opaque, clear at the corner. Against the engine as it was, the run stops at these checks. 152 of 152; v1 39 of 39, untouched.
+
+Grade: 88% (asked 17 of 20: first pass of several; safe 19; smooth 14 of 15; body 10; owner 8 of 10: shown before going live; clear 9; rules 5; house 6 of 10: untested through the lenses).

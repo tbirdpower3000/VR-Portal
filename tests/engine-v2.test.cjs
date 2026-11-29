@@ -252,6 +252,22 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
   ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 11 /* CODELAB-SKY: 10 -> 11, the Sky tile */ && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  // the look (2.31.0): see-through tiles with round corners, an outline on the one aimed at, names that fit, windows that fade in
+  {
+    const look = await pg.evaluate(async () => {
+      const K = window.__home, ic = K.home.icons, px = (c, x, y) => c.getContext('2d').getImageData(x, y, 1, 1).data[3];
+      const c0 = ic[0].mesh.material.map.image, long = ic.find((i) => i.app.name === 'Surroundings'), short = ic.find((i) => i.app.name === 'Paint');
+      const out = { mid: px(c0, 300, 215), corner: px(c0, 24, 24), fitLong: long.mesh.material.map.image.fit, fitShort: short.mesh.material.map.image.fit, rim0: ic[0].rim.visible, map0: ic[0].mesh.material.map.uuid };
+      ic[0].target.on.hover(true); out.rim1 = ic[0].rim.visible; out.scale1 = ic[0].mesh.scale.x; out.map1 = ic[0].mesh.material.map.uuid; out.others = ic.slice(1).filter((i) => i.rim.visible).length > 1; /* (the ring itself may be resting on one other tile) */
+      ic[0].target.on.hover(false); out.rim2 = ic[0].rim.visible; out.scale2 = ic[0].mesh.scale.x;
+      out.sameRim = ic.every((i) => i.rim.material.map === ic[0].rim.material.map);
+      const w = K.wins.open({ id: 'lookTest', title: 'Look', w: 0.6, h: 0.4 }); out.op0 = w.panel.material.opacity;
+      await new Promise((r) => setTimeout(r, 700)); out.op1 = w.panel.material.opacity; out.wmid = px(w.c, 300, 200); out.wcorner = px(w.c, 8, 8); w.close();
+      return out;
+    });
+    ok('the look: a tile is see-through glass (its middle lets the room through, its corner is cut round); the tile aimed at wears an outline, grows by 3% only, and its name does not change; the outline is one picture shared by all; a long name is set smaller to fit, a short one is not', look.mid > 140 && look.mid < 215 && look.corner === 0 && !look.rim0 && look.rim1 && !look.others && !look.rim2 && Math.abs(look.scale1 - 1.03) < 1e-6 && look.scale2 === 1 && look.map0 === look.map1 && look.sameRim && look.fitLong < 84 && look.fitLong >= 60 && look.fitShort === 84, JSON.stringify(look));
+    ok('the look: a window comes in softly (unseen as it opens, whole within a fifth of a second and a little), and is thicker glass than a tile, round at the corner', look.op0 === 0 && look.op1 === 1 && look.wmid > 215 && look.wmid < 245 && look.wcorner === 0, JSON.stringify([look.op0, look.op1, look.wmid, look.wcorner]));
+  }
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   // ---- two hands at home: both are found, one is followed, and it stays the same one ----
   {

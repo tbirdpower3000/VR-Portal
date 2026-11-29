@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.30.1', v2: true };
+  const VRE = { version: '2.31.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1458,11 +1458,14 @@
     function paint(w) {
       const { c, x } = w, W = c.width, H = c.height;
       x.clearRect(0, 0, W, H);
-      rr(x, 3, 3, W - 6, H - 6, 34);
+      // the same glass as the tiles, thicker: a window carries small words, so it lets less of the room through
+      rr(x, 3, 3, W - 6, H - 6, 46);
       const g = x.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, 'rgba(26,40,66,0.92)'); g.addColorStop(1, 'rgba(8,13,26,0.92)'); // dark enough that white words stand clear of whatever is behind
+      g.addColorStop(0, 'rgba(44,60,94,0.88)'); g.addColorStop(1, 'rgba(9,14,27,0.91)'); // dark enough that white words stand clear of whatever is behind
       x.fillStyle = g; x.fill();
-      x.lineWidth = 3; x.strokeStyle = 'rgba(233,238,245,0.30)'; x.stroke();
+      x.save(); x.clip(); const sheen = x.createLinearGradient(0, 0, 0, Math.min(H * 0.4, 260)); sheen.addColorStop(0, 'rgba(255,255,255,0.12)'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(0, 0, W, Math.min(H * 0.4, 260)); x.restore();
+      const rim = x.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, 'rgba(255,255,255,0.62)'); rim.addColorStop(0.4, 'rgba(255,255,255,0.22)'); rim.addColorStop(1, 'rgba(255,255,255,0.14)');
+      rr(x, 4, 4, W - 8, H - 8, 45); x.lineWidth = 3; x.strokeStyle = rim; x.stroke();
       x.fillStyle = INK; x.font = '700 54px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle';
       x.fillText(w.title, 34, 44);
       x.fillStyle = 'rgba(233,238,245,0.16)'; x.fillRect(28, 76, W - 56, 2);
@@ -1470,8 +1473,8 @@
       if (w.spec.draw) w.spec.draw(x, W, H - 84, w);
       (w.spec.spots || []).forEach((sp) => { // the parts of the window that can be picked
         const hot = w.hot === sp;
-        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(22, sp.h / 2));
-        x.fillStyle = hot ? 'rgba(255,216,138,0.28)' : 'rgba(233,238,245,0.10)'; x.fill();
+        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(30, sp.h / 2));
+        x.fillStyle = hot ? 'rgba(255,216,138,0.26)' : 'rgba(255,255,255,0.10)'; x.fill();
         x.lineWidth = hot ? 4 : 2; x.strokeStyle = hot ? GOLD : 'rgba(233,238,245,0.35)'; x.stroke();
         if (sp.slide) { // a slider: a track with a knob at its value
           const v = Math.max(0, Math.min(1, sp.value ? sp.value(w) : 0));
@@ -1568,6 +1571,11 @@
         place(w);
         paint(w);
         save();
+        // it comes in softly, over a fifth of a second by the clock (a thing that pops into a moving view is easily missed)
+        { const t0 = performance.now(), mats = [panel, bar, dotM, corner].map((m) => [m.material, m.material.opacity]);
+          mats.forEach((r) => { r[0].opacity = 0; }); w.fadeIn = 0;
+          const step = () => { const f = Math.min(1, (performance.now() - t0) / 200); w.fadeIn = f; if (list.indexOf(w) < 0) return; mats.forEach((r) => { r[0].opacity = r[1] * f; }); if (f < 1) requestAnimationFrame(step); };
+          requestAnimationFrame(step); }
         if (o.sound && o.sound.snd.on && o.sound.ac) o.sound.tone('sine', 520, 780, 0.12, 0.14, { x: w.g.position.x, y: w.g.position.y, z: w.g.position.z });
         return w;
       },
@@ -1615,17 +1623,44 @@
       // a tile carries only what can be read at a glance: its sign, and its name in letters over two degrees tall
       const c = document.createElement('canvas'); c.width = 600; c.height = 420;
       const x = c.getContext('2d'), rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
-      const g = x.createLinearGradient(0, 0, 0, 420);
-      g.addColorStop(0, 'rgba(30,46,76,0.95)'); g.addColorStop(1, 'rgba(8,13,26,0.95)');
-      rr(5, 5, 590, 410, 40); x.fillStyle = g; x.fill(); x.lineWidth = 6; x.strokeStyle = 'rgba(233,238,245,0.5)'; x.stroke();
-      x.fillStyle = app.color; x.beginPath(); x.arc(300, 104, 74, 0, 7); x.fill();
+      // Glass, as far as a phone can afford it (2.31.0; after Apple's and Google's guidance for things that float in a
+      // room: see-through before solid, round before square, a light rim and a soft shadow for depth). The room is not
+      // blurred behind it: that would be a second pass over the camera's picture at every frame. It is tinted, lit from
+      // above and rimmed, and the words carry their own faint shadow so they stand clear of a bright room.
+      const IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = 76;
+      x.save(); x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = 20; x.shadowOffsetY = 7; rr(IN, IN, CW, CH, RAD); x.fillStyle = 'rgba(8,13,26,0.35)'; x.fill(); x.restore();
+      const g = x.createLinearGradient(0, IN, 0, IN + CH);
+      g.addColorStop(0, 'rgba(58,76,112,0.50)'); g.addColorStop(1, 'rgba(12,18,34,0.62)');
+      rr(IN, IN, CW, CH, RAD); x.fillStyle = g; x.fill();
+      x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,0.17)'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore();
+      const rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, 'rgba(255,255,255,0.78)'); rim.addColorStop(0.5, 'rgba(255,255,255,0.28)'); rim.addColorStop(1, 'rgba(255,255,255,0.16)');
+      rr(IN + 2, IN + 2, CW - 4, CH - 4, RAD - 2); x.lineWidth = 4; x.strokeStyle = rim; x.stroke();
+      x.fillStyle = app.color; x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
+      { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,0.34)'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,0.4)'; x.stroke(); }
       x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 88px ' : '88px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 110);
-      x.font = '700 84px "Instrument Sans", system-ui, sans-serif';
+      x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 122);
+      /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
+      const FACE = '"Instrument Sans", system-ui, sans-serif', AW = CW - 56;
+      x.font = '700 84px ' + FACE;
       const words = app.name.split(' '); let l1 = '', l2 = '';
-      words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < 560) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
-      x.fillText(l1, 300, l2 ? 250 : 296, 570); if (l2) x.fillText(l2, 300, 342, 570);
+      words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < AW) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
+      const widest = Math.max(x.measureText(l1).width, x.measureText(l2).width), px = Math.max(60, Math.min(84, Math.floor((84 * AW) / Math.max(1, widest))));
+      c.fit = px; x.font = '700 ' + px + 'px ' + FACE;
+      x.shadowColor = 'rgba(0,0,0,0.55)'; x.shadowBlur = 8; x.shadowOffsetY = 2;
+      x.fillText(l1, 300, l2 ? 252 : 292, AW + 30); if (l2) x.fillText(l2, 300, 252 + px * 1.06, AW + 30);
+      x.shadowColor = 'transparent';
       return VRE.sharp(new THREE.CanvasTexture(c));
+    };
+    // what you are aiming at wears an outline (after Google's guidance for glasses: an outline says "this one" more
+    // plainly than a change of size, and the name on the tile does not move). One picture, shared by every tile.
+    let rimTex = null;
+    const outlineTex = () => {
+      if (rimTex) return rimTex;
+      const c = document.createElement('canvas'); c.width = 600; c.height = 420;
+      const x = c.getContext('2d'), IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = 76;
+      x.beginPath(); x.moveTo(IN + RAD, IN); x.arcTo(IN + CW, IN, IN + CW, IN + CH, RAD); x.arcTo(IN + CW, IN + CH, IN, IN + CH, RAD); x.arcTo(IN, IN + CH, IN, IN, RAD); x.arcTo(IN, IN, IN + CW, IN, RAD); x.closePath();
+      x.shadowColor = 'rgba(255,216,138,0.9)'; x.shadowBlur = 12; x.lineWidth = 9; x.strokeStyle = '#fff3d6'; x.stroke();
+      return (rimTex = VRE.sharp(new THREE.CanvasTexture(c)));
     };
     const g = new THREE.Group(), icons = [];
     o.scene.add(g);
@@ -1664,14 +1699,16 @@
       VRE.drawText(label, [app.name], { bg: false });
       label.visible = !TILE; // a tile carries its own name
       holder.add(m, label);
+      const rimM = TILE ? new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({ map: outlineTex(), transparent: true, depthTest: false, depthWrite: false })) : null;
+      if (rimM) { rimM.renderOrder = 26; rimM.visible = false; holder.add(rimM); }
       g.add(holder);
       const t = o.pointer.add({ object: m, hw: TILE ? TW / 2 : ICON * 1.08, hh: TILE ? TH / 2 : ICON * 1.08, round: !TILE, kind: 'icon', pri: 1, app, on: {
-        hover(on) { m.scale.setScalar(on ? (TILE ? 1.08 : 1.16) : 1); m.material.color.setScalar(on || !TILE ? 1 : 0.9); label.material.opacity = on ? 1 : 0.8; },
+        hover(on) { m.scale.setScalar(on ? (TILE ? 1.03 : 1.16) : 1); if (rimM) { rimM.visible = on; rimM.scale.setScalar(on ? 1.03 : 1); } m.material.color.setScalar(on || !TILE ? 1 : 0.92); label.material.opacity = on ? 1 : 0.8; },
         select() { if (app.kind === 'page') { if (o.onPage) o.onPage(VRE.fromHome(app.url), app); else location.assign(VRE.fromHome(app.url)); } else if (o.onWindow) o.onWindow(app); },
       } });
       label.material.opacity = 0.8;
-      if (TILE) m.material.color.setScalar(0.9);
-      const ic = { app, mesh: m, holder, target: t, yaw, pitch, slot: i };
+      if (TILE) m.material.color.setScalar(0.92);
+      const ic = { app, mesh: m, rim: rimM, holder, target: t, yaw, pitch, slot: i };
       icons.push(ic);
       if (MOVE) {
         let y0 = 0, p0 = 0;
