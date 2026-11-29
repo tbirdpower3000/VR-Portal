@@ -2,7 +2,7 @@
 
 At the start of any task that is more than a one-line change, load the `dispatcher` skill
 (`.claude/skills/dispatcher/SKILL.md`) and follow it: it says which bots to call without being asked (QC, efficiency,
-game design, hand-control research, builder, fractal-symmetry) and how to hand out work.
+game design, hand-control research, builder, fractal-symmetry, product engineer) and how to hand out work.
 
 Standing rules:
 - The user is not a programmer and wants little effort on their side: plain words, few questions, working results.

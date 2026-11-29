@@ -854,6 +854,28 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await pg.frameLocator('iframe').locator('body').dispatchEvent('pointerdown'); await pg.waitForTimeout(1900);
     const home2 = await inGame();
     ok('a short press of the button is the game\'s own; holding it for a second and a half goes home', tap.game && !home2.game, JSON.stringify([tap.game, home2.game]));
+    // VRE_HOST.lookDown (2.38.0, asked for by the Sky viewer, where looking down is looking at the lower sky): a hosted page may say that looking at your feet is not the way home from it
+    {
+      const inFrame = (fn) => pg.frameLocator('iframe').locator('body').evaluate(fn);
+      await tilt(0); await goIn();
+      const said = await inFrame(() => [typeof VRE.host.lookDown, VRE.host.lookDown(false), VRE.host.lookDown(), VRE.host.lookDown(null)]);
+      await pg.waitForTimeout(400); const hint2 = await inGame();
+      ok('a page run inside the home may switch off "look down to go home" for itself (it is told what is now in force); the card then says only to hold the button', said[0] === 'function' && said[1] === false && said[2] === false && said[3] === false && hint2.card && /To go home: hold the button/.test(hint2.text) && !/look down/.test(hint2.text), JSON.stringify([said, hint2.text]));
+      await tilt(60); await pg.waitForTimeout(1900); const stay = await inGame();
+      ok('...and then looking at your feet for well over a second and a half leaves the page open, with no "Going home"', stay.game && !/Going home/.test(stay.text), JSON.stringify(stay));
+      const gumL = await pg.evaluate(() => window.__gum);
+      await pg.frameLocator('iframe').locator('body').dispatchEvent('pointerdown'); await pg.waitForTimeout(1900); const heldHome = await inGame();
+      const camL = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.S.stream.getVideoTracks()[0].readyState, sh.vid.srcObject === sh.S.stream, document.querySelectorAll('iframe').length, window.__gum]; });
+      ok('...while holding the button still goes home, the page gone and the camera still on and not asked for again', !heldHome.game && camL[0] === 'live' && camL[1] === true && camL[2] === 0 && camL[3] === gumL, JSON.stringify([heldHome.game, camL]));
+      await tilt(0); await goIn(); const fresh = await inFrame(() => VRE.host.lookDown()); await pg.waitForTimeout(300); const hint3 = await inGame();
+      await tilt(60); await pg.waitForTimeout(1900); const home3 = await inGame();
+      ok('the next page run begins with looking down as the way home again: the card says so, and it works', fresh === true && /look down at your feet, or hold the button/.test(hint3.text) && !home3.game, JSON.stringify([fresh, hint3.text, home3.game]));
+      await tilt(0); await goIn(); await pg.evaluate(() => { window.__stale = window.VRE_HOST; window.VRE_HOST.back(); }); await pg.waitForTimeout(300);
+      await goIn(); const stale = await pg.evaluate(() => [window.__stale.lookDown(false), window.VRE_HOST.lookDown(), window.__stale === window.VRE_HOST]);
+      await tilt(60); await pg.waitForTimeout(1900); const home4 = await inGame();
+      ok('a page that has already gone cannot switch it off for the one now running', stale[0] === true && stale[1] === true && stale[2] === false && !home4.game, JSON.stringify([stale, home4.game]));
+      await tilt(0); await pg.evaluate(() => { delete window.__stale; }); await pg.waitForTimeout(200);
+    }
     const far = await pg.evaluate(() => [window.__home.sh.canHost('../Skeet-Game/'), window.__home.sh.canHost('https://example.org/game/')]);
     ok('only a page of this same site is run inside; any other is opened the ordinary way', far[0] === true && far[1] === false, far.join());
   }

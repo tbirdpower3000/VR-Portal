@@ -299,7 +299,7 @@
         const fr = document.createElement('iframe');
         fr.allow = 'camera; microphone; gyroscope; accelerometer; magnetometer; xr-spatial-tracking; autoplay; fullscreen; screen-wake-lock';
         fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;opacity:0;pointer-events:none';
-        const G = (S.game = { frame: fr, url, shown: false, t0: performance.now() });
+        const G = (S.game = { frame: fr, url, shown: false, t0: performance.now(), lookDown: true }); // (lookDown: does looking at your feet go home from this page; see VRE_HOST.lookDown)
         // The way home from inside a game, without taking the viewer off, the same in every game and at any moment:
         // look down at your feet and keep looking for a second and a half, or hold the viewer's button for as long.
         // A card in each eye says so when the game starts, and fills while you do either. (After a round a game waits
@@ -313,11 +313,11 @@
           const t = performance.now();
           head.apply(); // (nothing is drawn here meanwhile; this only reads which way the head is turned)
           const pitch = Math.asin(Math.max(-1, Math.min(1, wf.set(0, 0, -1).applyQuaternion(camera.quaternion).y))) / D;
-          downSince = pitch < LOOK_DOWN ? downSince || t : 0;
+          downSince = G.lookDown && pitch < LOOK_DOWN ? downSince || t : 0;
           const held = Math.max(downSince ? t - downSince : 0, pressSince ? t - pressSince : 0);
           if (held >= HOLD_MS) return window.VRE_HOST && window.VRE_HOST.back();
           if (held > 250) card('Going home\u2026', held / HOLD_MS);
-          else if (t < hintUntil) card('To go home: look down at your feet, or hold the button', null);
+          else if (t < hintUntil) card(G.lookDown ? 'To go home: look down at your feet, or hold the button' : 'To go home: hold the button', null);
           else card('', 0);
         };
         const press = () => { pressSince = performance.now(); }, lift = () => { pressSince = 0; };
@@ -376,6 +376,12 @@
           stream: S.stream ? { active: true, id: S.stream.id, lent: true, getTracks: () => [], getAudioTracks: () => [], getVideoTracks: () => S.stream.getVideoTracks().map((t) => ({ label: t.label, kind: t.kind, readyState: t.readyState, getSettings: () => t.getSettings(), getCapabilities: () => (t.getCapabilities ? t.getCapabilities() : {}), applyConstraints: async () => {}, stop() {} })) } : null,
           audio: sound.ac, info,
           ready: show,
+          // For a page in which looking down is part of its use (a sky all round you, the ground under your feet):
+          // lookDown(false) and looking at your feet no longer goes home from this page; holding the button still
+          // does, and the card says only that. lookDown(true) puts it back; lookDown() changes nothing. All three
+          // answer with what is now in force. It belongs to this one running of this one page: the next page begins
+          // with it on, and a call from a page that is no longer the one running changes nothing (and is told "on").
+          lookDown(on) { if (S.game !== G) return true; if (on != null) { G.lookDown = !!on; if (!G.lookDown) downSince = 0; } return G.lookDown; },
           back() {
             if (S.game !== G) return;
             window.removeEventListener('deviceorientation', pass);

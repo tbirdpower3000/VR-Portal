@@ -876,3 +876,19 @@ Read:
 A cause of the second hand dropping out that light will not cure: to find a hand at arm's length through the widest lens, the finder is given half the picture, enlarged. Two hands apart do not fit in one such half; the box round both shows each too small to find. So one hand is followed and the other is looked for in the whole picture one look in eight, where it is too small. The mend would be to give each hand its own part of the picture on alternate looks (each then seen 15 times a second, carried forward between). It breaks the finder's frame-to-frame tracking, so each look may cost more. Not built: to be decided after a run with the lights on.
 
 Also: the check of Paint's both-hands brush named the hands left and right, but the stand-in finder does not put its hands where the page looks, so which was which changed from run to run (it failed once in three). It now follows whichever brush the first pinch put down. VRE.handCursors' own checks cover left and right.
+
+## 29 Nov 2026: 2.38.0, VRE_HOST.lookDown; and a product engineer bot
+
+The owner passed on a request from Code Lab (the Sky viewer's maker, which does not change the engine): a hook so that a hosted page can say looking down is not the way home from it. Built as asked, in v2/src/parts/10-shell.js only:
+- the game object made by play() carries lookDown: true;
+- watch() counts looking past 48 degrees down only while it is true; the hint card's words follow it;
+- VRE_HOST.lookDown(on): a call from a page that is not the one running answers true and changes nothing; otherwise a boolean sets it (and forgets any looking-down already counted), nothing or null leaves it, and it answers with what is in force.
+It needs no reset code: it lives on the game object, which is made anew by each play().
+
+Checks, the five asked for: answers false and the card says "hold the button", not "look down"; 60 degrees down for 1.9 s leaves the page open; the button held 1.9 s still goes home, the frame gone and the camera live and not asked for again; the next page begins with it on and looking down takes it home; a host object kept from a page that has gone, called after another has started, answers true and does not affect it. With the watch made to ignore the setting, the second fails. 173 of 173. v1 untouched.
+
+The Sky viewer in this repository (v0.1.2) does not yet call it; Code Lab's later versions are said to, and to cope without.
+
+The product engineer bot: asked for in the same message. Written as the bot that owns what to build and in what size, and that closes the loop from the phone's report (the other bots each own one stretch: right, fast, fun, well built). Its rules come from how this project has actually gone today: seven things shipped behind buttons, one report back, made in the dark, that could judge none of them. So: the smallest thing that can be tried; one idea per button, off to begin with; name the report line that will tell us before building; read the conditions of a report before its numbers; a verdict for each waiting thing (keep, tune, unclear, remove); and no new idea while five or more wait. It is in the dispatcher's table and named in CLAUDE.md.
+
+Grade: 90% (asked 19 of 20; safe 20; smooth 15; body 10; owner 9; clear 9; rules 5; house 3 of 10: not tried on the phone, and Sky's own use of the hook is not in this repository yet).

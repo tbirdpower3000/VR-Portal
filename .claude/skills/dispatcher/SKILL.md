@@ -20,11 +20,13 @@ what each found. Calling the right one unasked is the job; asking "shall I use t
 | Where code should live, shared engine, repeated code, new repo or module | **fractal-symmetry-design-bot** | When the same thing now exists in two places, or a new piece is being added to the engine |
 | Maps and planetary data sources, licences | **planetary-maps-bot** | Before adding any data |
 | The camera: opening, lending, sharing, stopping; a game asking for it again; black or frozen picture; hand lost after a switch | **camera-handoff-bot** | Before any change that touches a camera, and before adding a game to the home screen |
+| What to build next; is it worth it; planning a feature from an idea; what is waiting to be tried; a report back from the phone | **product-engineer-bot** | Before a new feature is started, and every time a report comes back |
 | Running or screenshotting a game | **run-skeet-game**, **run-vr-fruitslicer** | Every game change, before pushing |
 
 More than one row usually applies. Typical chains:
 - **Bug in VR:** reproduce → fix → qc-bot → tests → ship.
 - **"It feels bad":** efficiency-bot (is it frame time?) → hand-control-research-bot or game-design-bot (is it the input or the design?) → fix → qc-bot.
+- **A new idea:** product-engineer-bot (smallest version, how we will know) → builder-dev-bot → qc-bot → ship behind a button → the phone's report → product-engineer-bot (keep, tune or remove).
 - **New shared piece:** builder-dev-bot (spec, tests) → fractal-symmetry-design-bot (where it lives) → qc-bot.
 
 ## 2. Hand out the work properly
@@ -47,7 +49,7 @@ QC bot once did not), say so, do the job the plain way, and offer to create it. 
 ## 4. Keep this list true
 
 When a bot is added, renamed or retired, update the table. Bots that live in this repo (`.claude/skills/`):
-game-design-bot, qc-bot, efficiency-bot, camera-handoff-bot, dispatcher. Bots on the user's account: builder-dev-bot,
+game-design-bot, qc-bot, efficiency-bot, camera-handoff-bot, product-engineer-bot, grader, dispatcher. Bots on the user's account: builder-dev-bot,
 fractal-symmetry-design-bot, hand-control-research-bot, planetary-maps-bot.
 
 ## Rules

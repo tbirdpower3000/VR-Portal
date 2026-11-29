@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.37.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.38.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.7.3) plus the parts below, so everything above is in it. The games still load v1. v2 has been tried on a
 phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The notes run through the current version,
@@ -94,6 +94,10 @@ phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The not
 **29 Nov 2026: older versions kept on the site.** Three earlier versions of the home screen are kept whole under `older/` (their page, their app list, their engine), and the start page links to them with plain links: 2.29.0 (before Settings and the light ranger), 2.25.0 (video confirmed on the phone), 2.16.1 (camera confirmed on the phone). If the current version will not start, one of those is a tap away. `node scripts/keep-version.cjs <git ref> "<note>"` keeps another and drops the oldest.
 
 **29 Nov 2026: Settings, and a light ranger (home page).** The wall of tiles is now nine things to do. Hand control, Dev view, Front camera, Status and About, which were tiles of their own, are buttons in a **Settings** window. New tile **Light ranger**: the torch is pulsed slowly and the middle of the camera's picture measured with it on and off; the difference is the torch's own light coming back, which thins with the square of the distance. Told once that a wall is one metre off, it reads other distances from that (a quarter of the light, two metres). It cannot time the light (a camera is millions of times too slow), it is fooled by dark and pale things, and it works only where the browser lets a page switch the torch.
+
+**2.38.0 (29 Nov 2026): `VRE_HOST.lookDown(on)`, asked for by Code Lab for the Sky viewer.** Every page run inside the home could be left by looking at your feet for a second and a half. In the Sky viewer, looking down is looking at the lower sky, so the home took you away mid-use. A page run inside the home may now call `VRE.host.lookDown(false)`: looking down no longer goes home from it, holding the button still does, and the card says "To go home: hold the button". `lookDown(true)` puts it back; `lookDown()` changes nothing; each answers with what is in force. It belongs to that one running of that one page: the next page begins with it on, and a page that has gone cannot change it for the one now running. Nothing in v1 changed, and pages that do not ask are as they were.
+
+**29 Nov 2026: a product engineer bot** (`.claude/skills/product-engineer-bot/`): decides what to build next and how small, ships it as a thing to try behind a button, and reads the phone's report to keep, tune or remove it. Listed in the dispatcher.
 
 **29 Nov 2026: v2's source in modules (no change to what runs).** The one 1,700-line file of what only v2 has is now twelve, one part each, in `v2/src/parts/`: sizes, pinch, pointer, windows, apps, home, sky, passthrough, floor, shell, paint, video. The build joins them in the order of their names and gives the same `v2/vr-engine.js`, byte for byte; it also reads each part by itself and names the file with a slip in it. New parts are new files.
 
