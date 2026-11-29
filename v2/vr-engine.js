@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.21.3' };
+  const VRE = { version: '2.22.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -623,8 +623,9 @@
           recentre = false; api.jumped = true;
         }
         camera.quaternion.copy(yawQ).multiply(devQ);
-      } else if (drag.q) camera.quaternion.fromArray(drag.q).normalize(); // a replayed head, in tests
+      } else if (drag.q) { if (recentre) { recentre = false; api.jumped = true; } camera.quaternion.fromArray(drag.q).normalize(); } // a replayed head, in tests
       else {
+        if (recentre) { recentre = false; api.jumped = true; } // (straight ahead set again while dragging to look: said too, so what follows the view can follow)
         eul.set(drag.pitch, drag.yaw, 0, 'YXZ');
         camera.quaternion.setFromEuler(eul);
       }
@@ -1110,6 +1111,8 @@
 
     const api = {
       state: P, ring,
+      // the view has jumped of itself: what the ring was brought to is forgotten, and nothing is armed for ms
+      settle(ms) { P.armedT = null; P.armed = false; P.dwellOn = null; P.noArm = performance.now() + (ms || 1500); },
       add(t) { t.on = t.on || {}; if (t.hh == null) t.hh = t.hw; P.targets.push(t); return t; },
       remove(t) { const i = P.targets.indexOf(t); if (i >= 0) P.targets.splice(i, 1); if (P.hover === t) setHover(null); if (P.lock === t) { P.lock = null; P.down = false; } if (P.carry === t) P.carry = null; },
       // how many degrees of the view a target covers (its smaller side), from where the camera is
@@ -1121,22 +1124,24 @@
         P.seen = seen;
         P.mode = o.allowDwell !== false && now - P.lastSeen > NO_HAND_MS ? 'dwell' : 'pinch';
         const h = cast();
-        // Was the head moving just now? Resting the ring picks a thing only if the ring was brought to it. A thing that
-        // appears under a ring that is already still (the tile straight ahead when the room first shows, or when the
-        // tiles come back after a window closes) is not picked: on the phone (29 Nov 2026) the tile straight ahead at
-        // Start, the video screen, launched itself every time, and the home's tiles stepped aside for it.
-        // "Moving": two degrees of travel inside four tenths of a second. A slow drift does not count.
-        // (On a machine drawing slowly the four tenths stretch to two pictures' worth, so a turn made between two pictures still counts.)
-        const span = Math.max(400, (now - (P.updAt || now)) * 2.2); P.updAt = now;
-        if (!P.mref) { P.mref = fwd.clone(); P.mrefAt = now; }
-        else if (fwd.angleTo(P.mref) / D > 2) { if (now - P.mrefAt < span) P.movedAt = now; P.mref.copy(fwd); P.mrefAt = now; }
-        else if (now - P.mrefAt > 300) { P.mref.copy(fwd); P.mrefAt = now; }
+        // Resting the ring picks a thing only if the ring was brought to it: the ring crossed onto a thing that was
+        // already there. A thing that appears under a ring that is already resting (the tile straight ahead when the
+        // room first shows, tiles coming back when a window closes, a window opening) is not picked: on the phone
+        // (29 Nov 2026) the tile straight ahead at Start, the video screen, launched itself every time.
+        //   - "already there": in view before the ring came onto it (by a few pictures: 150 ms). A thing that appears
+        //     under the ring is lit in the very picture it appears, so the two moments coincide;
+        //   - it is remembered by which thing it was, so slipping off its edge and back changes nothing;
+        //   - when the view jumps of itself (straight ahead set again, a game handing back, the room first
+        //     appearing) nothing can be armed for a while, and what was armed is forgotten: see settle().
+        // (An earlier rule judged by how fast the head was turning. It let a tile launch after a game, after Recenter
+        // and while the viewer was still being seated, and missed a slow, careful approach: the QC bot's review.)
+        if (P.updAt == null) api.settle(3000); else if (now - P.updAt > 1000) api.settle(1500); // (first picture; or back after a pause)
+        P.updAt = now;
+        for (let i = 0; i < P.targets.length; i++) { const t = P.targets[i]; if (shown(t.object)) { if (!t.since) t.since = now; } else t.since = 0; }
+        const was = P.hover;
         if (!P.down && !P.carry) setHover(h);
         else P.hit = h && h.t === (P.lock || P.carry) ? { x: h.x, y: h.y, s: h.s } : P.hit;
-        // The thing the ring was brought to is remembered by name, not by the moment: a ring that slips off its edge
-        // for an instant and back (a head is never quite still) has still been brought to it. It is forgotten when
-        // the thing stops being shown, so a tile that comes back under a still ring starts afresh.
-        if (P.hover && now - (P.movedAt || -1e9) < 600) P.armedT = P.hover;
+        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150) P.armedT = P.hover;
         if (P.armedT && !shown(P.armedT.object)) P.armedT = null;
         P.armed = !!P.hover && P.armedT === P.hover;
         P.fill = 0;
@@ -1740,7 +1745,7 @@
       if (S.hands && !S.handsOff) { lookForHand(now); if (hand.seen && now - hand.t > 500) { hand.seen = false; hand.pinch = pinch.feed(null); } }
       else if (hand.seen || hand.pinch) { hand.seen = false; hand.pinch = pinch.feed(null); }
       if (S.counting) VRE.drawText(noteM, ['Put the phone in the viewer', 'Starting in ' + Math.max(1, Math.ceil((S.count - now) / 1000))]);
-      else { pointer.update(now, { pinch: hand.pinch, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
+      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
       if (sound.listen) sound.listen();
       if (o.onFrame) o.onFrame(now, Math.min(0.1, gap / 1000), sh);
       const w = S.w, h = S.h;
@@ -2082,6 +2087,7 @@
     const VID_FIRST = 'aqz-KE-bpKQ'; // a free film (Big Buck Bunny, from the Blender Foundation), until the owner pastes a link
     function closeVideo() {
       if (!VID.on) return;
+      VID.hold = ''; VID.holdWhy = ''; VID.apart = false; VID.offAt = 0; VID.grace = 0; VID.mv = null; VID.userPaused = false; VID.rate = 1; // (a hold does not outlive its video)
       VID.inFront = null; VID.fade = null; VID.busyAt = null; VID.dim = false; if (VID.btns === false && opts && opts.onFade) opts.onFade(true); VID.btns = true;
       VID.on = false; VID.closedAt = performance.now(); clearInterval(VID.timer);
       VID.players.forEach((p) => { try { p.destroy(); } catch (e) {} });
@@ -2253,21 +2259,27 @@
           // loading is given two and a half seconds, and after a rejoining nothing is judged for three.
           const slow = !held && !aClock && !bClock && st !== -1 && sB !== -1 && !(st === 2 && VID.hold !== 'a') && (st === 3 || sB === 3 || st === 5 || sB === 5);
           if (off) VID.offAt = VID.offAt || now2; else VID.offAt = 0;
-          if (off && now2 - VID.offAt > (slow ? 2500 : 900) && now2 - VID.offAt < 150000) {
+          const gaveUp = off && now2 - VID.offAt >= (VID.giveUpMs || 150000); // (two and a half minutes: stop waiting, show both, and leave them be for a minute)
+          if (off && !gaveUp && now2 - VID.offAt > (slow ? 2500 : 900)) {
             if (!VID.apart) { VID.apart = true; VID.log.adverts = (VID.log.adverts || 0) + 1; VID.told = false; }
             if (!VID.told && now2 - VID.offAt > 4000) { VID.told = true; sh.note(['An advert, or loading,', 'in one eye: one moment'], 3500); } // (said only if it lasts: a video is often a second or two in starting)
             if (!held && bOut && !aOut) { VID.hold = 'a'; VID.holdWhy = bState ? 'state' : 'clock'; }       // the right eye has the advert: the left waits
             else if (!held && aOut && !bOut) { VID.hold = 'b'; VID.holdWhy = aState ? 'state' : 'clock'; }  // the left eye has the advert: the right waits
-            if (VID.hold === 'a') { if (st === 1) a.pauseVideo(); E0.blank = true; E1.blank = false; }
-            else if (VID.hold === 'b') { if (sB === 1) b.pauseVideo(); E1.blank = true; E0.blank = false; }
+            // (the eye being waited for is asked to play every two seconds: one that never started would otherwise never start)
+            const nudge = now2 - (VID.nudgeAt || 0) > 2000; if (nudge) VID.nudgeAt = now2;
+            if (VID.hold === 'a') { if (st === 1) a.pauseVideo(); E0.blank = true; E1.blank = false; if (nudge && sB !== 1) { try { b.playVideo(); } catch (err) {} } }
+            else if (VID.hold === 'b') { if (sB === 1) b.pauseVideo(); E1.blank = true; E0.blank = false; if (nudge && st !== 1) { try { a.playVideo(); } catch (err) {} } }
             else { E1.blank = true; E0.blank = false; }                                                    // an advert each: the left one is watched
             return;
           }
-          if (VID.apart && !off) { // both are ready: together again
-            VID.apart = false; E0.blank = false; E1.blank = false;
-            const was = VID.hold; VID.hold = ''; VID.holdWhy = ''; mv[0].at = mv[1].at = now2; VID.grace = now2 + 3000; // (and three seconds' grace before anything is judged again)
-            if (was === 'a') a.playVideo();
-            b.seekTo((a.getCurrentTime() || 0) + 0.05, true); if (b.getPlayerState() !== 1) b.playVideo();
+          if (VID.apart && (!off || gaveUp)) { // both are ready: together again (or the wait has been given up)
+            VID.apart = false; E0.blank = false; E1.blank = false; VID.offAt = 0;
+            const was = VID.hold; VID.hold = ''; VID.holdWhy = ''; mv[0].at = mv[1].at = now2; VID.grace = now2 + (gaveUp ? 60000 : 3000); // (grace before anything is judged again)
+            if (gaveUp) VID.log.gaveUp = (VID.log.gaveUp || 0) + 1;
+            if (was === 'a' || (gaveUp && a.getPlayerState() !== 1)) a.playVideo();
+            const tNow = a.getCurrentTime() || 0;
+            if (Math.abs(tNow - (b.getCurrentTime() || 0)) > 0.6) b.seekTo(tNow + 0.05, true); // (a jump sets the player loading; within reach, the speed step below closes it instead)
+            if (b.getPlayerState() !== 1) b.playVideo();
             return;
           }
           if (!VID.apart) { if (E0) E0.blank = false; if (E1) E1.blank = false; }

@@ -364,7 +364,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
         window.YT = { Player: function (el, o) { const P = this, f = document.createElement('div'); f.className = 'fakeYT'; f.style.cssText = 'width:' + o.width + 'px;height:' + o.height + 'px;background:#246'; el.replaceWith(f);
           P.calls = []; P.state = -1; P.t = 0; P.muted = true; P.id = o.videoId;
           P.idx = 0; P.list = (o.playerVars || {}).list || ''; P.getPlaylistIndex = () => (P.list ? P.idx : -1); P.getVideoData = () => ({ title: 'Film ' + P.idx, author: 'Stub Author', video_id: P.id });
-          ['playVideo', 'pauseVideo', 'mute', 'unMute', 'setVolume', 'seekTo', 'destroy', 'nextVideo', 'previousVideo', 'playVideoAt'].forEach((k) => (P[k] = function (a) { P.calls.push(k); if (k === 'nextVideo') P.idx++; if (k === 'previousVideo') P.idx = Math.max(0, P.idx - 1); if (k === 'playVideoAt') P.idx = a; if (k === 'playVideo') { P.state = 1; o.events.onStateChange({ data: 1 }); } if (k === 'pauseVideo') { P.state = 2; o.events.onStateChange({ data: 2 }); } if (k === 'unMute') P.muted = false; if (k === 'mute') P.muted = true; if (k === 'seekTo') P.t = a; }));
+          ['playVideo', 'pauseVideo', 'mute', 'unMute', 'setVolume', 'seekTo', 'destroy', 'nextVideo', 'previousVideo', 'playVideoAt'].forEach((k) => (P[k] = function (a) { P.calls.push(k); if (k === 'playVideo' && P.adv) return; if (k === 'nextVideo') P.idx++; if (k === 'previousVideo') P.idx = Math.max(0, P.idx - 1); if (k === 'playVideoAt') P.idx = a; if (k === 'playVideo') { P.state = 1; o.events.onStateChange({ data: 1 }); } if (k === 'pauseVideo') { P.state = 2; o.events.onStateChange({ data: 2 }); } if (k === 'unMute') P.muted = false; if (k === 'mute') P.muted = true; if (k === 'seekTo') P.t = a; }));
           P.getIframe = () => f; P.setSize = (w, h2) => { P.size = [w, h2]; }; P.getPlayerState = () => P.state; P.getCurrentTime = () => P.t; P.isMuted = () => P.muted; P.dur = 100; P.getDuration = () => P.dur; P.setPlaybackRate = (r) => { P.rate = r; }; P.loadVideoById = (v) => { P.calls.push('load:' + v); P.id = v; P.t = 0; P.state = 1; }; P.finish = () => { P.t = 100; P.state = 0; o.events.onStateChange({ data: 0 }); }; P.start = (o.playerVars || {}).start || 0; P.w = o.width; (window.__yt = window.__yt || []).push(P); setTimeout(() => o.events.onReady({ target: P }), 30); } };
         if (window.onYouTubeIframeAPIReady) window.onYouTubeIframeAPIReady();` }));
       const ids = await pg.evaluate(() => [window.__vid.vidId('https://www.youtube.com/watch?v=abcdefghijk&t=3'), window.__vid.vidId('https://youtu.be/ABCDEFGHIJK'), window.__vid.vidId('nonsense')]);
@@ -388,18 +388,18 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
         const eyes = () => pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; return { st: Y.map((p) => p.state), t: Y.map((p) => +p.t.toFixed(2)), blank: V.eyes.map((E) => !!E.blank), vis: V.eyes.map((E) => E.hold.style.visibility), rate: Y[1].rate || 1, hold: V.hold || '', ads: V.log.adverts || 0 }; });
         await pg.evaluate(() => { const Y = window.__yt; Y[0].playVideo(); Y[0].t = 40; Y[1].t = 40; Y[0].dur = Y[1].dur = 100; }); await aim(0); await pg.waitForTimeout(900);
         const e0 = await eyes();
-        await pg.evaluate(() => { const Y = window.__yt; Y[1].state = -1; Y[1].t = 0; }); await pg.waitForTimeout(400); // an advert begins in the right eye: it stops "playing", and reports the same length as ever
+        await pg.evaluate(() => { const Y = window.__yt; Y[1].adv = true; Y[1].state = -1; Y[1].t = 0; }); await pg.waitForTimeout(400); // an advert begins in the right eye: it stops "playing", and reports the same length as ever
         const early = await eyes();
         await pg.waitForTimeout(1500);
         const e1 = await eyes();
-        await pg.evaluate(() => { const Y = window.__yt; Y[1].state = 1; Y[1].t = 0; }); await pg.waitForTimeout(700);     // it ends, and the video starts in that eye
+        await pg.evaluate(() => { const Y = window.__yt; Y[1].adv = false; Y[1].state = 1; Y[1].t = 0; }); await pg.waitForTimeout(700);     // it ends, and the video starts in that eye
         const e2 = await eyes();
         ok('an advert in the right eye (it stops playing while the left plays on): nothing is done in the first half second; then the left eye is held and blanked while the advert stays in view; when the right eye plays again both carry on from the same moment', e0.blank.join() === 'false,false' && early.st[0] === 1 && early.blank.join() === 'false,false' && e1.st[0] === 2 && e1.blank.join() === 'true,false' && e1.vis.join() === 'hidden,visible' && e1.hold === 'a' && e1.ads === e0.ads + 1 && e2.st.join() === '1,1' && e2.blank.join() === 'false,false' && e2.vis.join() === 'visible,visible' && Math.abs(e2.t[1] - e2.t[0]) < 0.1 && e2.hold === '', JSON.stringify({ early, e1, e2 }));
         // the other way round, as in the phone's screenshot: the advert in the left eye, the video running on in the right
         await pg.waitForTimeout(3200); // (after a rejoining nothing is judged for three seconds)
-        await pg.evaluate(() => { const Y = window.__yt; Y[0].state = -1; Y[0].t = 3; Y[1].t = 3; }); await pg.waitForTimeout(2400);
+        await pg.evaluate(() => { const Y = window.__yt; Y[0].adv = true; Y[0].state = -1; Y[0].t = 3; Y[1].t = 3; }); await pg.waitForTimeout(2400);
         const l1 = await eyes();
-        await pg.evaluate(() => { const Y = window.__yt; Y[0].state = 1; Y[0].t = 0; }); await pg.waitForTimeout(700);
+        await pg.evaluate(() => { const Y = window.__yt; Y[0].adv = false; Y[0].state = 1; Y[0].t = 0; }); await pg.waitForTimeout(700);
         const l2 = await eyes();
         ok('an advert in the left eye: the right eye is held and blanked, the advert stays in view on the left; afterwards both play from the left eye\'s moment', l1.st[1] === 2 && l1.blank.join() === 'false,true' && l1.vis.join() === 'visible,hidden' && l1.hold === 'b' && l2.st.join() === '1,1' && l2.blank.join() === 'false,false' && Math.abs(l2.t[1] - l2.t[0]) < 0.1 && l2.hold === '', JSON.stringify({ l1, l2 }));
         // loading for a moment (as after winding) is not an advert: an eye that is only loading for a second and a half is left alone
@@ -460,6 +460,19 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
           const w1 = K.wins.get('video'); w1.yaw += 90 * D; await new Promise((r) => setTimeout(r, 200)); const lost = off();
           sh.head.recenter(); await new Promise((r) => setTimeout(r, 400)); return { opened, lost, again: off() }; });
         ok('the video opens with its middle straight in front of you though its window was last left behind and far below; lost to one side, Recenter brings it back in front', front.opened[0] < 1 && Math.abs(front.opened[1]) < 9 && front.lost[0] > 80 && front.again[0] < 1 && Math.abs(front.again[1]) < 9, JSON.stringify(front));
+      }
+      // ---- the QC bot's cases for the two eyes: a wait that is given up really lets go; closing during a hold leaves nothing behind ----
+      {
+        const eyes2 = () => pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; return { st: Y.map((p) => p.state), blank: V.eyes.map((E) => !!E.blank), hold: V.hold || '', apart: !!V.apart, gave: V.log.gaveUp || 0, grace: Math.round((V.grace || 0) - performance.now()) }; });
+        await pg.evaluate(() => { const V = window.__vid.VID, Y = window.__yt; V.grace = 0; V.giveUpMs = 3000; Y[0].playVideo(); Y[1].adv = true; Y[1].state = -1; }); // the right eye will not start, whatever it is told
+        await pg.waitForTimeout(1800); const h1 = await eyes2();
+        const nudged = await pg.evaluate(() => window.__yt[1].calls.filter((c) => c === 'playVideo').length);
+        await pg.waitForTimeout(2600); const h2 = await eyes2();
+        ok('an eye that never comes good: the other is held and it is asked to play again meanwhile; when the wait is given up both eyes are shown, the left plays on, and nothing is judged for a minute', h1.hold === 'a' && h1.blank.join() === 'true,false' && nudged >= 1 && h2.hold === '' && h2.blank.join() === 'false,false' && h2.st[0] === 1 && h2.gave === 1 && h2.grace > 50000, JSON.stringify({ h1, nudged, h2 }));
+        await pg.evaluate(() => { const V = window.__vid.VID; V.grace = 0; V.giveUpMs = 0; }); await pg.waitForTimeout(1500); const h3 = await eyes2(); // held again
+        await pg.evaluate(() => { window.__vid.closeVideo(); window.__yt = []; window.__home.APPS.video(); }); await pg.waitForTimeout(900);
+        const h4 = await pg.evaluate(() => { const V = window.__vid.VID; return { hold: V.hold || '', apart: !!V.apart, blank: V.eyes.map((E) => !!E.blank), st: window.__yt.map((p) => p.state) }; });
+        ok('closing the video during a hold leaves nothing behind: opened again, both eyes play and neither is blanked', h3.hold === 'a' && h4.hold === '' && h4.apart === false && h4.blank.join() === 'false,false' && h4.st.join() === '1,1', JSON.stringify({ h3: h3.hold, h4 }));
       }
       // winding through the video: the bar along the top of the window, slid by a pinch and a turn of the head
       const wind = await pg.evaluate(async () => { const s = window.__home.wins.get('video').spec.spots.find((x) => x.id === 'wind'), P = window.__yt[0]; P.t = 10; const l0 = s.label(), v0 = s.value(); const n0 = P.calls.filter((c) => c === 'seekTo').length; for (let i = 0; i < 10; i++) s.slide(0.5 + i * 0.01); const burst = P.calls.filter((c) => c === 'seekTo').length - n0; await new Promise((r) => setTimeout(r, 900)); return { l0, v0, burst, t: P.t, other: window.__yt[1].t, label: s.label() }; });
@@ -627,6 +640,29 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await pr.evaluate(() => { const w = window.__home.wins.get('about'); if (w) w.close(); }); await pr.waitForTimeout(3500);
     const back = await pr.evaluate(() => ({ wins: window.__home.wins.list.map((w) => w.id).join(), tiles: window.__home.home.shown, hover: !!window.__home.sh.pointer.state.hover }));
     ok('a small shift of the ring on the tile it was brought to still picks it; and when that window closes and the tiles come back under the still ring, nothing launches again', slip === 'about' && back.wins === '' && back.tiles === true, JSON.stringify({ slip, back, slipSt }));
+    // ---- the QC bot's cases (29 Nov): the view jumping of itself must arm nothing; a slow, careful approach must still pick ----
+    const opened = () => pr.evaluate(() => window.__home.wins.list.map((w) => w.id).join());
+    const closeAll = () => pr.evaluate(() => { window.__home.wins.closeAll(); });
+    const dirOf = (app) => pr.evaluate((a) => { const o = window.__home.home.icons.find((i) => i.app.app === a || i.app.name === a).mesh; o.updateWorldMatrix(true, false); const q = new THREE.Vector3().applyMatrix4(o.matrixWorld).normalize(); return [-Math.atan2(q.x, -q.z) * 57.29578, Math.asin(q.y) * 57.29578]; }, app);
+    const look = (y, pch) => pr.evaluate(([yy, pp]) => window.__home.sh.head.test.look(yy, pp), [y, pch]);
+    await closeAll(); await pr.waitForTimeout(400); await look(70, 40); await pr.waitForTimeout(700); // off in empty space
+    // (1) back after a pause (as when a game hands back): the first picture finds the ring on a tile it did not come to
+    const st1 = await dirOf('status');
+    await pr.evaluate(() => { window.__home.sh.pointer.state.updAt -= 5000; }); await look(st1[0], st1[1]); await pr.waitForTimeout(3200);
+    const q1 = await opened();
+    // (2) straight ahead set again, and the view lands on a tile
+    await look(70, 40); await pr.waitForTimeout(700);
+    await pr.evaluate(([y, pch]) => { const sh = window.__home.sh; sh.head.recenter(); sh.head.test.look(y, pch); }, st1); await pr.waitForTimeout(3200);
+    const q2 = await opened(), jumpedSeen = await pr.evaluate(() => window.__home.sh.pointer.state.noArm > 0);
+    ok('the view jumping of itself arms nothing: back after a pause with the ring on a tile, and straight ahead set again onto a tile, three seconds each, and nothing has opened', q1 === '' && q2 === '' && jumpedSeen, JSON.stringify({ q1, q2 }));
+    // (3) a slow, careful approach from empty space onto a tile (about four degrees a second) is picked
+    const ab = await dirOf('about');
+    await look(70, 40); await pr.waitForTimeout(2200);
+    for (let i = 14; i >= 0; i--) { await look(ab[0] + i * 0.9, ab[1]); await pr.waitForTimeout(220); }
+    await pr.waitForTimeout(1500);
+    const q3 = await opened();
+    ok('a slow, careful approach onto a tile, four degrees a second, is picked when the ring rests there', q3 === 'about', q3);
+    await closeAll();
     await ctx.close();
   }
   // ---- a sideways page whose browser says it is upright (an iPhone page opened from the home screen icon, phone already on its side) ----

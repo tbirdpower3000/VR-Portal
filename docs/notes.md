@@ -498,3 +498,17 @@ On GitHub's machine the check "a tile the ring is brought to and rested on is st
 Checks added: a small shift on the tile still picks it; when its window closes and the tiles come back under the still ring, nothing launches. The site was live with a red check for about twenty minutes (rule 7); what was live could only fail to pick by resting, not misbehave otherwise.
 
 Also: I broke the engine's syntax for one run by putting lines between an `if` and its `else`; `node --check` is now run before the tests.
+
+## 29 Nov 2026: 2.22.0: the QC bot's review of 2.21.3, and what was done about it
+
+Asked for by the owner. The review (read-only, a separate agent; 126 of 126 locally, twice) graded the rest-to-pick change 70, the video-in-front change 90, the two-eye logic 70.
+
+Rest to pick. The GitHub failures were the test's own: its head moves in one instant jump, and the rule timed the turn against a reference refreshed every 300 ms, so a jump at the wrong moment of that cycle on a machine with slower pictures was not counted (6 of 12 missed with pictures forced 150 ms apart; a smooth turn never missed). But it also found three ways a tile still launched itself (after a game hands back, after resting on the Recenter tile, and with the head still moving as the count ends) and that a slow approach (under about 5 degrees a second) was never picked. All four come from judging by speed. So speed is gone. The rule now: the ring crossed onto a thing that was already in view (by 150 ms; a thing that appears under the ring is lit in the picture it appears in). `pointer.settle(ms)` forgets what was armed and arms nothing for a while; it is called for the first picture (3 s), after any gap of over a second between pictures (1.5 s), and whenever the head part says the view jumped (1.5 s). The head part now says so without motion sensors too.
+
+Two eyes. Fixed as the review said: at the give-up time (150 s) the rejoin is really run and nothing judged for a minute (before, it merely stopped acting and the held eye stayed dark for good); the eye waited for is asked to play every two seconds; closing the video clears the hold; on rejoining, the right eye is jumped only if more than 0.6 s out.
+
+Left as notes, not fixed: Recenter pulls back a screen placed high on purpose; winding for over two seconds on a fast line can blank an eye and count a false "advert"; if the right eye's video ends first it restarts for the last half second.
+
+Checks added: back after a pause with the ring on a tile, and Recenter onto a tile: nothing opens in three seconds; a four-degrees-a-second approach is picked; an eye that never comes good is nudged, given up on, both shown, the left playing, a minute's grace; closing during a hold leaves nothing behind. With the fixes out, three of these fail; the close-during-a-hold check passes either way in the rig (the new video's players start at once), so that fix rests on reading, not on a failing check.
+
+Grade: 88% (asked 18 of 20; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 5 of 10: the fourth push on one fault).
