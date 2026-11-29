@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.31.0', v2: true };
+  const VRE = { version: '2.32.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1436,7 +1436,7 @@
   //   const w = wins.open({ id, title, w, h, draw(ctx, W, H, win), spots: [{ id, x, y, w, h, label, select(win), slide(frac, win) }] })
   //   w.redraw()  w.close()   wins.list   wins.layout()
   VRE.windows = function (o) {
-    const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer;
+    const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer; let NEAR = o.near || R; /* (near: the distance windows float at. They are drawn for R; nearer, they are made smaller in step, so they fill the same angle and only their depth changes) */
     const list = [], saved = store.get(key, {});
     const INK = '#e9eef5', GOLD = '#ffd88a', FONT = '"Instrument Sans", system-ui, sans-serif';
     const fwd = new THREE.Vector3();
@@ -1450,9 +1450,9 @@
       return m;
     };
     function place(w) { // on a ball round you, R away, facing you
-      w.g.position.set(Math.sin(w.yaw) * Math.cos(w.pitch) * R, Math.sin(w.pitch) * R, -Math.cos(w.yaw) * Math.cos(w.pitch) * R);
+      w.g.position.set(Math.sin(w.yaw) * Math.cos(w.pitch) * NEAR, Math.sin(w.pitch) * NEAR, -Math.cos(w.yaw) * Math.cos(w.pitch) * NEAR);
       w.g.lookAt(0, 0, 0);
-      w.g.scale.setScalar(w.s);
+      w.g.scale.setScalar((w.s * NEAR) / R);
       w.g.updateMatrixWorld(true);
     }
     function paint(w) {
@@ -1506,6 +1506,8 @@
     }
     const api = {
       list, R, MAX,
+      get NEAR() { return NEAR; },
+      near(n) { NEAR = n || R; list.forEach(place); return NEAR; }, /* (move every window to this distance, now and from here on; nothing: back to R) */
       // Words in a window, at a size that can be read through the lenses (60 pixels: 2.3 degrees at this distance),
       // wrapped to the window's width. Give it the lines or paragraphs; it gives back where the words ended.
       text(x, W, lines, opt) {
@@ -1618,7 +1620,7 @@
   VRE.home = function (o) {
     const TILE = o.shape === 'tile';
     const R = o.R || 1.5, PER_ROW = o.perRow || (TILE ? 3 : 4), STEP = (TILE ? 16.2 : 11) * D, ROW = (TILE ? 11.6 : 11.5) * D, TOP = (o.pitch != null ? o.pitch : -1) * D, ICON = VRE.sizeAt(7, R) / 2;
-    const TW = VRE.sizeAt(15, R), TH = VRE.sizeAt(10.5, R);
+    const TW = VRE.sizeAt(15, R), TH = VRE.sizeAt(10.5, R), LIFT0 = o.lift || 0; let LIFT = LIFT0; /* (lift: if given, the tile aimed at comes this far towards you, in metres: real depth, seen by the two eyes. The home sets it from a button in Settings: api.setLift) */
     const card = (app) => {
       // a tile carries only what can be read at a glance: its sign, and its name in letters over two degrees tall
       const c = document.createElement('canvas'); c.width = 600; c.height = 420;
@@ -1703,7 +1705,7 @@
       if (rimM) { rimM.renderOrder = 26; rimM.visible = false; holder.add(rimM); }
       g.add(holder);
       const t = o.pointer.add({ object: m, hw: TILE ? TW / 2 : ICON * 1.08, hh: TILE ? TH / 2 : ICON * 1.08, round: !TILE, kind: 'icon', pri: 1, app, on: {
-        hover(on) { m.scale.setScalar(on ? (TILE ? 1.03 : 1.16) : 1); if (rimM) { rimM.visible = on; rimM.scale.setScalar(on ? 1.03 : 1); } m.material.color.setScalar(on || !TILE ? 1 : 0.92); label.material.opacity = on ? 1 : 0.8; },
+        hover(on) { m.scale.setScalar(on ? (TILE ? (LIFT ? 1 : 1.03) : 1.16) : 1); if (TILE && LIFT) { m.position.z = on ? LIFT : 0; m.updateMatrixWorld(true); } if (rimM) { rimM.visible = on; rimM.scale.setScalar(on && !LIFT ? 1.03 : 1); rimM.position.z = on ? LIFT : 0; } m.material.color.setScalar(on || !TILE ? 1 : 0.92); label.material.opacity = on ? 1 : 0.8; },
         select() { if (app.kind === 'page') { if (o.onPage) o.onPage(VRE.fromHome(app.url), app); else location.assign(VRE.fromHome(app.url)); } else if (o.onWindow) o.onWindow(app); },
       } });
       label.material.opacity = 0.8;
@@ -1728,6 +1730,7 @@
         };
       }
     });
+    Object.assign(api, { setLift(v) { icons.forEach((ic) => { if (ic.target.on.hover) ic.target.on.hover(false); }); LIFT = v || 0; return LIFT; }, get lift() { return LIFT; } });
     Object.assign(api, { group: g, icons, R, slot, show(on) { g.visible = on; }, order: () => icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name) });
     Object.defineProperty(api, 'shown', { get: () => g.visible });
     return api;
@@ -1789,6 +1792,7 @@
       },
       // dark(true): a completely black surrounding, for watching a video with nothing else in sight; dark(false): back to the dial's setting
       dark(on) { P.dark = !!on; this.set(P.value); return P.dark; },
+      get isDark() { return !!P.dark; },
       // the camera's view across, in degrees (the widest lens is about 100, the ordinary one about 68), and whether the
       // picture is turned a quarter with the phone (rotation lock)
       update(turnDeg) {
@@ -1812,6 +1816,56 @@
     };
     api.set(o.value != null ? o.value : 0);
     return api;
+  };
+
+  // ---------- the floor: lines of equal distance ----------
+  // A flat picture has no depth; a floor with lines on it has. The lines here are level sets: each joins the places
+  // that are the same distance from something. With a room measured (three or more corners marked at the foot of the
+  // walls), that something is the nearest wall: the walls themselves are drawn, and inside them a line every half
+  // metre in from the walls, like the contours of a map. With no room measured, it is you: rings every half metre
+  // out from where you stand. The lines lie at floor height (your eye height below the eyes), so the two eyes see
+  // them running away at their true distances, and what floats in the room is seen to float above a floor.
+  // floor.dist(x, z) is the rule itself: inside the marks, how far to the nearest wall; outside them, the same with
+  // a minus sign; with no room, how far from you.
+  VRE.floor = function (o) {
+    const N = o.px || 1024, c = document.createElement('canvas'); c.width = c.height = N;
+    const x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = -5; mesh.frustumCulled = false; mesh.visible = false; o.scene.add(mesh);
+    const F = { mesh, canvas: c, h: 1.2, pts: [], ext: 4.2, step: o.step || 0.5, drawn: 0, ms: 0 };
+    F.dist = (px, pz) => {
+      const P = F.pts; if (P.length < 3) return Math.sqrt(px * px + pz * pz);
+      let best = 1e9, inside = false;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+        const a = P[j], b = P[i], ex = b.x - a.x, ez = b.z - a.z, t = Math.max(0, Math.min(1, ((px - a.x) * ex + (pz - a.z) * ez) / (ex * ex + ez * ez || 1)));
+        const dx = px - a.x - ex * t, dz = pz - a.z - ez * t, d = dx * dx + dz * dz; if (d < best) best = d;
+        if ((a.z > pz) !== (b.z > pz) && px < ((b.x - a.x) * (pz - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+      }
+      return inside ? Math.sqrt(best) : -Math.sqrt(best);
+    };
+    F.set = (h, pts) => {
+      const t0 = performance.now();
+      F.h = h || 1.2; F.pts = (pts || []).map((q) => ({ x: q.x, z: q.z })); const room = F.pts.length >= 3;
+      F.ext = room ? Math.min(9, Math.max(1.5, ...F.pts.map((q) => Math.max(Math.abs(q.x), Math.abs(q.z)))) + 0.3) : 4.2;
+      const img = x.createImageData(N, N), px = img.data, E = F.ext, S = F.step, SIG = 0.022;
+      for (let j = 0; j < N; j++) {
+        const wz = ((j + 0.5) / N - 0.5) * 2 * E; // (the top of the picture is straight ahead)
+        for (let i = 0; i < N; i++) {
+          const wx = ((i + 0.5) / N - 0.5) * 2 * E, d = F.dist(wx, wz), k = (j * N + i) * 4;
+          let a = 0, r = 190, g = 222, b = 255;
+          if (room) {
+            if (d > -0.035) { const m = d - Math.floor(d / S) * S, e = Math.min(m, S - m); a = 0.06 + 0.5 * Math.exp(-(e * e) / (SIG * SIG));
+              if (Math.abs(d) < 0.035) { a = 0.9; r = 255; g = 216; b = 138; } } // (the walls themselves, in the gold of the posts)
+          } else if (d > 0.45 && d < E - 0.05) { const m = d - Math.floor(d / S) * S, e = Math.min(m, S - m); a = 0.55 * Math.exp(-(e * e) / (SIG * SIG)) * (1 - d / E); } // (rings, fainter further out; none under your feet)
+          px[k] = r; px[k + 1] = g; px[k + 2] = b; px[k + 3] = Math.round(a * 255);
+        }
+      }
+      x.putImageData(img, 0, 0); tex.needsUpdate = true;
+      mesh.scale.set(2 * E, 2 * E, 1); mesh.position.set(0, -F.h, 0); mesh.updateMatrixWorld(true);
+      F.drawn++; F.ms = performance.now() - t0; return F;
+    };
+    F.show = (on) => { mesh.visible = !!on; };
+    return F;
   };
 
   // ---------- the shell: everything a spatial page needs, in one call ----------

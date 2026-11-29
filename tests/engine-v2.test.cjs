@@ -268,6 +268,38 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('the look: a tile is see-through glass (its middle lets the room through, its corner is cut round); the tile aimed at wears an outline, grows by 3% only, and its name does not change; the outline is one picture shared by all; a long name is set smaller to fit, a short one is not', look.mid > 140 && look.mid < 215 && look.corner === 0 && !look.rim0 && look.rim1 && !look.others && !look.rim2 && Math.abs(look.scale1 - 1.03) < 1e-6 && look.scale2 === 1 && look.map0 === look.map1 && look.sameRim && look.fitLong < 84 && look.fitLong >= 60 && look.fitShort === 84, JSON.stringify(look));
     ok('the look: a window comes in softly (unseen as it opens, whole within a fifth of a second and a little), and is thicker glass than a tile, round at the corner', look.op0 === 0 && look.op1 === 1 && look.wmid > 215 && look.wmid < 245 && look.wcorner === 0, JSON.stringify([look.op0, look.op1, look.wmid, look.wcorner]));
   }
+  // depth (2.32.0), the other thing to try: windows nearer than the tiles, the same size to the eye; the tile aimed at comes towards you
+  {
+    const dp = await pg.evaluate(async () => {
+      const K = window.__home, out = {}, ic = K.home.icons[0], dist = (o) => { const v = new THREE.Vector3(); o.getWorldPosition(v); return v.length(); };
+      const w = K.APPS.settings(), sp = w.spec.spots.find((x) => x.id === 'set03'), ang = () => 2 * Math.atan((w.w * w.g.scale.x) / 2 / dist(w.g)) * 180 / Math.PI;
+      out.off = { label: sp.label(), win: dist(w.g), ang: ang(), lift: K.home.lift }; ic.target.on.hover(true); out.off.tile = dist(ic.mesh); out.off.scale = ic.mesh.scale.x; ic.target.on.hover(false);
+      sp.select();
+      out.on = { label: sp.label(), win: dist(w.g), ang: ang(), lift: K.home.lift, kept: VRE.store.get('vrHomeDepth', null) }; ic.target.on.hover(true); out.on.tile = dist(ic.mesh); out.on.rim = dist(ic.rim); out.on.scale = ic.mesh.scale.x; ic.target.on.hover(false); out.on.back = dist(ic.mesh);
+      sp.select(); out.again = { win: dist(w.g), lift: K.home.lift }; w.close();
+      return out;
+    });
+    ok('depth is off until switched on in Settings: off, a window and the tiles are both 1.5 m away and the tile aimed at only grows by 3%; on, the window is at 1.25 m and fills the same angle, the tile aimed at comes 7 cm nearer with its outline and does not grow, and goes back; switched off, all is as before', dp.off.label === 'Depth: off' && near(dp.off.win, 1.5, 1e-6) && near(dp.off.tile, 1.5, 1e-6) && near(dp.off.scale, 1.03, 1e-9) && dp.on.label === 'Depth: on' && dp.on.kept === true && near(dp.on.win, 1.25, 1e-6) && near(dp.on.ang, dp.off.ang, 1e-6) && near(dp.on.tile, 1.43, 1e-6) && near(dp.on.rim, 1.43, 1e-6) && dp.on.scale === 1 && near(dp.on.back, 1.5, 1e-6) && near(dp.again.win, 1.5, 1e-6) && dp.again.lift === 0, JSON.stringify(dp));
+  }
+  // the floor's lines of equal distance (2.32.0): a thing to try, behind a button in Settings
+  {
+    const fl = await pg.evaluate(async () => {
+      const K = window.__home, F = K.floor, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
+      const al = (wx, wz) => { const N = F.canvas.width, i = Math.floor((wx / (2 * F.ext) + 0.5) * N), j = Math.floor((wz / (2 * F.ext) + 0.5) * N); return Array.from(F.canvas.getContext('2d').getImageData(i, j, 1, 1).data); };
+      out.off0 = [K.FLOOR.on, F.mesh.visible];
+      const w = K.APPS.settings(), sp = w.spec.spots.find((x) => x.id === 'set12'); out.label0 = sp.label(); sp.select(); await wait(400);
+      out.on1 = [K.FLOOR.on, F.mesh.visible, sp.label(), VRE.store.get('vrHomeFloor', null)];
+      F.set(1.2, []); out.rings = { d: F.dist(3, 4), on: al(0, -1.0)[3], between: al(0, -1.25)[3], feet: al(0, -0.2)[3], far: al(0, -3.5)[3], y: F.mesh.position.y, wide: F.mesh.scale.x, ext: F.ext };
+      F.set(1.3, [{ x: -2, z: -3 }, { x: 2, z: -3 }, { x: 2, z: 1 }, { x: -2, z: 1 }]);
+      out.room = { mid: F.dist(0, -1), nearWall: F.dist(0, -2.8), outside: F.dist(0, -3.5), wall: al(0, -3.0), line: al(0, -2.5)[3], between: al(0, -2.25)[3], out: al(0, -3.3)[3], y: F.mesh.position.y, ext: F.ext, ms: F.ms };
+      K.pass.dark(true); await wait(300); out.dark = F.mesh.visible; K.pass.dark(false); await wait(300); out.light = F.mesh.visible;
+      sp.select(); await wait(300); out.off2 = [K.FLOOR.on, F.mesh.visible]; w.close(); F.set(K.ROOM.h, K.ROOM.pts);
+      return out;
+    });
+    ok('the floor lines are off until switched on in Settings, and the choice is kept; in the black surrounding they are not drawn; switched off, they go', fl.off0[0] === false && fl.off0[1] === false && fl.label0 === 'Floor lines: off' && fl.on1[0] === true && fl.on1[1] === true && fl.on1[2] === 'Floor lines: on' && fl.on1[3] === true && fl.dark === false && fl.light === true && fl.off2[0] === false && fl.off2[1] === false, JSON.stringify([fl.off0, fl.on1, fl.dark, fl.light, fl.off2]));
+    ok('with no room measured the lines are rings round you: the rule gives your own distance (5 m at 3 across and 4 ahead); a line at 1 m, none at 1.25 m or under your feet, fainter far off; the floor lies your eye height below you', near(fl.rings.d, 5, 1e-9) && fl.rings.on > 80 && fl.rings.between < 6 && fl.rings.feet === 0 && fl.rings.far > 3 && fl.rings.far < fl.rings.on / 2 && near(fl.rings.y, -1.2, 1e-9) && near(fl.rings.wide, 2 * fl.rings.ext, 1e-9), JSON.stringify(fl.rings));
+    ok('with a room measured (4 m by 4 m) the rule gives the distance to the nearest wall (2 m in the middle, 0.2 m near a wall, minus 0.5 m outside); the wall is drawn in gold, a line half a metre in, none between, nothing outside', near(fl.room.mid, 2, 1e-9) && near(fl.room.nearWall, 0.2, 1e-9) && near(fl.room.outside, -0.5, 1e-9) && fl.room.wall[3] > 200 && fl.room.wall[0] === 255 && fl.room.wall[2] < 160 && fl.room.line > 100 && fl.room.between < 30 && fl.room.out === 0 && near(fl.room.y, -1.3, 1e-9), JSON.stringify(fl.room));
+  }
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   // ---- two hands at home: both are found, one is followed, and it stays the same one ----
   {
@@ -284,8 +316,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     // (hand control, dev view and the front camera are under the Settings tile now: the tile opens a window, and the switch is a button on it)
     await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(400);
     const setWin = await pg.evaluate(() => { const w = window.__home.wins.get('settings'); return w ? w.spec.spots.map((s) => (typeof s.label === 'function' ? s.label() : s.label)).join(' | ') : ''; });
-    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About', setWin);
-    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.24 - (84 + 20 + 50) / 1000); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
+    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the two things to try, floor lines and depth, both off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Depth: off', setWin);
+    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.3 - (84 + 20 + 50) / 1000); /* (the window is 0.6 high: its top is 0.3 above its middle) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
     const a0 = await looks(); await pg.waitForTimeout(900); const a1 = await looks();
     const off = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.handControl(), sh.hand.seen, VRE.store.get('vrHomeHands', true), !!(sh.hands && sh.hands.lm)]; });
     ok('the Hands button in Settings switches hand control off at home: the hand is no longer looked for, the finder stays loaded for the games, and the choice is kept', off[0] === false && off[1] === false && off[2] === false && off[3] === true && a1 === a0, off.join() + ' ' + (a1 - a0));

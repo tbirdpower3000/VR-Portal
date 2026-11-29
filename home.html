@@ -96,6 +96,8 @@
       held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
       heat,
       'Room measure: ' + (ROOM.pts.length ? ROOM.pts.length + ' corners at ' + ROOM.pts.map((q) => q.d.toFixed(1)).join(', ') + ' m, eye height ' + ROOM.h.toFixed(2) + ' m' : 'no corners marked'),
+      'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
+      'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
       'Light ranger: ' + (RNG.n ? 'used; torch ' + (RNG.sup ? 'allowed' : 'not allowed') + '; light back ' + RNG.add.toFixed(1) + '; one metre kept as ' + (RNG.k || 'nothing') : RNG.sup === false ? 'the torch was not allowed' : 'not used'),
       'Paint: ' + (paint.S.drawn ? paint.S.drawn + ' strokes drawn, brush by ' + paint.S.mode : 'not used'),
       'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
@@ -144,12 +146,14 @@
     // ---- Settings: the switches that were tiles of their own (hand control, dev view, front camera) and the two windows of facts ----
     // Kept off the wall of tiles so that the wall is things to do; each button here does exactly what its tile did.
     settings: () => { const S2 = (col, row, label, fn) => ({ id: 'set' + col + row, x: 30 + col * 475, y: 20 + row * 118, w: 455, h: 100, label, select() { fn(); const w = wins.get('settings'); if (w) w.redraw(); } });
-      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.48, spots: [
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.6, spots: [
         S2(0, 0, () => 'Hands: ' + (sh.handControl() ? 'on' : 'off'), () => APPS.hands()),
         S2(1, 0, () => 'Dev view: ' + (sh.dev.on ? 'on' : 'off'), () => APPS.dev()),
         S2(0, 1, () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back'), () => APPS.frontcam()),
         S2(1, 1, 'Status', () => APPS.status()),
         S2(0, 2, 'About', () => APPS.about()),
+        S2(1, 2, () => 'Floor lines: ' + (FLOOR.on ? 'on' : 'off'), () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
+        S2(0, 3, () => 'Depth: ' + (DEPTH.on ? 'on' : 'off'), () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       ] }); },
     // ---- Light ranger: how far off is what you are looking at, judged by the torch ----
     // Not by timing the light: it is back from a metre away in under seven billionths of a second, and the camera takes a
@@ -206,7 +210,7 @@
         const line = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.4, 6), m); line.position.y = 1.2; g.add(line);
         const foot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), m); g.add(foot);
         g.position.set(pt.x, -R.h, pt.z); g.renderOrder = 20; sh.scene.add(g); return g; };
-      R.sync = () => { R.posts.forEach((g) => sh.scene.remove(g)); R.posts = R.on ? R.pts.map(post) : []; VRE.store.set('vrRoom', { h: R.h, pts: R.pts }); redraw(); };
+      R.sync = () => { R.posts.forEach((g) => sh.scene.remove(g)); R.posts = R.on ? R.pts.map(post) : []; VRE.store.set('vrRoom', { h: R.h, pts: R.pts }); if (floor) floor.set(R.h, R.pts); redraw(); };
       R.mark = () => { // the ring is where it is: if that is below level, a mark is made there on the floor
         const f = new THREE.Vector3(); sh.camera.getWorldDirection(f);
         const down = -Math.asin(Math.max(-1, Math.min(1, f.y))), yaw = Math.atan2(f.x, -f.z);
@@ -258,6 +262,9 @@
   };
   // ---------- the video screen in the room: all of it is in the engine now (VRE.video) ----------
   // This page gives it the one thing that is the page's own: what the Room button steps through.
+  /* depth, a thing to try (a button in Settings): windows float a quarter of a metre nearer than the tiles' 1.5 m, kept the same size to the eye, and the tile aimed at comes 7 cm towards you. The video screen is already further off, at 2.2 m. */
+  const DEPTH = { on: VRE.store.get('vrHomeDepth', false), apply() { if (wins) wins.near(DEPTH.on ? 1.25 : 0); if (home) home.setLift(DEPTH.on ? 0.07 : 0); } };
+  const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
   const RNG = { on: false, sup: null, add: 0, n: 0, k: +VRE.store.get('vrRangeK', 0) || 0, metres: 0, onMs: 250, offMs: 430, timer: 0 }; // (the light ranger's figures; onMs and offMs: the torch's beat)
   const paint = VRE.paint({ onChange: () => { if (tidy) tidy(); } }); // (a sheet to draw on: all of it is in the engine)
@@ -316,6 +323,7 @@
       onExit(x) { report(x); closeVideo(true); if (RNG.stop) RNG.stop(); tasteShow(); },
       onPick(t) { if (t) LOG.picks++; else { LOG.misses++; if (ROOM.on && ROOM.mark) ROOM.mark(); } }, // (a pinch on nothing, while the room is being measured, marks a corner where the ring is)
       onFrame(now) {
+        if (floor) floor.show(FLOOR.on && !pass.isDark); /* (no floor in the black surrounding: nothing there but the screen) */
         // the camera's story, for the report: every change in its state, with what was going on at the time (a game in front, the video screen open or just closed)
         if (now > (LOG.camAt || 0)) {
           LOG.camAt = now + 500;
@@ -339,6 +347,7 @@
     // the camera's view across: about 100 degrees for the widest lens, about 68 for the ordinary one
     pass = VRE.passthrough({ camera: sh.camera, scene: sh.scene, vid: sh.vid, across: 100, value: VRE.store.get('vrHomeSurround', 0.5) });
     wins = VRE.windows({ scene: sh.scene, camera: sh.camera, pointer: sh.pointer, sound: sh.sound, key: 'vrHomeWindows' });
+    floor = VRE.floor({ scene: sh.scene }); floor.set(ROOM.h, ROOM.pts); /* (the floor's lines: your room if it has been measured, rings round you if not) */
     video.attach(sh, wins);
     paint.attach(sh);
     if (VRE.store.get('vrHomeDark', false)) pass.dark(true);
@@ -379,7 +388,8 @@
     newest().then((n) => { $('freshNote').textContent = n.failed ? '' : n.newer ? 'A newer version is ready' + (n.engine ? ' (engine ' + n.engine + ')' : '') + '. Press the button to get it.' : 'You have the newest (engine ' + VRE.version + ').'; if (n.newer) $('fresh').style.background = '#ffd88a', $('fresh').style.color = '#070b14'; });
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM };
+    DEPTH.apply();
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM, FLOOR, floor, DEPTH };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

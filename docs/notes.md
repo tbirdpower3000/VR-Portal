@@ -737,3 +737,21 @@ Cost: the same number and size of textures as before, plus one shared outline te
 Checks: a tile's middle is between 55 and 84% opaque and its corner is clear; outline off, on for the one, off again; 3%; the name's picture is the same object lit or not; one outline picture for all; long name under 84 and at least 60, short name 84; a window is unseen as it opens and whole 0.7 s later, 84 to 96% opaque, clear at the corner. Against the engine as it was, the run stops at these checks. 152 of 152; v1 39 of 39, untouched.
 
 Grade: 88% (asked 17 of 20: first pass of several; safe 19; smooth 14 of 15; body 10; owner 8 of 10: shown before going live; clear 9; rules 5; house 6 of 10: untested through the lenses).
+
+## 29 Nov 2026: 2.32.0, depth: the floor's lines of equal distance, and shells
+
+Asked: "could we use level sets to make the 2-d environment more translatable to 3d so I could have more depth and room space". Offered three uses; the owner: "I like 2 but lets have that as button so we can test it", then "and 1 too".
+
+What a Cardboard can and cannot give: the phone knows which way the head is turned, not where it is, so there is no parallax from moving. Depth must come from the two eyes' different pictures and from cues: a floor, overlap, shadow.
+
+A level set is the set of places where some measure has one value. Two measures are used.
+
+1. Distance from the walls, on the floor (`VRE.floor`). floor.dist(x, z): with three or more corners marked, the distance to the nearest wall segment, positive inside the marks (even-odd rule), negative outside; with fewer, the distance from you. The picture is made by asking the rule at every point of a 1024 by 1024 grid over the floor and lighting the points where the distance is within about 2 cm of a multiple of half a metre (a bell curve, so the lines are soft and do not shimmer when seen edge on; the texture has its smaller copies and 4x anisotropy for the same reason). Walls: within 3.5 cm of nought, in the posts' gold. 62 ms to draw a four-walled room in the test rig; drawn only when a corner is marked or the eye height changed. It lies at -h, so each eye sees every line at its true distance. Cost while shown: one more see-through layer over the lower part of the view, which is why it is a button and off to begin with.
+
+2. Distance from you, for what floats (shells). Everything was on one ball 1.5 m off. Now, with Depth on: windows at 1.25 m, scaled by 1.25/1.5 so they fill the same angle (only the depth changes; targets keep their size in degrees); tiles at 1.5 m; the tile aimed at 7 cm nearer (the two eyes differ by 0.064 * (1/1.43 - 1/1.5), about a ninth of a degree, where before it was only drawn 3% larger); the video screen at 2.2 m as before. The video's own button window sets its own place each frame and stays at 1.5 m.
+
+Not done: shapes drawn from a distance rule (the third use offered); windows standing against a measured wall. Known: setting straight ahead again turns the floor with the posts, off the real room, until it is marked again (the rings do not care).
+
+Checks: both buttons off to begin with, each kept when switched; floor: 5 m at (3, 4); a line at 1 m, none at 1.25 m, none under the feet, fainter at 3.5 m; room 4 by 4: 2 m in the middle, 0.2 m near a wall, -0.5 m outside; wall gold, a line half a metre in, none between, nothing outside; at -h; not drawn in the dark. Depth: window 1.5 to 1.25 m at the same angle to a millionth; tile 1.5 to 1.43 m with its outline, back to 1.5; off again restores. With the rule's sign and the depth setter broken, those two checks fail. 156 of 156; v1 39 of 39, untouched.
+
+Grade: 87% (asked 18 of 20; safe 19; smooth 12 of 15: a see-through layer, unmeasured on the phone, hence off by default; body 10; owner 9; clear 8; rules 5; house 6 of 10: untried through the lenses).
