@@ -674,3 +674,7 @@ What this is for: the gold posts are the first things in the home placed by the 
 Checks: three marks at 21.8 degrees down from 1.2 m, 60 degrees apart: each 3.00 m off, each wall 3.00 m, area 3.9 square metres, three posts; a mark above level is refused; two presses of Eye + give 1.30 m and 3.25 m; closing removes the posts and returns the tiles.
 
 Grade: 85% (asked 17 of 20: the corners are pointed out by the owner, not found by the page; safe 20; smooth 15; body 10; owner 8 of 10; clear 5 of 10; rules 5; house 5 of 10).
+
+## 29 Nov 2026: Room measure confirmed on the phone
+
+The owner tried Room measure on the phone: "I tried it it works". Kept as older/2.30.0 (2.16.1 dropped) and marked phone-ok-2026-11-29. How close the measured lengths are to a tape measure has not been reported.
