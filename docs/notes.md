@@ -490,3 +490,11 @@ The 2.21.1 change (loading not taken for an advert) was a wrong reading of "curs
 Checks: six seconds at rest on the middle tile from Start opens nothing; a tile turned to and rested on is picked; the video opens in front though its window was left behind and below; Recenter brings it back. The first and third fail with the fixes out. A turn made between two slow pictures (this test machine) is still counted as a turn.
 
 Grade: 90% (asked 18 of 20; safe 20; smooth 15; body 10; owner 10; clear 7 of 10; rules 5; house 5 of 10).
+
+## 29 Nov 2026: 2.21.3: 2.21.2 went red on GitHub: a deliberate rest was not picked there
+
+On GitHub's machine the check "a tile the ring is brought to and rested on is still picked" failed (nothing opened); here it passed. 2.21.2 judged "brought to it" at the single moment the ring came onto the thing; anything that made the ring leave and re-enter (a hover's own swelling of the tile moving its edge, on a machine with different timing; on a head, the ordinary tremor at a tile's edge) forgot it. Now the thing the ring was brought to is remembered by identity until it stops being shown. Also the window for "a turn" could miss by one picture (reset at 400 ms, tested at under 400): the reset is now at 300.
+
+Checks added: a small shift on the tile still picks it; when its window closes and the tiles come back under the still ring, nothing launches. The site was live with a red check for about twenty minutes (rule 7); what was live could only fail to pick by resting, not misbehave otherwise.
+
+Also: I broke the engine's syntax for one run by putting lines between an `if` and its `else`; `node --check` is now run before the tests.

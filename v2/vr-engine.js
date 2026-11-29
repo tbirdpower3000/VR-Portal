@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.21.2' };
+  const VRE = { version: '2.21.3' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1130,11 +1130,15 @@
         const span = Math.max(400, (now - (P.updAt || now)) * 2.2); P.updAt = now;
         if (!P.mref) { P.mref = fwd.clone(); P.mrefAt = now; }
         else if (fwd.angleTo(P.mref) / D > 2) { if (now - P.mrefAt < span) P.movedAt = now; P.mref.copy(fwd); P.mrefAt = now; }
-        else if (now - P.mrefAt > 400) { P.mref.copy(fwd); P.mrefAt = now; }
-        const was = P.hover;
+        else if (now - P.mrefAt > 300) { P.mref.copy(fwd); P.mrefAt = now; }
         if (!P.down && !P.carry) setHover(h);
-        if (P.hover !== was) P.armed = !!P.hover && now - (P.movedAt || -1e9) < 600; // (the ring came to it, not it to the ring)
         else P.hit = h && h.t === (P.lock || P.carry) ? { x: h.x, y: h.y, s: h.s } : P.hit;
+        // The thing the ring was brought to is remembered by name, not by the moment: a ring that slips off its edge
+        // for an instant and back (a head is never quite still) has still been brought to it. It is forgotten when
+        // the thing stops being shown, so a tile that comes back under a still ring starts afresh.
+        if (P.hover && now - (P.movedAt || -1e9) < 600) P.armedT = P.hover;
+        if (P.armedT && !shown(P.armedT.object)) P.armedT = null;
+        P.armed = !!P.hover && P.armedT === P.hover;
         P.fill = 0;
         if (pinch && !P.down) { // the pinch begins: what is lit now is what it is for
           P.down = true; P.lock = P.hover; P.lockHit = P.hit; P.drag = false; P.held = false; P.t0 = now; begin();

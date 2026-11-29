@@ -617,6 +617,15 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'status').mesh"); await pr.waitForTimeout(1700);
     const went = await pr.evaluate(() => window.__home.wins.list.map((w) => w.id).join());
     ok('a tile the ring is brought to and rested on is still picked, as before', went === 'status' && rerr.length === 0, went + rerr.join());
+    // slipping off the tile's edge for an instant does not undo having been brought to it; and tiles that come back under a still ring do not launch
+    await pr.evaluate(() => { const w = window.__home.wins.get('status'); if (w) w.close(); }); await pr.waitForTimeout(300);
+    await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'about').mesh"); await pr.waitForTimeout(300);
+    await pr.evaluate(() => { const P = window.__home.sh.pointer.state; window.__keepT = P.armedT; }); // (the ring is on About, brought there)
+    await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'about').mesh", 0.01, 0); await pr.waitForTimeout(1500);
+    const slip = await pr.evaluate(() => window.__home.wins.list.map((w) => w.id).join());
+    await pr.evaluate(() => { const w = window.__home.wins.get('about'); if (w) w.close(); }); await pr.waitForTimeout(3500);
+    const back = await pr.evaluate(() => ({ wins: window.__home.wins.list.map((w) => w.id).join(), tiles: window.__home.home.shown, hover: !!window.__home.sh.pointer.state.hover }));
+    ok('a small shift of the ring on the tile it was brought to still picks it; and when that window closes and the tiles come back under the still ring, nothing launches again', slip === 'about' && back.wins === '' && back.tiles === true, JSON.stringify({ slip, back }));
     await ctx.close();
   }
   // ---- a sideways page whose browser says it is upright (an iPhone page opened from the home screen icon, phone already on its side) ----
