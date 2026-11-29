@@ -53,22 +53,6 @@
       "about": "Your room, your room dimmed, or a sky."
     },
     {
-      "name": "Status",
-      "icon": "📊",
-      "kind": "window",
-      "app": "status",
-      "color": "#2c6e7f",
-      "about": "Pictures a second, the hand finder, the camera."
-    },
-    {
-      "name": "About",
-      "icon": "i",
-      "kind": "window",
-      "app": "about",
-      "color": "#4a5568",
-      "about": "What this is and what it cannot do."
-    },
-    {
       "name": "Recenter",
       "icon": "⌖",
       "kind": "window",
@@ -77,28 +61,20 @@
       "about": "Bring everything back in front of you."
     },
     {
-      "name": "Dev view",
-      "icon": "🛠",
+      "name": "Light ranger",
+      "icon": "🔦",
       "kind": "window",
-      "app": "dev",
-      "color": "#8a3b3b",
-      "about": "Show what the hand finder sees."
+      "app": "ranger",
+      "color": "#8a6d1e",
+      "about": "Pulses the torch and judges distance by how much brighter things get."
     },
     {
-      "name": "Front camera",
-      "icon": "🤳",
+      "name": "Settings",
+      "icon": "⚙",
       "kind": "window",
-      "app": "frontcam",
-      "color": "#5a4a8a",
-      "about": "Dev: use the camera that faces you, to watch your hand being found."
-    },
-    {
-      "name": "Hands on/off",
-      "icon": "✋",
-      "kind": "window",
-      "app": "hands",
-      "color": "#2f7d4f",
-      "about": "Switch hand control on or off here at home."
+      "app": "settings",
+      "color": "#4a5568",
+      "about": "Hand control, dev view, front camera, status and about."
     }
   ]
 }

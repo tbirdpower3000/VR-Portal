@@ -139,7 +139,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
   { const v = pure.realApps.find((x) => x.name === 'Video'); ok('the Video tile is in the list, as a window of the home itself', !!v && v.inside === false, JSON.stringify(v)); }
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 12 && pure.real[1] === 0, JSON.stringify(pure.real));
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 9 && pure.real[1] === 0, JSON.stringify(pure.real));
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -247,7 +247,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 12 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 9 && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   ok('see-through starts as the room dimmed: the camera picture is shown darker, the sky is not', h0.live && h0.plane && !h0.sky && near(h0.v, 0.5, 1e-9) && h0.bright < 0.5 && h0.bright > 0.2, JSON.stringify({ v: h0.v, bright: +h0.bright.toFixed(2) }));
   // ---- two hands at home: both are found, one is followed, and it stays the same one ----
   {
@@ -261,15 +261,20 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   // ---- hand control at home, switched off and on by its tile ----
   {
     const looks = () => pg.evaluate(() => window.__home.sh.hand.looks);
-    await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'hands').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
+    // (hand control, dev view and the front camera are under the Settings tile now: the tile opens a window, and the switch is a button on it)
+    await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(400);
+    const setWin = await pg.evaluate(() => { const w = window.__home.wins.get('settings'); return w ? w.spec.spots.map((s) => (typeof s.label === 'function' ? s.label() : s.label)).join(' | ') : ''; });
+    ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About', setWin);
+    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.24 - (84 + 20 + 50) / 1000); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
     const a0 = await looks(); await pg.waitForTimeout(900); const a1 = await looks();
     const off = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.handControl(), sh.hand.seen, VRE.store.get('vrHomeHands', true), !!(sh.hands && sh.hands.lm)]; });
-    ok('the Hands tile switches hand control off at home: the hand is no longer looked for, the finder stays loaded for the games, and the choice is kept', off[0] === false && off[1] === false && off[2] === false && off[3] === true && a1 === a0, off.join() + ' ' + (a1 - a0));
-    await pg.mouse.click(300, 150); await pg.waitForTimeout(600); // the button still picks: the ring is on the Hands tile, so this switches it back on
+    ok('the Hands button in Settings switches hand control off at home: the hand is no longer looked for, the finder stays loaded for the games, and the choice is kept', off[0] === false && off[1] === false && off[2] === false && off[3] === true && a1 === a0, off.join() + ' ' + (a1 - a0));
+    await pg.mouse.click(300, 150); await pg.waitForTimeout(600); // the button still picks: the ring is on the Hands button, so this switches it back on
     const b0 = await looks(); await pg.waitForTimeout(900); const b1 = await looks();
     const on = await pg.evaluate(() => [window.__home.sh.handControl(), VRE.store.get('vrHomeHands', true)]);
-    ok('with hands off the viewer\'s button still picks; picking the tile again switches hand control back on', on[0] === true && on[1] === true && b1 > b0 + 5, on.join() + ' ' + (b1 - b0));
+    ok('with hands off the viewer\'s button still picks; picking the button again switches hand control back on', on[0] === true && on[1] === true && b1 > b0 + 5, on.join() + ' ' + (b1 - b0));
     await pg.waitForFunction(() => window.__home.sh.hand.seen, null, { timeout: 5000 });
+    await pg.evaluate(() => { const w = window.__home.wins.get('settings'); if (w) w.close(); }); await pg.waitForFunction(() => window.__home.home.shown, null, { timeout: 5000 }); await pg.waitForTimeout(200); // (closed by its own dot, so the tiles come back)
   }
   // ---- moving the tiles about ----
   {
@@ -610,6 +615,21 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       const out = { half: L.from(steady(33.3, 45)), full: L.from(steady(16.7, 90)), mixed: L.from(steady(33.3, 40).concat(steady(16.7, 10))), few: L.from(steady(33.3, 8)), slow: L.from(steady(52, 30)) };
       L.show(true); out.shown = !el.hidden && /Low Power Mode/.test(el.textContent) && /Settings/.test(el.textContent); L.show(false); out.hidden = el.hidden; return out; });
     ok('Low Power Mode is told from the beat of the pictures (a steady 30 a second and none sooner; not 60, not a mix, not too few to judge, not merely slow), and the start page then shows the warning with where to switch it off', lp.half === true && lp.full === false && lp.mixed === false && lp.few === false && lp.slow === false && lp.shown && lp.hidden, JSON.stringify(lp));
+    // ---- the light ranger: distance judged by how much of the torch's light comes back ----
+    {
+      const res = await pg.evaluate(async () => { const K = window.__home, R = K.RNG, calls = []; let lit = false;
+        K.APPS.ranger(); const w = K.wins.get('ranger'), sp = (id) => w.spec.spots.find((s) => s.id === id);
+        sp('go').select(); const refused = { on: R.on, sup: R.sup };               // the rig's camera has no torch: said so, and nothing starts
+        R.track = () => ({ getCapabilities: () => ({ torch: true }), applyConstraints: async (c) => { lit = !!c.advanced[0].torch; calls.push(lit ? 'on' : 'off'); } });
+        let back = 40; R.luma = () => 60 + (lit ? back : 0); R.onMs = 40; R.offMs = 40;
+        sp('go').select(); await new Promise((r) => setTimeout(r, 700)); const m1 = { on: R.on, add: +R.add.toFixed(1), metres: R.metres };
+        sp('cal').select(); await new Promise((r) => setTimeout(r, 300)); const m2 = { k: R.k, metres: +R.metres.toFixed(2) };   // "this is 1 m"
+        back = 10; await new Promise((r) => setTimeout(r, 900)); const m3 = { add: +R.add.toFixed(1), metres: +R.metres.toFixed(2) };   // a quarter of the light back: twice as far
+        sp('go').select(); await new Promise((r) => setTimeout(r, 300)); const stopped = { on: R.on, last: calls[calls.length - 1], pulses: calls.filter((c) => c === 'on').length };
+        w.close(); R.track = null; R.luma = null; R.onMs = 250; R.offMs = 430; R.k = 0; VRE.store.set('vrRangeK', 0);
+        return { refused, m1, m2, m3, stopped }; });
+      ok('the light ranger: where a page may not use the torch it says so and does nothing; where it may, the torch is pulsed and the light coming back measured (40 of 255 here); told that is one metre, a quarter of that light reads as two metres; Stop leaves the torch off', res.refused.on === false && res.refused.sup === false && res.m1.on === true && Math.abs(res.m1.add - 40) < 1 && res.m1.metres === 0 && Math.abs(res.m2.k - 40) < 1 && Math.abs(res.m2.metres - 1) < 0.05 && Math.abs(res.m3.add - 10) < 1.5 && Math.abs(res.m3.metres - 2) < 0.15 && res.stopped.on === false && res.stopped.last === 'off' && res.stopped.pulses >= 5, JSON.stringify(res));
+    }
     // the camera box cannot stay unticked from one showing of the page to the next
     const box = await pg.evaluate(async () => { const b = document.getElementById('useCam'); b.checked = false; window.dispatchEvent(new Event('pageshow')); return [b.checked, window.__home.sh.S.camAsked]; });
     ok('the camera box is ticked afresh each time the page is shown (a stray untick does not outlive the visit), and the room knows a camera was asked for at Start', box[0] === true && box[1] === true, box.join());
@@ -697,19 +717,19 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await pr.waitForTimeout(6000);
     const rest = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state; return { wins: K.wins.list.map((w) => w.id).join(), tiles: K.home.shown, hover: !!P.hover, mode: P.mode, video: !!window.__vid.VID.on }; });
     ok('no hand in sight, the ring still on the tile straight ahead since the room appeared: six seconds on nothing has opened, and the tiles are still there', at0.hover === true && rest.hover === true && rest.mode === 'dwell' && rest.wins === '' && rest.tiles === true && rest.video === false, JSON.stringify({ at0, rest }));
-    await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'status').mesh"); await pr.waitForTimeout(1700);
+    await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'surroundings').mesh"); await pr.waitForTimeout(1700);
     const went = await pr.evaluate(() => window.__home.wins.list.map((w) => w.id).join());
-    ok('a tile the ring is brought to and rested on is still picked, as before', went === 'status' && rerr.length === 0, went + rerr.join());
+    ok('a tile the ring is brought to and rested on is still picked, as before', went === 'surroundings' && rerr.length === 0, went + rerr.join());
     // slipping off the tile's edge for an instant does not undo having been brought to it; and tiles that come back under a still ring do not launch
-    await pr.evaluate(() => { const w = window.__home.wins.get('status'); if (w) w.close(); }); await pr.waitForTimeout(300);
-    await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'about').mesh"); await pr.waitForTimeout(300);
+    await pr.evaluate(() => { const w = window.__home.wins.get('surroundings'); if (w) w.close(); }); await pr.waitForTimeout(300);
+    await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh"); await pr.waitForTimeout(300);
     await pr.evaluate(() => { const P = window.__home.sh.pointer.state; window.__keepT = P.armedT; }); // (the ring is on About, brought there)
-    await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'about').mesh", 0.01, 0); await pr.waitForTimeout(1500);
+    await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh", 0.01, 0); await pr.waitForTimeout(1500);
     const slipSt = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state, nm = (x) => (x ? (K.home.icons.find((i) => i.target === x || i.t === x) || { app: { app: 'other' } }).app.app : null); return { hover: !!P.hover, armed: P.armed, armedT: !!P.armedT, same: P.armedT === P.hover, spentIsHover: P.spent === P.hover, moved: P.movedAt ? Math.round(performance.now() - P.movedAt) : null, mode: P.mode, fill: +P.fill.toFixed(2), cool: Math.round(P.cool - performance.now()), down: !!P.down, carry: !!P.carry, tiles: K.home.shown }; });
     const slip = await pr.evaluate(() => window.__home.wins.list.map((w) => w.id).join());
-    await pr.evaluate(() => { const w = window.__home.wins.get('about'); if (w) w.close(); }); await pr.waitForTimeout(3500);
+    await pr.evaluate(() => { const w = window.__home.wins.get('settings'); if (w) w.close(); }); await pr.waitForTimeout(3500);
     const back = await pr.evaluate(() => ({ wins: window.__home.wins.list.map((w) => w.id).join(), tiles: window.__home.home.shown, hover: !!window.__home.sh.pointer.state.hover }));
-    ok('a small shift of the ring on the tile it was brought to still picks it; and when that window closes and the tiles come back under the still ring, nothing launches again', slip === 'about' && back.wins === '' && back.tiles === true, JSON.stringify({ slip, back, slipSt }));
+    ok('a small shift of the ring on the tile it was brought to still picks it; and when that window closes and the tiles come back under the still ring, nothing launches again', slip === 'settings' && back.wins === '' && back.tiles === true, JSON.stringify({ slip, back, slipSt }));
     // ---- the QC bot's cases (29 Nov): the view jumping of itself must arm nothing; a slow, careful approach must still pick ----
     const opened = () => pr.evaluate(() => window.__home.wins.list.map((w) => w.id).join());
     const closeAll = () => pr.evaluate(() => { window.__home.wins.closeAll(); });
@@ -717,7 +737,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const look = (y, pch) => pr.evaluate(([yy, pp]) => window.__home.sh.head.test.look(yy, pp), [y, pch]);
     await closeAll(); await pr.waitForTimeout(400); await look(70, 40); await pr.waitForTimeout(700); // off in empty space
     // (1) back after a pause (as when a game hands back): the first picture finds the ring on a tile it did not come to
-    const st1 = await dirOf('status');
+    const st1 = await dirOf('surroundings');
     await pr.evaluate(() => { window.__home.sh.pointer.state.updAt -= 5000; }); await look(st1[0], st1[1]); await pr.waitForTimeout(3200);
     const q1 = await opened();
     // (2) straight ahead set again, and the view lands on a tile

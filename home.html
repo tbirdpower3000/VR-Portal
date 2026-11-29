@@ -33,7 +33,7 @@
     <button id="tasteLoad" style="font:inherit;padding:4px 10px;border-radius:8px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Load a profile file</button>
     <input id="tasteFile" type="file" accept=".txt,text/plain" hidden />
     <button id="tasteReset" style="font:inherit;padding:4px 10px;border-radius:8px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Forget what it has learned</button></p>
-  <label><input type="checkbox" id="devOn" /> <b>Dev view.</b> A small panel in each eye shows the camera's picture with your hand's points drawn on it, and the tracking figures. It stays on inside the games. (There is a Dev view tile in the room, too, and a Front camera tile beside it: prop the phone up facing you and watch your own hand being found.)</label>
+  <label><input type="checkbox" id="devOn" /> <b>Dev view.</b> A small panel in each eye shows the camera's picture with your hand's points drawn on it, and the tracking figures. It stays on inside the games. (In the room it is under the Settings tile, with Front camera beside it: prop the phone up facing you and watch your own hand being found.)</label>
   <h2>Report</h2>
   <p class="muted">After you press Exit, what happened is written here. Press Copy and paste it to Claude: it says more than a description can.</p>
   <pre id="report" class="muted" style="white-space:pre-wrap;font:13px/1.4 ui-monospace,Menlo,monospace;background:rgba(233,238,245,.06);padding:10px;border-radius:8px">Nothing yet.</pre>
@@ -94,6 +94,7 @@
       'A picture takes ' + (LOG.withLook[0] ? (LOG.withLook[1] / LOG.withLook[0]).toFixed(0) : '-') + ' ms when the hand is looked for in it (' + LOG.withLook[0] + ' of them) and ' + (LOG.without[0] ? (LOG.without[1] / LOG.without[0]).toFixed(0) : '-') + ' ms when it is not (' + LOG.without[0] + '); the room was sent to the graphics chip ' + (pass.state.sent || 0) + ' times',
       held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
       heat,
+      'Light ranger: ' + (RNG.n ? 'used; torch ' + (RNG.sup ? 'allowed' : 'not allowed') + '; light back ' + RNG.add.toFixed(1) + '; one metre kept as ' + (RNG.k || 'nothing') : RNG.sup === false ? 'the torch was not allowed' : 'not used'),
       'Paint: ' + (paint.S.drawn ? paint.S.drawn + ' strokes drawn, brush by ' + paint.S.mode : 'not used'),
       'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
       VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; ' + (VID.log.list || 'no playlist read') + '; wall opened ' + (VID.log.wall || 0) + ' times, pictures on it loaded ' + (VID.log.thumbs || 0) + ', refused ' + (VID.log.thumbsBad || 0) + '; picture ' + VID.W + ' by ' + VID.H + (VID.sharp ? ', sharpened' : '') + '; times one eye was held for an advert or loading: ' + (VID.log.adverts || 0) + '; jumps to get back in step: ' + (VID.log.jumps || 0) + '; left margin taken off the players ' + (VID.notch || 0) + ' points, and Edge ' + (VID.edge || 0) + ' more (the phone gives left, right, top, bottom: ' + (VID.margins || []).join(', ') + '); sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; profile of ' + REC.T.pool.length + ' videos; auto-play ' + (!REC.on() ? 'from the profile only (no key): moved on ' + (VID.log.auto || 0) + ' times' : 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '')) : 'Video screen: not opened',
@@ -138,6 +139,51 @@
     about: () => wins.open({ id: 'about', title: 'About', w: 1.25, h: 0.86, draw: (x, W) => wins.text(x, W, ['Your head aims. Your hand picks, held low.', 'Windows stay put as your head turns.', 'It cannot follow your eyes, or where you walk.', 'Engine ' + VRE.version + '. Built with Claude by tbirdpower3000 and contributors.'], { gap: 8, px: 54 }) }),
     recenter: () => { sh.head.recenter(); sh.note('Straight ahead set', 1200); },
     hands: () => { const on = !sh.handControl(); sh.handControl(on, 'vrHomeHands'); sh.note(!sh.S.hands ? ['No hand finder', 'The camera is off'] : on ? ['Hand control on', 'Hold a hand out and pinch'] : ['Hand control off', 'Press the button, or rest the ring'], 1800); },
+    // ---- Settings: the switches that were tiles of their own (hand control, dev view, front camera) and the two windows of facts ----
+    // Kept off the wall of tiles so that the wall is things to do; each button here does exactly what its tile did.
+    settings: () => { const S2 = (col, row, label, fn) => ({ id: 'set' + col + row, x: 30 + col * 475, y: 20 + row * 118, w: 455, h: 100, label, select() { fn(); const w = wins.get('settings'); if (w) w.redraw(); } });
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.48, spots: [
+        S2(0, 0, () => 'Hands: ' + (sh.handControl() ? 'on' : 'off'), () => APPS.hands()),
+        S2(1, 0, () => 'Dev view: ' + (sh.dev.on ? 'on' : 'off'), () => APPS.dev()),
+        S2(0, 1, () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back'), () => APPS.frontcam()),
+        S2(1, 1, 'Status', () => APPS.status()),
+        S2(0, 2, 'About', () => APPS.about()),
+      ] }); },
+    // ---- Light ranger: how far off is what you are looking at, judged by the torch ----
+    // Not by timing the light: it is back from a metre away in under seven billionths of a second, and the camera takes a
+    // picture every sixtieth of one. By how the light thins out instead: a torch's light spreads, so a thing twice as
+    // far off gets a quarter of it. The torch is pulsed (on a quarter of a second in every seven tenths: slow, not a
+    // flicker) and the middle of the camera's picture is measured with it on and with it off; the difference is the
+    // torch's own light coming back. Told once that a wall is a metre off, the page keeps what that difference was, and
+    // from then on a quarter of it reads as two metres. A dark thing sends back less than a pale one and reads farther
+    // than it is; the phone's own adjusting of the picture's brightness blurs it too. A rough guide, not a rule.
+    ranger: () => {
+      if (wins.get('ranger')) return wins.get('ranger');
+      const R = RNG, c = document.createElement('canvas'); c.width = c.height = 32; const cx = c.getContext('2d', { willReadFrequently: true });
+      const track = () => (R.track ? R.track() : sh.S.stream && sh.S.stream.getVideoTracks()[0]);
+      const torch = async (on) => { const tr = track(); if (!tr) return false; try { await tr.applyConstraints({ advanced: [{ torch: !!on }] }); return true; } catch (e) { return false; } };
+      const luma = () => { if (R.luma) return R.luma(); const v = sh.vid; if (!v || v.readyState < 2) return 0; try { cx.drawImage(v, v.videoWidth * 0.4, v.videoHeight * 0.4, v.videoWidth * 0.2, v.videoHeight * 0.2, 0, 0, 32, 32); const d = cx.getImageData(0, 0, 32, 32).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return s / 1024; } catch (e) { return 0; } };
+      const stop = () => { clearTimeout(R.timer); if (R.on) torch(false); R.on = false; };
+      const cycle = async () => { // torch on, wait for the camera to show it, measure; torch off, wait, measure
+        if (!R.on || !wins.get('ranger') || sh.S.game || !sh.S.on) return stop();
+        await torch(true); await new Promise((r) => setTimeout(r, R.onMs)); const lit = luma();
+        await torch(false); await new Promise((r) => setTimeout(r, R.offMs)); const dark = luma();
+        if (!R.on) return;
+        const add = Math.max(0, lit - dark); R.add = R.n ? R.add + (add - R.add) * 0.5 : add; R.n++; R.lit = lit; R.dark = dark;
+        R.metres = R.k > 0 && R.add > 0.4 ? Math.sqrt(R.k / R.add) : 0;
+        const w = wins.get('ranger'); if (w) w.redraw();
+        R.timer = setTimeout(cycle, 20);
+      };
+      R.start = () => { const tr = track(), caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; R.sup = !!(caps && caps.torch); if (!tr) { sh.note(['No camera', 'The ranger needs it'], 2200); return false; } if (!R.sup) { sh.note(['This phone will not let', 'a page use the torch'], 3000); return false; } R.on = true; R.n = 0; cycle(); return true; };
+      R.stop = stop;
+      return wins.open({ id: 'ranger', title: 'Light ranger', w: 1.1, h: 0.56, onClose() { stop(); setTimeout(tidy, 0); },
+        draw(x, W) { wins.text(x, W, [R.sup === false ? 'The torch cannot be used here.' : !R.on ? 'Pinch Start. The torch will pulse slowly.' : R.n < 2 ? 'Measuring' : R.metres ? 'About ' + (R.metres < 1 ? Math.round(R.metres * 100) + ' cm' : R.metres.toFixed(1) + ' m') + ' (if it is as pale as the wall was)' : R.k ? 'Too far, or too dark, to tell' : 'Face a wall 1 m off and pinch the middle button',
+          R.on && R.n ? 'Light coming back: ' + R.add.toFixed(1) + ' (of 255)' : ''], { px: 46, y: 150 }); },
+        spots: [
+          { id: 'go', x: 30, y: 20, w: 320, h: 100, label: () => (R.on ? 'Stop' : 'Start'), select() { if (R.on) stop(); else R.start(); } },
+          { id: 'cal', x: 370, y: 20, w: 400, h: 100, label: 'This is 1 m', select() { if (R.on && R.n >= 2 && R.add > 0.4) { R.k = R.add; VRE.store.set('vrRangeK', +R.k.toFixed(2)); sh.note(['Kept', 'That much light is one metre'], 2000); } else sh.note(['Start it first, facing', 'a wall one metre away'], 2400); } },
+          { id: 'forget', x: 790, y: 20, w: 280, h: 100, label: 'Forget', select() { R.k = 0; R.metres = 0; VRE.store.set('vrRangeK', 0); } },
+        ] }); },
     paint: () => { closeVideo(true); wins.closeAll(); paint.toggle(); }, // (the sheet has the view to itself)
     video: () => openVideo(),
     wall: () => video.wall(), // (the Video tile: a wall of videos to choose from; the one chosen plays on the screen)
@@ -152,6 +198,7 @@
   };
   // ---------- the video screen in the room: all of it is in the engine now (VRE.video) ----------
   // This page gives it the one thing that is the page's own: what the Room button steps through.
+  const RNG = { on: false, sup: null, add: 0, n: 0, k: +VRE.store.get('vrRangeK', 0) || 0, metres: 0, onMs: 250, offMs: 430, timer: 0 }; // (the light ranger's figures; onMs and offMs: the torch's beat)
   const paint = VRE.paint({ onChange: () => { if (tidy) tidy(); } }); // (a sheet to draw on: all of it is in the engine)
   let dockFade = null; // (set once the dock exists: hides the Home button with the video's buttons)
   const video = VRE.video({ onFade: (shown) => dockFade && dockFade(shown), room: {
@@ -205,7 +252,7 @@
       onStart() { setTimeout(() => { if (sh.S.on && (lpm.low || (fps > 26 && fps < 33))) sh.note(['Low Power Mode looks to be on', 'Exit and switch it off:', 'Settings, Battery'], 7000); }, 9000); // (said in the room too, once the count and any camera note have passed)
         if (!sh.S.stream) setTimeout(() => sh.note(['No camera this time', !sh.S.camAsked ? 'Its box was not ticked at Start' : sh.S.camErr ? 'The phone said: ' + sh.S.camErr : 'It did not open', 'Exit and press Start to try again'], 6000), 4200); // (said in the room, where it will be seen)
         sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '', camStory: [], camState: '', camAt: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
-      onExit(x) { report(x); closeVideo(true); tasteShow(); },
+      onExit(x) { report(x); closeVideo(true); if (RNG.stop) RNG.stop(); tasteShow(); },
       onPick(t) { if (t) LOG.picks++; else LOG.misses++; },
       onFrame(now) {
         // the camera's story, for the report: every change in its state, with what was going on at the time (a game in front, the video screen open or just closed)
@@ -271,7 +318,7 @@
     newest().then((n) => { $('freshNote').textContent = n.failed ? '' : n.newer ? 'A newer version is ready' + (n.engine ? ' (engine ' + n.engine + ')' : '') + '. Press the button to get it.' : 'You have the newest (engine ' + VRE.version + ').'; if (n.newer) $('fresh').style.background = '#ffd88a', $('fresh').style.color = '#070b14'; });
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();
