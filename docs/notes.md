@@ -524,3 +524,9 @@ Not known until the phone: whether i.ytimg.com lets a page draw its pictures int
 Checks: empty profile, the wall opens with the free film, its card plays in both eyes, Close returns to the wall; a profile of eight gives six unseen on Up next (followed maker first), two on Watch again, seven on Following; pictures load for the cards shown and a refused one does no harm. Paging beyond one page is not exercised by a check.
 
 Grade: 86% (asked 16 of 20: scrolling is by pages, not a free scroll, and without a key there is little to show; safe 20; smooth 15; body 10; owner 8 of 10; clear 7 of 10; rules 5; house 5 of 10).
+
+## 29 Nov 2026: GitHub would not start jobs for some hours; and one check too strict for 2.22.0's own change
+
+The push of 2.23.0 (03:10 UTC) got "startup_failure" for both the checks and the Pages deploy, twice; nothing in the workflow file had changed. Re-run at about 10:45 UTC they started normally: the deploy passed (so the wall went live then, some seven hours after it was pushed) and the checks ran. Cause not known from here (the account's Actions settings and GitHub's status page are outside this session's reach).
+
+The checks then failed on one line: after a hold made on the "clock stands still" sign, the two eyes were 0.5 s apart where the check allowed 0.4. That is 2.22.0's change working as meant (within 0.6 s the right eye is eased back by speed, not jumped); the check dated from when it was jumped. It now allows up to 0.65 s provided the eyes are either in step or the speed step is on. It had passed here and on the first GitHub run by timing.
