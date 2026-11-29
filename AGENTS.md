@@ -86,3 +86,36 @@ because the site has already gone live.
 - More than one agent pushes to this repository. Run `git fetch origin main` and rebase onto it before pushing.
 - If a change is not finished or a check is red, put it on a branch, not on `main`, and tell the owner in plain words
   what is missing.
+
+<!-- @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal 3cd777f674990025999b5defb5fb458263e575eb -->
+<!-- CODELAB-SKY: everything below this line is added by Code Lab (Grok Bot); Claude's text above is unchanged. -->
+## Who wrote what (added by Code Lab)
+
+Detail: [STANDARD.md](STANDARD.md).
+
+1. **Header** on every file you create: `// @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created YYYY-MM-DD | @baseline VR-Portal <sha>`
+   (Claude: `@author Claude | @tag CLAUDE-<APP>`). HTML and Markdown use `<!-- … -->`.
+2. **Inline tags** `CODELAB-<APP>: …` / `CLAUDE-<APP>: …` on non-trivial sections and on **every edit to a shared
+   file** (inside single-line code, as `/* … */`).
+3. **Never edit another author's tagged section** without adding your own tag and a note saying what and why.
+4. **`apps/<id>/provenance.json`**: author, tag, baseline sha, every file with sha256, test command, deps with licences, QC status.
+5. **An app in its own folder**: `apps/<id>/{index.html, *.js, data/, test/, vendor/}`; tile
+   `{ name, icon, kind: "page", url: "apps/<id>/", color, about, inside: true }`; start with `VRE.homeStart`, say
+   `VRE.host.ready()`, exit with `VRE.exitTo`; never stop a lent camera.
+6. **No API keys** or secrets anywhere. Vendored dependencies pinned, licence beside them.
+7. Besides the four checks above, run the app's own tests (e.g. `node apps/sky/test/run-tests.cjs`) and show the output.
+
+## Grading
+
+Source: [`.claude/skills/grader/SKILL.md`](.claude/skills/grader/SKILL.md) (the owner's rule of 28 Nov 2026, also in
+CLAUDE.md, "The 85% rule"). Before a push, a change is scored out of 100; **85 or more with no hard stop may go to
+`main`; under 85 it stays on a branch** and the owner is told the score and what is missing.
+
+- **Hard stops:** a check red or not run; a new check not seen to fail without the fix; an existing part of `v1/`
+  changes what it does; copying an existing game or product; the owner's name, email or private details made public;
+  claiming a phone test that did not happen.
+- **Points:** does what was asked 20 · breaks nothing 20 · smooth before sharp 15 · easy on the body 10 · easy on the
+  owner 10 · clear (words ≥ 2.3°, picks ≥ 3°) 10 · the control rules 5 · housekeeping (version, README version
+  list, `docs/notes.md`, shared code in the engine) 10. Full, half or nothing; lines that do not apply are left out.
+  Phone-only judgements get at most half until the owner has tried it.
+- **Record** the grade as the last line of the commit message and in `docs/notes.md`.

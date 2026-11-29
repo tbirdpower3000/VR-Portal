@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf -->
+<!-- CODELAB-SKY: the Sky viewer. Real stars, constellations, planets, Sun and Moon where they are in the sky now.
+     Runs on its own page, or inside the VR Portal home ("inside": true), on engine v1 (1.7.0 or later). -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#03050b" />
+<title>Sky viewer</title>
+<style>
+  :root { --space: #03050b; --panel: #101827; --ink: #e9eef5; --muted: #9fb0c6; --gold: #ffd88a; --rule: #26344a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--space); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  [hidden] { display: none !important; }
+  #setup { max-width: 640px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 22px 0 6px; color: var(--gold); }
+  .muted { color: var(--muted); font-size: 0.92rem; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 14px; margin-top: 12px; }
+  label.opt { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+  label.opt input { margin-top: 5px; width: 18px; height: 18px; flex: none; }
+  button { font: inherit; color: var(--ink); background: #1b2740; border: 1px solid var(--rule); border-radius: 10px; padding: 10px 16px; }
+  button.primary { background: var(--gold); color: #1a1407; border-color: var(--gold); font-weight: 700; width: 100%; padding: 14px; font-size: 1.1rem; margin-top: 14px; }
+  #vr { position: fixed; inset: 0; background: #000; touch-action: none; }
+  #view { position: absolute; left: 50%; top: 50%; overflow: hidden; }
+  #vr canvas { display: block; width: 100%; height: 100%; }
+  #mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, 0.35); }
+  #leave { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 0.75rem; padding: 4px 10px; opacity: 0.55; }
+  #desk { position: absolute; left: 8px; top: 8px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.8rem; max-width: calc(100% - 16px); }
+  #desk button { padding: 4px 10px; font-size: 0.8rem; opacity: 0.85; }
+  #desk span { align-self: center; color: var(--muted); }
+  #turn { position: fixed; inset: 0; background: rgba(3, 5, 11, 0.94); display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 1.1rem; }
+  video { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<main id="setup">
+  <h1>✨ Sky viewer <span id="ver" class="muted" style="font-weight:400;font-size:0.9rem"></span></h1>
+  <p id="backHome" hidden><a href="../../home.html">← Back to the VR Portal home</a></p>
+  <p class="muted">For a phone in a Google Cardboard viewer. Look around: the stars, constellations, planets, Sun and Moon are where they really are in your sky.</p>
+  <div class="card">
+    <label class="opt"><input type="checkbox" id="useLoc" /> <span>Use my location <span class="muted">(otherwise New York City)</span></span></label>
+    <label class="opt"><input type="checkbox" id="useHand" /> <span>Pinch with my hand <span class="muted">(uses the rear camera: a quick pinch shows or hides the constellations; pinch and move the hand sideways to run time on or back)</span></span></label>
+    <label class="opt"><input type="checkbox" id="lensOn" checked /> <span>Fit the picture to the lenses</span></label>
+    <label class="opt"><span>Picture size <input type="range" id="lensSize" min="80" max="125" value="100" /> <output id="lensSizeO">100%</output></span></label>
+    <p class="muted">The viewer's button: once lines the sky up with the compass again (or, with no compass, makes the way you face north); twice quickly goes back to now.</p>
+    <button class="primary" id="go">Start</button>
+    <p id="status" class="muted" role="status"></p>
+  </div>
+  <h2>On a computer</h2>
+  <p class="muted">Drag to look. Keys: <b>L</b> constellations, <b>←</b>/<b>→</b> time (hold Shift for faster), <b>N</b> now, <b>C</b> the way you face becomes north.</p>
+  <p class="muted">Star data: Yale Bright Star Catalogue (public domain). Constellation lines: d3-celestial (BSD-3). Planets: Astronomy Engine 2.1.19 (MIT). See README.md.</p>
+</main>
+<div id="vr" hidden>
+  <div id="view"></div>
+  <div id="mid" hidden></div>
+  <div id="desk" hidden>
+    <button id="bLines">Constellations (L)</button><button id="bBack">◀ time</button><button id="bFwd">time ▶</button><button id="bNow">Now (N)</button><button id="bNorth">Facing north (C)</button>
+    <span id="deskInfo"></span>
+  </div>
+  <button id="leave">Exit</button>
+</div>
+<div id="turn" hidden><div style="font-size:3rem">📱↻</div><div>Turn the phone sideways and put it in the viewer.</div><button id="turnExit">Back to setup</button></div>
+<video id="vid" playsinline muted></video>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="../../v1/vr-engine.js"></script>
+<script src="vendor/astronomy-engine-2.1.19/astronomy.browser.min.js"></script>
+<script src="sky-math.js"></script>
+<script src="sky.js"></script>
+</body>
+</html>

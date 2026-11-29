@@ -1,0 +1,117 @@
+{
+  "schema": "vr-portal-provenance/1",
+  "app": "sky",
+  "version": "v0.1.2",
+  "author": "Code Lab (Grok Bot)",
+  "tag": "CODELAB-SKY",
+  "created": "2026-11-29",
+  "baseline": {
+    "repo": "tbirdpower3000/VR-Portal",
+    "sha": "c3307b4fa40d461c72e2c87a5254cca0dbba0cbf",
+    "engine": "v1 1.11.0 / v2 2.30.0"
+  },
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha256": "b8473f3604ed325e98fd6825e5356dfee3bf3ebd4d8811ff59a6625dafa18491"
+    },
+    {
+      "path": "README.md",
+      "sha256": "c30c41e61863d4b7cec69aa57e4ab6a1c4feac498c374d635af37defa5171894"
+    },
+    {
+      "path": "data/LICENSE-d3-celestial.txt",
+      "sha256": "a8c79239001ad4bea243d1796b85084e1fc39309c5c5a663930a1b46320254c6"
+    },
+    {
+      "path": "data/SOURCES.md",
+      "sha256": "86cc8b2ddb0619f8cf3f7b2934a77bd9a5f726e76d617da7932004d46785e361"
+    },
+    {
+      "path": "data/constellations.json",
+      "sha256": "e786150c5b6df0091d3475d1ba717a6d09fefeb4865e77c0151d08cfe9c94a0e"
+    },
+    {
+      "path": "data/stars.bin",
+      "sha256": "eb7a8e4d72df6657493f43092724b36e8112698b22ae7d9b0a001be1dc8d42d5"
+    },
+    {
+      "path": "index.html",
+      "sha256": "2a33f7033d46292b855d62849aa548b7239e8ec3f85e12d468f5c01be962c654"
+    },
+    {
+      "path": "sky-math.js",
+      "sha256": "62fdea05060c82e3be0ef813c5097727e40ad848be117c6360697ea3aee7a1eb"
+    },
+    {
+      "path": "sky.js",
+      "sha256": "556669fa88a2f7303b7bd1f61b130691d06a65d5ae492de01da06b6cfe15daa3"
+    },
+    {
+      "path": "test/host-stub.html",
+      "sha256": "6618725735187801f7cb5fa0c7e90b7c5e382041fb32082a636238d61417b9f8"
+    },
+    {
+      "path": "test/render.cjs",
+      "sha256": "3193cc02a3649ff6e701a68eb5c738f6f3a592be2b7f9d8c37332601b764a07a"
+    },
+    {
+      "path": "test/run-tests.cjs",
+      "sha256": "d9cf6408507106b95c76532b91ec7aa7cdeaf86263444f9ce4cd2537bc39883f"
+    },
+    {
+      "path": "tools/build-data.cjs",
+      "sha256": "4030b8aa68ac7ab83b958512bac11b2d112c9e081e6776d2244e73b44d0e646e"
+    },
+    {
+      "path": "tools/provenance.cjs",
+      "sha256": "ae2b8b730eb141a59b72a536bab10521456a9010f4601a7a148c241d16f26878"
+    },
+    {
+      "path": "tools/version.cjs",
+      "sha256": "c526a49bc3d3c637d90c88b4f5c75e8531f6a6381ca36cac8bbef77d985cb0d1"
+    },
+    {
+      "path": "vendor/astronomy-engine-2.1.19/LICENSE",
+      "sha256": "690dd98cb13ba4db77c6327deea852a816892bb9debbad5943405c66972f8023"
+    },
+    {
+      "path": "vendor/astronomy-engine-2.1.19/astronomy.browser.min.js",
+      "sha256": "f41139a87941ea017ab902b954c9389fa27ea72083d7fab4971756d7769d14e6"
+    }
+  ],
+  "tests": {
+    "command": "node apps/sky/test/run-tests.cjs && node apps/sky/test/render.cjs && node apps/sky/test/home.cjs",
+    "needs": "node 18+; playwright 1.48.0 with its chromium for render.cjs"
+  },
+  "deps": [
+    {
+      "name": "three",
+      "version": "r128",
+      "how": "cdnjs, with SRI sha384 (same copy as the engine and games)",
+      "license": "MIT"
+    },
+    {
+      "name": "astronomy-engine",
+      "version": "2.1.19",
+      "how": "vendored: vendor/astronomy-engine-2.1.19/astronomy.browser.min.js (npm sha512-8yWKNf7U...)",
+      "license": "MIT (vendor/astronomy-engine-2.1.19/LICENSE)"
+    },
+    {
+      "name": "Yale Bright Star Catalogue, 5th rev. ed. (V/50)",
+      "version": "1991",
+      "how": "preprocessed into data/stars.bin by tools/build-data.cjs",
+      "license": "public domain (data/SOURCES.md)"
+    },
+    {
+      "name": "d3-celestial constellation lines and names",
+      "version": "master, fetched 2026-11-29",
+      "how": "preprocessed into data/constellations.json",
+      "license": "BSD-3-Clause (data/LICENSE-d3-celestial.txt)"
+    }
+  ],
+  "qc": {
+    "status": "NOT RUN",
+    "phone": "UNKNOWN: not tried on a phone or in a Cardboard viewer"
+  }
+}

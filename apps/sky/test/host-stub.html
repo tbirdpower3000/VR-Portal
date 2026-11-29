@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- @author Code Lab (Grok Bot) | @tag CODELAB-SKY | @created 2026-11-29 | @baseline VR-Portal c3307b4fa40d461c72e2c87a5254cca0dbba0cbf -->
+<!-- CODELAB-SKY: a stand-in for the VR Portal home, for test/render.cjs: it leaves the note VRE_HOST the way
+     v2/src/spatial.js does (video, stream, audio, info, ready, back; no hand finder here) and runs the app in a frame. -->
+<meta charset="utf-8" />
+<title>stand-in home</title>
+<body style="margin:0;background:#000">
+<video id="vid" playsinline muted style="width:2px;height:2px"></video>
+<script>
+  window.__home = { ready: 0, back: 0 };
+  window.VRE_HOST = { hands: null, hands2: null, video: document.getElementById('vid'), stream: null, audio: null, info: {},
+    ready() { window.__home.ready++; }, back() { window.__home.back++; const f = document.querySelector('iframe'); if (f) f.remove(); window.VRE_HOST = null; } };
+  const fr = document.createElement('iframe');
+  fr.allow = 'camera; gyroscope; accelerometer; magnetometer; autoplay; fullscreen; screen-wake-lock';
+  fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+  fr.src = '../index.html?stereo=1';
+  document.body.appendChild(fr);
+</script>
+</body>
