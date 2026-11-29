@@ -451,6 +451,16 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       // Edge: the strip left after the margin (30 points on the phone at high), stepped off by the owner from the window, 10 points a pinch, kept for each picture size
       const edg = await pg.evaluate(async () => { const V = window.__vid.VID, sp = window.__home.wins.get('video').spec.spots.find((x) => x.id === 'edge'), fr = () => window.__yt.map((p) => { const f = p.getIframe(), h = f.parentElement.getBoundingClientRect(), r = f.getBoundingClientRect(), k = h.width / 480; return [Math.round((r.left - h.left) / k), Math.round(r.width / k), p.size ? p.size[0] : 0]; }); window.__notch = 59; V.edge = 0; await new Promise((r) => setTimeout(r, 700)); const out = { start: sp.label() }; sp.select(); sp.select(); sp.select(); out.three = fr(); out.label = sp.label(); out.kept = VRE.store.get('vrHomeVideoEdge' + V.q, null); for (let i = 0; i < 7; i++) sp.select(); out.round = [V.edge, VRE.store.get('vrHomeVideoEdge' + V.q, null)]; window.__notch = 0; await new Promise((r) => setTimeout(r, 700)); out.after = fr(); return out; });
       ok('Edge: three pinches slide each player 30 more points off the left on top of a 59 point margin (89 in all, the frame 569 wide), the label and the saved setting say 30, and stepping on past 90 goes back to none', edg.start === 'Edge: 0' && edg.three.every((r) => r[0] === -89 && r[1] === 569 && r[2] === 569) && edg.label === 'Edge: 30' && edg.kept === 30 && edg.round[0] === 0 && edg.round[1] === 0 && edg.after.every((r) => r[0] === 0 && r[1] === 480), JSON.stringify(edg));
+      // the screen opens in front of where you are looking, wherever its window was last left; and Recenter brings it back in front
+      {
+        const front = await pg.evaluate(async () => { const K = window.__home, sh = K.sh, V = window.__vid.VID, D = Math.PI / 180, f = new THREE.Vector3();
+          const off = () => { const w = K.wins.get('video'); sh.camera.getWorldDirection(f); const yaw = Math.atan2(f.x, -f.z), dy = Math.abs(((w.yaw - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); return [+(dy / D).toFixed(1), +((w.pitch + V.off - Math.asin(f.y)) / D).toFixed(1)]; };
+          const w0 = K.wins.get('video'); w0.yaw += 140 * D; w0.pitch = -70 * D; window.__vid.closeVideo(); await new Promise((r) => setTimeout(r, 200)); // left far behind and far down
+          window.__yt = []; K.APPS.video(); await new Promise((r) => setTimeout(r, 900)); const opened = off(); // (fresh stand-in players for the checks that follow)
+          const w1 = K.wins.get('video'); w1.yaw += 90 * D; await new Promise((r) => setTimeout(r, 200)); const lost = off();
+          sh.head.recenter(); await new Promise((r) => setTimeout(r, 400)); return { opened, lost, again: off() }; });
+        ok('the video opens with its middle straight in front of you though its window was last left behind and far below; lost to one side, Recenter brings it back in front', front.opened[0] < 1 && Math.abs(front.opened[1]) < 9 && front.lost[0] > 80 && front.again[0] < 1 && Math.abs(front.again[1]) < 9, JSON.stringify(front));
+      }
       // winding through the video: the bar along the top of the window, slid by a pinch and a turn of the head
       const wind = await pg.evaluate(async () => { const s = window.__home.wins.get('video').spec.spots.find((x) => x.id === 'wind'), P = window.__yt[0]; P.t = 10; const l0 = s.label(), v0 = s.value(); const n0 = P.calls.filter((c) => c === 'seekTo').length; for (let i = 0; i < 10; i++) s.slide(0.5 + i * 0.01); const burst = P.calls.filter((c) => c === 'seekTo').length - n0; await new Promise((r) => setTimeout(r, 900)); return { l0, v0, burst, t: P.t, other: window.__yt[1].t, label: s.label() }; });
       ok('the bar shows how far through the video is; sliding it winds the video there (the player told a few times, not at every move), and the other eye follows', wind.l0 === '0:10 of 1:40' && near(wind.v0, 0.1, 0.01) && wind.burst >= 1 && wind.burst <= 2 && near(wind.t, 59, 0.5) && near(wind.other, 59, 0.5) && wind.label === '0:59 of 1:40', JSON.stringify(wind));
@@ -591,6 +601,24 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('after Exit a report is written: engine, pictures, camera, hand finder, picks, errors', /engine 2\./.test(rep) && /Pictures: \d+ a second at the end, \d+ on average/.test(rep) && /A picture takes [\d-]+ ms when the hand is looked for/.test(rep) && /Hand finder: (graphics chip|processor)/.test(rep) && /Picking: \d+ tiles moved, \d+ picks/.test(rep) && /Errors: none/.test(rep), rep.slice(0, 300));
   await pg.context().close();
 
+  // ---- with no hand in sight, the tile straight ahead when the room first shows must not launch itself; a tile the ring is brought to still does ----
+  {
+    const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 2, permissions: ['camera'] });
+    const pr = await ctx.newPage(); const rerr = []; pr.on('pageerror', (e) => rerr.push(e.message));
+    await pr.route('**/three.min.js', (r) => r.fulfill({ path: threeJs(), contentType: 'text/javascript' }));
+    await pr.route('**/vision_bundle.mjs*', (r) => r.fulfill({ path: path.join(__dirname, 'fake-hands-v2.mjs'), contentType: 'text/javascript' }));
+    await pr.addInitScript(() => { try { delete DeviceOrientationEvent.requestPermission; } catch (e) {} window.__fake = { on: false }; });
+    await pr.goto(base + '/home.html?stereo=1', { waitUntil: 'load' });
+    await pr.waitForFunction(() => window.__home && window.__home.home); await start(pr, '__home');
+    const at0 = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state; return { hover: !!P.hover, mode: P.mode }; });
+    await pr.waitForTimeout(6000);
+    const rest = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state; return { wins: K.wins.list.map((w) => w.id).join(), tiles: K.home.shown, hover: !!P.hover, mode: P.mode, video: !!window.__vid.VID.on }; });
+    ok('no hand in sight, the ring still on the tile straight ahead since the room appeared: six seconds on nothing has opened, and the tiles are still there', at0.hover === true && rest.hover === true && rest.mode === 'dwell' && rest.wins === '' && rest.tiles === true && rest.video === false, JSON.stringify({ at0, rest }));
+    await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'status').mesh"); await pr.waitForTimeout(1700);
+    const went = await pr.evaluate(() => window.__home.wins.list.map((w) => w.id).join());
+    ok('a tile the ring is brought to and rested on is still picked, as before', went === 'status' && rerr.length === 0, went + rerr.join());
+    await ctx.close();
+  }
   // ---- a sideways page whose browser says it is upright (an iPhone page opened from the home screen icon, phone already on its side) ----
   {
     const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, permissions: ['camera'] });

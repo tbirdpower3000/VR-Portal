@@ -476,3 +476,17 @@ Grade: 85% (asked 15 of 20: a dial and a measured default, not a found cause, un
 The owner said only "the cursor is broken", minutes after 2.20.2. Taken to mean the time bar (winding the video), because 2.20.2 has a fault there that reading the code shows plainly: a seek puts a player into "loading" (state 3), which 2.20.2 counts as stuck after 0.9 s; the other eye is held and blanked; on release the right eye is set to the left's time, which sets it loading, which holds the left; and so on, the eyes going dark by turns after every wind. The stand-in players never load, so no check saw it. Now: loading alone is given 2.5 s (unstarted, an unasked pause and a still clock keep 0.9 s), and after any rejoining there are 3 s of grace. If "the cursor" meant the ring instead, this is not the fix, and the owner has been asked.
 
 Check: the right eye loading for 1.5 s while the left plays: nothing held, nothing blanked, no count. Fails with the longer allowance taken out. Grade: 85% (asked 10 of 20: a guess at the meaning, and a real fault either way; safe 20; smooth 15; body 10; owner 10; clear 5 of 10; rules 5; house 10).
+
+## 29 Nov 2026: 2.21.2: "the ring is stuck": the tile straight ahead launched itself, and the video opened out of sight
+
+What the owner said, in order: "the cursor is broken"; (asked) stuck, everywhere, from the start, every way of picking; "it skips home tiles and launches the youtube one, that's the main issue"; then a screenshot: the room, no tiles, and the video's top edge at the very bottom of the view.
+
+What was happening. (1) No hand seen for three seconds puts the ring in "rest to pick" mode, and at Start no hand has ever been seen, so it is in that mode at once. The ring begins on the tile straight ahead, and a second later that tile is picked. It always was; with the default order that tile is Surroundings, which opens a harmless window (it is there in several of the owner's earlier screenshots, unremarked). The owner has since moved tiles, and the video is now straight ahead. (2) A window opens where it was last left. The video's had been left far down. (3) With a window open the tiles step aside, and the video's buttons fade when left alone. So: no tiles, no buttons, a screen out of sight, and nothing for the ring to light. "Stuck."
+
+Fixes. A rest picks only if the head was turning (2 degrees within 0.4 s) in the 0.6 s before the ring came onto the thing: the ring brought to the thing, not the thing appearing under the ring. That also covers tiles coming back under a still ring when a window closes. The video window is placed in front of the viewer every time it opens (its screen's middle on the line of sight, held between 8 degrees below and 18 above level), and again whenever straight ahead is set (`head.jumped`).
+
+The 2.21.1 change (loading not taken for an advert) was a wrong reading of "cursor"; it fixed a real fault but not this one. Asking sooner would have saved a round: the owner has now said to ask more questions again.
+
+Checks: six seconds at rest on the middle tile from Start opens nothing; a tile turned to and rested on is picked; the video opens in front though its window was left behind and below; Recenter brings it back. The first and third fail with the fixes out. A turn made between two slow pictures (this test machine) is still counted as a turn.
+
+Grade: 90% (asked 18 of 20; safe 20; smooth 15; body 10; owner 10; clear 7 of 10; rules 5; house 5 of 10).

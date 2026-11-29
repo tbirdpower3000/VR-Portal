@@ -33,7 +33,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.21.1' };
+  const VRE = { version: '2.21.2' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1121,7 +1121,19 @@
         P.seen = seen;
         P.mode = o.allowDwell !== false && now - P.lastSeen > NO_HAND_MS ? 'dwell' : 'pinch';
         const h = cast();
+        // Was the head moving just now? Resting the ring picks a thing only if the ring was brought to it. A thing that
+        // appears under a ring that is already still (the tile straight ahead when the room first shows, or when the
+        // tiles come back after a window closes) is not picked: on the phone (29 Nov 2026) the tile straight ahead at
+        // Start, the video screen, launched itself every time, and the home's tiles stepped aside for it.
+        // "Moving": two degrees of travel inside four tenths of a second. A slow drift does not count.
+        // (On a machine drawing slowly the four tenths stretch to two pictures' worth, so a turn made between two pictures still counts.)
+        const span = Math.max(400, (now - (P.updAt || now)) * 2.2); P.updAt = now;
+        if (!P.mref) { P.mref = fwd.clone(); P.mrefAt = now; }
+        else if (fwd.angleTo(P.mref) / D > 2) { if (now - P.mrefAt < span) P.movedAt = now; P.mref.copy(fwd); P.mrefAt = now; }
+        else if (now - P.mrefAt > 400) { P.mref.copy(fwd); P.mrefAt = now; }
+        const was = P.hover;
         if (!P.down && !P.carry) setHover(h);
+        if (P.hover !== was) P.armed = !!P.hover && now - (P.movedAt || -1e9) < 600; // (the ring came to it, not it to the ring)
         else P.hit = h && h.t === (P.lock || P.carry) ? { x: h.x, y: h.y, s: h.s } : P.hit;
         P.fill = 0;
         if (pinch && !P.down) { // the pinch begins: what is lit now is what it is for
@@ -1147,7 +1159,7 @@
             if (fwd.angleTo(stillRef) / D > 1.2) { stillRef.copy(fwd); stillSince = now; }
             P.fill = Math.min(1, (now - stillSince) / DWELL_MS);
             if (now - stillSince >= DWELL_MS) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; P.cool = now + 1200; }
-          } else if (P.hover && P.hover.dwell !== false && P.hover !== P.spent && now > P.cool) {
+          } else if (P.hover && P.armed && P.hover.dwell !== false && P.hover !== P.spent && now > P.cool) {
             if (P.dwellOn !== P.hover) { P.dwellOn = P.hover; P.dwellT = now; }
             P.fill = Math.min(1, (now - P.dwellT) / DWELL_MS);
             if (now - P.dwellT >= DWELL_MS) {
@@ -2066,7 +2078,7 @@
     const VID_FIRST = 'aqz-KE-bpKQ'; // a free film (Big Buck Bunny, from the Blender Foundation), until the owner pastes a link
     function closeVideo() {
       if (!VID.on) return;
-      VID.fade = null; VID.busyAt = null; VID.dim = false; if (VID.btns === false && opts && opts.onFade) opts.onFade(true); VID.btns = true;
+      VID.inFront = null; VID.fade = null; VID.busyAt = null; VID.dim = false; if (VID.btns === false && opts && opts.onFade) opts.onFade(true); VID.btns = true;
       VID.on = false; VID.closedAt = performance.now(); clearInterval(VID.timer);
       VID.players.forEach((p) => { try { p.destroy(); } catch (e) {} });
       VID.players = []; VID.eyes = []; VID.ready = 0;
@@ -2168,6 +2180,16 @@
           Object.assign(B('edge', 3, 3, () => 'Edge: ' + VID.edge, () => { VID.edge = VID.edge + EDGE_STEP > EDGE_MAX ? 0 : VID.edge + EDGE_STEP; store.set('vrHomeVideoEdge' + VID.q, VID.edge); fitNotch(); sh.note(VID.edge ? ['Edge ' + VID.edge, 'Pinch again if the black strip is still there'] : 'Edge: none', 1600); win.redraw(); }), { x: 846, w: 380 }),
         ]) });
       VID.win = win;
+      // The screen opens in front of you, its middle where you are looking (kept between a little below and a little
+      // above level), not where its window was last left: on the phone (29 Nov 2026) it had been left far down, opened
+      // there by itself, and could not be found. Setting straight ahead again (Recenter) brings it back in front too.
+      const inFront = () => {
+        const f = new THREE.Vector3(); sh.camera.getWorldDirection(f);
+        const up = Math.max(-8, Math.min(18, Math.asin(Math.max(-1, Math.min(1, f.y))) * 180 / Math.PI)) * Math.PI / 180;
+        win.yaw = Math.atan2(f.x, -f.z);
+        win.pitch = up - (Math.atan((0.8 * (win.s || 1) * 0.4) / 2 / 1.5) + Math.atan(VID.half * 0.5625) + 0.035);
+      };
+      inFront(); VID.inFront = inFront;
       const make = () => {
         if (!VID.on) return;
         VID.eyes.forEach((E, i) => {
@@ -2271,6 +2293,7 @@
     function placeVideo() {
       const w = wins.get('video');
       if (!w) { closeVideo(); return; }
+      if (sh.head.jumped && VID.inFront) VID.inFront(); // (straight ahead was set again: the screen comes with it)
       // The window of buttons is small while it is not being used, so the screen has the room, and grows to full size as
       // the ring comes near it (within 13 degrees; it stays grown until the ring is 20 degrees off). It grows downwards:
       // its top edge stays where it was, so the screen above it never moves.
