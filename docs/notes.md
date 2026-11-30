@@ -1408,3 +1408,9 @@ Another session of the owner's pushed 2.53.0 to 2.56.0 and v1 1.17.0 while this 
 Checks here, on top of 2.56.0: full set 250 of 250, quick 34 of 34; the game's driver 13 of 13 and 6 of 6 from the home's tile, against v1 1.17.0.
 
 Grade: 90% (asked 19 of 20: brought to standard and playable from the home in the rig; no hand control yet; safe 20; smooth 13 of 15; body 9 of 10; owner 10; clear 9 of 10; rules 5; house 10; phone lines at half).
+
+## 30 Nov 2026, 20:10: a report from the phone (2.57.0)
+
+72 s in the room, rotation lock, Hangar, Wall layout, Studio, Depth on, Rest to pick off. 57 pictures a second on average, 81 at the end, 22% late, worst gap 295 ms, no errors. Zombie Siege was opened from the home twice (30 s and 10 s; ready in 140 ms and 59 ms) and came back both times: the first proof on the phone that it runs inside the home. No hand was in view (found in 0% of 480 looks), so hand control, gestures and two hands are not judged by this run; the six picks were by the button. Not used: Bird tracker, Blocks, 3D viewer, Paint, Video, Tuning, Second screen. Verdicts recorded in STATE.md as unclear where the owner said nothing of how it looked or felt. Asked: how Zombie Siege played, and whether a hand was held up.
+
+Grade: 95% (a record only; nothing changed in the home).

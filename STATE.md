@@ -18,11 +18,11 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 |---|---|---|---|---|---|
 | Glass look and the other styles | Settings > Style | which styles to keep; is Studio readable | 2026-11-29 | waiting | |
 | Tiles in groups, Settings as switches | on by default | is anything hard to find or to read | 2026-11-30 | waiting | |
-| Wall layout | Settings > Layout | are the tile names big enough on the wall | 2026-11-30 | waiting | |
+| Wall layout | Settings > Layout | are the tile names big enough on the wall | 2026-11-30 | unclear | phone report 20:10: in use, 6 picks made from it; whether its names are big enough was not said (2026-11-30) |
 | Waves scene | Surroundings > Scene | calm or distracting; any stutter | 2026-11-30 | waiting | |
-| Hangar scene | Surroundings > Scene | bright enough; do far lines stay calm when the head turns | 2026-11-30 | waiting | |
+| Hangar scene | Surroundings > Scene | bright enough; do far lines stay calm when the head turns | 2026-11-30 | unclear | phone report 20:10: on for 72 s at 57 pictures a second on average with no slowing; how it looked was not said (2026-11-30) |
 | Floor lines | Settings > Floor lines | do they help judge distance | 2026-11-29 | waiting | |
-| Depth | Settings > Depth | does it feel more like a room | 2026-11-29 | waiting | |
+| Depth | Settings > Depth | does it feel more like a room | 2026-11-29 | unclear | phone report 20:10: on; nothing said (2026-11-30) |
 | Gestures | Settings > Gestures | are hand shapes read rightly, lights on | 2026-11-29 | waiting | |
 | Two hands | Settings > Two hands | does the second hand stay found | 2026-11-29 | tune | both hands paint; the second kept dropping out; drawing too jumpy or too big (2026-11-29) |
 | Finger brush | Settings > Finger brush | steadier than the hand brush? | 2026-11-29 | waiting | |
@@ -37,11 +37,11 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Microscope, assembled | 3D viewer > Model (the sixth) | is each piece where it belongs; which unplaced pieces go where | 2026-11-30 | waiting |  |
 | Second screen (2.56.0) | Second screen tile (Home group) | is it too far to the right; can windows be read on it; does Gather here and moving it by its button make sense | 2026-11-30 | waiting |  |
 | Moving by hand (2.54.0) | any window's bar or corner; a model in the 3D viewer | pinch, move the hand low: does the window follow; does the corner size it; is Hand move (Tuning) too much or too little | 2026-11-30 | waiting |  |
-| Rest to pick switch (2.54.0) | Settings > Rest to pick | with it off, does nothing open by itself; is a pinch or the button enough | 2026-11-30 | waiting |  |
+| Rest to pick switch (2.54.0) | Settings > Rest to pick | with it off, does nothing open by itself; is a pinch or the button enough | 2026-11-30 | unclear | phone report 20:10: switched off; 6 picks made without it; no hand was in view, so by the button (2026-11-30) |
 | Paint in a scene (2.54.0) | Surroundings > a scene, then Paint | the sheet shows | 2026-11-30 | waiting |  |
 | Slow turn onto a tile (2.53.0) | no hand in view; turn slowly onto a tile and rest | does a slow turn open it; does a still head open nothing by itself | 2026-11-30 | waiting |  |
 | Tuning window | Settings > Tuning | can a slider be set by head; which values feel right (they show in the report) | 2026-11-30 | waiting |  |
-| Zombie Siege VR | home > Zombie Siege tile, or its own page | does a held aim hit far zombies; is the pace right; does it open from the home and come back | 2026-11-30 | waiting |  |
+| Zombie Siege VR | home > Zombie Siege tile, or its own page | does a held aim hit far zombies; is the pace right; does it open from the home and come back | 2026-11-30 | unclear | phone report 20:10: opened from the home twice (30 s and 10 s), started in 0.14 s and 0.06 s, came back, no errors; how it played was not said (2026-11-30) |
 
 ## Known and open
 
@@ -81,4 +81,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.55.0: Objects labels allow for the enlarged camera picture; the Tuning advice at 60, window taller
 - 2026-11-30: 2.56.0: a Second screen tile: a wide panel to the right of the tiles with four places for windows; the tiles stay while it is up
 - 2026-11-30: 2.57.0: Zombie Siege VR rebuilt on the engine (its 1.1.0) and given a tile in the home; put on top of another session's 2.53 to 2.56
+- 2026-11-30: phone report 20:10 (2.57.0): Zombie Siege opened from the home twice and came back; Hangar 57 pictures a second; no hand seen, so hands, gestures and two hands unjudged
 
