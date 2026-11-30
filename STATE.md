@@ -47,6 +47,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | The drawn hand over the tiles (2.58.0) | On by default; Settings, Show my hand | Is your hand drawn where it is, in the atlas's style, and does it follow; does it get in the way of the tiles; does it cost smoothness (the report's Drawn hand line) | 2026-11-30 | waiting |  |
 | Hand tracks: left and right told apart by the arm (1.18.0, 2.59.0) | Home, tiles up, hold out one hand then both: left is drawn green-tinted, right blue | Is each hand the right colour, does it stay so when a hand reaches across or comes back into view; the report's Drawn hand line (handed over N times, how sure left and right: a negative figure means the finder's labels are the other way round from what was assumed) | 2026-11-30 | waiting |  |
 | The tile wheel layout (2.60.0) | Settings, Layout: press until it says Wheel | Are the tiles a good size; is looking up or down at a section's name a comfortable way to roll it, or too far; does it ever roll or pick when not meant | 2026-11-30 | waiting |  |
+| Zombie Siege 1.3.0: Both hands, two guns | Zombie Siege's own start page: tick Both hands: two guns | Does each hand get its own gun and keep it; is it still smooth with two hands followed | 2026-11-30 | waiting |  |
 
 ## Known and open
 
@@ -93,4 +94,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: Zombie Siege VR 1.2.3 pushed: one gun held by an arm, followed by VRE.handTracks; GitHub green
 - 2026-11-30: 2.60.0: the tile wheel (VRE.wheel, part 25), one section of larger tiles at a time, rolled by looking
 - 2026-11-30: 1.19.0 and 2.61.0: hand tracks grade themselves (learn: carry, clue weights, label sense), kept as vrHandLearn
+- 2026-11-30: The owner, about 22:40 UTC: 'I played with it it felt pretty good' (which thing not yet said: ask). Zombie Siege 1.3.0 pushed (Both hands switch; learning tracks), GitHub green; the wheel's check was red on GitHub by timing alone and was put right in 2.61.0
 
