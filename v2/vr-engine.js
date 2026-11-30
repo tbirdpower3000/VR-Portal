@@ -1471,6 +1471,9 @@
   VRE.pointer = function (o) {
     const camera = o.camera;
     const HOLD_MS = 800, EMPTY_HOLD_MS = 1000, DRAG_DEG = 2.5, NO_HAND_MS = 3000, DWELL_MS = 1000, STICK = 1.15;
+    // Three of these can be changed on the phone (the home's Tuning window, VRE.tune, a later part): each is asked for
+    // at the moment it is used, and is the number written here when nothing was changed or that part is not there.
+    const tuned = (key, normal) => (VRE.tune ? VRE.tune.get(key) : normal), holdMs = () => tuned('hold', HOLD_MS), dwellMs = () => tuned('rest', DWELL_MS), approachDeg = () => tuned('brought', APPROACH_DEG);
     const P = {
       targets: [], hover: null, hit: null, lock: null, lockHit: null, down: false, drag: false, held: false, t0: 0,
       mode: 'pinch', lastSeen: -1e9, dwellOn: null, dwellT: 0, spent: null, cool: 0, carry: null, fill: 0, seen: false,
@@ -1578,7 +1581,7 @@
         const was = P.hover;
         if (!P.down && !P.carry) setHover(h);
         else P.hit = h && h.t === (P.lock || P.carry) ? { x: h.x, y: h.y, s: h.s } : P.hit;
-        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150 && cameFrom(now) >= APPROACH_DEG) P.armedT = P.hover; /* (2.44.1: and it was brought there by a turn of the head, not by the head's own sway: see APPROACH_DEG) */
+        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150 && cameFrom(now) >= approachDeg()) P.armedT = P.hover; /* (2.44.1: and it was brought there by a turn of the head, not by the head's own sway: see APPROACH_DEG) */
         if (P.armedT && !shown(P.armedT.object)) P.armedT = null;
         P.armed = !!P.hover && P.armedT === P.hover;
         P.fill = 0;
@@ -1590,7 +1593,7 @@
           if (!P.drag && L && L.on.drag && moved > DRAG_DEG) { P.drag = true; if (L.on.dragStart) L.on.dragStart(); }
           if (P.drag) L.on.drag(dragInfo());
           else if (!P.held && moved < DRAG_DEG) {
-            const need = L ? HOLD_MS : EMPTY_HOLD_MS;
+            const need = L ? holdMs() : EMPTY_HOLD_MS;
             P.fill = Math.min(1, (now - P.t0) / need);
             if (now - P.t0 >= need) { P.held = true; if (L) { if (L.on.hold) L.on.hold(); } else if (o.onRecenter) o.onRecenter(); }
           }
@@ -1603,12 +1606,12 @@
           if (P.carry) { // being carried by the head: put down when the head has been still for a second
             P.carry.on.drag(dragInfo());
             if (fwd.angleTo(stillRef) / D > 1.2) { stillRef.copy(fwd); stillSince = now; }
-            P.fill = Math.min(1, (now - stillSince) / DWELL_MS);
-            if (now - stillSince >= DWELL_MS) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; P.cool = now + 1200; }
+            P.fill = Math.min(1, (now - stillSince) / dwellMs());
+            if (now - stillSince >= dwellMs()) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; P.cool = now + 1200; }
           } else if (P.hover && P.armed && P.hover.dwell !== false && (P.hover !== P.spent || zoneNow() !== P.spentZone) && now > P.cool) {
             if (P.dwellOn !== P.hover || zoneNow() !== P.dwellZone) { P.dwellOn = P.hover; P.dwellZone = zoneNow(); P.dwellT = now; } /* (a rest is on one part of a thing: moving to another part of the same window starts a new one) */
-            P.fill = Math.min(1, (now - P.dwellT) / DWELL_MS);
-            if (now - P.dwellT >= DWELL_MS) {
+            P.fill = Math.min(1, (now - P.dwellT) / dwellMs());
+            if (now - P.dwellT >= dwellMs()) {
               const t = P.hover;
               P.spent = t; P.spentZone = zoneNow(); P.dwellOn = null; P.cool = now + 600; // the ring must leave and come back before it picks the same thing again
               if (t.on.drag && !t.on.select) { P.carry = t; begin(); stillRef.copy(fwd); stillSince = now; if (t.on.dragStart) t.on.dragStart(); }
@@ -2586,7 +2589,9 @@
     // less brush for the same hand). And each sighting is cleaned before it is used (VRE.steady: the middle of the
     // last three, then a filter that is heavy while the hand is slow, for a steady line, and light while it is
     // fast, so a quick stroke is not left behind), where before it was only eased by a fixed part at each picture.
-    const SPAN = o.span || 0.85, EDGE = (1 - SPAN) / 2, onSheet = (u) => Math.max(0, Math.min(1, (u - EDGE) / SPAN));
+    // (The reach can be changed on the phone: the home's Tuning window, VRE.tune 'reach'. It is asked for each time a
+    // hand is placed; a span given when the sheet was made comes before it, and 0.85 stands when nothing was changed.)
+    const SPAN = o.span || 0.85, span = () => (o.span || !VRE.tune ? SPAN : VRE.tune.get('reach')), onSheet = (u) => { const s = span(); return Math.max(0, Math.min(1, (u - (1 - s) / 2) / s)); };
     const mkSteady = () => ({ x: VRE.steady(1.3, 6), y: VRE.steady(1.3, 6) }), ST = { one: mkSteady(), L: mkSteady(), R: mkSteady() };
     // Where the hand is on the sheet, two ways (S.aim):
     //   'spread'  the middle SPAN of the camera's picture is the whole sheet (above): a place for the hand, not a sight of it.
@@ -2652,7 +2657,7 @@
       g.position.set(Math.sin(yaw) * Math.cos(pitch) * 1.5, Math.sin(pitch) * 1.5, -Math.cos(yaw) * Math.cos(pitch) * 1.5); g.lookAt(0, 0, 0); g.updateMatrixWorld(true);
     }
     const api = {
-      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, span: SPAN, onSheet, fingerAt,
+      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, get span() { return span(); }, onSheet, fingerAt,
       aim(a) { if (a === 'finger' || a === 'spread') { S.aim = a; store.set('vrPaintAim', a); up(); liftBoth(); S.hseen = false; } return S.aim; }, // (where a hand's brush is: 'spread' over the sheet, or on the 'finger' as seen)
       get on() { return S.on; },
       attach(shell) {
@@ -4037,6 +4042,50 @@
       return B;
     };
   }
+  // ---------- tuning: the numbers that set how the home feels, changed on the phone ----------
+  // @author Claude | @tag CLAUDE-TUNING | @created 2026-11-30
+  // How long the ring must rest before it picks, how far the head must turn to count as bringing the ring to a thing,
+  // how long a pinch is held before it carries, how much arm the brush needs: only the owner can judge these, and each
+  // try used to cost a new version. Here each is a number with a name in plain words, a range worth trying and a
+  // step; the home's Tuning window moves them, and the parts that use them read them at the moment of use.
+  //   VRE.tune.list()          every number: { key, name, unit, def, min, max, step, feel, value }
+  //   VRE.tune.get(key)        what it is now: what was kept, or its normal value when nothing was kept (or what
+  //                            was kept is not a number in its range)
+  //   VRE.tune.set(key, v)     kept within its range and on its step, remembered on this phone; gives back what was kept
+  //   VRE.tune.reset(key)      back to normal (no key: all of them)
+  //   VRE.tune.changed()       only those that are not at their normal value
+  //   VRE.tune.line()          the same as a line of words for the report
+  // Nothing kept means every number is its normal value, and the home behaves exactly as it did before this part.
+  // The normal values here are the constants in the parts that use them (03-pointer.js, 11-paint.js): a check holds
+  // the two together. Kept under one name in the phone's storage, 'vrTune': { rest: 800, ... }, only what was changed.
+  VRE.tune = (function () {
+    const KEY = 'vrTune';
+    const DEFS = [
+      { key: 'rest', name: 'Rest to pick', unit: 'ms', def: 1000, min: 600, max: 2000, step: 100, feel: 'Lower: a rest picks sooner, and more by accident. Higher: safer, and slower.' },
+      { key: 'brought', name: 'Brought, not swayed', unit: 'degrees', def: 2.5, min: 1.5, max: 4, step: 0.25, feel: 'Lower: a small sway can open things. Higher: a slow, careful turn may not count.' },
+      { key: 'hold', name: 'Hold to carry', unit: 'ms', def: 800, min: 400, max: 1500, step: 100, feel: 'Lower: a pinch becomes a hold sooner. Higher: a slow pinch is still a pick.' },
+      { key: 'reach', name: 'Paint reach', unit: '', def: 0.85, min: 0.5, max: 1, step: 0.05, feel: 'Lower: less arm crosses the sheet, with more jitter. Higher: more arm, a steadier line.' },
+    ];
+    const by = {}; DEFS.forEach((d) => { by[d.key] = d; });
+    const fit = (d, v) => { const n = Math.round((Math.max(d.min, Math.min(d.max, v)) - d.min) / d.step) * d.step + d.min; return +Math.max(d.min, Math.min(d.max, n)).toFixed(4); }; /* (within the range, on a step, with no stray digits) */
+    const good = (d, v) => typeof v === 'number' && isFinite(v) && v >= d.min && v <= d.max;
+    let now = null; /* (what is kept, read from the phone's storage once and then held here: the pointer asks at every picture) */
+    const read = () => { now = {}; let was = null; try { was = store.get(KEY, null); } catch (e) {} if (was && typeof was === 'object') DEFS.forEach((d) => { if (good(d, was[d.key])) now[d.key] = fit(d, was[d.key]); }); return now; };
+    const keep = () => { const out = {}; DEFS.forEach((d) => { if (now[d.key] != null && now[d.key] !== d.def) out[d.key] = now[d.key]; }); store.set(KEY, out); };
+    const get = (key) => { const d = by[key]; if (!d) return undefined; const v = (now || read())[key]; return v == null ? d.def : v; };
+    const T = {
+      key: KEY, get,
+      list: () => DEFS.map((d) => Object.assign({}, d, { value: get(d.key) })),
+      set(key, v) { const d = by[key]; if (!d) return undefined; v = +v; if (!isFinite(v)) return get(key); if (!now) read(); now[key] = fit(d, v); keep(); return now[key]; },
+      reset(key) { if (!now) read(); if (key == null) now = {}; else delete now[key]; keep(); return key == null ? undefined : get(key); },
+      changed: () => T.list().filter((d) => d.value !== d.def),
+      load: () => { read(); return T; }, /* (read again what the phone has kept: for the checks, and for a page that changed it by another road) */
+      // "Rest to pick: 800 ms", and for the report "Rest to pick 800 ms (normal 1000)"
+      words: (d) => d.name + ': ' + d.value + (d.unit ? ' ' + d.unit : ''),
+      line() { const c = T.changed(); return 'Tuning: ' + (c.length ? c.map((d) => d.name + ' ' + d.value + (d.unit ? ' ' + d.unit : '') + ' (normal ' + d.def + ')').join('; ') : 'nothing changed'); },
+    };
+    return T;
+  })();
 
   window.VRE = VRE;
 })();

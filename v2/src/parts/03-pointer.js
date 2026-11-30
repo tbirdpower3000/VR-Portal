@@ -15,6 +15,9 @@
   VRE.pointer = function (o) {
     const camera = o.camera;
     const HOLD_MS = 800, EMPTY_HOLD_MS = 1000, DRAG_DEG = 2.5, NO_HAND_MS = 3000, DWELL_MS = 1000, STICK = 1.15;
+    // Three of these can be changed on the phone (the home's Tuning window, VRE.tune, a later part): each is asked for
+    // at the moment it is used, and is the number written here when nothing was changed or that part is not there.
+    const tuned = (key, normal) => (VRE.tune ? VRE.tune.get(key) : normal), holdMs = () => tuned('hold', HOLD_MS), dwellMs = () => tuned('rest', DWELL_MS), approachDeg = () => tuned('brought', APPROACH_DEG);
     const P = {
       targets: [], hover: null, hit: null, lock: null, lockHit: null, down: false, drag: false, held: false, t0: 0,
       mode: 'pinch', lastSeen: -1e9, dwellOn: null, dwellT: 0, spent: null, cool: 0, carry: null, fill: 0, seen: false,
@@ -122,7 +125,7 @@
         const was = P.hover;
         if (!P.down && !P.carry) setHover(h);
         else P.hit = h && h.t === (P.lock || P.carry) ? { x: h.x, y: h.y, s: h.s } : P.hit;
-        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150 && cameFrom(now) >= APPROACH_DEG) P.armedT = P.hover; /* (2.44.1: and it was brought there by a turn of the head, not by the head's own sway: see APPROACH_DEG) */
+        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150 && cameFrom(now) >= approachDeg()) P.armedT = P.hover; /* (2.44.1: and it was brought there by a turn of the head, not by the head's own sway: see APPROACH_DEG) */
         if (P.armedT && !shown(P.armedT.object)) P.armedT = null;
         P.armed = !!P.hover && P.armedT === P.hover;
         P.fill = 0;
@@ -134,7 +137,7 @@
           if (!P.drag && L && L.on.drag && moved > DRAG_DEG) { P.drag = true; if (L.on.dragStart) L.on.dragStart(); }
           if (P.drag) L.on.drag(dragInfo());
           else if (!P.held && moved < DRAG_DEG) {
-            const need = L ? HOLD_MS : EMPTY_HOLD_MS;
+            const need = L ? holdMs() : EMPTY_HOLD_MS;
             P.fill = Math.min(1, (now - P.t0) / need);
             if (now - P.t0 >= need) { P.held = true; if (L) { if (L.on.hold) L.on.hold(); } else if (o.onRecenter) o.onRecenter(); }
           }
@@ -147,12 +150,12 @@
           if (P.carry) { // being carried by the head: put down when the head has been still for a second
             P.carry.on.drag(dragInfo());
             if (fwd.angleTo(stillRef) / D > 1.2) { stillRef.copy(fwd); stillSince = now; }
-            P.fill = Math.min(1, (now - stillSince) / DWELL_MS);
-            if (now - stillSince >= DWELL_MS) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; P.cool = now + 1200; }
+            P.fill = Math.min(1, (now - stillSince) / dwellMs());
+            if (now - stillSince >= dwellMs()) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; P.cool = now + 1200; }
           } else if (P.hover && P.armed && P.hover.dwell !== false && (P.hover !== P.spent || zoneNow() !== P.spentZone) && now > P.cool) {
             if (P.dwellOn !== P.hover || zoneNow() !== P.dwellZone) { P.dwellOn = P.hover; P.dwellZone = zoneNow(); P.dwellT = now; } /* (a rest is on one part of a thing: moving to another part of the same window starts a new one) */
-            P.fill = Math.min(1, (now - P.dwellT) / DWELL_MS);
-            if (now - P.dwellT >= DWELL_MS) {
+            P.fill = Math.min(1, (now - P.dwellT) / dwellMs());
+            if (now - P.dwellT >= dwellMs()) {
               const t = P.hover;
               P.spent = t; P.spentZone = zoneNow(); P.dwellOn = null; P.cool = now + 600; // the ring must leave and come back before it picks the same thing again
               if (t.on.drag && !t.on.select) { P.carry = t; begin(); stillRef.copy(fwd); stillSince = now; if (t.on.dragStart) t.on.dragStart(); }
