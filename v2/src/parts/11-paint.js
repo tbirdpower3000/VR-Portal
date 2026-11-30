@@ -32,7 +32,9 @@
     // less brush for the same hand). And each sighting is cleaned before it is used (VRE.steady: the middle of the
     // last three, then a filter that is heavy while the hand is slow, for a steady line, and light while it is
     // fast, so a quick stroke is not left behind), where before it was only eased by a fixed part at each picture.
-    const SPAN = o.span || 0.85, EDGE = (1 - SPAN) / 2, onSheet = (u) => Math.max(0, Math.min(1, (u - EDGE) / SPAN));
+    // (The reach can be changed on the phone: the home's Tuning window, VRE.tune 'reach'. It is asked for each time a
+    // hand is placed; a span given when the sheet was made comes before it, and 0.85 stands when nothing was changed.)
+    const SPAN = o.span || 0.85, span = () => (o.span || !VRE.tune ? SPAN : VRE.tune.get('reach')), onSheet = (u) => { const s = span(); return Math.max(0, Math.min(1, (u - (1 - s) / 2) / s)); };
     const mkSteady = () => ({ x: VRE.steady(1.3, 6), y: VRE.steady(1.3, 6) }), ST = { one: mkSteady(), L: mkSteady(), R: mkSteady() };
     // Where the hand is on the sheet, two ways (S.aim):
     //   'spread'  the middle SPAN of the camera's picture is the whole sheet (above): a place for the hand, not a sight of it.
@@ -98,7 +100,7 @@
       g.position.set(Math.sin(yaw) * Math.cos(pitch) * 1.5, Math.sin(pitch) * 1.5, -Math.cos(yaw) * Math.cos(pitch) * 1.5); g.lookAt(0, 0, 0); g.updateMatrixWorld(true);
     }
     const api = {
-      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, span: SPAN, onSheet, fingerAt,
+      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, get span() { return span(); }, onSheet, fingerAt,
       aim(a) { if (a === 'finger' || a === 'spread') { S.aim = a; store.set('vrPaintAim', a); up(); liftBoth(); S.hseen = false; } return S.aim; }, // (where a hand's brush is: 'spread' over the sheet, or on the 'finger' as seen)
       get on() { return S.on; },
       attach(shell) {

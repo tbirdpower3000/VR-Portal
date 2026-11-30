@@ -1325,3 +1325,19 @@ Checks: full set, quick set. Grade: 89% (asked 19 of 20: the owner's own choice;
 The owner: "its that stepped triangular piece". Asked (three choices) what was meant: the rail's carriage goes in the stepped slot. So E stands, the rail moves from the box pocket to the stepped slot at the front end (12 mm in), the block reaches back from there (to 84 mm behind the columns' line), and the arm butts the same front end. The rail is taken to run in front of the bridge's post again.
 
 Checks: full set, quick set. Grade: 90% (asked 19 of 20; safe 20; owner 10; clear 8 of 10; rules 5; house 10; phone lines at half).
+
+## 2.52.0 (30 Nov 2026): two bots at once: a Tuning window, and an independent review
+
+The owner: "lets keep going, use multiple bots to offload tasks", and chose two jobs of four offered. A reviewer (read-only, in the main checkout) and a builder (in a worktree of its own, branch tuning-window) ran side by side for about fifteen minutes; neither pushed.
+
+Review: nine findings, each marked reproduced, read or inferred, with the checks that would not have caught them named (the closing checks all used the window's own close, never the Home button; Blocks' buttons were pressed by calling them, never by aiming; the tracker's box was compared with its own sum, never with the picture). All nine acted on. The cause of the first: wins.closeAll() closes quietly and skips onClose, where the three features did their clearing up; a window's spec may now carry onGone, called however it goes, and the three use it. Not done: the Objects tile's labels have the same enlarged-picture error as the tracker had (noted in STATE.md).
+
+Builder: 22-tuning.js (VRE.tune: list, get, set, reset, changed, line), a tuned() helper in 03-pointer.js and 11-paint.js so the four numbers are read at the moment of use, the Tuning button and window in the home, the report's line, eleven checks, and the Settings checks moved honestly (five buttons, the window 1.07 high). It ran all four check files (243 of 243) and saw seven of its checks fail with the feature out. Changed on merging: one conflict in the home (the same line, the tracker's look rate) resolved; an author tag no other part carries removed; its sliders made 80 tall for the 3 degree floor.
+
+Together: full set 246 of 246, quick 28 of 28, v1 53 of 53 (the builder's run; v1 untouched).
+
+Not tried on the phone. To look for: can a slider be set by head; do Settings at 1.07 high and the three enlarged windows sit comfortably; does the Home button now clear everything; does the tracker's box sit on the thing.
+
+Taken out and seen to fail (one run, three of the review's faults put back: onGone skipped on a quiet close, the table's patch at priority 0, the tracker's zoom ignored): the three new review checks red, and two later checks with them (a window left open by the first carried on into the Settings and card checks); put back, sums the same.
+
+Grade: 90% (asked 20: two bots, two jobs, both landed; safe 19 of 20: the pointer now asks for three of its numbers each time, with defaults unchanged and the full set green; smooth 14 of 15; body 10; owner 9 of 10: Settings is a row taller; clear 9 of 10: the newest windows' words at the home's size, the Tuning advice line still 48; rules 5; house 10; phone lines at half where they apply).

@@ -109,6 +109,7 @@
       '3D viewer: ' + (MODELS.opened ? 'opened ' + MODELS.opened + ' times; the model was turned by hand ' + (MODELS.v ? MODELS.v.turned : 0) + ' times; ' + MODELS.list.length + ' models listed, showing ' + MODELS.list[MODELS.i].title + (MODELS.err ? ' (' + MODELS.err + ')' : '') : 'not used'),
       'Layout: ' + (LAYOUT.wall ? 'Wall (Continue: ' + (LAYOUT.recent || 'nothing yet') + ')' : 'Rows'),
       'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
+      VRE.tune.line(), /* ("Tuning: nothing changed", or each number that was moved, with its normal value) */
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
       'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
       'Paint: ' + (paint.S.drawn ? paint.S.drawn + ' strokes drawn, brush by ' + paint.S.mode + (paint.S.mode !== 'head' ? (paint.S.aim === 'finger' ? ', on the finger as seen' : ', spread over the sheet') : '') : 'not used') + (paint.cursors.looks ? '; with a brush for each hand, both were in view in ' + paint.cursors.both + ' of ' + paint.cursors.looks + ' looks' : ''),
@@ -178,7 +179,7 @@
     // its state by where its knob is and by its colour. (Each still answers label() with the words it used to show,
     // for the checks and the report.)
     settings: () => {
-      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [80, 188, 368, 476, 656, 764], HEADY = [38, 326, 614];
+      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [80, 188, 368, 476, 656, 764, 872], HEADY = [38, 326, 614];
       const SW = (id, col, row, name, isOn, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, name, toggle: isOn, label: () => name + ': ' + (isOn() ? 'on' : 'off'), select() { fn(); again(); } });
       const BT = (id, col, row, label, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, label, select() { fn(); again(); } });
       const sp = {
@@ -188,6 +189,7 @@
         status: BT('set11', 1, 4, 'Status', () => APPS.status()),
         about: BT('set02', 0, 5, 'About', () => APPS.about()),
         layout: BT('set15', 1, 5, () => 'Layout: ' + (LAYOUT.wall ? 'Wall' : 'Rows'), () => { LAYOUT.wall = !LAYOUT.wall; VRE.store.set('vrHomeLayout', LAYOUT.wall ? 'wall' : 'rows'); LAYOUT.apply(); }), /* (the tiles in rows by group, or as a wall of panels; a thing to try) */
+        tuning: BT('set16', 0, 6, 'Tuning', () => APPS.tuning()), /* (the numbers that set the feel, each on a slider: a window of its own) */
         floor: SW('set12', 0, 2, 'Floor lines', () => FLOOR.on, () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
         gest: SW('set13', 0, 1, 'Gestures', () => GEST.on, () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(again); }),
         style: BT('set05', 0, 4, () => 'Style: ' + VRE.style.label, () => { const n = VRE.styleNames; VRE.setStyle(n[(n.indexOf(VRE.styleName) + 1) % n.length]); if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); wins.restyle(); LOG.styles = (LOG.styles || 0) + 1; }), /* (the look of the tiles and windows: each press is the next one) */
@@ -195,9 +197,21 @@
         two: SW('set04', 1, 0, 'Two hands', () => TWOH.on, () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
         depth: SW('set03', 1, 2, 'Depth', () => DEPTH.on, () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       };
-      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.96, sections: ['Controls', 'Things to try', 'Look and about'],
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 1.07, /* (0.96 until the Tuning button: one more row) */ sections: ['Controls', 'Things to try', 'Look and about'],
         draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.7; x.font = VRE.type.font(600, 60); VRE.type.track(x, 0.08); x.textAlign = 'left'; x.textBaseline = 'middle'; ['Controls', 'Things to try', 'Look and about'].forEach((s, k) => x.fillText(s.toUpperCase(), 34, HEADY[k])); VRE.type.track(x, 0); x.globalAlpha = 1; /* (60 points: 2.3 degrees, the least that reads through the lenses) */ },
-        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout] }); },
+        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning] }); },
+    // ---- Tuning: the numbers that set how the home feels, each on a slider ----
+    // How long a rest takes to pick, how far the head must turn to count, how long a pinch is held before it carries,
+    // how much arm the brush needs: the owner finds each by feel here, in one sitting, and the report says what they
+    // settled on. The numbers, their ranges and the keeping are the engine's (VRE.tune); a change is felt at once.
+    tuning: () => {
+      if (wins.get('tuning')) return wins.get('tuning');
+      const T = VRE.tune, one = (key) => T.list().find((d) => d.key === key);
+      const S = (d, k) => ({ id: 'tune-' + d.key, key: d.key, x: 40, y: 70 + 145 * k, w: 1020, h: 80, label: () => T.words(one(d.key)), value: () => (T.get(d.key) - d.min) / (d.max - d.min), slide(f) { T.set(d.key, d.min + f * (d.max - d.min)); TUNING.last = d.key; TUNING.moves++; } });
+      return wins.open({ id: 'tuning', title: 'Tuning', w: 1.1, h: 0.99, onClose() { setTimeout(tidy, 0); },
+        draw(x, W) { const d = TUNING.last ? one(TUNING.last) : null; wins.text(x, W, d ? [d.feel + ' Normal: ' + d.def + (d.unit ? ' ' + d.unit : '') + '.'] : ['Aim at a place on a line and pick it. What you set is kept on this phone.'], { px: 48, y: 600, x: 40, w: W - 80 }); },
+        spots: T.list().map(S).concat([{ id: 'tune-normal', x: 40, y: 790, w: 500, h: 96, label: 'Back to normal', select() { T.reset(); TUNING.last = ''; } }]) }); },
+
     // ---- Objects: what is where in the room ----
     // The phone's own recogniser (VRE.things) names the everyday things the camera can see and where each is. It is
     // not left running, as each look holds the picture up: "Scan the room" looks for twenty seconds while you turn
@@ -425,6 +439,7 @@
   const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
   /* the bird tracker: its own recogniser (it looks five times a second and takes fainter sightings than Objects does), made when first asked for */
   const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6 }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
+  const TUNING = { last: '', moves: 0 }; /* (the Tuning window: the slider last touched, and how many times one was moved this visit) */
   const MODELS = { v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
@@ -562,7 +577,7 @@
     DEPTH.apply();
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); LAYOUT.apply(); } /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS, TUNING };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

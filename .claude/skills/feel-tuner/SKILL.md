@@ -38,7 +38,10 @@ the list; when the tool says one is NOT FOUND, the source moved: put the list ri
 It refuses a value outside the range in the list: a number far outside what has been tried is a different design,
 not a tuning, and wants saying aloud. It does not tune two numbers in one push.
 
-## Next step, not yet built
+## The Tuning window (built, 2.52.0)
 
-A Tuning window in the home, with a slider for each of these, would let the owner find the value on the phone in
-one sitting and send it back in the report. The list in `tunables.json` is written to be the source for it.
+Settings > Tuning has a slider for four of these (Rest to pick, Brought not swayed, Hold to carry, Paint reach): the
+owner finds the value on the phone, and the report's `Tuning:` line says what they settled on. When they have:
+make it the normal value in BOTH places, the constant in its part (`tunables.cjs set`) and its `def` in
+`v2/src/parts/22-tuning.js`; a check holds the two together and goes red if only one is changed. To put another
+number on a slider, add it to `22-tuning.js` and read it through the part's `tuned()` helper at the moment of use.
