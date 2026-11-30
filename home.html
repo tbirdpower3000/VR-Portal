@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.52.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.53.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -237,7 +237,9 @@
             if (T.on) { T.stop(); return; }
             if (sh.cameraFace()) { sh.note(['The front camera is on', 'Objects needs the back one'], 2600); return; }
             if (!sh.S.stream) { sh.note(['No camera', 'Objects needs it'], 2200); return; }
+            if (BIRDS.b && BIRDS.b.on) { sh.note(['The bird tracker is looking', 'Close it, then scan'], 2600); return; } /* (2.53.0: two looks in one picture would hold it up twice) */
             if (!T.ready) { const p = T.load(); redraw(); await p; redraw(); if (!T.ready) return; }
+            if (BIRDS.b && BIRDS.b.on) { sh.note(['The bird tracker is looking', 'Close it, then scan'], 2600); return; } /* (and again: it may have started while the recogniser was fetched) */
             T.scan(20000); THINGS_LOG.scans++; redraw(); } },
           { id: 'forget', x: 470, y: 20, w: 260, h: 100, label: 'Forget', select() { T.forget(); T.sync(); } },
         ] });
@@ -255,6 +257,7 @@
         if (!sh.S.stream) { BIRDS.note = 'No camera. The tracker needs it.'; again(); return; }
         if (!T.ready) { const p = T.load(); again(); await p; again(); if (!T.ready) return; }
         if (!wins.get('birds')) return;
+        if (THINGS.on) THINGS.stop(); /* (2.53.0: an Objects scan still running ends here, so one look is made in a picture, not two) */
         BIRDS.dial = pass.value; if (pass.value > 0.05) pass.set(0); /* (the bird is seen through the camera: your room, while the tracker is open) */
         b.start(); again(); };
       const way = (t) => (t.speed < 1.5 ? 'hardly moving' : Math.round(t.speed) + ' degrees a second' + (t.turning > 8 ? ', turning' : '')) + (t.nearer > 0.15 ? ', coming nearer' : t.nearer < -0.15 ? ', going away' : '');
@@ -337,7 +340,7 @@
       MODELS.show = async (i) => {
         const L = MODELS.list; if (MODELS.busy || !L.length) return false; i = ((i % L.length) + L.length) % L.length; const e = L[i];
         MODELS.busy = e.title; MODELS.err = ''; again();
-        try { const m = e.builtIn ? VRE.models[e.id] : MODELS.cache[e.url] || (MODELS.cache[e.url] = await VRE.viewer.fetch(e.url)); const at = v.place; v.close(); await v.open(m, at); MODELS.i = i; MODELS.err = v.err ? 'Part of it could not be shown: ' + v.err : ''; VRE.store.set('vrHomeModel', e.id); if (!wins.get('models')) v.close(); }
+        try { const m = e.builtIn ? VRE.models[e.id] : MODELS.cache[e.url] || (MODELS.cache[e.url] = await VRE.viewer.fetch(e.url)); if (v.opening) throw new Error('the last model is still opening; press Model again'); const at = v.place; v.close(); if (!(await v.open(m, at))) throw new Error('it is not a model the viewer can show'); MODELS.i = i; MODELS.err = v.err ? 'Part of it could not be shown: ' + v.err : ''; VRE.store.set('vrHomeModel', e.id); /* (2.53.0: MODELS.i moves only when the model really opened) */ if (!wins.get('models')) v.close(); }
         catch (er) { MODELS.err = e.title + ' could not be shown: ' + String((er && er.message) || er).slice(0, 90); }
         MODELS.busy = ''; again(); return true; };
       v.open('headset'); MODELS.i = 0; MODELS.err = ''; MODELS.opened++;
@@ -398,7 +401,7 @@
   /* depth, a thing to try (a button in Settings): windows float a quarter of a metre nearer than the tiles' 1.5 m, kept the same size to the eye, and the tile aimed at comes 7 cm towards you. The video screen is already further off, at 2.2 m. */
   const DEPTH = { on: VRE.store.get('vrHomeDepth', false), apply() { if (wins) wins.near(DEPTH.on ? 1.25 : 0); if (home) home.setLift(DEPTH.on ? 0.07 : 0); } };
   /* objects: the recogniser and its map of the room (VRE.things); looks only while a scan is on */
-  const THINGS_LOG = { scans: 0 }, THINGS = VRE.things({ onDone(T) { if (T.sync) T.sync(); if (sh) sh.note(['Scan finished', T.map.length + ' thing' + (T.map.length === 1 ? '' : 's') + ' found'], 2200); } }), thingF = new THREE.Vector3(); let thingAt = 0;
+  const THINGS_LOG = { scans: 0 }, THINGS = VRE.things({ detMin: 0.3, onDone(T) { if (T.sync) T.sync(); if (sh) sh.note(['Scan finished', T.map.length + ' thing' + (T.map.length === 1 ? '' : 's') + ' found'], 2200); } }), thingF = new THREE.Vector3(); let thingAt = 0;
   /* hand shapes as orders, a thing to try (a button in Settings). A shape held for six tenths of a second:
      thumbs up picks what the ring is on; an open palm pauses or plays the video, or with no video goes home;
      thumbs down closes the video or the window last used; two fingers (victory) sets straight ahead. */
@@ -437,8 +440,10 @@
   /* the 3D viewer: one viewer, made when first asked for */
   /* the block table: one, made when first asked for */
   const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
-  /* the bird tracker: its own recogniser (it looks five times a second and takes fainter sightings than Objects does), made when first asked for */
-  const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6 }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
+  /* the bird tracker: its own list of sightings (it looks five times a second and takes fainter sightings than Objects does), but the
+     same recogniser as Objects, borrowed: one on the phone, not two (2.53.0, the QC review). Objects' recogniser takes sightings as faint
+     as the tracker's (detMin) and Objects still keeps only its own surer ones. */
+  const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6, share: THINGS }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
   const TUNING = { last: '', moves: 0 }; /* (the Tuning window: the slider last touched, and how many times one was moved this visit) */
   const MODELS = { v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */

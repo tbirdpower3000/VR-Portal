@@ -1341,3 +1341,17 @@ Not tried on the phone. To look for: can a slider be set by head; do Settings at
 Taken out and seen to fail (one run, three of the review's faults put back: onGone skipped on a quiet close, the table's patch at priority 0, the tracker's zoom ignored): the three new review checks red, and two later checks with them (a window left open by the first carried on into the Settings and card checks); put back, sums the same.
 
 Grade: 90% (asked 20: two bots, two jobs, both landed; safe 19 of 20: the pointer now asks for three of its numbers each time, with defaults unchanged and the full set green; smooth 14 of 15; body 10; owner 9 of 10: Settings is a row taller; clear 9 of 10: the newest windows' words at the home's size, the Tuning advice line still 48; rules 5; house 10; phone lines at half where they apply).
+
+## 2.53.0 and v1 1.17.0 (30 Nov 2026): three faults from an independent review
+
+A review of everything since the last state confirmed on the phone (2.38.0 to 2.52.0) found three faults worth mending now:
+
+- Resting the ring armed a tile only on the picture where the ring crossed onto it, and only if it had moved 2.5 degrees in the 0.9 s before. A turn slower than about 2.8 degrees a second, or any turn with Brought set at 3.5 or 4, never armed. Now the old rule still arms at the crossing; failing that, a turn that keeps going one way is watched for 2.5 s, measured from where the ring was 0.9 s before the crossing. A turn back of more than 0.6 degrees towards where it began counts as sway and ends the watch. (A first version without the turn-back rule let a sway of 1.25 degrees each way reach 2.5 from end to end: found by a second QC pass before anything was pushed.)
+- Objects and the Bird tracker each fetched their own recogniser (about 7 MB) and could both look in one picture. The tracker now borrows Objects' (`VRE.things({ share })`); the recogniser is made with the tracker's fainter floor (detMin 0.3) and Objects still keeps only sightings of 0.5 or more; the tracker ends a running scan, and a scan is refused while the tracker looks (checked again after the recogniser is fetched). A lent recogniser is asked at ever later times, as MediaPipe's video mode requires; one not lent is asked exactly as before.
+- The 3D viewer's open() left `opening` set if anything threw outside the model's own build, so no model would open again until a reload. It is now cleared however open() ends; Model says plainly when the last one is still opening or the model cannot be shown.
+
+Checks: v1 54 of 54, quick 28 of 28, full 248 of 248 (desktop browser, stand-in camera and hand). Taken out and seen to fail: with all three fixes out, the sharing check and the viewer check fail (and the stuck viewer stops the run further on); with only the pointer fix out, the slow-turn check fails (no slow turn armed). The sway cases (0.75 to 2 degrees each way, 1 Hz and 0.7 Hz) pass with and without the fix: they guard against the fix going too far, not for the fix.
+
+Not tried on the phone. To look for: does a slow turn onto a tile open it by resting; does a still head open nothing by itself; Objects and Bird tracker one after the other.
+
+Grade: 90% (asked 20; safe 18: the arming change is felt only on the phone; smooth 13: one recogniser instead of two, not measured on a phone; body 5: half, phone only; owner 10; clear 9; rules 5; house 10).

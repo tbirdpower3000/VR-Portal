@@ -134,6 +134,9 @@
         const f = new THREE.Vector3(); o.camera.getWorldDirection(f); const yaw = at && isFinite(at.yaw) ? at.yaw : Math.atan2(f.x, -f.z), R = 1.1, pitch = 0.07; /* (a little above level: its window of controls sits below) */
         V.place = { yaw, R };
         V.opening = true; V.model = model; V.name = typeof name === 'string' ? name : model.id || model.title || ''; V.sel = -1; V.groups = {}; V.err = '';
+        try { return await openNow(model, yaw, R, pitch); } finally { V.opening = false; } /* (2.53.0: a model whose file is wrong in a way the build did not catch no longer leaves the viewer "opening" for good, so that it never opens again until the page is loaded again: the QC review) */
+      };
+      const openNow = async (model, yaw, R, pitch) => {
         const root = new THREE.Group(), inner = new THREE.Group(); root.add(inner);
         model.parts.forEach((p) => { const g = new THREE.Group(); g.userData = { def: p, mats: [] }; V.groups[p.id] = g; inner.add(g); });
         const add = (id, geo, x, y, z, opt) => {

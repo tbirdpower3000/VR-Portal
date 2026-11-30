@@ -30,7 +30,21 @@
     // crossing counts only if the ring is at least APPROACH_DEG from where it pointed nine tenths of a second before:
     // a turn of the head, however slow and careful (three degrees a second is enough), and not sway.
     const APPROACH_DEG = 2.5, trail = [];
-    const cameFrom = (now) => { let s = null; for (let i = 0; i < trail.length; i++) { if (now - trail[i].t >= 900) s = trail[i]; else break; } return s ? fwd.angleTo(s.v) / D : 0; };
+    // (2.53.0) The turn is measured from where the ring pointed nine tenths of a second before it came onto the thing,
+    // and is checked again at every picture for ARM_WINDOW_MS after that, not only at the moment it came on. A slow,
+    // careful turn (under three degrees a second, or with Brought set high) that carries on into the thing now counts
+    // once it has turned far enough in all; sway that stays near the edge still does not. The QC review, 30 Nov 2026:
+    // before this, a turn too slow at the moment of crossing was never counted until the ring left and came back.
+    // But a turn only counts while it goes one way: once the ring has come back towards where it started by more than
+    // BACK_DEG, it is sway, and nothing is armed until the ring comes onto a thing afresh. (Without this, a head swaying
+    // a degree and a quarter each way could reach two and a half degrees from one end of its sway to the other.)
+    const ARM_WINDOW_MS = 2500, BACK_DEG = 0.6, fromV = new THREE.Vector3();
+    const startFrom = (now) => {
+      let k = -1; for (let i = 0; i < trail.length; i++) { if (now - trail[i].t >= 900) k = i; else break; } if (k < 0) return -1; /* (-1: no picture that old yet; 0: it came here but turned back on the way; 1: it came one way) */
+      fromV.copy(trail[k].v); let max = 0;
+      for (let i = k + 1; i <= trail.length; i++) { const d = (i < trail.length ? trail[i].v : fwd).angleTo(fromV) / D; if (d > max) max = d; else if (d < max - BACK_DEG) return 0; }
+      P.fromMax = max; return 1;
+    };
     // which part of a thing the ring is on, for things with parts (a window's switches, the paint sheet's tools)
     const zoneNow = () => (P.hover && P.hover.on.zone ? P.hover.on.zone(P.hit) : '');
     const yawOf = (v) => Math.atan2(v.x, -v.z), pitchOf = (v) => Math.asin(Math.max(-1, Math.min(1, v.y)));
@@ -93,7 +107,7 @@
     const api = {
       state: P, ring,
       // the view has jumped of itself: what the ring was brought to is forgotten, and nothing is armed for ms
-      settle(ms) { P.armedT = null; P.armed = false; P.dwellOn = null; P.noArm = performance.now() + (ms || 1500); },
+      settle(ms) { P.armedT = null; P.armed = false; P.dwellOn = null; P.fromT = 0; P.noArm = performance.now() + (ms || 1500); },
       add(t) { t.on = t.on || {}; if (t.hh == null) t.hh = t.hw; P.targets.push(t); return t; },
       remove(t) { const i = P.targets.indexOf(t); if (i >= 0) P.targets.splice(i, 1); if (P.hover === t) setHover(null); if (P.lock === t) { P.lock = null; P.down = false; } if (P.carry === t) P.carry = null; },
       // how many degrees of the view a target covers (its smaller side), from where the camera is
@@ -125,7 +139,12 @@
         const was = P.hover;
         if (!P.down && !P.carry) setHover(h);
         else P.hit = h && h.t === (P.lock || P.carry) ? { x: h.x, y: h.y, s: h.s } : P.hit;
-        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150 && cameFrom(now) >= approachDeg()) P.armedT = P.hover; /* (2.44.1: and it was brought there by a turn of the head, not by the head's own sway: see APPROACH_DEG) */
+        if (P.hover !== was) { // the ring came onto a thing that was already there: brought far enough, it is armed now, as before; coming one way but not yet far enough, it is watched for a while
+          P.fromT = 0;
+          if (P.hover && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150) { const way = startFrom(now); if (way >= 0 && fwd.angleTo(fromV) / D >= approachDeg()) P.armedT = P.hover; else if (way === 1) P.fromT = now; }
+        }
+        if (P.hover && P.fromT && P.armedT !== P.hover) { const d = fwd.angleTo(fromV) / D; if (d > P.fromMax) P.fromMax = d; else if (d < P.fromMax - BACK_DEG) P.fromT = 0; /* (turned back: sway) */ }
+        if (P.hover && P.fromT && P.armedT !== P.hover && now - P.fromT <= ARM_WINDOW_MS && fwd.angleTo(fromV) / D >= approachDeg()) P.armedT = P.hover; /* (2.44.1: and it was brought there by a turn of the head, not by the head's own sway: see APPROACH_DEG; 2.53.0: checked for a while, not only at the crossing) */
         if (P.armedT && !shown(P.armedT.object)) P.armedT = null;
         P.armed = !!P.hover && P.armedT === P.hover;
         P.fill = 0;

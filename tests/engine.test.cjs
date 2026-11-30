@@ -168,6 +168,18 @@ const server = http.createServer((req, res) => {
     ok('a text sign is a mesh with a canvas', t.isMesh && t.userData.c.width === 200 && t.userData.last.includes('Hello'));
     return out;
   });
+  // things (1.17.0): a second VRE.things can borrow the first one's recogniser, so the phone holds one, not two; and when
+  // both look in the same picture the recogniser is asked at ever later times (MediaPipe refuses a time it has had)
+  const shr = await page.evaluate(async () => {
+    const times = [], det = { detectForVideo: (v, t) => { times.push(t); return { detections: [] }; } }, video = { readyState: 4, videoWidth: 640, videoHeight: 480 };
+    const A = VRE.things({ key: 'vrShareA', detMin: 0.3 }); A.use(det);
+    const B = VRE.things({ key: 'vrShareB', share: A, min: 0.3 });
+    const ready = await Promise.race([B.load(), new Promise((r) => setTimeout(() => r('timed out'), 4000))]);
+    A.scan(5000); B.scan(5000); A.look(video, 1000, {}); B.look(video, 1000, {}); A.look(video, 1500, {}); A.stop(); B.stop();
+    const C = VRE.things({ key: 'vrShareC' }); C.use(det); const before = times.length; C.look(video, 2000, {}); /* (not scanning: nothing asked) */ C.scan(5000); C.look(video, 2000, {}); C.stop();
+    return { ready, same: B.detector() === det, times: times.join(), alone: times.slice(before).join() };
+  });
+  r.push({ name: 'things: one borrowed with share uses the recogniser of the other (none is fetched), and two looks in one picture are asked at 1000 and 1001; alone, a look is asked at its own time', pass: shr.ready === true && shr.same && shr.times.startsWith('1000,1001,1500') && shr.alone === '2000', got: JSON.stringify(shr) });
   // the file store: a first read downloads and keeps the file, a second is served from the store, keep() forgets the rest
   let asked = 0; page.on('request', (q) => { if (q.url().endsWith('/cell.json')) asked++; });
   const fsr = await page.evaluate(async () => {

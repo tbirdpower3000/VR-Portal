@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.52.0, v1 engine 1.16.2. Fourteen tiles: five games, six tools, three of the home's own.
+- Home and v2 engine 2.53.0, v1 engine 1.17.0. Fourteen tiles: five games, six tools, three of the home's own.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
 - Before a push: grade (85%), commit, `node .claude/skills/ship-gate/prepush.cjs`, push alone, read GitHub.
 - Other agents push to this repository. Fetch first.
@@ -33,6 +33,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Sky viewer 0.4.0 | Sky tile | constellations only where you look | 2026-11-30 | waiting | |
 | XR and LiDAR probe | xr.html in an XR browser | what the browser offers; paste its report | 2026-11-30 | waiting | |
 | Microscope, assembled | 3D viewer > Model (the sixth) | is each piece where it belongs; which unplaced pieces go where | 2026-11-30 | waiting |  |
+| Slow turn onto a tile (2.53.0) | no hand in view; turn slowly onto a tile and rest | does a slow turn open it; does a still head open nothing by itself | 2026-11-30 | waiting |  |
 | Tuning window | Settings > Tuning | can a slider be set by head; which values feel right (they show in the report) | 2026-11-30 | waiting |  |
 
 ## Known and open
@@ -70,4 +71,4 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.51.4: rail block as the owner chose from a lettered sheet (E), rail and its carriage in the box pocket
 - 2026-11-30: 2.51.5: rail and its carriage in the block's stepped slot, as the owner said
 - 2026-11-30: 2.52.0: Tuning window (builder bot) and nine faults from an independent review (QC bot) put right; both merged and checked together
-
+- 2026-11-30: 2.53.0 / v1 1.17.0: three faults from an independent review: slow turn onto a tile counts (sway still not), Objects and Bird tracker share one recogniser, 3D viewer cannot get stuck opening

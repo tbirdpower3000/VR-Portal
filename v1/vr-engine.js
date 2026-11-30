@@ -29,7 +29,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.16.2' };
+  const VRE = { version: '1.17.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1329,6 +1329,8 @@
   //   things.look(video, now, { yaw, pitch, across, aspect, turn });          // each picture; does nothing unless scanning and due
   //   things.where('tv') -> { name, yaw, pitch, wide, score, n } or null      things.all() -> every thing, surest first
   //   VRE.things.saved() -> the map as last kept on this phone (for a game that only wants to read it)
+  //   VRE.things({ share: other })  borrows another one's recogniser instead of fetching a second (1.17.0): one on the
+  //                                 phone, not two; give that other one detMin, the faintest sighting either will take
   VRE.things = function (o) {
     o = o || {};
     const KEY = o.key || 'vrThings', MODEL = o.model || 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
@@ -1336,13 +1338,19 @@
     let det = null, last = -1e9;
     try { const was = VRE.store.get(KEY, []); if (Array.isArray(was)) T.map = was.filter((m) => m && typeof m.name === 'string' && isFinite(m.yaw) && isFinite(m.pitch)); } catch (e) {}
     T.use = (d) => { det = d; T.ready = !!d; return T; }; // (a recogniser made elsewhere; the checks use a made-up one)
+    T.detector = () => { if (det) det.__vreShared = true; return det; }; // (1.17.0: for another VRE.things to borrow; a lent recogniser is marked, see look)
     T.load = async (MP) => {
       if (det || T.loading) return T.ready;
       T.loading = true; T.err = '';
+      if (o.share) { // (1.17.0: wait for the other one's recogniser, fetching it if nobody has yet, and use that)
+        const S = o.share;
+        try { while (S.loading) await new Promise((r) => setTimeout(r, 100)); if (!S.ready) await S.load(MP); det = S.detector(); T.ready = !!det; T.err = det ? '' : S.err || 'no recogniser'; } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); }
+        T.loading = false; return T.ready;
+      }
       try {
         const base = MP || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', mod = await import(base + '/vision_bundle.mjs');
         const fs = await mod.FilesetResolver.forVisionTasks(base + '/wasm');
-        det = await mod.ObjectDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', scoreThreshold: T.min, maxResults: o.max || 8 });
+        det = await mod.ObjectDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', scoreThreshold: o.detMin || T.min, maxResults: o.max || 8 });
         T.ready = true;
       } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); }
       T.loading = false; return T.ready;
@@ -1383,7 +1391,8 @@
       if (performance.now() > T.until) { T.stop(); return null; }
       if (!det || !video || video.readyState < 2 || !video.videoWidth || now - last < T.every) return null;
       last = now; const t0 = performance.now();
-      try { T.list = T.read(det.detectForVideo(video, now), video.videoWidth, video.videoHeight); } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); return null; }
+      let ts = now; if (det.__vreShared) { if (det.__vreT != null && now <= det.__vreT) ts = det.__vreT + 1; det.__vreT = ts; } /* (1.17.0: a recogniser lent to another must be asked at ever later times, or it refuses; one not lent is asked at now, as before) */
+      try { T.list = T.read(det.detectForVideo(video, ts), video.videoWidth, video.videoHeight); } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); return null; }
       T.ms = performance.now() - t0; T.looks++;
       T.note(T.list, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view));
       return T.list;
