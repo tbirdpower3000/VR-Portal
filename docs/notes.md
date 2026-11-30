@@ -1300,3 +1300,16 @@ build.cjs: top is now part-09 flipped (its upper bosses in the tube tops, 346 to
 Online: no listing found under "DM2"; four equivalent 4.3 inch units given with links. The motor's label could not be read: a NEMA 17 by its shape only; asked for a clearer picture.
 
 Checks: full set, quick set. Grade: 87% (asked 18 of 20: three things put right from the photograph; fifteen pieces unplaced; safe 20; owner 10; clear 8 of 10; rules 5; house 10; phone lines at half).
+
+## 2.51.3 (30 Nov 2026): the microscope in two levels
+
+The owner: "this is the intended look with one support missing", with a photograph of the whole stand from above and in front. Read from it: foot (the smaller claw; K1, whose peg between the bosses takes the rail's lower block), columns, the rectangular plate across their tops, short supports on its upper bosses (one absent in the picture), and the large claw (K2, the one with the square hole) turned over on top. build.cjs: base is now part-01, bridge part-09, supports parts 19 and 20 (100 mm), crown part-02 flipped at 467 to 478. PLATE 12 (K1's plate), so the columns stand at 12.
+
+Guesses: the supports' length (the crown sits fairly close over the bridge in the picture; 100 mm is the shortest tube in the kit), which 343 tubes are the columns, the rail's exact place.
+
+Checks: full set, quick set. Grade: 88% (asked 19 of 20: the intended look, from the owner's own picture; twelve pieces unplaced; safe 20; owner 10; clear 8 of 10; rules 5; house 10; phone lines at half).
+Then the owner marked the orange block in a picture of the model ("that orange piece on the rail ... should be rotated") and sent a close view of the real joint ("it should fit the rail like so"): the rail runs in the block's stepped slot. It had been placed slot forward. Turned half round about the upright: the slotted face 6 mm past the rail's line, the flat face forward, the arm's thick end against it. Depth now 344 mm.
+Half round was not it: "it needs to be rotated 90 degrees to work like my sketch". The slot's profile is cut through the block's 45 mm thickness (seen in the file from above), and the close view looks along the rail into that profile: so the thickness is upright and the block lies flat, its long way front to back. Slot end at the rail (now taken to run behind the bridge's post), the arm let 12 mm into the front end. Three placings of this one block; the third is from the owner's own close view.
+The owner, of the lying block: "that new one is better", then "A but one slight misstep: that big box area is behind and that piece on the rail attaches". Three strikes had been recorded against this one block's placing, so no fourth guess: two sheets of the ways it could sit were drawn and sent (four, then eight), and the owner asked to name the letter. What is pushed here is A (lying, slotted end at the rail), which the owner called better; the end-for-end turn waits on their letter.
+
+Checks: full set 232 of 232 with A. Grade: 86% (asked 17 of 20: two levels as intended; the block's ends still the wrong way round by the owner's word; safe 20; owner 9 of 10: four pictures to answer; clear 8 of 10; rules 5; house 10; phone lines at half).

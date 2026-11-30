@@ -12,7 +12,7 @@
     -70,
     0
    ],
-   "about": "Stands on the desk. Its two legs reach forward either side of the sample; a tube stands on each of its two bosses.",
+   "about": "Stands on the desk. Its two legs reach forward either side of the sample; a column stands on each of its two bosses, and the peg between them takes the rail's lower block.",
    "spec": "",
    "shapes": [
     {
@@ -70,19 +70,85 @@
    ]
   },
   {
-   "id": "top",
-   "name": "Top plate with rail post",
+   "id": "bridge",
+   "name": "Bridge plate with rail post",
    "colour": "#5f7fa3",
    "move": [
     0,
-    110,
+    90,
     0
    ],
-   "about": "Its bosses go down into the tops of the columns and hold them the right distance apart. The square post hanging from it carries the rail.",
+   "about": "Across the tops of the columns: two bosses go down into them, two show above for the supports. The square post hanging from it carries the rail.",
    "spec": "",
    "shapes": [
     {
-     "stl": "top.stl",
+     "stl": "bridge.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "support-left",
+   "name": "Support, left (100 mm)",
+   "colour": "#8a939e",
+   "move": [
+    -70,
+    150,
+    0
+   ],
+   "about": "A short tube over the bridge's upper boss, holding up the crown.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "support-left.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "support-right",
+   "name": "Support, right (100 mm)",
+   "colour": "#8a939e",
+   "move": [
+    70,
+    150,
+    0
+   ],
+   "about": "The second support. It was the one missing in the owner's photograph.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "support-right.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crown",
+   "name": "Forked crown",
+   "colour": "#5f7fa3",
+   "move": [
+    0,
+    230,
+    0
+   ],
+   "about": "The large forked plate, turned over on top of the supports, its legs reaching forward above the foot's.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "crown.stl",
      "turn": [
       -90,
       0,
@@ -100,7 +166,7 @@
     40,
     -110
    ],
-   "about": "A stand-in shape, not a print: the steel rail the carriage slides on, from the top plate's post down between the columns.",
+   "about": "A stand-in shape, not a print: the steel rail the carriage slides on, running up between the columns and through the bridge.",
    "spec": "not printed; 343 mm long",
    "shapes": [
     {
@@ -111,22 +177,22 @@
      ],
      "at": [
       0,
-      182.5,
-      11.5
+      211.5,
+      -11.5
      ]
     }
    ]
   },
   {
    "id": "carriage",
-   "name": "Carriage block",
+   "name": "Rail block (carries the arm)",
    "colour": "#c2703a",
    "move": [
     0,
-    0,
+    -40,
     90
    ],
-   "about": "Rides up and down the rail between the columns and carries the arm. Shown low, as in the owner's photograph: it is the part that moves.",
+   "about": "Lies along the arm. The rail runs up through the stepped slot at its back end; the arm carries on from its front end. Shown low, as in the owner's photograph: it is the part that moves.",
    "spec": "",
    "shapes": [
     {
@@ -182,7 +248,7 @@
      "at": [
       0,
       145,
-      216.5030975341797
+      266.50311279296875
      ]
     },
     {
@@ -194,7 +260,7 @@
      "at": [
       0,
       155.5,
-      210.5030975341797
+      260.50311279296875
      ],
      "colour": "#0b0d10"
     },
@@ -206,7 +272,7 @@
      "at": [
       0,
       87.5,
-      216.5030975341797
+      266.50311279296875
      ]
     },
     {
@@ -217,7 +283,7 @@
      "at": [
       0,
       77,
-      216.5030975341797
+      266.50311279296875
      ],
      "colour": "#b8bec6"
     },
@@ -229,7 +295,7 @@
      "at": [
       0,
       30,
-      216.5030975341797
+      266.50311279296875
      ],
      "colour": "#cfe3f5",
      "opacity": 0.5
