@@ -44,6 +44,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Zombie Siege VR | home > Zombie Siege tile, or its own page | does a held aim hit far zombies; is the pace right; does it open from the home and come back | 2026-11-30 | unclear | phone report 20:10: opened from the home twice (30 s and 10 s), started in 0.14 s and 0.06 s, came back, no errors; how it played was not said (2026-11-30) |
 | Zombie Siege 1.2.0: hands as guns, two hands two guns | Open Zombie Siege (tile, or its own page); Use your hands and Your hands are guns are on by default | Does a gun appear for each hand held out, does it follow the hand steadily, does a pinch fire it; is it smooth; are the arms comfortable held low | 2026-11-30 | waiting |  |
 | Zombie Siege 1.2.0: the island and the early-console look | Open Zombie Siege | Zombies rising out of the sea, pixel paint on sand and sea, blocky zombies at a person's height: how it looks in the lenses | 2026-11-30 | waiting |  |
+| The drawn hand over the tiles (2.58.0) | On by default; Settings, Show my hand | Is your hand drawn where it is, in the atlas's style, and does it follow; does it get in the way of the tiles; does it cost smoothness (the report's Drawn hand line) | 2026-11-30 | waiting |  |
 
 ## Known and open
 
@@ -85,4 +86,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.57.0: Zombie Siege VR rebuilt on the engine (its 1.1.0) and given a tile in the home; put on top of another session's 2.53 to 2.56
 - 2026-11-30: phone report 20:10 (2.57.0): Zombie Siege opened from the home twice and came back; Hangar 57 pictures a second; no hand seen, so hands, gestures and two hands unjudged
 - 2026-11-30: Zombie Siege VR 1.2.0 pushed (island, hands as guns with two-hand tracking, early-console look, zombies to scale); no engine change needed
+- 2026-11-30: 2.58.0: a drawn hand over the tiles (VRE.handModel, part 24), in the atlas's style; Show my hand in Settings
 

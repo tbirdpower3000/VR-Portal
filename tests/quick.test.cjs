@@ -141,6 +141,20 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     ok('put away, the windows stay where they are and the tiles step aside for them as before', sc.down.on === false && sc.down.wins === 2 && sc.down.tiles === false && sc.end.tiles === true && sc.end.wins === 0, JSON.stringify([sc.down, sc.end]));
   }
 
+  // the drawn hand: your own hand as the finder sees it, over the tiles
+  const hm = await pg.evaluate(async () => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), M = () => K.HANDM.m;
+    window.__fake.on = false; window.__fake.pinch = false; await wait(400); K.wins.closeAll(); K.sh.head.test.look(0, 38); await wait(500); /* (looking up, off the tiles, so the pinch below picks nothing) */
+    const out = { on: K.HANDM.on, tiles: K.home.shown, none: M() ? M().shown : -1 };
+    window.__fake.on = true; await wait(800); const hd = M().hands.find((h) => h.g.visible);
+    if (!hd) return Object.assign(out, { shown: M().shown });
+    const far = (a, b) => hd.tip(a).distanceTo(hd.tip(b));
+    Object.assign(out, { shown: M().shown, bones: hd.bones.filter((b) => b.visible && b.scale.z > 0.001).length, dots: hd.dots.length, onHead: M().group.parent === K.sh.camera, off: +hd.tip(9).length().toFixed(2), span: +far(0, 12).toFixed(3), plain: hd.bones[7].material.color.getHex() });
+    window.__fake.pinch = true; await wait(500); out.gold = hd.bones[7].material.color.getHex(); out.wins = K.wins.list.length; window.__fake.pinch = false; await wait(400); out.after = hd.bones[7].material.color.getHex();
+    K.HANDM.on = false; await wait(250); out.offShown = M().shown; out.offSeen = hd.g.visible; K.HANDM.on = true; await wait(250); out.back = M().shown;
+    window.__fake.on = false; await wait(700); out.gone = M().shown; K.sh.head.test.look(0, 0); await wait(200); return out; });
+  ok('the drawn hand: with the tiles up and a hand in view, the hand is drawn as the atlas draws it (21 thin lines joining the finder\'s 21 points, a dot at each, pale blue) half a metre in front of the eyes, at half size; all of it turns gold while thumb and finger are pinched, and it picks nothing by itself; switched off, or with the hand gone, it is not drawn', hm.on && hm.tiles && hm.none === 0 && hm.shown === 1 && hm.bones === 21 && hm.onHead && hm.off > 0.4 && hm.off < 0.75 && hm.span > 0.015 && hm.plain === 0xcfe6ff && hm.gold === 0xffd88a && hm.dots === 21 && hm.wins === 0 && hm.after === hm.plain && hm.offShown === 0 && hm.offSeen === false && hm.back === 1 && hm.gone === 0, JSON.stringify(hm));
+
   // every tile that opens a window: it comes up, and goes away, with no error
   const each = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = [];
