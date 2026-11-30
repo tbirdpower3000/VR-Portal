@@ -89,4 +89,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: Zombie Siege VR 1.2.0 pushed (island, hands as guns with two-hand tracking, early-console look, zombies to scale); no engine change needed
 - 2026-11-30: 2.58.0: a drawn hand over the tiles (VRE.handModel, part 24), in the atlas's style; Show my hand in Settings
 - 2026-11-30: 1.18.0 and 2.59.0: VRE.handTracks (each hand followed and named left or right by arm lean, finder label and side); the home's drawn hand shows which. Zombie Siege to use it next (engine first)
+- 2026-11-30: Zombie Siege VR 1.2.3 pushed: one gun held by an arm, followed by VRE.handTracks; GitHub green
 
