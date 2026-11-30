@@ -1218,3 +1218,23 @@ Not tried on the phone. To look for: is placing where you look exact enough at t
 Taken out and seen to fail (one run, four faults put in: life size not changing the scale, Front half a radian off, a block's face giving no place, Remove not removing): six checks red (the views, life size, and four of the Blocks checks); put back, sums the same, 223 of 223 before.
 
 Grade: 87% (asked 20; safe 19 of 20: thirteen tiles, the games row now five across; smooth 12 of 15: up to seven more drawings and two lights while Blocks is open, not measured on the phone; body 7 of 10: Blocks asks for looking down 14 to 29 degrees; owner 10; clear 7 of 10: viewer words larger but still under 2.3 degrees; rules 5; house 9 of 10).
+
+## 2.50.0 (30 Nov 2026): Bird tracker
+
+Asked: a bird tracking tool that draws a box round a bird and, "using all available data", predicts where it will be next as a vector from the bird, like a lead marker in a flying game. Chosen: birds, with a switch to follow anything (to try indoors); lead adjustable, one second to begin with. The idea of a lead marker is used; the drawing is our own (four amber corners, a mint line and ring, a trail).
+
+21-tracker.js, two pieces. VRE.lead(): the sums, checkable with no camera. Sightings (time, unit direction, width, score) from the last 1.5 s, ten at most, laid flat about the latest (east and north along the sky, where a steady course is a straight line), fitted against time by weighted least squares. A curve (from the last 0.85 s) replaces the line only if the line misses by over 0.4 degrees and the curve by under a third of that; ahead, a turn may move the ring at most 40% as far as the straight run. VRE.birds(): turns each finding into a room direction with the camera's own turn (so a turning head is not bird motion), follows the finding nearest where its bird was expected (a gate of 14 degrees plus speed times the gap), draws at the place judged for this very picture (so the box does not lag by the look's delay), coasts 1.2 s when lost.
+
+First tries and what was wrong: fitting the three numbers of the direction itself bent a straight course (0.8 degrees out two seconds ahead) and read 0.3 degrees of wobble as a turn (2.7 degrees out); the flat layout and the test for a real bend fixed both (0.13). Lines one dot wide could not be seen: strokes are now flat strips 0.28 degrees thick. Tried outside the browser on 200 noisy straight courses (15 degrees a second, 0.4 degrees of noise): 0.38 degrees out one second ahead, on average; a steady circle (18 degrees a second, 20 degree radius): 2.1 degrees out 0.6 s ahead, where a straight line from the last two sightings is 3.3.
+
+Cost, said plainly: the recogniser is looked at five times a second while the tile is open, each look tens of milliseconds in which no picture is drawn (Objects looks every 400 ms for 20 s only). The report's Bird tracker line gives the looks and the last look's time. The home's own recogniser for Objects is untouched; the tracker has its own (faint sightings from 30% sure).
+
+The Tools row is six across (groupRow 6); straight ahead is now a gap between two tools, and the sway check drifts down beside it in two small moves.
+
+Checks: full set 229 of 229 here (six new), quick 28 of 28.
+
+Not tried on the phone, nor on a real bird. To look for: does it find a real bird at all, and at what distance; does the picture stutter while it is open (the report's line); does the box sit on the bird or lag; is the ring believable. Follow: anything lets all of this be tried indoors on a person walking past.
+
+Taken out and seen to fail (one run, four faults: the head's turn left out of a sighting's direction, everything followed whatever the switch says, the ring always one second ahead, a turn always believed): four checks red (the wobble, the turning head, the drawing and its lead, Follow: birds); put back, sums the same.
+
+Grade: 85% (asked 18 of 20: built and working against made-up findings; whether it finds a real bird is not known; safe 19 of 20: the Tools row now six across; smooth 9 of 15: five looks a second cost time in each, not measured on the phone; body 10; owner 10; clear 8 of 10; rules 5; house 10; phone-only lines held to half where they apply).

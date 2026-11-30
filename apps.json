@@ -105,6 +105,7 @@
       "about": "A model in the round: turn it, pull it apart.",
       "group": "tools"
     },
+    { "name": "Bird tracker", "icon": "🐦", "kind": "window", "app": "birds", "color": "#2b6a5a", "about": "Boxes a bird and shows where it is heading.", "group": "tools" },
     {
       "name": "Settings",
       "icon": "⚙",

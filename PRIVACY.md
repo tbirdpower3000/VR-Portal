@@ -15,12 +15,14 @@ its own. This page says what the pages use, what they keep, and which outside se
 ## Camera
 
 With your permission, the pages use the phone's rear camera to show your room behind the home screen and to find
-your hand. Hand tracking, hand-shape recognition and (in the Objects tool) object recognition are done by Google's
+your hand. Hand tracking, hand-shape recognition and (in the Objects and Bird tracker tools) object recognition are
+done by Google's
 MediaPipe library running inside your browser. Each picture is examined on the phone and then discarded. No picture
 or video leaves the phone, and none is stored.
 
 The Objects tool remembers the names and directions of things it recognised (for example "chair, to the left"), on
-your phone only, so its labels can be shown again. It keeps no picture of them.
+your phone only, so its labels can be shown again. It keeps no picture of them. The Bird tracker keeps nothing: where
+a bird was is forgotten as soon as it is lost or the tool is closed.
 
 ## Motion sensors
 

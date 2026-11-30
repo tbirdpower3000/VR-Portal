@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.49.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.50.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -104,6 +104,7 @@
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
       'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
+      'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
       'Blocks: ' + (BLOCKS.opened ? 'opened ' + BLOCKS.opened + ' times; ' + BLOCKS.b.placed + ' placed, ' + BLOCKS.b.removed + ' removed, ' + BLOCKS.b.undone + ' undone; ' + BLOCKS.b.count() + ' on the table' : 'not used'),
       '3D viewer: ' + (MODELS.opened ? 'opened ' + MODELS.opened + ' times; the model was turned by hand ' + (MODELS.v ? MODELS.v.turned : 0) + ' times; ' + MODELS.list.length + ' models listed, showing ' + MODELS.list[MODELS.i].title + (MODELS.err ? ' (' + MODELS.err + ')' : '') : 'not used'),
       'Layout: ' + (LAYOUT.wall ? 'Wall (Continue: ' + (LAYOUT.recent || 'nothing yet') + ')' : 'Rows'),
@@ -227,6 +228,31 @@
           { id: 'forget', x: 470, y: 20, w: 260, h: 100, label: 'Forget', select() { T.forget(); T.sync(); } },
         ] });
       T.sync();
+      return win;
+    },
+    // ---- Bird tracker: a box on a bird and a line to where it will be (the engine's VRE.birds) ----
+    birds: () => {
+      if (wins.get('birds')) return wins.get('birds');
+      const T = BIRDS.t, again = () => { const w = wins.get('birds'); if (w) w.redraw(); };
+      if (!BIRDS.b) BIRDS.b = VRE.birds({ scene: sh.scene, camera: sh.camera, things: T, lead: VRE.store.get('vrBirdLead', 1) });
+      const b = BIRDS.b; BIRDS.opened++; BIRDS.note = '';
+      const go = async () => {
+        if (sh.cameraFace()) { BIRDS.note = 'The front camera is on. The tracker needs the back one.'; again(); return; }
+        if (!sh.S.stream) { BIRDS.note = 'No camera. The tracker needs it.'; again(); return; }
+        if (!T.ready) { const p = T.load(); again(); await p; again(); if (!T.ready) return; }
+        if (!wins.get('birds')) return;
+        BIRDS.dial = pass.value; if (pass.value > 0.05) pass.set(0); /* (the bird is seen through the camera: your room, while the tracker is open) */
+        b.start(); again(); };
+      const way = (t) => (t.speed < 1.5 ? 'hardly moving' : Math.round(t.speed) + ' degrees a second' + (t.turning > 8 ? ', turning' : '')) + (t.nearer > 0.15 ? ', coming nearer' : t.nearer < -0.15 ? ', going away' : '');
+      const win = wins.open({ id: 'birds', title: 'Bird tracker', w: 1.1, h: 0.62, onClose() { b.stop(); if (BIRDS.dial != null) { pass.set(BIRDS.dial); BIRDS.dial = null; } setTimeout(tidy, 0); },
+        draw(x, W) { const t = b.target, what = b.any ? 'anything it knows' : 'a bird';
+          wins.text(x, W, BIRDS.note ? [BIRDS.note] : T.loading ? ['Getting the recogniser (once, about 7 MB)...'] : T.err ? ['It could not start: ' + T.err] : !b.on ? ['Starting...'] : t ? [(t.name.charAt(0).toUpperCase() + t.name.slice(1)) + (t.lost ? ': lost, following its course' : ': ' + Math.round(t.score * 100) + '% sure'), way(t), 'The ring is where it should be in ' + b.lead + ' s.'] : ['Looking for ' + what + '.', 'Point your head at the sky or the trees. A box is drawn on what is found.'], { px: 52, y: 14, x: 40, w: W - 80 }); },
+        spots: [
+          { id: 'lead', x: 40, y: 300, w: 500, h: 96, label: () => 'Ahead: ' + b.lead + ' s', select() { const L = [0.5, 1, 2]; b.setLead(L[(L.indexOf(b.lead) + 1) % L.length]); VRE.store.set('vrBirdLead', b.lead); again(); } },
+          { id: 'any', x: 560, y: 300, w: 500, h: 96, label: () => (b.any ? 'Follow: anything' : 'Follow: birds'), select() { b.setAny(!b.any); again(); } },
+        ] });
+      { const D2 = Math.PI / 180, f = new THREE.Vector3(); sh.camera.getWorldDirection(f); win.yaw = Math.atan2(f.x, -f.z); win.pitch = -30 * D2; win.s = 0.8; wins.place(win); } /* (low down, out of the sky) */
+      go();
       return win;
     },
     // ---- Room measure: how far off the walls are, and how long, from where they meet the floor ----
@@ -397,6 +423,8 @@
   /* the 3D viewer: one viewer, made when first asked for */
   /* the block table: one, made when first asked for */
   const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
+  /* the bird tracker: its own recogniser (it looks five times a second and takes fainter sightings than Objects does), made when first asked for */
+  const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 200, min: 0.3, max: 6 }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
   const MODELS = { v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
@@ -471,6 +499,7 @@
         if (VID.on) placeVideo();
         if (paint.on) paint.update();
         if (MODELS.v && MODELS.v.on) MODELS.v.update(now);
+        if (BIRDS.b && BIRDS.b.on) { const pv = pass.view, had = !!BIRDS.b.target, t = BIRDS.b.update(now, sh.vid, { across: pv.across, turn: pv.turn }); if (t && !had) BIRDS.found++; if (now > BIRDS.drawn || !!t !== had) { BIRDS.drawn = now + 500; const w = wins.get('birds'); if (w) w.redraw(); } }
         if (BLOCKS.b && BLOCKS.b.on) { BLOCKS.b.update(now); if (BLOCKS.b.count() !== BLOCKS.n) { BLOCKS.n = BLOCKS.b.count(); const w = wins.get('blocks'); if (w) w.redraw(); } }
         if (lastNow) {
           const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
@@ -500,7 +529,7 @@
     const dock = VRE.home({ scene: sh.scene, pointer: sh.pointer, pitch: -33, apps: VRE.readApps([{ name: 'Home', icon: '⌂', kind: 'window', app: 'home', color: '#7a5c1e' }]).apps, onWindow() { wins.closeAll(); paint.close(); tidy(); } });
     dock.show(false);
     dockFade = (shown) => dock.show(shown && wins.list.length > 0);
-    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', groupRow: 5, /* (five to a row: the tools are five) */ pitch: -5.8, /* (set so that level, where the ring begins, falls on the heading between the games and the tools: 2.3 degrees clear above and below, whatever the number of tiles in a row) */ onOpen: (app) => { if (app.app !== 'settings' && app.app !== 'recenter') LAYOUT.opened(app); }, groups: [{ id: 'games', label: 'Games' }, { id: 'tools', label: 'Tools' }, { id: 'home', label: 'Home' }], /* (like tiles together, each set under its own heading) */ onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
+    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', groupRow: 6, /* (six to a row: the tools are six) */ pitch: -5.8, /* (set so that level, where the ring begins, falls on the heading between the games and the tools: 2.3 degrees clear above and below, whatever the number of tiles in a row) */ onOpen: (app) => { if (app.app !== 'settings' && app.app !== 'recenter') LAYOUT.opened(app); }, groups: [{ id: 'games', label: 'Games' }, { id: 'tools', label: 'Tools' }, { id: 'home', label: 'Home' }], /* (like tiles together, each set under its own heading) */ onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
       onMoved(ic, other) { LOG.moves = (LOG.moves || 0) + 1; sh.note(other ? [ic.app.name, 'swapped with ' + other.app.name] : [ic.app.name, 'put back'], 1100); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 660, 880, 0.08, 0.12, { x: ic.holder.position.x, y: ic.holder.position.y, z: ic.holder.position.z }); } });
     if (list.failed || !list.apps.length) $('status').textContent = 'The list of apps could not be read.';
     // Getting the newest version. A phone keeps its own copy of this page and its parts, and a page saved to the home
@@ -533,7 +562,7 @@
     DEPTH.apply();
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); LAYOUT.apply(); } /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

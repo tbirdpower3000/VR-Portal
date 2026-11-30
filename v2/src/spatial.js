@@ -1,6 +1,6 @@
-// VRE v2 version: 2.49.0
+// VRE v2 version: 2.50.0
 // The heading of what only v2 has. Each part is a file of its own in v2/src/parts/ (sizes, pinch, pointer, windows, apps,
-// home, sky, passthrough, floor, shell, paint, video, styles, icons, type, backdrop, wall, viewer, hangar, blocks). `node scripts/build-v2.cjs` joins them to v1/vr-engine.js to make
+// home, sky, passthrough, floor, shell, paint, video, styles, icons, type, backdrop, wall, viewer, hangar, blocks, tracker). `node scripts/build-v2.cjs` joins them to v1/vr-engine.js to make
 // v2/vr-engine.js. Change a part in its own file, shared parts in v1/vr-engine.js; never edit v2/vr-engine.js by hand.
   // =====================================================================================================================
   // v2: the spatial home. Look and pinch, floating windows, a home screen of icons, a see-through mode.

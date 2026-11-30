@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.49.0, v1 engine 1.16.2). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.50.0, v1 engine 1.16.2). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -15,7 +15,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
   by resting your aim on a tile.
 - **Games and worlds.** Skeet VR, Fruit Slicer VR, Blocks, the Planetary Modeling Atlas and a Sky viewer open from the home
   without leaving the viewer and without asking for the camera again.
-- **Tools.** A video screen, a paint sheet, a room measure, an object finder and a 3D model viewer that shows any
+- **Tools.** A video screen, a paint sheet, a room measure, an object finder, a bird tracker and a 3D model viewer that shows any
   project's parts, pulled apart and labelled.
 - **A shared engine.** One script gives every app the two-eyed picture, lens correction, head tracking, the camera,
   the hand finder and sound, so a fix made once reaches all of them.
@@ -47,6 +47,7 @@ On an iPhone, switch Low Power Mode off first: with it on, the picture runs at h
 | | Room measure | Measures the room from where the walls meet the floor. |
 | | Objects | Names the things the camera recognises, where they are. |
 | | 3D viewer | A model in the round: turn it, pull it apart, step through its parts, read its measurements, see it life size or square-on. Models are plain files; see [models/README.md](models/README.md). |
+| | Bird tracker | Finds a bird in the camera's view, boxes it, and draws a line to where it should be next. |
 | Home | Surroundings | Your room, your room dimmed, or a scene: Sky, Waves or Hangar. |
 | | Recenter | Brings everything back in front of you. |
 | | Settings | Hand control, layout, visual style and features still being tried. |
@@ -64,11 +65,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.50.0** (30 Nov 2026): Bird tracker: a box on a bird and a line to where it is heading.
 - **2.49.0** (30 Nov 2026): Blocks, a free-building game; the 3D viewer gains measures, life size and square-on views.
 - **2.48.0** (30 Nov 2026): the Hangar scene; a quick set of checks.
 - **2.47.0** (30 Nov 2026): the 3D viewer, for any project's model.
 - **2.46.0** (30 Nov 2026): the wall of panels, a second layout for the tiles.
-- **2.45.0** (30 Nov 2026): Waves, a moving scene in three palettes.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

@@ -19,7 +19,8 @@ VR Portal is experimental software provided as it is, without warranty of any ki
   Do not rely on them for construction, manufacturing, safety or any purpose where an error could cause harm or loss.
 - **Not a medical or assessment tool.** Nothing here measures, assesses or diagnoses health, vision, coordination or
   motor skills.
-- **Object and hand recognition can be wrong.** Names shown by the Objects tool are a machine's guesses.
+- **Object and hand recognition can be wrong.** Names shown by the Objects tool are a machine's guesses, and the
+  Bird tracker's ring is an estimate of where a bird may be next, not a measurement.
 
 ## Third parties
 
