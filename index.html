@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#070b14" />
 <title>VR Portal</title>
+<meta name="description" content="Spatial apps and games for a phone in a Google Cardboard viewer, running in the browser." />
 <style>
   :root { --space: #070b14; --panel: #101827; --ink: #e9eef5; --muted: #9fb0c6; --gold: #ffd88a; --rule: #26344a; }
   * { box-sizing: border-box; }
@@ -22,23 +23,28 @@
 </head>
 <body>
 <main>
-  <h1>🥽 VR Portal</h1>
-  <p class="muted">Games and worlds for a phone in a Google Cardboard viewer, played in the browser. Pick one, press Start, turn the phone sideways and put it in the viewer.</p>
+  <h1>VR Portal</h1>
+  <p class="muted">Spatial apps and games for a phone in a Google Cardboard viewer. Everything runs in the browser: nothing to install, no account. Choose one, press Start, turn the phone sideways and place it in the viewer.</p>
+
+  <h2>Home screen</h2>
+  <a class="game" href="home.html"><b>VR Portal home</b><br /><span class="muted">A home screen you stand inside. Your room shows through the camera, tiles float around you, and you open games and tools by looking and pinching, without leaving the viewer.</span></a>
 
   <h2>Games</h2>
-  <a class="game" href="../Skeet-Game/"><b>🎯 Skeet VR</b><br /><span class="muted">Clay targets fly across in front of you. Aim with a finger gun and drop your thumb to fire, or aim by looking.</span></a>
-  <a class="game" href="../VR-FruitSlicer/"><b>🍉 Fruit Slicer VR</b><br /><span class="muted">Fruit is thrown towards you. Cut it with your index finger, or with your gaze.</span></a>
-
-  <h2>The home screen (new)</h2>
-  <a class="game" href="home.html"><b>🥽 VR Portal home</b><br /><span class="muted">Look at an icon and pinch to open a game or a window. Your own room shows through the camera. Built on the new engine (v2, 2.26.0). Some of it was tried on a phone on 28 and 29 Nov 2026; the README says which. Reading a playlist is unproved on the phone.</span></a>
-  <a class="game" href="xr.html"><b>📡 XR and LiDAR probe</b><br /><span class="muted">For an XR browser on the phone: asks what it will give a web page (an AR view, depth from the LiDAR, surfaces), measures for twenty seconds and writes a report.</span></a>
+  <a class="game" href="../Skeet-Game/"><b>Skeet VR</b><br /><span class="muted">Clay targets cross in front of you. Aim with your finger and drop your thumb to fire, or aim by looking.</span></a>
+  <a class="game" href="../VR-FruitSlicer/"><b>Fruit Slicer VR</b><br /><span class="muted">Fruit is thrown towards you. Slice it with one hand, both hands, or your gaze.</span></a>
 
   <h2>Worlds</h2>
-  <a class="game" href="../planetary-atlas-v15mk2/"><b>🪐 Planetary Modeling Atlas</b><br /><span class="muted">The Solar System and its worlds. Press the 🥽 VR button on the map or on a globe.</span></a>
+  <a class="game" href="../planetary-atlas-v15mk2/"><b>Planetary Modeling Atlas</b><br /><span class="muted">The Solar System and its worlds as globes and maps. Use the VR button on the map or on a globe.</span></a>
+  <a class="game" href="apps/sky/"><b>Sky</b><br /><span class="muted">The night sky as it really is, with the constellations named where you look.</span></a>
 
-  <h2>For builders</h2>
-  <p class="muted">The games share one <a href="examples/demo.html">VR engine</a> (stereo view, lens fitting for the 2015 Cardboard, camera and hand finder, sound). Its code and notes are in the <a href="https://github.com/tbirdpower3000/VR-Portal">VR-Portal repository</a>.</p>
-  <p class="muted">Nothing here is a medical or safety device. Clear the space around you, and stop if you feel dizzy.</p>
+  <h2>For developers</h2>
+  <a class="game" href="xr.html"><b>XR and LiDAR probe</b><br /><span class="muted">For XR browsers: reports what the browser offers a web page (an AR view, depth sensing, surfaces) and measures it for twenty seconds.</span></a>
+  <p class="muted">The apps share one open-source <a href="examples/demo.html">VR engine</a>: the two-eyed view, lens correction for the 2015 Cardboard, camera, hand tracking and sound. Source and documentation are in the <a href="https://github.com/tbirdpower3000/VR-Portal">VR-Portal repository</a>.</p>
+
+  <h2>Privacy and safety</h2>
+  <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. There are no accounts, analytics or advertising. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a></p>
+  <p class="muted">Clear the space around you, stay in one place, and stop if you feel dizzy or unwell. This is experimental software, not a medical, measuring or safety device. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a></p>
+  <p class="muted">© tbirdpower3000 and contributors. Released under the <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/LICENSE">Apache-2.0 licence</a>.</p>
 </main>
 </body>
 </html>

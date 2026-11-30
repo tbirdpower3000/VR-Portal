@@ -1192,3 +1192,13 @@ Checks: full set 215 of 215 here (two new for the hangar), quick 28 of 28. Taken
 Not tried on the phone. To look for: is the hall bright enough in the lenses, do far lines stay calm when the head turns, any drop in smoothness against Sky.
 
 Grade: 88% (asked 20; safe 20; smooth 10 of 15: a heavier shader than Waves, not measured on the phone; body 10; owner 10; clear 8 of 10; rules 5; house 5 of 10: the full set no longer run before each push, by the owner's choice).
+
+## 30 Nov 2026: the public text made professional (no engine change)
+
+Asked: "lets update the read me's and privacy policies, lets have the front facing text be professional".
+
+README.md rewritten as a front page (what it is, getting started, the tiles, privacy, safety, recent versions, then a developers' part with the engine table, layout and checks). Its full history moved word for word to CHANGELOG.md (new); the README keeps the newest five as one line each. PRIVACY.md and DISCLAIMER.md are new here: the home uses the camera and had neither. The privacy text was written from the code: the local-storage keys in use, the hosts the pages fetch from (GitHub Pages, cdnjs, jsDelivr, Google's model storage, YouTube only for the Video tool), the Objects tool's remembered names, the report. index.html and the home page's start text reworded, stale notes removed (an old version number, "paste it to Claude"), links to the privacy and safety pages added. CLAUDE.md and AGENTS.md: history goes in CHANGELOG.md, one line in the README, PRIVACY.md kept true when storage or services change.
+
+Checks: quick set 28 of 28; no check reads the changed wording. The privacy and safety pages are plain statements of what the code does, not legal advice.
+
+Grade: 93% (asked 20; safe 20; owner 10; clear 9 of 10; house 9 of 10; the other lines do not apply).

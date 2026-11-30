@@ -97,7 +97,9 @@ because the site has already gone live.
 
 ## What goes with the change
 
-- Add a dated entry to `README.md` and to `docs/notes.md` saying what was added and how it was checked.
+- Add a dated entry to `CHANGELOG.md` and to `docs/notes.md` saying what was added and how it was checked, and one
+  line to "Recent versions" in `README.md` (keep the newest five). The README is the public front page: keep it
+  short and professional. If a change alters what is stored or which services are contacted, update `PRIVACY.md`.
 - Never write that something was tested on a phone. The test rig is a desktop browser with a stand-in hand; only the
   owner tests on the phone.
 - More than one agent pushes to this repository. Run `git fetch origin main` and rebase onto it before pushing.

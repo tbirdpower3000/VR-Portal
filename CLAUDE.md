@@ -7,7 +7,8 @@ game design, hand-control research, builder, fractal-symmetry, product engineer)
 Standing rules:
 - The user is not a programmer and wants little effort on their side: plain words, few questions, working results.
 - Changes go to main once they pass the 85% rule below (until 28 Nov 2026 the atlas waited for the word "merge"; the owner replaced that with the grade). No pull requests unless asked.
-- Every game or atlas change bumps its version and its README's version list.
+- Every game or atlas change bumps its version and its README's version list. In VR-Portal the full entry goes in `CHANGELOG.md` and one line in the README's "Recent versions" (the newest five); the README itself is the public front page and is kept short and professional (30 Nov 2026, the owner: "have the front facing text be professional").
+- Text the public sees (READMEs, the start pages, privacy and safety pages) is plain, accurate and professional: no working notes, no names of tools used to build it beyond the credits, no claims of testing that did not happen.
 - Smooth comes before sharp; the head comes before the hand; the hand gives orders, it does not hold the view.
 - **The 85% rule (28 Nov 2026).** Before every push, grade the change with the `grader` skill (`.claude/skills/grader/SKILL.md`). 85% or more with no hard stop: push without asking, the atlas included. Less: it waits on a branch and the owner is told what is missing.
 - **Build in modules (29 Nov 2026, the owner: "so it can be simple to fix").** A new part of v2 is a new file in `v2/src/parts/` with the next number, not more lines in an existing one; a part that has grown two jobs is split. A new part of v1 is its own headed section with its own checks. The build names the file that does not read as whole statements.

@@ -31,7 +31,7 @@ change is left out, and the score is taken over the lines that remain.
 | 5 | Easy on the owner | 10 | No new steps, questions, permissions or settings to learn; stays in the viewer; the camera is not asked for again. |
 | 6 | Clear | 10 | Words at least 2.3 degrees tall, things to pick at least 3 degrees across, plain words, and it is plain what happened after an action. |
 | 7 | The control rules | 5 | The head aims; the hand gives orders and never holds the view; a false or doubtful sighting does nothing. |
-| 8 | Housekeeping | 10 | Version bumped, the README's version list and docs/notes.md updated, shared code in the engine rather than copied, original work. |
+| 8 | Housekeeping | 10 | Version bumped, the README's version list (in VR-Portal: CHANGELOG.md and the README's Recent versions) and docs/notes.md updated, shared code in the engine rather than copied, original work. |
 
 **85 or more, no hard stop: push** (engine first, then games; read GitHub's result after).
 **Below 85: do not push to main.** Leave it on a branch and tell the owner, in two or three lines, the score and
