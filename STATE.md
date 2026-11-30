@@ -46,6 +46,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Zombie Siege 1.2.0: the island and the early-console look | Open Zombie Siege | Zombies rising out of the sea, pixel paint on sand and sea, blocky zombies at a person's height: how it looks in the lenses | 2026-11-30 | waiting |  |
 | The drawn hand over the tiles (2.58.0) | On by default; Settings, Show my hand | Is your hand drawn where it is, in the atlas's style, and does it follow; does it get in the way of the tiles; does it cost smoothness (the report's Drawn hand line) | 2026-11-30 | waiting |  |
 | Hand tracks: left and right told apart by the arm (1.18.0, 2.59.0) | Home, tiles up, hold out one hand then both: left is drawn green-tinted, right blue | Is each hand the right colour, does it stay so when a hand reaches across or comes back into view; the report's Drawn hand line (handed over N times, how sure left and right: a negative figure means the finder's labels are the other way round from what was assumed) | 2026-11-30 | waiting |  |
+| The tile wheel layout (2.60.0) | Settings, Layout: press until it says Wheel | Are the tiles a good size; is looking up or down at a section's name a comfortable way to roll it, or too far; does it ever roll or pick when not meant | 2026-11-30 | waiting |  |
 
 ## Known and open
 
@@ -90,4 +91,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.58.0: a drawn hand over the tiles (VRE.handModel, part 24), in the atlas's style; Show my hand in Settings
 - 2026-11-30: 1.18.0 and 2.59.0: VRE.handTracks (each hand followed and named left or right by arm lean, finder label and side); the home's drawn hand shows which. Zombie Siege to use it next (engine first)
 - 2026-11-30: Zombie Siege VR 1.2.3 pushed: one gun held by an arm, followed by VRE.handTracks; GitHub green
+- 2026-11-30: 2.60.0: the tile wheel (VRE.wheel, part 25), one section of larger tiles at a time, rolled by looking
 

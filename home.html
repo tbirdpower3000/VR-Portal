@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.59.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.60.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -110,7 +110,7 @@
       'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
       'Blocks: ' + (BLOCKS.opened ? 'opened ' + BLOCKS.opened + ' times; ' + BLOCKS.b.placed + ' placed, ' + BLOCKS.b.removed + ' removed, ' + BLOCKS.b.undone + ' undone; ' + BLOCKS.b.count() + ' on the table' : 'not used'),
       '3D viewer: ' + (MODELS.opened ? 'opened ' + MODELS.opened + ' times; the model was turned by hand ' + (MODELS.v ? MODELS.v.turned : 0) + ' times; ' + MODELS.list.length + ' models listed, showing ' + MODELS.list[MODELS.i].title + (MODELS.err ? ' (' + MODELS.err + ')' : '') : 'not used'),
-      'Layout: ' + (LAYOUT.wall ? 'Wall (Continue: ' + (LAYOUT.recent || 'nothing yet') + ')' : 'Rows'),
+      'Layout: ' + (LAYOUT.wheel ? 'Wheel (rolled ' + (LAYOUT.wh ? LAYOUT.wh.rolls : 0) + ' rows; in front: ' + (LAYOUT.wh ? LAYOUT.wh.front : '') + ')' : LAYOUT.wall ? 'Wall (Continue: ' + (LAYOUT.recent || 'nothing yet') + ')' : 'Rows'),
       'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
       VRE.tune.line(), /* ("Tuning: nothing changed", or each number that was moved, with its normal value) */
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
@@ -193,12 +193,12 @@
         cam: Object.assign(SW('set01', 1, 1, 'Front camera', () => !!sh.cameraFace(), () => { const p = APPS.frontcam(); if (p && p.then) p.then(again, again); /* (the switch is drawn again when the camera has really changed, not only when it was asked to) */ }), { label: () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back') }),
         status: BT('set11', 1, 4, 'Status', () => APPS.status()),
         about: BT('set02', 0, 5, 'About', () => APPS.about()),
-        layout: BT('set15', 1, 5, () => 'Layout: ' + (LAYOUT.wall ? 'Wall' : 'Rows'), () => { LAYOUT.wall = !LAYOUT.wall; VRE.store.set('vrHomeLayout', LAYOUT.wall ? 'wall' : 'rows'); LAYOUT.apply(); }), /* (the tiles in rows by group, or as a wall of panels; a thing to try) */
+        layout: BT('set15', 1, 5, () => 'Layout: ' + (LAYOUT.wheel ? 'Wheel' : LAYOUT.wall ? 'Wall' : 'Rows'), () => { const next = LAYOUT.wheel ? 'rows' : LAYOUT.wall ? (LAYOUT.wh ? 'wheel' : 'rows') : 'wall'; LAYOUT.wall = next === 'wall'; LAYOUT.wheel = next === 'wheel'; VRE.store.set('vrHomeLayout', next); LAYOUT.apply(); }), /* (the tiles in rows by group, as a wall of panels, or on a wheel that rolls: each press is the next; things to try) */
         rest: SW('set17', 1, 6, 'Rest to pick', () => sh.pointer.dwell(), () => { const on = !sh.pointer.dwell(); sh.pointer.dwell(on); VRE.store.set('vrHomeRest', on); sh.note(on ? ['Rest to pick on', 'With no hand in view, rest the ring to pick'] : ['Rest to pick off', 'Pinch, or press the viewer button'], 2200); }), /* (2.54.0, the owner: "a button to turn off auto clicking"; beside Tuning, where its time is set) */
         tuning: BT('set16', 0, 6, 'Tuning', () => APPS.tuning()), /* (the numbers that set the feel, each on a slider: a window of its own) */
         floor: SW('set12', 0, 2, 'Floor lines', () => FLOOR.on, () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
         gest: SW('set13', 0, 1, 'Gestures', () => GEST.on, () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(again); }),
-        style: BT('set05', 0, 4, () => 'Style: ' + VRE.style.label, () => { const n = VRE.styleNames; VRE.setStyle(n[(n.indexOf(VRE.styleName) + 1) % n.length]); if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); wins.restyle(); LOG.styles = (LOG.styles || 0) + 1; }), /* (the look of the tiles and windows: each press is the next one) */
+        style: BT('set05', 0, 4, () => 'Style: ' + VRE.style.label, () => { const n = VRE.styleNames; VRE.setStyle(n[(n.indexOf(VRE.styleName) + 1) % n.length]); if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (LAYOUT.wh) LAYOUT.wh.restyle(); wins.restyle(); LOG.styles = (LOG.styles || 0) + 1; }), /* (the look of the tiles and windows: each press is the next one) */
         finger: SW('set14', 0, 3, 'Finger brush', () => paint.S.aim === 'finger', () => { paint.aim(paint.S.aim === 'finger' ? 'spread' : 'finger'); }),
         handm: SW('set18', 0, 7, 'Show my hand', () => HANDM.on, () => { HANDM.on = !HANDM.on; VRE.store.set('vrHomeHandModel', HANDM.on); }), /* (2.58.0: the drawn hand over the tiles) */
         two: SW('set04', 1, 0, 'Two hands', () => TWOH.on, () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
@@ -449,7 +449,7 @@
       if (phase === 'end') { if (t.kind === 'video') VRE.store.set('vrHomeVideoSize2', VID.half); else if (wins.list.indexOf(t.w) >= 0) wins.save(); TWOH.t = null; }
     } };
   /* the wall of panels: the other way of setting the tiles out (a thing to try, in Settings). It also keeps what was opened last, for its Continue panel. */
-  const LAYOUT = { wall: VRE.store.get('vrHomeLayout', 'rows') === 'wall', w: null, recent: VRE.store.get('vrHomeRecent', ''), apply() { if (LAYOUT.w) LAYOUT.w.set(LAYOUT.wall); }, opened(app) { LAYOUT.recent = app.name; VRE.store.set('vrHomeRecent', app.name); if (LAYOUT.w) LAYOUT.w.setRecent(app.name); } };
+  const LAYOUT = { wall: VRE.store.get('vrHomeLayout', 'rows') === 'wall', wheel: VRE.store.get('vrHomeLayout', 'rows') === 'wheel', wh: null, /* (wh: the wheel, 2.60.0) */ w: null, recent: VRE.store.get('vrHomeRecent', ''), apply() { const wheel = LAYOUT.wheel && !LAYOUT.wall && !!LAYOUT.wh; if (LAYOUT.wh && !wheel) LAYOUT.wh.set(false); if (LAYOUT.w && (LAYOUT.w.on || LAYOUT.wall)) LAYOUT.w.set(LAYOUT.wall); else if (LAYOUT.w && !wheel) LAYOUT.w.set(false); if (wheel) LAYOUT.wh.set(true); }, /* (one at a time: whichever is up comes down before the other goes up) */ opened(app) { LAYOUT.recent = app.name; VRE.store.set('vrHomeRecent', app.name); if (LAYOUT.w) LAYOUT.w.setRecent(app.name); } };
   /* the 3D viewer: one viewer, made when first asked for */
   /* the block table: one, made when first asked for */
   const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
@@ -526,6 +526,7 @@
           if (!HANDM.tr || HANDM.face !== face) { HANDM.tr = VRE.handTracks({ mirrored: face }); HANDM.face = face; } /* (a front camera is a mirror: every clue is read the other way round) */
           if (show && H.allAt !== HANDM.at) { HANDM.at = H.allAt; const T = HANDM.tr.feed(H.all, H.allAt, H.handed), P = HANDM.pair, W = HANDM.worlds; [T.L, T.R].forEach((c, n) => { P[n] = c.ok ? H.all[c.i] : null; W[n] = c.ok ? (H.worlds || [])[c.i] : null; if (c.ok) HANDM.sure[n] += (c.sure - HANDM.sure[n]) * 0.05; }); }
           HANDM.m.update(show ? HANDM.pair : null, pass.view, v.videoWidth ? v.videoHeight / v.videoWidth : 0.75, now, HANDM.worlds); if (!show && HANDM.m.shown) { HANDM.m.hide(); HANDM.pair[0] = HANDM.pair[1] = null; } } /* (the drawn hand: only with the tiles up, never over a game or a window's work) */
+        if (LAYOUT.wh && LAYOUT.wh.on) { sh.camera.getWorldDirection(thingF); const dtW = Math.min(0.1, (now - (LAYOUT.t || now)) / 1000); LAYOUT.t = now; LAYOUT.wh.update(now, dtW, Math.asin(Math.max(-1, Math.min(1, thingF.y))), !!(home && home.shown) && !sh.S.game && wins.list.length === 0 && Math.abs(Math.atan2(thingF.x, -thingF.z)) < 1.1); } /* (the wheel is rolled by looking at the row above or below, and only while the tiles are what is in front) */
         if (floor) floor.show(FLOOR.on && !pass.isDark); /* (no floor in the black surrounding: nothing there but the screen) */
         // the camera's story, for the report: every change in its state, with what was going on at the time (a game in front, the video screen open or just closed)
         if (now > (LOG.camAt || 0)) {
@@ -602,7 +603,8 @@
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
     DEPTH.apply();
-    if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); LAYOUT.apply(); } /* (an engine from before 2.46.0 has no wall: rows only) */
+    if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
+    if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
     window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS, TUNING, HANDM };
   }

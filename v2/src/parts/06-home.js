@@ -162,7 +162,7 @@
     Object.assign(api, { setLift(v) { icons.forEach((ic) => { if (ic.target.on.hover) ic.target.on.hover(false); }); LIFT = v || 0; return LIFT; }, get lift() { return LIFT; } });
     // the style was changed: every tile's picture is drawn again in it, and the outline with them
     api.restyle = () => { const old = rimTex; rimTex = null; icons.forEach((ic) => { if (!TILE) { const lb = ic.holder.children.find((ch) => ch.userData && ch.userData.c); if (lb) { lb.userData.last = ''; VRE.drawText(lb, [ic.app.name], { bg: false }); } return; } /* (a round icon's name is a sign beneath it: written again, in the lettering now in use) */ const was = ic.mesh.material.map; ic.mesh.material.map = card(ic.app); ic.mesh.material.needsUpdate = true; if (was) was.dispose(); if (ic.rim) { ic.rim.material.map = outlineTex(); ic.rim.material.needsUpdate = true; } }); if (old) old.dispose(); heads.forEach((h) => headDraw(h.mesh, h.label)); };
-    api.kit = { put, card, outline: outlineTex, TW, TH, STEP, ROW, TH_DEG: 10.5 * D, pointer: o.pointer, open: openOne }; /* (what another way of setting the tiles out needs: see 17-wall.js) */
+    api.kit = { head: headDraw, put, card, outline: outlineTex, TW, TH, STEP, ROW, TH_DEG: 10.5 * D, pointer: o.pointer, open: openOne }; /* (what another way of setting the tiles out needs: see 17-wall.js) */
     Object.assign(api, { group: g, icons, R, slot, show(on) { g.visible = on; }, order: () => icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name) });
     Object.defineProperty(api, 'shown', { get: () => g.visible });
     return api;
