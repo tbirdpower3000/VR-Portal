@@ -24,7 +24,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Floor lines | Settings > Floor lines | do they help judge distance | 2026-11-29 | waiting | |
 | Depth | Settings > Depth | does it feel more like a room | 2026-11-29 | unclear | phone report 20:10: on; nothing said (2026-11-30) |
 | Gestures | Settings > Gestures | are hand shapes read rightly, lights on | 2026-11-29 | waiting | |
-| Two hands | Settings > Two hands | does the second hand stay found | 2026-11-29 | tune | both hands paint; the second kept dropping out; drawing too jumpy or too big (2026-11-29) |
+| Two hands | Settings > Two hands | does the second hand stay found | 2026-11-29 | tune | 30 Nov: 'the two hands isn't working in the vr portal home'; cause found (only the first hand's part of the picture was ever looked at); 2.64.0 looks for each hand in its own part (2026-11-30) |
 | Finger brush | Settings > Finger brush | steadier than the hand brush? | 2026-11-29 | waiting | |
 | Window handles | any window | can a window be moved and sized by pinch (2.54.0: now by moving the hand too) | 2026-11-29 | unclear | "I haven't figured how to use the pinch controls" (2026-11-29) |
 | Objects | Objects tile | does it name things in the room | 2026-11-29 | waiting | |
@@ -97,6 +97,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.60.0: the tile wheel (VRE.wheel, part 25), one section of larger tiles at a time, rolled by looking
 - 2026-11-30: 1.19.0 and 2.61.0: hand tracks grade themselves (learn: carry, clue weights, label sense), kept as vrHandLearn
 - 2026-11-30: The owner, about 22:40 UTC: 'I played with it it felt pretty good' (which thing not yet said: ask). Zombie Siege 1.3.0 pushed (Both hands switch; learning tracks), GitHub green; the wheel's check was red on GitHub by timing alone and was put right in 2.61.0
+- 2026-11-30: 1.20.0 and 2.64.0: Two hands with the hands apart (hands.lookApart: a place per hand, looked at in turn; search every fifth look). Fault reproduced with a stand-in that behaves like the real finder
 
 - 2026-11-30: 2.62.0: the tiles' signs as layered badges (26-badge.js) in every style; art-director and art-sheet skills added
 - 2026-11-30: 2.63.0: Paper's signs drawn by hand (ink, wash, hatching); a photo of the owner's drawing wanted to match their imperfections

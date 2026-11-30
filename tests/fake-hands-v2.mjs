@@ -15,6 +15,17 @@ export const HandLandmarker = {
         last = now;
         (window.__looks = window.__looks || []).push(now);
         if (!f.on) return { landmarks: [], worldLandmarks: [], handednesses: [] };
+        if (f.real) { // hands with real places (f.hs: [{ x, y, pinch }], the middle knuckle of each, across and down the whole picture), found only
+          // in the part of the picture that is being looked at (f.cropOf(src) -> { l, t, s }), and only when large enough there: a hand at
+          // arm's length is 0.08 of the picture wide, too small to find in the whole picture, findable in a half-size part. As the real one.
+          const c = (f.cropOf && f.cropOf(src)) || { l: 0, t: 0, s: 1 }, out = { landmarks: [], worldLandmarks: [], handednesses: [] };
+          (f.hs || []).forEach((h, n) => { const size = (h.size || 0.08) / c.s, x = (h.x - c.l) / c.s, y = (h.y - c.t) / c.s; if (size < 0.1 || x < 0.06 || x > 0.94 || y < 0.06 || y > 0.94) return;
+            const lm = Array.from({ length: 21 }, (_, i) => ({ x: x + (((i % 5) - 2) * 0.25 + (i === 9 ? -0.5 : 0)) * size * 0, y: y, z: 0 })); /* (laid out below) */
+            for (let i = 0; i < 21; i++) { lm[i].x = x + ((i % 5) - 2) * 0.22 * size; lm[i].y = y + (Math.floor(i / 5) - 1) * 0.22 * size; } lm[9].x = x; lm[9].y = y; lm[0].x = x + (n ? -0.3 : 0.3) * size; lm[0].y = y + 0.6 * size;
+            const w = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 })); w[9] = { x: 0, y: -0.09, z: 0 }; w[8] = { x: -0.02, y: -0.16, z: 0 }; w[4] = h.pinch ? { x: -0.022, y: -0.155, z: 0 } : { x: -0.09, y: -0.1, z: 0 };
+            out.landmarks.push(lm); out.worldLandmarks.push(w); out.handednesses.push([{ categoryName: n ? 'Right' : 'Left', score: 0.9 }]); });
+          return out;
+        }
         const lm = Array.from({ length: 21 }, (_, i) => ({ x: 0.35 + (f.ox || 0) + (i % 5) * 0.06, y: 0.55 + (f.oy || 0) + Math.floor(i / 5) * 0.06, z: 0 })); // (ox, oy: the first hand moved across or down the picture)
         const w = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
         w[9] = { x: 0, y: -0.09, z: 0 }; w[8] = { x: -0.02, y: -0.16, z: 0 };

@@ -160,6 +160,26 @@
       hand.lookAt = now;
       let res = null;
       const t0 = performance.now();
+      if (twoOn() && hands.lookApart) { // (2.62.0) two hands, wherever they are: a place kept for each, looked at in turn; see the engine's lookApart
+        let r = null;
+        try { r = hands.lookApart(stamp(), now, !hand.pinch && !two.stretch); hands.handSys.fails = 0; }
+        catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
+        hand.looks++; hand.apartMode = r.mode;
+        const all = r.all, lm = r.main, wr = { worldLandmarks: r.worlds };
+        hand.all = all; hand.worlds = r.worlds; hand.handed = r.handed; hand.allAt = now;
+        counted(all.length);
+        const took = performance.now() - t0; hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
+        if (!r.looked) { if (r.otherFresh) twoStep(now, all, 0, wr); return; } /* (a look spent on the other hand, or searching for it: it says nothing new about the main hand, whose state stands) */
+        dev.saw(r.fresh ? lm : null, 'home', took);
+        if (!r.fresh || !lm) { hand.gesture = ''; if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); twoStep(now, all, 0, wr, true); } return; } /* (looked for and not found this once: it is kept a moment, as a hand always is) */
+        hand.at = { x: lm[9].x, y: lm[9].y };
+        const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
+        if (how === 'doubt') return;
+        hand.found++; hand.seen = true; hand.t = now;
+        hand.pinch = pinch.feed(r.worlds[0] || lm);
+        twoStep(now, all, 0, wr, !r.otherFresh);
+        return;
+      }
       try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
@@ -190,11 +210,11 @@
     // hand must open before it can pick again.
     const two = { seen: false, pinch: false, stretch: false, hold: false, used: false, t0: 0, d0: 0, ratio: 1, backs: 0, stretches: 0 }, pinch2 = VRE.pinch();
     const twoOn = () => !!(o.twoHands && o.twoHands());
-    function twoStep(now, all, pi, res) {
+    function twoStep(now, all, pi, res, stale) { /* (stale: the other hand was not looked at this time, so its pinch is as it was: the same sighting is never counted twice) */
       const on = twoOn() && all.length === 2 && !!all[pi], was = two.pinch, oi = 1 - pi;
       if (!hand.pinch) two.hold = false;
       two.seen = on;
-      two.pinch = pinch2.feed(on ? (res.worldLandmarks && res.worldLandmarks[oi]) || all[oi] : null);
+      if (!(stale && on)) two.pinch = pinch2.feed(on ? (res.worldLandmarks && res.worldLandmarks[oi]) || all[oi] : null);
       if (!on) { if (two.stretch) { two.stretch = false; if (o.onStretch) o.onStretch(two.ratio, 'end'); } two.used = true; return; } // (the other hand gone from sight: whatever it was doing is dropped, and is no order)
       if (two.pinch && !was) { two.t0 = now; two.used = false; }
       if (two.pinch && hand.pinch) {

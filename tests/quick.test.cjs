@@ -155,6 +155,24 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     window.__fake.on = false; await wait(700); out.gone = M().shown; K.sh.head.test.look(0, 0); await wait(200); return out; });
   ok('the drawn hand: with the tiles up and a hand in view, the hand is drawn as the atlas draws it (21 thin lines joining the finder\'s 21 points, a dot at each) in the colour of the hand the tracks say it is (left green-tinted, right blue), half a metre in front of the eyes, at half size; all of it turns gold while thumb and finger are pinched, and it picks nothing by itself; switched off, or with the hand gone, it is not drawn', hm.on && hm.tiles && hm.none === 0 && hm.shown === 1 && hm.bones === 21 && hm.onHead && hm.off > 0.4 && hm.off < 0.75 && hm.span > 0.015 && hm.plain === hm.tint && ((hm.who === 'L' && hm.slot === 0 && hm.tint === 0xbfeccf) || (hm.who === 'R' && hm.slot === 1 && hm.tint === 0xcfe6ff)) && hm.gold === 0xffd88a && hm.dots === 21 && hm.wins === 0 && hm.after === hm.plain && hm.offShown === 0 && hm.offSeen === false && hm.back === 1 && hm.gone === 0, JSON.stringify(hm));
 
+  // two hands held apart: each is looked for in its own part of the picture (the home used to look only round the first)
+  const apart = await pg.evaluate(async () => {
+    const K = window.__home, sh = K.sh, H = sh.hands, wait = (ms) => new Promise((r) => setTimeout(r, ms)), F = window.__fake;
+    F.on = false; await wait(400); K.wins.closeAll(); sh.head.test.look(0, 38); await wait(300);
+    F.cropOf = (src) => (src === H.apart.cv ? H.apart.crop : src === H.roi.cv ? { l: H.roi.lUsed, t: H.roi.tUsed, s: H.roi.sUsed } : { l: 0, t: 0, s: 1 });
+    F.real = true; F.hs = [{ x: 0.72, y: 0.5 }, { x: 0.27, y: 0.52 }]; F.on = true; /* (the right hand and the left, nearly half the picture apart) */
+    const was = K.TWOH.on; K.TWOH.on = false; await wait(1500); const off = { hands: sh.hand.all ? sh.hand.all.length : 0, seen: sh.hand.seen };
+    K.TWOH.on = true; await wait(2200); const A = H.apart, on = { hands: sh.hand.all.length, seen: sh.hand.seen, mainRight: sh.hand.all.length === 2 && sh.hand.all[0][9].x > sh.hand.all[1][9].x, turns: A.turns, founds: A.founds, mode: sh.hand.apartMode, drawn: K.HANDM.m ? K.HANDM.m.shown : -1, two: sh.two ? sh.two.seen : null };
+    // the left hand's pinch, made and let go, is "back": a window open is closed by it; the right hand's own pinch state is untouched
+    sh.head.test.look(0, 38); K.APPS.settings(); await wait(500); const w0 = K.wins.list.length, b0 = K.TWOH.backs, p0 = sh.hand.pinch;
+    F.hs[1].pinch = true; await wait(500); const mid = { main: sh.hand.pinch }; F.hs[1].pinch = false; await wait(700);
+    const back = { before: w0, after: K.wins.list.length, backs: K.TWOH.backs - b0, mainBefore: p0, mainDuring: mid.main };
+    // one hand alone: it is still followed, and the other is searched for now and then
+    K.wins.closeAll(); F.hs = [{ x: 0.72, y: 0.5 }]; const s0 = A.searches, l0 = sh.hand.found; await wait(1500); const one = { hands: sh.hand.all.length, seen: sh.hand.seen, searches: A.searches - s0, found: sh.hand.found - l0 };
+    F.on = false; F.real = false; K.TWOH.on = was; await wait(600); sh.head.test.look(0, 0); await wait(200);
+    return { off, on, back, one }; });
+  ok('two hands held apart, with Two hands on: both are found and followed, each in its own part of the picture looked at in turn (with it off, as before, only one is); the one on the right is the hand that picks; the drawn hand shows both; the left hand\'s pinch, made and let go, still goes back (closes the window) without the right hand\'s pinch being touched; and one hand alone stays followed while the rest of the picture is searched now and then for the other', apart.off.hands === 1 && apart.on.hands === 2 && apart.on.seen && apart.on.mainRight && apart.on.turns > 5 && apart.on.founds >= 1 && apart.on.drawn === 2 && apart.back.before === 1 && apart.back.after === 0 && apart.back.backs === 1 && apart.back.mainBefore === false && apart.back.mainDuring === false && apart.one.hands === 1 && apart.one.seen && apart.one.searches >= 3 && apart.one.found > 15, JSON.stringify(apart));
+
   // the wheel: a third layout, rolled by looking
   const whl = await pg.evaluate(async () => {
     const K = window.__home, L = K.LAYOUT, H = K.home, W = L.wh, wait = (ms) => new Promise((r) => setTimeout(r, ms)), deg = 180 / Math.PI;

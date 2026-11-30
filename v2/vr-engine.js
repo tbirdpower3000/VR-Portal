@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.63.0', v2: true };
+  const VRE = { version: '2.64.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -766,6 +766,68 @@
         if (roi.k === ROI_GRID.length) roi.s = 1; else { roi.s = 0.5; roi.cx = ROI_GRID[roi.k][0]; roi.cy = ROI_GRID[roi.k][1]; }
       }
     }
+    // ---- two hands, wherever they are (1.20.0) ----
+    // The part of the picture that is looked at follows one hand, so a second hand was only ever found when it was
+    // beside the first: held apart, it was never looked at (the owner: "the two hands isn't working"). lookApart keeps
+    // a place for each hand. With both known and near each other, one part holds them both, as before. With both
+    // known and apart, the looks take turns: one at this hand's part, the next at the other's, each hand seen at half
+    // the rate and each as large in its part as a hand alone. With one known, every fifth look is spent searching
+    // the rest of the picture for the other, a place at a time. With none, the places are stepped through.
+    //   const r = hands.lookApart(time, now, rightFirst)   in place of lm.detectForVideo + roiAfter. time: the stamp
+    //   given to the hand finder (never repeated). rightFirst: with both known, the one further right is the main hand.
+    //   r.main      the main hand's 21 points, in whole-picture terms, or null
+    //   r.fresh     the main hand was seen in this very look (when false, r.main is where it was last seen: a look
+    //               spent on the other hand, or searching, says nothing new about the main one)
+    //   r.all, r.worlds, r.handed   the main hand and then the other, each as last seen within 0.4 s
+    //   r.otherFresh, r.mode ('both' | 'main' | 'other' | 'search' | 'sweep')
+    // Asked for by the caller: a page that does not call it has the hand finder exactly as it was.
+    const ap = { main: null, other: null, n: 0, cell: 0, sweep: 0, looks: 0, searches: 0, turns: 0, founds: 0, crop: { l: 0, t: 0, s: 1 }, cv: null, out: { main: null, fresh: false, otherFresh: false, all: [], worlds: [], handed: [], mode: '' } };
+    const AP_LIVE = 400, AP_S = 0.5;
+    const apCrop = (cx, cy, s) => {
+      const vw = vid.videoWidth, vh = vid.videoHeight; s = Math.max(0.3, Math.min(1, s));
+      if (s >= 1 || !vw || !vh) { ap.crop.l = ap.crop.t = 0; ap.crop.s = 1; return vid; }
+      const l = Math.max(0, Math.min(1 - s, cx - s / 2)), t = Math.max(0, Math.min(1 - s, cy - s / 2)), w = 640, h = Math.max(2, Math.round((640 * vh) / vw));
+      if (!ap.cv) { ap.cv = document.createElement('canvas'); ap.x = ap.cv.getContext('2d'); }
+      if (ap.cv.width !== w || ap.cv.height !== h) { ap.cv.width = w; ap.cv.height = h; }
+      ap.x.drawImage(vid, l * vw, t * vh, s * vw, s * vh, 0, 0, w, h);
+      ap.crop.l = l; ap.crop.t = t; ap.crop.s = s; return ap.cv;
+    };
+    const apBox = (pts) => { let x0 = 1, x1 = 0, y0 = 1, y1 = 0; for (const q of pts) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; } return { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, size: Math.max(x1 - x0, y1 - y0) }; };
+    const apSet = (slot, pts, world, handed, now) => { const b = apBox(pts); return Object.assign(slot || {}, { pts, world, handed, cx: b.cx, cy: b.cy, size: b.size, x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, t: now }); };
+    const apOne = (h) => apCrop(h.cx, h.cy, h.size > 0.35 ? 1 : Math.max(AP_S, h.size * 2.2)); /* (a hand held close fills more than the half-size part: then the whole picture) */
+    function lookApart(time, now, rightFirst) {
+      if (ap.main && now - ap.main.t >= AP_LIVE) ap.main = null;
+      if (ap.other && now - ap.other.t >= AP_LIVE) ap.other = null;
+      if (!ap.main && ap.other) { ap.main = ap.other; ap.other = null; }
+      if (rightFirst && ap.main && ap.other && ap.other.cx > ap.main.cx + 0.03) { const x = ap.main; ap.main = ap.other; ap.other = x; }
+      const M = ap.main, O = ap.other; ap.n++; ap.looks++;
+      let mode, src;
+      if (M && O) {
+        const w = Math.max(Math.max(M.x1, O.x1) - Math.min(M.x0, O.x0), Math.max(M.y1, O.y1) - Math.min(M.y0, O.y0)) * 1.35;
+        if (w <= 0.7) { mode = 'both'; src = apCrop((Math.min(M.x0, O.x0) + Math.max(M.x1, O.x1)) / 2, (Math.min(M.y0, O.y0) + Math.max(M.y1, O.y1)) / 2, Math.max(AP_S, w)); }
+        else if (ap.n % 2) { mode = 'main'; src = apOne(M); } else { mode = 'other'; src = apOne(O); ap.turns++; }
+      } else if (M) {
+        if (ap.n % 5 === 0) { // a look spent searching: the next place that is not where the main hand is
+          let c = null; for (let k = 0; k < ROI_GRID.length && !c; k++) { ap.cell = (ap.cell + 1) % ROI_GRID.length; const g = ROI_GRID[ap.cell]; if (Math.hypot(g[0] - M.cx, g[1] - M.cy) > 0.22) c = g; }
+          if (c) { mode = 'search'; src = apCrop(c[0], c[1], AP_S); ap.searches++; }
+        }
+        if (!mode) { mode = 'main'; src = apOne(M); }
+      } else { mode = 'sweep'; ap.sweep = (ap.sweep + 1) % ((ROI_GRID.length + 1) * 2); const k = ap.sweep >> 1; src = k === ROI_GRID.length ? apCrop(0.5, 0.5, 1) : apCrop(ROI_GRID[k][0], ROI_GRID[k][1], AP_S); } /* (two looks at each place, the whole picture last, for a hand held close) */
+      const res = landmarker.detectForVideo(src, time), found = (res && res.landmarks) || [], worlds = (res && res.worldLandmarks) || [], handed = (res && (res.handednesses || res.handedness)) || [];
+      const c = ap.crop; let mFresh = false, oFresh = false;
+      const seen = found.map((pts, i) => { for (const q of pts) { q.x = c.l + q.x * c.s; q.y = c.t + q.y * c.s; } const b = apBox(pts); return { pts, i, cx: b.cx, cy: b.cy, used: false }; });
+      const nearest = (slot) => { let best = null, bd = 0.3; for (const f of seen) { if (f.used) continue; const d = Math.hypot(f.cx - slot.cx, f.cy - slot.cy); if (d < bd) { bd = d; best = f; } } return best; };
+      if (ap.main) { const f = nearest(ap.main); if (f) { f.used = true; apSet(ap.main, f.pts, worlds[f.i], handed[f.i], now); mFresh = true; } }
+      if (ap.other) { const f = nearest(ap.other); if (f) { f.used = true; apSet(ap.other, f.pts, worlds[f.i], handed[f.i], now); oFresh = true; } }
+      for (const f of seen) { if (f.used) continue; /* (a hand that is neither: a first hand, or a second one found, unless it is the main hand seen twice) */
+        if (!ap.main) { ap.main = apSet(null, f.pts, worlds[f.i], handed[f.i], now); mFresh = true; f.used = true; }
+        else if (!ap.other && Math.hypot(f.cx - ap.main.cx, f.cy - ap.main.cy) > 0.1) { ap.other = apSet(null, f.pts, worlds[f.i], handed[f.i], now); oFresh = true; f.used = true; ap.founds++; } }
+      const out = ap.out; out.mode = mode; out.main = ap.main ? ap.main.pts : null; out.fresh = mFresh; out.otherFresh = oFresh; out.looked = mode !== 'other' && mode !== 'search';
+      out.all.length = out.worlds.length = out.handed.length = 0;
+      [ap.main, ap.other].forEach((h) => { if (h) { out.all.push(h.pts); out.worlds.push(h.world); out.handed.push(h.handed); } });
+      roi.count = out.all.length; if (ap.main) { roi.lost = 0; roi.found++; }
+      return out;
+    }
     // the graphics-chip hand finder has failed on twenty pictures running: change to the processor one
     async function handSwap(e) {
       if (handSys.swapping || handSys.on !== 'GPU' || !handSys.make) return;
@@ -782,7 +844,7 @@
       const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed, d = (h) => Math.hypot(l + h[9].x * s - last.x, t + h[9].y * s - last.y);
       return d(all[1]) < d(all[0]) ? 1 : 0;
     }
-    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; }, gestures: G, setGestures };
+    return { lookApart: COUNT === 2 ? lookApart : null, apart: ap, handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; }, gestures: G, setGestures };
   };
 
   // ---------- a cursor for each hand ----------
@@ -2459,6 +2521,26 @@
       hand.lookAt = now;
       let res = null;
       const t0 = performance.now();
+      if (twoOn() && hands.lookApart) { // (2.62.0) two hands, wherever they are: a place kept for each, looked at in turn; see the engine's lookApart
+        let r = null;
+        try { r = hands.lookApart(stamp(), now, !hand.pinch && !two.stretch); hands.handSys.fails = 0; }
+        catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
+        hand.looks++; hand.apartMode = r.mode;
+        const all = r.all, lm = r.main, wr = { worldLandmarks: r.worlds };
+        hand.all = all; hand.worlds = r.worlds; hand.handed = r.handed; hand.allAt = now;
+        counted(all.length);
+        const took = performance.now() - t0; hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
+        if (!r.looked) { if (r.otherFresh) twoStep(now, all, 0, wr); return; } /* (a look spent on the other hand, or searching for it: it says nothing new about the main hand, whose state stands) */
+        dev.saw(r.fresh ? lm : null, 'home', took);
+        if (!r.fresh || !lm) { hand.gesture = ''; if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); twoStep(now, all, 0, wr, true); } return; } /* (looked for and not found this once: it is kept a moment, as a hand always is) */
+        hand.at = { x: lm[9].x, y: lm[9].y };
+        const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
+        if (how === 'doubt') return;
+        hand.found++; hand.seen = true; hand.t = now;
+        hand.pinch = pinch.feed(r.worlds[0] || lm);
+        twoStep(now, all, 0, wr, !r.otherFresh);
+        return;
+      }
       try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
@@ -2489,11 +2571,11 @@
     // hand must open before it can pick again.
     const two = { seen: false, pinch: false, stretch: false, hold: false, used: false, t0: 0, d0: 0, ratio: 1, backs: 0, stretches: 0 }, pinch2 = VRE.pinch();
     const twoOn = () => !!(o.twoHands && o.twoHands());
-    function twoStep(now, all, pi, res) {
+    function twoStep(now, all, pi, res, stale) { /* (stale: the other hand was not looked at this time, so its pinch is as it was: the same sighting is never counted twice) */
       const on = twoOn() && all.length === 2 && !!all[pi], was = two.pinch, oi = 1 - pi;
       if (!hand.pinch) two.hold = false;
       two.seen = on;
-      two.pinch = pinch2.feed(on ? (res.worldLandmarks && res.worldLandmarks[oi]) || all[oi] : null);
+      if (!(stale && on)) two.pinch = pinch2.feed(on ? (res.worldLandmarks && res.worldLandmarks[oi]) || all[oi] : null);
       if (!on) { if (two.stretch) { two.stretch = false; if (o.onStretch) o.onStretch(two.ratio, 'end'); } two.used = true; return; } // (the other hand gone from sight: whatever it was doing is dropped, and is no order)
       if (two.pinch && !was) { two.t0 = now; two.used = false; }
       if (two.pinch && hand.pinch) {
