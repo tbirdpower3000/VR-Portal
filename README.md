@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.47.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.48.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.7.3) plus the parts below, so everything above is in it. The games still load v1. v2 has been tried on a
 phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The notes run through the current version,
@@ -99,6 +99,10 @@ phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The not
 **29 Nov 2026: older versions kept on the site.** Three earlier versions of the home screen are kept whole under `older/` (their page, their app list, their engine), and the start page links to them with plain links: 2.29.0 (before Settings and the light ranger), 2.25.0 (video confirmed on the phone), 2.16.1 (camera confirmed on the phone). If the current version will not start, one of those is a tap away. `node scripts/keep-version.cjs <git ref> "<note>"` keeps another and drops the oldest.
 
 **29 Nov 2026: Settings, and a light ranger (home page).** The wall of tiles is now nine things to do. Hand control, Dev view, Front camera, Status and About, which were tiles of their own, are buttons in a **Settings** window. New tile **Light ranger**: the torch is pulsed slowly and the middle of the camera's picture measured with it on and off; the difference is the torch's own light coming back, which thins with the square of the distance. Told once that a wall is one metre off, it reads other distances from that (a quarter of the light, two metres). It cannot time the light (a camera is millions of times too slow), it is fooled by dark and pale things, and it works only where the browser lets a page switch the torch.
+
+**2.48.0 (30 Nov 2026): the Hangar, and a quick set of checks.** The owner asked for a more industrial background. *Scene* in the Surroundings window now steps Sky, Waves (three palettes), **Hangar**, and back. The Hangar is a big dim workshop hall you stand in the middle of: a concrete floor in slabs with two yellow lanes, steel walls with ribs and a striped band at their foot, a roof of trusses, a great door at each end, and two rows of warm work lights pooling on the floor. It stays put (only the lights breathe, two parts in a hundred); far lines are drawn wider and fainter so they melt into the haze instead of flickering. Our own design, drawn from arithmetic with no picture to load, in its own part (`19-hangar.js`). Not yet tried on the phone.
+
+The owner also asked for fewer checks. `node tests/quick.test.cjs` is now what is run before a push: 28 checks in under a minute, the ones that matter most. The full set (now 215) still runs on GitHub after every push. One check that failed on GitHub's faster machine after 2.47.0 (timing in the check itself, not the home) was made sturdier.
 
 **2.47.0 (30 Nov 2026): the 3D viewer, for any project's model.** A new tile, *3D viewer*, among the tools. It floats a model a little over a metre ahead, lit by its own light, with a window of controls beneath: *Pull apart* (a slider, with Together and Apart), *Part* (steps through the parts one by one, the chosen one solid and the rest faded, with its name, what it is for and what it is made of), *Turning / Still*, and *Model* (steps through the models there are). Pinch on the model and turn your head to turn it. The first model is the owner's modular headset sketch, in its seven modules.
 

@@ -18,10 +18,16 @@ Standing rules:
 The games and the home screen load the engine straight from the site, so a push to `v1/` or `v2/` reaches every
 player on their next load. Before pushing:
 
-0. **v2/vr-engine.js is built, not written.** The parts both engines share live in `v1/vr-engine.js` only; the parts only v2 has live one to a file in `v2/src/parts/` (`01-sizes.js` … `18-viewer.js`; `v2/src/spatial.js` is their heading, and its first line carries v2's version). After changing any, run `node scripts/build-v2.cjs` and commit the result with the sources. Never edit `v2/vr-engine.js` by hand: the check `node scripts/build-v2.cjs --check` fails the run on GitHub if it is not what its sources make. Where v2 must differ inside a shared part, v1's text asks `VRE.v2`.
+0. **v2/vr-engine.js is built, not written.** The parts both engines share live in `v1/vr-engine.js` only; the parts only v2 has live one to a file in `v2/src/parts/` (`01-sizes.js` … `19-hangar.js`; `v2/src/spatial.js` is their heading, and its first line carries v2's version). After changing any, run `node scripts/build-v2.cjs` and commit the result with the sources. Never edit `v2/vr-engine.js` by hand: the check `node scripts/build-v2.cjs --check` fails the run on GitHub if it is not what its sources make. Where v2 must differ inside a shared part, v1's text asks `VRE.v2`.
 1. **v1 only grows.** Add to it; never change what an existing part does or returns. A change that would is a new folder.
-2. **Run everything**: `node scripts/build-v2.cjs --check`, `node tests/engine.test.cjs`, `node tests/engine-v2.test.cjs`, and each game's driver in gaze
-   and hand modes (they use this checkout's engine when it sits beside the game as `../vr-portal`).
+2. **Run the quick set; GitHub runs the rest (30 Nov 2026, the owner: "reduce the number of checks to the most important").**
+   Before a push: `node tests/quick.test.cjs` (about thirty checks in under a minute: the files parse, v2 is what its
+   sources make, the home starts, tiles open and close by hand and by resting, nothing opens by itself, every window
+   tile, look, scene, layout and model). The full set (`node tests/engine-v2.test.cjs`, seven minutes) runs on GitHub
+   after every push: read its result there, and fix or revert at once if it is red. Run the full set here only when
+   its own checks were changed, or the pointer, the shell or the windows were. When `v1/` changes, still run
+   `node tests/engine.test.cjs` and each game's driver in gaze and hand modes (they use this checkout's engine when
+   it sits beside the game as `../vr-portal`). A fault the quick set missed earns one new check in it.
 3. **Engine first, games second.** Push the engine, wait for its checks and its deploy, then push a game that needs
    the new part. Games refuse to start, with a plain message, if the engine they got is older than they need.
 4. **A check must fail without the fix.** Take the fix out, see the check fail, put it back.

@@ -57,7 +57,7 @@
   <p class="muted">Nothing the camera sees is stored or sent anywhere. The phone cannot follow your eyes or where you walk, only which way your head is turned. <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.47.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.48.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -103,7 +103,7 @@
       'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
-      'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
+      'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
       '3D viewer: ' + (MODELS.opened ? 'opened ' + MODELS.opened + ' times; the model was turned by hand ' + (MODELS.v ? MODELS.v.turned : 0) + ' times; ' + MODELS.list.length + ' models listed, showing ' + MODELS.list[MODELS.i].title + (MODELS.err ? ' (' + MODELS.err + ')' : '') : 'not used'),
       'Layout: ' + (LAYOUT.wall ? 'Wall (Continue: ' + (LAYOUT.recent || 'nothing yet') + ')' : 'Rows'),
       'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
@@ -141,11 +141,12 @@
   // to try, so Sky unless chosen). The choice only swaps what the sky's sphere is drawn with; the dial, Dimmed and
   // Black work on it exactly as they do on the Sky. Waves moves only while it is in view: SCENE.tick is its clock.
   const BACK = VRE.backdrop || { names: [], label: () => '' }; /* (an engine from before 2.45.0, kept by the phone: Sky only, and the page still starts) */
-  const SCENE = { names: ['sky'].concat(BACK.names), now: VRE.store.get('vrHomeBackdrop', 'sky'), mats: {}, still: null, ticks: 0,
-    label: () => 'Scene: ' + (SCENE.now === 'sky' ? 'Sky' : 'Waves, ' + BACK.label(SCENE.now)),
-    apply() { if (SCENE.names.indexOf(SCENE.now) < 0) SCENE.now = 'sky'; const sky = pass.sky; SCENE.still = SCENE.still || sky.material; const m = SCENE.now === 'sky' ? SCENE.still : SCENE.mats[SCENE.now] || (SCENE.mats[SCENE.now] = BACK.make(SCENE.now)); if (sky.material !== m) { sky.material = m; pass.set(pass.value); } /* (set again, so the new material takes the dial's opacity) */ },
+  const HALL = VRE.hangar || { names: [], label: () => '' }; /* (2.48.0: a workshop hall, a scene of another kind; an older engine has none) */
+  const SCENE = { names: ['sky'].concat(BACK.names, HALL.names), kind: (n) => (HALL.names.indexOf(n) >= 0 ? HALL : BACK), now: VRE.store.get('vrHomeBackdrop', 'sky'), mats: {}, still: null, ticks: 0,
+    label: () => 'Scene: ' + (SCENE.now === 'sky' ? 'Sky' : SCENE.kind(SCENE.now) === HALL ? HALL.label(SCENE.now) : 'Waves, ' + BACK.label(SCENE.now)),
+    apply() { if (SCENE.names.indexOf(SCENE.now) < 0) SCENE.now = 'sky'; const sky = pass.sky; SCENE.still = SCENE.still || sky.material; const m = SCENE.now === 'sky' ? SCENE.still : SCENE.mats[SCENE.now] || (SCENE.mats[SCENE.now] = SCENE.kind(SCENE.now).make(SCENE.now)); if (sky.material !== m) { sky.material = m; pass.set(pass.value); } /* (set again, so the new material takes the dial's opacity) */ },
     next() { SCENE.now = SCENE.names[(SCENE.names.indexOf(SCENE.now) + 1) % SCENE.names.length]; VRE.store.set('vrHomeBackdrop', SCENE.now); SCENE.apply(); return SCENE.now; },
-    tick(now) { if (SCENE.now !== 'sky' && pass.sky.visible && pass.sky.material.uniforms) { SCENE.ticks++; BACK.update(pass.sky.material, now); } } };
+    tick(now) { if (SCENE.now !== 'sky' && pass.sky.visible && pass.sky.material.uniforms) { SCENE.ticks++; SCENE.kind(SCENE.now).update(pass.sky.material, now); } } };
   const APPS = {
     surroundings: () => wins.open({ id: 'surroundings', title: 'Surroundings', w: 0.9, h: 0.62, /* (0.5 until 2.45.0: taller for the Scene button) */
       draw(x, W) { if (!pass.state.live) wins.text(x, W, ['No camera: ' + (!sh.S.camAsked ? 'its box was not ticked at Start' : sh.S.camErr ? 'the phone said ' + sh.S.camErr : 'sky only')], { px: 44, y: 8 }); },

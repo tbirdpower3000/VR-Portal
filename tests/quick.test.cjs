@@ -1,0 +1,139 @@
+// The quick set: the checks that matter most, in about a minute. Run before every push:
+//   node tests/quick.test.cjs
+// It answers: does the home still start, can a tile be opened and closed by hand and by resting, does every tile's
+// window come up without an error, does nothing open by itself, and do the looks, scenes, layout and models still
+// switch. The full set (tests/engine-v2.test.cjs, over two hundred checks, seven minutes) runs on GitHub after every
+// push; read its result there. A fault the quick set misses and the full set finds is a reason to add one check here.
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm');
+const { execSync, spawnSync } = require('child_process');
+const ROOT = path.join(__dirname, '..');
+function threeJs() {
+  const dir = path.join(os.tmpdir(), 'vr-run-three'), file = path.join(dir, 'package/build/three.min.js');
+  if (!fs.existsSync(file)) { fs.mkdirSync(dir, { recursive: true }); execSync('npm pack three@0.128.0 --silent && tar xzf three-0.128.0.tgz', { cwd: dir, stdio: 'ignore' }); }
+  return file;
+}
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2' };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+});
+const results = []; const ok = (name, pass, got) => { results.push({ name, pass: !!pass }); console.log((pass ? '  ok   ' : '  FAIL ') + name + (pass || got == null ? '' : '  (got ' + got + ')')); };
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.message; } };
+
+(async () => {
+  const t0 = Date.now();
+  // ---------- before any browser: the files themselves ----------
+  const home = read('home.html'), ver = (read('v2/src/spatial.js').match(/VRE v2 version: ([\d.]+)/) || [])[1];
+  ok('the home page\'s script reads as whole statements', tryIt(() => { for (const x of home.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(x[1]); return true; }) === true);
+  ok('both engines read as whole statements', tryIt(() => { new vm.Script(read('v1/vr-engine.js')); new vm.Script(read('v2/vr-engine.js')); return true; }) === true);
+  const built = spawnSync('node', [path.join(ROOT, 'scripts/build-v2.cjs'), '--check'], { encoding: 'utf8' });
+  ok('v2/vr-engine.js is what its sources make', built.status === 0, (built.stdout + built.stderr).trim().split('\n').pop());
+  ok('the home asks for the engine by this version (' + ver + ')', home.includes('v2/vr-engine.js?v=' + ver + '"'));
+  const apps = tryIt(() => JSON.parse(read('apps.json')).apps);
+  ok('apps.json is a list of tiles, each with a name and a kind, and a url or an app', Array.isArray(apps) && apps.length >= 10 && apps.every((a) => a.name && (a.kind === 'page' ? a.url : a.kind === 'window' && a.app)), Array.isArray(apps) ? apps.length : apps);
+  const models = tryIt(() => JSON.parse(read('models/index.json')).map((m) => { const j = JSON.parse(read('models/' + m.url)); j.parts.forEach((p) => p.shapes.forEach((s) => { if (s.stl && !fs.existsSync(path.join(ROOT, 'models', path.dirname(m.url), s.stl))) throw new Error(s.stl + ' is missing'); })); return m.id; }));
+  ok('every model listed for the 3D viewer is there, with the print files it names', Array.isArray(models) && models.length >= 2, String(models));
+  const kept = tryIt(() => JSON.parse(read('older/index.json')).map((e) => fs.existsSync(path.join(ROOT, 'older', e.ver, 'home.html')) && home.includes('older/' + e.ver + '/')));
+  ok('the three older versions are kept and linked from the home page', Array.isArray(kept) && kept.length === 3 && kept.every(Boolean), String(kept));
+  ok('the start page links to the home', /href="home\.html"/.test(read('index.html')));
+
+  // ---------- the home, in the viewer's two-eyed picture, with a stand-in hand ----------
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const openAt = async (file, hand) => {
+    const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 1, permissions: ['camera'] }), page = await ctx.newPage();
+    page.errors = []; page.asked = []; page.on('pageerror', (e) => page.errors.push(e.message)); page.on('request', (q) => { if (/Skeet-Game/.test(q.url())) page.asked.push(q.url()); });
+    await page.route('**/three.min.js', (r) => r.fulfill({ path: threeJs(), contentType: 'text/javascript' }));
+    await page.route('**/vision_bundle.mjs*', (r) => r.fulfill({ path: path.join(__dirname, 'fake-hands-v2.mjs'), contentType: 'text/javascript' }));
+    await page.route('**/Skeet-Game/**', (r) => r.fulfill({ body: '<title>stand-in for the game</title>', contentType: 'text/html' }));
+    await page.addInitScript((h) => { try { delete DeviceOrientationEvent.requestPermission; } catch (e) {} window.__fake = { on: h, pinch: false }; }, hand);
+    await page.goto(base + file, { waitUntil: 'load' });
+    await page.waitForFunction(() => document.getElementById('go') && window.VRE && window.__home && window.__home.home, null, { timeout: 20000 });
+    await page.click('#go'); await page.waitForFunction(() => window.__home.sh.S.on && !window.__home.sh.S.counting, null, { timeout: 20000 }); await page.waitForTimeout(400);
+    return page;
+  };
+  const lookAt = (page, pathJs) => page.evaluate((pjs) => new Promise((res) => { const K = window.__home, o = new Function('K', 'return ' + pjs)(K); o.updateWorldMatrix(true, false); const p = new THREE.Vector3().applyMatrix4(o.matrixWorld).normalize(); K.sh.head.test.look(-Math.atan2(p.x, -p.z) * 57.29578, Math.asin(p.y) * 57.29578); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(res))); }), pathJs);
+  const tileOf = (app) => "K.home.icons.find((i) => i.app.app === '" + app + "').mesh";
+  const state = (page) => page.evaluate(() => { const K = window.__home; return { wins: K.wins.list.map((w) => w.id).join(), paint: K.paint.on, game: !!K.sh.S.game, tiles: K.home.shown, hover: !!K.sh.pointer.state.hover, seen: !!K.sh.hand.seen, frame: K.sh.renderer.info.render.frame }; });
+
+  // no hand in sight: nothing opens by itself, and resting the ring on a tile it was brought to opens it
+  const pr = await openAt('/home.html?stereo=1', false);
+  const s0 = await pr.evaluate(() => { const K = window.__home; return { v: VRE.version, tiles: K.home.icons.length, groups: K.home.heads.map((h) => h.mesh.userData.last).join(), names: K.home.icons.map((i) => i.app.name).join('|') }; });
+  ok('the home starts in the viewer\'s picture with this engine and no error on the page', s0.v === ver && pr.errors.length === 0, s0.v + ' ' + pr.errors.join());
+  ok('every tile in apps.json is on the home, under Games, Tools and Home', s0.tiles === apps.length && s0.groups === 'Games,Tools,Home', s0.tiles + ' ' + s0.groups);
+  const f0 = (await state(pr)).frame; await pr.waitForTimeout(4000); const s1 = await state(pr);
+  ok('pictures keep coming', s1.frame > f0 + 5, f0 + ' -> ' + s1.frame);
+  ok('at Start the ring is on no tile, and four seconds on nothing has opened by itself', s1.hover === false && s1.wins === '' && !s1.paint && !s1.game && s1.tiles === true, JSON.stringify(s1));
+  await lookAt(pr, tileOf('settings')); await pr.waitForTimeout(1900); const s2 = await state(pr);
+  ok('with no hand, the ring brought to Settings and rested there opens it, and the tiles step aside', s2.wins === 'settings' && s2.tiles === false, JSON.stringify(s2));
+  await pr.evaluate(() => window.__home.wins.get('settings').close()); await pr.waitForTimeout(3200); const s3 = await state(pr);
+  ok('closed, the tiles come back, and nothing opens again under the still ring', s3.wins === '' && s3.tiles === true, JSON.stringify(s3));
+  ok('no error on the page so far', pr.errors.length === 0, pr.errors.join());
+  await pr.context().close();
+
+  // a hand in sight: look and pinch
+  const pg = await openAt('/home.html?stereo=1', true);
+  await pg.waitForFunction(() => window.__home.sh.hand.seen, null, { timeout: 15000 }).catch(() => {});
+  ok('the hand is found', (await state(pg)).seen === true);
+  await lookAt(pg, tileOf('surroundings')); await pg.waitForTimeout(700); const h1 = await state(pg);
+  ok('with a hand in sight, looking at a tile without pinching opens nothing', h1.wins === '' && h1.hover === true, JSON.stringify(h1));
+  await pg.evaluate(() => { window.__fake.pinch = true; }); await pg.waitForTimeout(500); await pg.evaluate(() => { window.__fake.pinch = false; }); await pg.waitForTimeout(600); const h2 = await state(pg);
+  ok('a pinch opens the tile looked at', h2.wins === 'surroundings' && h2.tiles === false, JSON.stringify(h2));
+  await pg.evaluate(() => window.__home.wins.get('surroundings').close()); await pg.waitForTimeout(400);
+  ok('and closing it brings the tiles back', (await state(pg)).tiles === true);
+
+  // every tile that opens a window: it comes up, and goes away, with no error
+  const each = await pg.evaluate(async () => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = [];
+    window.__fake.on = false; await wait(300); K.sh.head.test.look(0, 0);
+    for (const ic of K.home.icons.filter((i) => i.app.kind === 'window' && i.app.app !== 'recenter')) {
+      let err = ''; try { ic.target.on.select(); } catch (e) { err = e.message; } await wait(450);
+      const up = K.wins.list.length > 0 || K.paint.on || !!(window.__vid && window.__vid.VID.on);
+      try { K.wins.closeAll(); K.paint.close(); if (window.__vid && window.__vid.VID.on && window.__vid.VID.close) window.__vid.VID.close(); K.dock.icons[0].target.on.select(); } catch (e) { err += ' closing: ' + e.message; } await wait(300);
+      out.push([ic.app.name, up, K.wins.list.length === 0 && !K.paint.on && K.home.shown, err]);
+    }
+    return out;
+  });
+  ok('every window tile opens something and closes again, tiles back, no error: ' + each.map((e) => e[0]).join(', '), each.length >= 6 && each.every((e) => e[1] && e[2] && !e[3]), JSON.stringify(each.filter((e) => !(e[1] && e[2] && !e[3]))));
+  const rec = await pg.evaluate(async () => { const K = window.__home; K.sh.head.test.look(50, 0); await new Promise((r) => setTimeout(r, 200)); K.home.icons.find((i) => i.app.app === 'recenter').target.on.select(); await new Promise((r) => setTimeout(r, 300)); return { tiles: K.home.shown, wins: K.wins.list.length }; });
+  ok('Recenter leaves the tiles up and opens nothing', rec.tiles === true && rec.wins === 0, JSON.stringify(rec));
+
+  // the things that switch: look, scene, layout, models
+  const sw = await pg.evaluate(async () => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
+    K.sh.head.test.look(0, 0);
+    const st0 = VRE.styleName; out.styles = []; for (const n of VRE.styleNames) { VRE.setStyle(n); K.home.restyle(); await wait(120); out.styles.push(VRE.styleName); } VRE.setStyle(st0); K.home.restyle();
+    const S = K.SCENE, first = S.now; out.scenes = []; K.pass.set(1); for (let k = 0; k < S.names.length; k++) { S.next(); await wait(150); out.scenes.push(S.now + ':' + K.pass.sky.material.type); } out.sceneBack = S.now === first; VRE.store.set('vrHomeBackdrop', first);
+    const L = K.LAYOUT, before = JSON.stringify(K.home.icons.map((i) => [i.yaw, i.pitch])); L.wall = true; L.apply(); await wait(300); out.wall = L.w.on; L.wall = false; L.apply(); await wait(300); out.rows = !L.w.on && JSON.stringify(K.home.icons.map((i) => [i.yaw, i.pitch])) === before;
+    K.home.icons.find((i) => i.app.app === 'models').target.on.select(); await wait(400); const M = K.MODELS; await M.ready; out.models = [];
+    for (let i = 0; i < M.list.length; i++) { await M.show(i); out.models.push([M.list[i].title, M.v.on, Object.keys(M.v.groups).length > 0, M.err]); }
+    M.v.pull(1); M.v.step(1); out.part = !!M.v.part(); await M.show(0); VRE.store.set('vrHomeModel', 'headset'); K.wins.get('models').close(); await wait(300); out.modelGone = !M.v.on && K.home.shown;
+    return out;
+  });
+  ok('every look can be put on and taken off: ' + sw.styles.join(', '), sw.styles.length >= 3 && new Set(sw.styles).size === sw.styles.length);
+  ok('every scene can be chosen, round to the first again: ' + sw.scenes.join(', '), sw.scenes.length >= 4 && sw.sceneBack && /hangar:ShaderMaterial/.test(sw.scenes.join()), JSON.stringify(sw.scenes));
+  ok('the wall of panels goes up, and Rows puts every tile back where it was', sw.wall === true && sw.rows === true, sw.wall + ' ' + sw.rows);
+  ok('the 3D viewer shows every model listed (' + sw.models.map((m) => m[0]).join(', ') + '), pulls apart, picks a part, and goes away when closed', sw.models.length >= 3 && sw.models.every((m) => m[1] && m[2] && !m[3]) && sw.part && sw.modelGone, JSON.stringify(sw));
+
+  // a game's tile: the game is started inside the home
+  await pg.evaluate(() => window.__home.home.icons.find((i) => /Skeet/.test(i.app.name)).target.on.select()); await pg.waitForTimeout(500);
+  const card = await pg.evaluate(() => { const w = window.__home.wins.get('card'); if (!w) return 'no card'; const sp = w.spec.spots.find((x) => /^Open/.test(typeof x.label === 'function' ? x.label() : x.label || '')); if (!sp) return 'no Open'; sp.select(); return 'opened'; }); await pg.waitForTimeout(1200);
+  ok('a game\'s tile shows its card, and Open asks for the game\'s page, saying it came from the home', card === 'opened' && pg.asked.some((u) => /Skeet-Game\/\?from=home/.test(u)), card + ' ' + pg.asked.join(' '));
+  ok('no error on the page, start to finish', pg.errors.length === 0, pg.errors.join());
+  await pg.context().close();
+
+  // the same page as a flat picture (in the hand, not the viewer)
+  const pf = await openAt('/home.html?stereo=0', false);
+  ok('the home also starts as a flat picture, with no error', pf.errors.length === 0 && (await state(pf)).tiles === true, pf.errors.join());
+  await pf.context().close();
+
+  await browser.close(); server.close();
+  const bad = results.filter((r) => !r.pass).length;
+  console.log((results.length - bad) + ' of ' + results.length + ' quick checks passed, in ' + Math.round((Date.now() - t0) / 1000) + ' seconds.' + (bad ? '' : ' The full set runs on GitHub after the push: read its result there.'));
+  process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

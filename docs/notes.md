@@ -1176,3 +1176,19 @@ Checks (213 of 213; engine 53 of 53): the five viewer checks, and five for the g
 Not tried on the phone. To look for there: is the model steady and easy to turn; are the window's words big enough (they are small in the rig's picture); does a print file of real size hold the picture up.
 
 Grade: 88% (asked 20; safe 18 of 20: the rows moved down five degrees; smooth 11 of 15: not measured on the phone, lights only while open; body 10; owner 10; clear 5 of 10: the window's words are small; rules 5; house 9 of 10).
+
+## 2.48.0 (30 Nov 2026): the Hangar scene, and the quick set of checks
+
+Asked: "can we add a more industrial background" (chosen: workshop / hangar) and "maybe lets reduce the number of checks to the most important" (chosen: a quick set before a push, the full set on GitHub).
+
+Hangar: its own part (19-hangar.js), the same shape as Waves (names, label, make, update), so the home's Scene list takes it as one more name; SCENE.kind(name) says which part draws it. Drawn in the shader by finding where each line of sight meets a box 16 by 8 by 48 m (eye 1.5 m up): floor slabs, lanes, lamp pools; wall ribs, seams, striped foot band, end doors; roof trusses and lamps; haze by distance. Lines are widened and faded with distance (no flicker far off). Nothing moves but the lamps' glow, 2% over 32 s. First picture was too dark to read; colours were raised about two and a half times.
+
+Quick set: tests/quick.test.cjs, 28 checks in 37 s here, self-contained. CLAUDE.md rule 2, AGENTS.md and the grader's first hard stop now say: quick set before the push, full set on GitHub after, read there; the full set here only when its checks, the pointer, the shell or the windows change. GitHub runs the quick set first as well.
+
+GitHub was red after 2.47.0: "a small shift of the ring..." did not arm. Run again there unchanged, it passed: timing in the check (a held-up picture while a window went up forbids arming for 1.5 s, and the check waited 0.3 s). It now waits 1.9 s.
+
+Checks: full set 215 of 215 here (two new for the hangar), quick 28 of 28. Taken out and seen to fail: the hangar left off the scene list (the quick set's scene check red); put back, sum the same.
+
+Not tried on the phone. To look for: is the hall bright enough in the lenses, do far lines stay calm when the head turns, any drop in smoothness against Sky.
+
+Grade: 88% (asked 20; safe 20; smooth 10 of 15: a heavier shader than Waves, not measured on the phone; body 10; owner 10; clear 8 of 10; rules 5; house 5 of 10: the full set no longer run before each push, by the owner's choice).

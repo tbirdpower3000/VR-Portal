@@ -73,9 +73,10 @@ A new check must fail without the new code. Take the code out, see it fail, put 
    ```bash
    node -e "const s=require('fs').readFileSync('home.html','utf8');for(const x of s.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(x[1]);console.log('home parses')"
    ```
-2. `node scripts/build-v2.cjs --check`
-3. `node tests/engine.test.cjs`
-4. `node tests/engine-v2.test.cjs`
+2. `node tests/quick.test.cjs` (the most important checks, under a minute; it runs the build check too)
+3. `node tests/engine.test.cjs` if `v1/` changed
+4. `node tests/engine-v2.test.cjs` (the full set, seven minutes) only if you changed its checks, or the pointer, the
+   shell or the windows. Otherwise GitHub runs it after the push.
 
 **Push as a separate command, never chained after the checks.** Three times a chained command pushed past a failed
 check.
