@@ -1313,3 +1313,9 @@ Half round was not it: "it needs to be rotated 90 degrees to work like my sketch
 The owner, of the lying block: "that new one is better", then "A but one slight misstep: that big box area is behind and that piece on the rail attaches". Three strikes had been recorded against this one block's placing, so no fourth guess: two sheets of the ways it could sit were drawn and sent (four, then eight), and the owner asked to name the letter. What is pushed here is A (lying, slotted end at the rail), which the owner called better; the end-for-end turn waits on their letter.
 
 Checks: full set 232 of 232 with A. Grade: 86% (asked 17 of 20: two levels as intended; the block's ends still the wrong way round by the owner's word; safe 20; owner 9 of 10: four pictures to answer; clear 8 of 10; rules 5; house 10; phone lines at half).
+
+## 2.51.4 (30 Nov 2026): the rail block, chosen from a sheet
+
+The owner picked E from the second sheet and said the whole box behind is where the carriage sits, and so the rail. build.cjs: the block in the file's own way round (box pocket end at the back), the middle of the pocket (36 mm in from that end) on the rail's line; the rail part gains a second shape for the rail's sliding carriage in the pocket; the arm let 12 mm into the stepped slot at the front. Lesson, added to STATE.md: when a placing is wrong twice, draw the choices with letters and ask; it took one message.
+
+Checks: full set, quick set. Grade: 89% (asked 19 of 20: the owner's own choice; twelve pieces unplaced; safe 20; owner 9 of 10; clear 8 of 10; rules 5; house 10; phone lines at half).

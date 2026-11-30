@@ -15,7 +15,7 @@ const move = (v, f) => { const o = new Float32Array(v.length); for (let i = 0; i
 // The third photograph ("the intended look, with one support missing") showed the whole of it: two levels. The
 // smaller forked plate is the foot; the rectangular plate bridges the tops of the columns; on its two upper bosses
 // stand two short supports; and on those sits the large forked plate, turned over, as a crown.
-const SPACING = 82.6, HALF = SPACING / 2, PLATE = 12, COLUMN = 343, SUPPORT = 100, ARM_Z = 90, CARRIAGE_Z = ARM_Z + 22, RAIL = 343, RAIL_Z = 40, RAIL_Y = 11.5, SLOT = 12, BLOCK = 108; /* (the rail runs behind the bridge's post; the block is 108 mm long) */
+const SPACING = 82.6, HALF = SPACING / 2, PLATE = 12, COLUMN = 343, SUPPORT = 100, ARM_Z = 90, CARRIAGE_Z = ARM_Z + 22, RAIL = 343, RAIL_Z = 40, RAIL_Y = 11.5, POCKET = 36, BLOCK = 108; /* (the rail runs behind the bridge's post; the block is 108 mm long) */
 const BRIDGE = PLATE + COLUMN, DECK = BRIDGE + 12, CROWN = DECK + SUPPORT; /* (the heights of: the columns' tops; the bridge plate's upper face; the supports' tops) */
 // Where things are, once built: x across (the two columns at -41.3 and +41.3), y from back to front (the forked legs
 // and the arm reach toward -y, toward the sample), z up from the desk.
@@ -34,14 +34,14 @@ const PLACE = {
   'support-right': () => { const v = read('robotic-microscope/part-20.stl'), b = box(v); return move(v, (x, y, z) => [x - b.mid[0] + HALF, y - b.mid[1], z - b.lo[2] + DECK]); },
   // the crown: the large forked plate, turned over on top, its bosses down into the supports, its legs forward
   crown: () => { const v = read('robotic-microscope/part-02.stl'); return move(v, (x, y, z) => [-(x - 363.9), y - 157.9, CROWN + 11 - z]); },
-  // the block on the rail. It lies along the arm, not on end (the owner, 30 Nov 2026: "it needs to be rotated 90
-  // degrees to work like my sketch", after a close view of the real joint). Its stepped slot is cut down through one
-  // end, and the rail runs up through that slot; the rest of the block reaches forward between the columns, and the
-  // arm carries on from its front end. SLOT is how far in from the block's end the middle of the slot is.
-  carriage: () => { const v = read('robotic-microscope-arm/part-02.stl'), b = box(v); return move(v, (x, y, z) => [-(x - b.mid[0]), RAIL_Y + SLOT - (y - b.lo[1]), z - b.lo[2] + ARM_Z]); },
+  // the block on the rail. It lies along the arm, not on end, and the owner chose its way round from a sheet of
+  // eight (30 Nov 2026: "E", then "that whole box behind is where the carriage sits, so also the rail"): the big box
+  // pocket is at the back, the rail runs up through it and the rail's own sliding carriage sits in it; the stepped
+  // slot is at the front, toward the arm. POCKET is how far in from the block's back end the middle of the pocket is.
+  carriage: () => { const v = read('robotic-microscope-arm/part-02.stl'), b = box(v); return move(v, (x, y, z) => [x - b.mid[0], y - b.hi[1] + RAIL_Y + POCKET, z - b.lo[2] + ARM_Z]); },
   // the arm: its thick end in the carriage, reaching forward over the legs, the square hole at its tip. Turned over
   // (the owner, 30 Nov 2026: "the arm is rotated the other way"; upside down): its flat face up, its slope beneath, like a shelf bracket
-  arm: () => { const v = read('robotic-microscope-arm/part-01.stl'), b = box(v); return move(v, (x, y, z) => [-(x - b.mid[0]), y - b.hi[1] + RAIL_Y + SLOT - BLOCK + 12, b.hi[2] - z + ARM_Z]); }, /* (its thick end let 12 mm into the block's front end) */
+  arm: () => { const v = read('robotic-microscope-arm/part-01.stl'), b = box(v); return move(v, (x, y, z) => [-(x - b.mid[0]), y - b.hi[1] + RAIL_Y + POCKET - BLOCK + 12, b.hi[2] - z + ARM_Z]); }, /* (its thick end let 12 mm into the stepped slot at the block's front end) */
 };
 Object.keys(PLACE).forEach((k) => write(k, PLACE[k]()));
 const arm = box(PLACE.arm()), TIP_Y = arm.lo[1] + 15, TOP = ARM_Z + 45; /* (the top face of the arm) */
@@ -54,8 +54,8 @@ const model = { title: 'Microscope, assembled (approx.)', unit: 'mm', size: 0.55
   { id: 'support-left', name: 'Support, left (100 mm)', colour: '#8a939e', move: [-70, 150, 0], about: 'A short tube over the bridge\'s upper boss, holding up the crown.', spec: '', shapes: [stl('support-left')] },
   { id: 'support-right', name: 'Support, right (100 mm)', colour: '#8a939e', move: [70, 150, 0], about: 'The second support. It was the one missing in the owner\'s photograph.', spec: '', shapes: [stl('support-right')] },
   { id: 'crown', name: 'Forked crown', colour: '#5f7fa3', move: [0, 230, 0], about: 'The large forked plate, turned over on top of the supports, its legs reaching forward above the foot\'s.', spec: '', shapes: [stl('crown')] },
-  { id: 'rail', name: 'Linear rail, 343 mm (bought part)', colour: '#b8bec6', move: [0, 40, -110], about: 'A stand-in shape, not a print: the steel rail the carriage slides on, running up between the columns and through the bridge.', spec: 'not printed; 343 mm long', shapes: [{ box: [12, RAIL, 8], at: [0, RAIL_Z + RAIL / 2, -RAIL_Y] }] },
-  { id: 'carriage', name: 'Rail block (carries the arm)', colour: '#c2703a', move: [0, -40, 90], about: 'Lies along the arm. The rail runs up through the stepped slot at its back end; the arm carries on from its front end. Shown low, as in the owner\'s photograph: it is the part that moves.', spec: '', shapes: [stl('carriage')] },
+  { id: 'rail', name: 'Linear rail, 343 mm (bought part)', colour: '#b8bec6', move: [0, 40, -110], about: 'Stand-in shapes, not prints: the steel rail running up between the columns and through the bridge, and its sliding carriage, which sits in the block\'s box pocket.', spec: 'not printed; 343 mm long', shapes: [{ box: [12, RAIL, 8], at: [0, RAIL_Z + RAIL / 2, -RAIL_Y] }, { box: [27, 40, 12], at: [0, ARM_Z + 22.5, -RAIL_Y + 8], colour: '#7d858f' }] }, /* (the second shape is the rail's own sliding carriage, where it sits in the block's pocket) */
+  { id: 'carriage', name: 'Rail block (carries the arm)', colour: '#c2703a', move: [0, -40, 90], about: 'Lies along the arm. The rail and its sliding carriage sit in the big box pocket at its back end; the arm fits the stepped slot at its front end. Shown low, as in the owner\'s photograph: it is the part that moves.', spec: '', shapes: [stl('carriage')] },
   { id: 'arm', name: 'Arm link, 209 mm', colour: '#c2703a', move: [0, 0, 200], about: 'Reaches forward from the carriage, flat face up. The microscope sits in the square hole at its tip.', spec: '', shapes: [stl('arm')] },
   { id: 'scope', name: 'Digital microscope (bought part)', colour: '#22262c', move: [0, 60, 300], about: 'A stand-in shape, not a print: the 4.3 inch LCD microscope the arm holds. Its screen sits on the arm, its barrel goes down through the square hole to look at the sample.', spec: 'not printed', shapes: [
     { box: [105, 20, 78], at: [0, TOP + 10, -TIP_Y] }, { box: [88, 1, 52], at: [0, TOP + 20.5, -TIP_Y - 6], colour: '#0b0d10' },

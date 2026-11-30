@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.51.3, v1 engine 1.16.2. Fourteen tiles: five games, six tools, three of the home's own.
+- Home and v2 engine 2.51.4, v1 engine 1.16.2. Fourteen tiles: five games, six tools, three of the home's own.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
 - Before a push: grade (85%), commit, `node .claude/skills/ship-gate/prepush.cjs`, push alone, read GitHub.
 - Other agents push to this repository. Fetch first.
@@ -58,6 +58,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - Fitting a moving thing's direction number by number bends a straight course: lay the sightings flat about the latest one first.
 - A check that waits a fixed time for something drawn picture by picture is flaky on another machine: wait for the thing.
 - Opening a window from a check without the tiles stepping aside leaves a tile behind the window that takes the ring.
+- When a placing or a look is wrong twice, do not try a third: draw the choices side by side with a letter each and ask which. (The microscope's rail block: three wrong placings, then one sheet, one letter.)
 
 ## Session log
 
@@ -65,4 +66,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.51.1: the microscope put together by eye from the owner's photographs; the arm turned over at their word
 - 2026-11-30: 2.51.2: assembled microscope corrected from the owner's second photograph (top plate, rail, arm low); parts looked for online
 - 2026-11-30: 2.51.3: microscope in two levels (foot, columns, bridge, supports, crown); rail block lying along the arm; which end is at the rail waits on the owner's letter
+- 2026-11-30: 2.51.4: rail block as the owner chose from a lettered sheet (E), rail and its carriage in the box pocket
 
