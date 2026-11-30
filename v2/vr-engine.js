@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.50.0', v2: true };
+  const VRE = { version: '2.50.1', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -3908,7 +3908,9 @@
   //   k.sure -> 0..1                k.age(t) -> seconds since it was last seen     k.n -> sightings in use
   //
   //   const b = VRE.birds({ scene, camera, things, lead: 1 });
-  //   b.start()  b.stop()  b.update(now, video, view) each picture  b.setLead(seconds)  b.setAny(true: anything it knows, to try it indoors)
+  //   b.start()  b.stop()  b.update(now, video, view) each picture  b.setLead(seconds)
+  //   b.setFollow('birds' | 'animals' | 'any')   birds only; the ten animals the recogniser knows (bird, cat, dog, horse, sheep, cow,
+  //                                              elephant, bear, zebra, giraffe); or anything it knows, to try it indoors
   //   b.target -> { name, score, speed, turning, nearer, sure, lost } or null
   // What goes into the judgement: every sighting's time and place, how sure the recogniser was (a surer sighting
   // counts for more), the way the head was turned, the box's size from one sighting to the next, and the time since
@@ -3962,7 +3964,7 @@
 
     VRE.birds = function (o) {
       const R = 6, COAST = 1.2, GATE = 14 * D;
-      const B = { on: false, lead: o.lead || 1, any: false, target: null, looks: 0, seen: 0, lost: 0, every: o.every || 200, k: VRE.lead(), name: '', group: null };
+      const B = { on: false, lead: o.lead || 1, any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 200, k: VRE.lead(), name: '', group: null };
       const T = o.things; let lastLook = -1e9, lastSeenList = [];
       const g = new THREE.Group(); g.visible = false; g.renderOrder = 40; B.group = g;
       // Strokes are thin flat strips, not lines: a line is one dot of the screen wide whatever is asked, too fine to see in a viewer.
@@ -3983,7 +3985,9 @@
       const q = new THREE.Quaternion(), v = new THREE.Vector3(), now3 = new THREE.Vector3(), then3 = new THREE.Vector3();
       // where a thing in the picture is, as a direction in the room: its place off the camera's axis, turned as the head is turned
       B.dirOf = (thing, view) => { const a = T.dir(thing, view.across, view.aspect, view.turn); v.set(Math.tan(a.yaw), Math.tan(a.pitch), -1).normalize(); o.camera.getWorldQuaternion(q); return { dir: v.clone().applyQuaternion(q), wide: a.wide }; };
-      const wanted = (th) => B.any || th.name === 'bird';
+      // what it will follow: birds only; or any of the ten animals the recogniser knows; or anything it knows
+      const ANIMALS = ['bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe'];
+      const wanted = (th) => B.follow === 'any' || (B.follow === 'animals' ? ANIMALS.indexOf(th.name) >= 0 : th.name === 'bird');
       // a look's findings: the one being followed is the sighting nearest to where it was expected (within a gate that widens with its speed); with none being followed, the surest
       B.take = (list, t, view) => {
         B.looks++; lastSeenList = list || [];
@@ -3997,7 +4001,9 @@
       B.start = () => { if (B.on) return; B.on = true; B.k.clear(); B.target = null; if (T && T.scan) T.scan(1e10); };
       B.stop = () => { B.on = false; g.visible = false; B.target = null; if (T) T.on = false; };
       B.setLead = (s) => { B.lead = Math.max(0.25, Math.min(3, +s || 1)); return B.lead; };
-      B.setAny = (on) => { B.any = !!on; B.k.clear(); B.target = null; return B.any; };
+      B.setFollow = (what) => { B.follow = what === 'any' || what === 'animals' ? what : 'birds'; B.any = B.follow === 'any'; B.k.clear(); B.target = null; return B.follow; };
+      B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
+      B.animals = ANIMALS;
       // each picture: a look when one is due; then the drawing is put where the bird is judged to be at this very moment
       B.update = (nowMs, video, view) => {
         if (!B.on) return null;

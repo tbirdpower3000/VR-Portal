@@ -1238,3 +1238,10 @@ Not tried on the phone, nor on a real bird. To look for: does it find a real bir
 Taken out and seen to fail (one run, four faults: the head's turn left out of a sighting's direction, everything followed whatever the switch says, the ring always one second ahead, a turn always believed): four checks red (the wobble, the turning head, the drawing and its lead, Follow: birds); put back, sums the same.
 
 Grade: 85% (asked 18 of 20: built and working against made-up findings; whether it finds a real bird is not known; safe 19 of 20: the Tools row now six across; smooth 9 of 15: five looks a second cost time in each, not measured on the phone; body 10; owner 10; clear 8 of 10; rules 5; house 10; phone-only lines held to half where they apply).
+
+## 2.50.1 (30 Nov 2026): the Bird tracker follows animals
+
+The owner tried 2.50.0 and asked "is there a library for animals?", then chose the first of three answers: use the ten animals the recogniser in use already knows. b.setFollow('birds' | 'animals' | 'any'); setAny kept for what was written against it. The button steps the three and the choice is kept (vrBirdFollow). Naming the species with a second model was offered and not built. What the owner saw on the phone was not said; asked.
+
+Checks: full set run here (its checks changed), quick set. Grade: 90% (asked 20; safe 20; smooth unchanged; owner 10; clear 9 of 10; rules 5; house 10; phone lines at half).
+Taken out and seen to fail: the animals rule made the same as birds, the Follow check red; put back, sums the same.
