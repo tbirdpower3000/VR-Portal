@@ -41,6 +41,7 @@
       "inside": true,
       "group": "games"
     },
+    { "name": "Blocks", "icon": "🧱", "kind": "window", "app": "blocks", "color": "#8a4a2b", "about": "Build with blocks: look and pinch.", "group": "games" },
     {
       "name": "Video",
       "icon": "▶",

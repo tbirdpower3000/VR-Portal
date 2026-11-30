@@ -26,7 +26,8 @@ project can keep its model beside its own code. A file on a different site must 
 }
 ```
 
-- **Units** are the model's own (millimetres, usually). `size` is how big it is shown, in metres across its largest
+- **Units** are the model's own: millimetres unless the file says `"unit": "cm"`, `"m"` or `"in"`. The viewer
+  shows the measurements in that unit and uses it for Life size. `size` is how big it is shown, in metres across its largest
   measure (0.1 to 0.6; 0.42 if left out). The model is centred by itself.
 - **A part** is one thing that comes away when the model is pulled apart. `move` is how far it goes, in the model's
   units; left out, the part goes straight out from the middle. `colour` left out is taken from a set of eight.

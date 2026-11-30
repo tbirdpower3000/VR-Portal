@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.48.0, v1 engine 1.16.2). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.49.0, v1 engine 1.16.2). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -13,7 +13,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 - **A home screen you stand inside.** Tiles float around you, your own room shows through the rear camera, and
   windows open in the space in front of you. You aim with your head and choose with a pinch, the viewer's button, or
   by resting your aim on a tile.
-- **Games and worlds.** Skeet VR, Fruit Slicer VR, the Planetary Modeling Atlas and a Sky viewer open from the home
+- **Games and worlds.** Skeet VR, Fruit Slicer VR, Blocks, the Planetary Modeling Atlas and a Sky viewer open from the home
   without leaving the viewer and without asking for the camera again.
 - **Tools.** A video screen, a paint sheet, a room measure, an object finder and a 3D model viewer that shows any
   project's parts, pulled apart and labelled.
@@ -41,11 +41,12 @@ On an iPhone, switch Low Power Mode off first: with it on, the picture runs at h
 | | Fruit Slicer VR | Slice thrown fruit with one hand, both hands, or your gaze. |
 | | Planetary Atlas | The Solar System and its worlds as globes and maps. |
 | | Sky | The real night sky, with constellations where you look. |
+| | Blocks | Free building on a table: look where a block should go and pinch. |
 | Tools | Video | A screen in the room for a video or a playlist. |
 | | Paint | A sheet to draw on with your head or your hands. |
 | | Room measure | Measures the room from where the walls meet the floor. |
 | | Objects | Names the things the camera recognises, where they are. |
-| | 3D viewer | A model in the round: turn it, pull it apart, step through its parts. Models are plain files; see [models/README.md](models/README.md). |
+| | 3D viewer | A model in the round: turn it, pull it apart, step through its parts, read its measurements, see it life size or square-on. Models are plain files; see [models/README.md](models/README.md). |
 | Home | Surroundings | Your room, your room dimmed, or a scene: Sky, Waves or Hangar. |
 | | Recenter | Brings everything back in front of you. |
 | | Settings | Hand control, layout, visual style and features still being tried. |
@@ -63,11 +64,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.49.0** (30 Nov 2026): Blocks, a free-building game; the 3D viewer gains measures, life size and square-on views.
 - **2.48.0** (30 Nov 2026): the Hangar scene; a quick set of checks.
 - **2.47.0** (30 Nov 2026): the 3D viewer, for any project's model.
 - **2.46.0** (30 Nov 2026): the wall of panels, a second layout for the tiles.
 - **2.45.0** (30 Nov 2026): Waves, a moving scene in three palettes.
-- **2.44.0** (30 Nov 2026): one typeface throughout, shipped with the engine.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

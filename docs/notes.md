@@ -1202,3 +1202,19 @@ README.md rewritten as a front page (what it is, getting started, the tiles, pri
 Checks: quick set 28 of 28; no check reads the changed wording. The privacy and safety pages are plain statements of what the code does, not legal advice.
 
 Grade: 93% (asked 20; safe 20; owner 10; clear 9 of 10; house 9 of 10; the other lines do not apply).
+
+## 2.49.0 (30 Nov 2026): Blocks; the 3D viewer for engineering
+
+Asked: "can we make a block placing game" (chosen: free building, a tile in the home), "improve the user experience in the 3-d model for a focus on engineering" (chosen: dimensions and standard views), and "do the 3-d viewer upgrade with this new game too".
+
+Blocks (20-blocks.js): a table 8 by 8 by 6 high, squares of 12 cm, 1.25 m ahead and 0.42 m below the eye (near edge 29 degrees down, just above the Home button). The place aimed at is found by walking the line of sight in 1 cm steps through the grid: the table gives a free square; a block gives the empty cell the line came through (so on top, or against a side). One unseen patch over the table takes the order (pinch or button; not resting, or every pause would drop a block). Seven colours, one instanced drawing each. First tries, seen in the rig's picture and put right: the blocks did not show (the scene behind is drawn late over anything solid: the blocks are marked see-through so they are drawn after it); all were white (this three.js did not take a colour for each instance: one drawing per colour instead); the table sat on the Home button (raised).
+
+Viewer: V.dims (whole and per part, model units), V.size(), V.times(), V.life(on), V.view(name), V.unit. The headset is drawn in mm and was always shown 2.4 times life size; the window now says so. Front faces you wherever you were looking when it opened (the opening corner view used +yaw where -yaw was meant; right only when opened straight ahead; put right). The window is beside the model now, words 52 where they were 44.
+
+Checks: full set 223 of 223 here (three new for the viewer, five for Blocks; five older ones moved from twelve tiles to thirteen), quick 28 of 28. Taken out and seen to fail: see the grade line's note below.
+
+Not tried on the phone. To look for: is placing where you look exact enough at the table's far side; is the neck comfortable looking down at the table; are the viewer's words big enough now; is Front really front.
+
+Taken out and seen to fail (one run, four faults put in: life size not changing the scale, Front half a radian off, a block's face giving no place, Remove not removing): six checks red (the views, life size, and four of the Blocks checks); put back, sums the same, 223 of 223 before.
+
+Grade: 87% (asked 20; safe 19 of 20: thirteen tiles, the games row now five across; smooth 12 of 15: up to seven more drawings and two lights while Blocks is open, not measured on the phone; body 7 of 10: Blocks asks for looking down 14 to 29 degrees; owner 10; clear 7 of 10: viewer words larger but still under 2.3 degrees; rules 5; house 9 of 10).

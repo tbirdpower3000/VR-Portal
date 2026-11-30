@@ -106,7 +106,7 @@
       if (!spec || !Array.isArray(spec.parts) || !spec.parts.length) throw new Error('a model needs a list of parts');
       const here = base || location.href;
       const parts = spec.parts.slice(0, 40).map((p, i) => ({ id: String(p.id || 'part' + (i + 1)), name: String(p.name || p.id || 'Part ' + (i + 1)).slice(0, 40), col: hexOf(p.colour || p.color, PALETTE[i % PALETTE.length]), ex: Array.isArray(p.move) ? n3(p.move) : null, desc: String(p.about || p.desc || '').slice(0, 200), spec: String(p.spec || '').slice(0, 80), shapes: Array.isArray(p.shapes) ? p.shapes.slice(0, 200) : [] }));
-      return { id: String(spec.id || ''), title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? +spec.scale : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
+      return { id: String(spec.id || ''), unit: ['mm', 'cm', 'm', 'in'].indexOf(spec.unit) >= 0 ? spec.unit : 'mm', title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? +spec.scale : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
         async build(add) { for (const p of parts) for (const sh of p.shapes) { const g = await shapeOf(sh, here); if (!g) continue; const at = n3(sh.at), tn = sh.turn ? n3(sh.turn).map((d) => (d * Math.PI) / 180) : null; add(p.id, g, at[0], at[1], at[2], { rot: tn, color: sh.colour || sh.color ? hexOf(sh.colour || sh.color, p.col) : undefined, opacity: isFinite(+sh.opacity) && sh.opacity !== null && sh.opacity !== undefined ? Math.max(0.05, Math.min(1, +sh.opacity)) : undefined }); } } };
     };
     const fetchModel = async (url) => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' could not be fetched (' + r.status + ')'); return readModel(await r.json(), new URL(url, location.href).href); };
@@ -117,6 +117,7 @@
       return out;
     };
 
+    const UNITS = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254 }; /* (how many metres one of the model's units is) */
     VRE.viewer = function (o) {
       const V = { on: false, name: '', model: null, t: 0.72, sel: -1, turn: true, yaw: -0.62, pitch: 0.3, groups: {}, root: null, lights: null, target: null, turned: 0 };
       const edge = new THREE.LineBasicMaterial({ color: 0x1b2f47, transparent: true, opacity: 0.55 });
@@ -145,19 +146,23 @@
         // its size: as the model says, or fitted to `size` metres across its largest measure; and where no part says how it moves, each goes straight out from the middle
         inner.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(inner), dim = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()), big = Math.max(dim.x, dim.y, dim.z) || 1;
-        V.span = big; V.scale = model.scale || (model.size || 0.42) / big; inner.scale.setScalar(V.scale);
+        // its measures, in the model's own units (millimetres unless it says): the whole, and each part
+        const r1 = (n) => Math.round(n * 10) / 10; V.unit = UNITS[model.unit] ? model.unit : 'mm'; V.dims = { all: [r1(dim.x), r1(dim.y), r1(dim.z)], parts: {} };
+        model.parts.forEach((p) => { const b = new THREE.Box3().setFromObject(V.groups[p.id]); const d = b.isEmpty() ? new THREE.Vector3() : b.getSize(new THREE.Vector3()); V.dims.parts[p.id] = [r1(d.x), r1(d.y), r1(d.z)]; });
+        V.inner = inner; V.mid = model.scale ? null : mid.clone(); V.lifeOn = false;
+        V.span = big; V.scale = V.scale0 = model.scale || (model.size || 0.42) / big; inner.scale.setScalar(V.scale);
         if (!model.scale) inner.position.copy(mid).multiplyScalar(-V.scale); /* (a fitted model is also centred) */
         model.parts.forEach((p) => { if (p.ex) return; const b = new THREE.Box3().setFromObject(V.groups[p.id]); const c = b.isEmpty() ? mid.clone() : b.getCenter(new THREE.Vector3()); const d = c.sub(mid); p.ex = d.length() > big * 0.02 ? d.normalize().multiplyScalar(big * 0.55).toArray() : [0, 0, 0]; p.auto = true; });
         V.root = root; V.on = true; V.opening = false;
         root.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R + (model.lift || 0), -Math.cos(yaw) * Math.cos(pitch) * R);
-        V.yaw = yaw - 0.62; V.pitch = 0.3;
+        V.yaw = -yaw - 0.62; V.pitch = 0.3; V.viewNow = 'corner'; /* (seen from a corner to begin with: -yaw turns its front to you wherever you were looking) */
         // its own light (only this has surfaces that take light), gone again when it closes
         V.lights = new THREE.Group(); V.lights.add(new THREE.HemisphereLight(0xffffff, 0x4a5868, 0.52)); const sun = new THREE.DirectionalLight(0xffffff, 0.42); /* (soft: brighter, and every colour washes out to white) */ sun.position.set(2, 4, 3); V.lights.add(sun);
         o.scene.add(V.lights); o.scene.add(root);
         // a patch to take hold of: pinch on the model and turn your head, and it turns with you
         const grab = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.5), new THREE.MeshBasicMaterial({ visible: false })); grab.position.copy(root.position); grab.lookAt(0, 0, 0); o.scene.add(grab); V.grab = grab;
         V.target = o.pointer.add({ object: grab, hw: 0.31, hh: 0.25, kind: 'model', pri: 0, dwell: false, on: {
-          dragStart() { y0 = V.yaw; p0 = V.pitch; V.held = true; }, drag(d) { V.yaw = y0 + d.dyaw * 2.2; V.pitch = Math.max(-1.2, Math.min(1.2, p0 - d.dpitch * 2.2)); pose(); }, dragEnd() { V.held = false; V.turned++; } } });
+          dragStart() { y0 = V.yaw; p0 = V.pitch; V.held = true; V.viewNow = ''; }, drag(d) { V.yaw = y0 + d.dyaw * 2.2; V.pitch = Math.max(-1.2, Math.min(1.2, p0 - d.dpitch * 2.2)); pose(); }, dragEnd() { V.held = false; V.turned++; } } });
         layout(); shade(); pose(); lastT = 0;
         return true;
       };
@@ -166,10 +171,19 @@
       V.pull = (t) => { V.t = Math.max(0, Math.min(1, +t || 0)); if (V.on) layout(); return V.t; };
       V.pick = (i) => { const n = V.model ? V.model.parts.length : 0; V.sel = i == null || i < 0 || i >= n ? -1 : i; if (V.on) shade(); return V.sel; };
       V.step = (by) => { const n = V.model.parts.length; return V.pick(V.sel < 0 ? (by > 0 ? 0 : n - 1) : V.sel + by >= n || V.sel + by < 0 ? -1 : V.sel + by); }; // (on from the last part is "all of them" again)
-      V.turning = (on) => { V.turn = on == null ? !V.turn : !!on; return V.turn; };
+      V.turning = (on) => { V.turn = on == null ? !V.turn : !!on; if (V.turn) V.viewNow = ''; return V.turn; };
       // each picture: it turns slowly by itself (ten degrees a second, by the clock) unless held or told not to
       V.update = (now) => { if (!V.on) return; const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0; lastT = now; if (V.turn && !V.held) { V.yaw += dt * 0.175; pose(); } };
       V.part = () => (V.model && V.sel >= 0 ? V.model.parts[V.sel] : null);
+      // ---- for engineering: its measures, life size, and the square-on views of a drawing ----
+      // the measures of the whole model, or of the part picked: [across, up, deep] in V.unit
+      V.size = () => (V.dims ? (V.part() ? V.dims.parts[V.part().id] : V.dims.all) : [0, 0, 0]);
+      // how many times life size it is shown (1 is life size)
+      V.times = () => V.scale / UNITS[V.unit || 'mm'];
+      // life size on or off; refused (false) for a thing more than a metre across, which would not fit in front of you
+      V.life = (on) => { if (!V.on) return false; on = on == null ? !V.lifeOn : !!on; const sc = on ? UNITS[V.unit] : V.scale0; if (on && V.span * sc > 1) return false; V.scale = sc; V.inner.scale.setScalar(sc); if (V.mid) V.inner.position.copy(V.mid).multiplyScalar(-sc); V.lifeOn = on; V.root.updateMatrixWorld(true); return true; };
+      // a square-on view, as on a drawing: 'front', 'top', 'side' (its right side), or 'corner'; it stops turning so the view holds
+      V.view = (name) => { if (!V.on) return ''; const f = -V.place.yaw, to = { front: [f, 0], top: [f, Math.PI / 2], side: [f - Math.PI / 2, 0], corner: [f - 0.62, 0.3] }[name]; if (!to) return ''; V.turn = false; V.yaw = to[0]; V.pitch = to[1]; V.viewNow = name; pose(); return name; };
       return V;
     };
     VRE.viewer.read = readModel; VRE.viewer.fetch = fetchModel; VRE.viewer.list = listModels; VRE.viewer.stl = readSTL;

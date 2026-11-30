@@ -33,7 +33,7 @@ The following are saved in your browser's local storage so the home screen opens
 
 - your settings (hand control, layout, visual style, scene, camera lens, features switched on to try);
 - the order of the tiles and the last app or model opened;
-- Room measure's marks and eye height;
+- Room measure's marks and eye height, and what you have built in Blocks;
 - for the Video tool: the link you entered, what has been played and the channels it follows (your "video
   profile"), and a YouTube API key if you choose to enter one;
 - a short technical summary of recent sessions (frame rate, how often the hand was found, which features were
