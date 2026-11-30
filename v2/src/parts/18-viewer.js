@@ -89,6 +89,7 @@
       if (nTri > 0 && 84 + nTri * 50 === buf.byteLength) { for (let t = 0; t < nTri; t++) { const b = 84 + t * 50 + 12; for (let k = 0; k < 9; k++) pos.push(dv.getFloat32(b + k * 4, true)); } }
       else { const txt = new TextDecoder().decode(buf), re = /vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g; let m; while ((m = re.exec(txt))) pos.push(+m[1], +m[2], +m[3]); }
       if (pos.length < 9 || pos.length % 9) throw new Error('not an STL file that can be read');
+      for (let i = 0; i < pos.length; i++) if (!isFinite(pos[i])) throw new Error('an STL file with a number in it that is not a number');
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.computeVertexNormals(); return g;
     };
     const roundRect = (t, w, h, r, cx, cy) => { r = Math.max(0, Math.min(r || 0, w / 2, h / 2)); const x = (cx || 0) - w / 2, y = (cy || 0) - h / 2; t.moveTo(x + r, y); t.lineTo(x + w - r, y); t.quadraticCurveTo(x + w, y, x + w, y + r); t.lineTo(x + w, y + h - r); t.quadraticCurveTo(x + w, y + h, x + w - r, y + h); t.lineTo(x + r, y + h); t.quadraticCurveTo(x, y + h, x, y + h - r); t.lineTo(x, y + r); t.quadraticCurveTo(x, y, x + r, y); return t; };
@@ -107,8 +108,9 @@
       if (!spec || !Array.isArray(spec.parts) || !spec.parts.length) throw new Error('a model needs a list of parts');
       const here = base || location.href;
       const parts = spec.parts.slice(0, 40).map((p, i) => ({ id: String(p.id || 'part' + (i + 1)), name: String(p.name || p.id || 'Part ' + (i + 1)).slice(0, 40), col: hexOf(p.colour || p.color, PALETTE[i % PALETTE.length]), ex: Array.isArray(p.move) ? n3(p.move) : null, desc: String(p.about || p.desc || '').slice(0, 200), spec: String(p.spec || '').slice(0, 80), shapes: Array.isArray(p.shapes) ? p.shapes.slice(0, 200) : [] }));
-      return { id: String(spec.id || ''), kit: !!spec.kit, unit: ['mm', 'cm', 'm', 'in'].indexOf(spec.unit) >= 0 ? spec.unit : 'mm', title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? +spec.scale : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
-        async build(add) { for (const p of parts) for (const sh of p.shapes) { const g = await shapeOf(sh, here); if (!g) continue; const at = n3(sh.at), tn = sh.turn ? n3(sh.turn).map((d) => (d * Math.PI) / 180) : null; add(p.id, g, at[0], at[1], at[2], { rot: tn, color: sh.colour || sh.color ? hexOf(sh.colour || sh.color, p.col) : undefined, opacity: isFinite(+sh.opacity) && sh.opacity !== null && sh.opacity !== undefined ? Math.max(0.05, Math.min(1, +sh.opacity)) : undefined }); } } };
+      return { id: String(spec.id || ''), kit: !!spec.kit, unit: ['mm', 'cm', 'm', 'in'].indexOf(spec.unit) >= 0 ? spec.unit : 'mm', title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? Math.min(1, +spec.scale) : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
+        /* (the print files are fetched together, not one after another: a kit of 22 came in one at a time) */
+        async build(add) { const jobs = []; parts.forEach((p) => p.shapes.forEach((sh) => jobs.push(shapeOf(sh, here).then((g) => ({ p, sh, g }), (e) => ({ p, sh, e }))))); const done = await Promise.all(jobs); let bad = null; for (const { p, sh, g, e } of done) { if (e) { bad = bad || e; continue; } if (!g) continue; const at = n3(sh.at), tn = sh.turn ? n3(sh.turn).map((d) => (d * Math.PI) / 180) : null; add(p.id, g, at[0], at[1], at[2], { rot: tn, color: sh.colour || sh.color ? hexOf(sh.colour || sh.color, p.col) : undefined, opacity: isFinite(+sh.opacity) && sh.opacity !== null && sh.opacity !== undefined ? Math.max(0.05, Math.min(1, +sh.opacity)) : undefined }); } if (bad) throw bad; } };
     };
     const fetchModel = async (url) => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' could not be fetched (' + r.status + ')'); return readModel(await r.json(), new URL(url, location.href).href); };
     // the list of models a page offers: the ones built in, then those listed at the address given (each fetched only when shown)
@@ -167,7 +169,7 @@
         layout(); shade(); pose(); lastT = 0;
         return true;
       };
-      V.close = () => { if (!V.on) return; V.on = false; o.pointer.remove(V.target); o.scene.remove(V.root); o.scene.remove(V.lights); o.scene.remove(V.grab);
+      V.close = () => { if (!V.on) return; V.on = false; V.held = false; /* (a model put away while it was held would never turn again) */ o.pointer.remove(V.target); o.scene.remove(V.root); o.scene.remove(V.lights); o.scene.remove(V.grab);
         V.root.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material !== edge && m.material.dispose) m.material.dispose(); }); V.root = null; V.groups = {}; V.target = null; };
       V.pull = (t) => { V.t = Math.max(0, Math.min(1, +t || 0)); if (V.on) { layout(); if (V.alone) refit(); } return V.t; };
       // A kit (a model marked "kit": loose pieces set out on a tray, not one thing put together) shows a picked piece by

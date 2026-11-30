@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.51.5', v2: true };
+  const VRE = { version: '2.52.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1711,6 +1711,7 @@
       w.tex.dispose();
       saved[w.id] = Object.assign(saved[w.id] || {}, { yaw: +(w.yaw / D).toFixed(1), pitch: +(w.pitch / D).toFixed(1), s: +w.s.toFixed(2), open: false });
       store.set(key, saved);
+      if (w.spec.onGone) { try { w.spec.onGone(w); } catch (e) {} } /* (2.52.0: called however the window went, closed by its dot or cleared away with the rest (closeAll is quiet and skips onClose): for what a window put in the room and must take out again) */
       if (!quiet && w.spec.onClose) w.spec.onClose(w);
     }
     const api = {
@@ -2053,7 +2054,7 @@
       // dark(true): a completely black surrounding, for watching a video with nothing else in sight; dark(false): back to the dial's setting
       dark(on) { P.dark = !!on; this.set(P.value); return P.dark; },
       get isDark() { return !!P.dark; },
-      get view() { return { across: P.across, w: P.w, h: P.h, turn: P.turn, live: P.live }; }, /* (what the camera's picture covers: for placing what is recognised in it) */
+      get view() { return { across: P.across, w: P.w, h: P.h, turn: P.turn, live: P.live, zoom: P.zoom || 1 }; }, /* (what the camera's picture covers: for placing what is recognised in it) */
       // the camera's view across, in degrees (the widest lens is about 100, the ordinary one about 68), and whether the
       // picture is turned a quarter with the phone (rotation lock)
       update(turnDeg) {
@@ -3619,6 +3620,7 @@
       if (nTri > 0 && 84 + nTri * 50 === buf.byteLength) { for (let t = 0; t < nTri; t++) { const b = 84 + t * 50 + 12; for (let k = 0; k < 9; k++) pos.push(dv.getFloat32(b + k * 4, true)); } }
       else { const txt = new TextDecoder().decode(buf), re = /vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g; let m; while ((m = re.exec(txt))) pos.push(+m[1], +m[2], +m[3]); }
       if (pos.length < 9 || pos.length % 9) throw new Error('not an STL file that can be read');
+      for (let i = 0; i < pos.length; i++) if (!isFinite(pos[i])) throw new Error('an STL file with a number in it that is not a number');
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.computeVertexNormals(); return g;
     };
     const roundRect = (t, w, h, r, cx, cy) => { r = Math.max(0, Math.min(r || 0, w / 2, h / 2)); const x = (cx || 0) - w / 2, y = (cy || 0) - h / 2; t.moveTo(x + r, y); t.lineTo(x + w - r, y); t.quadraticCurveTo(x + w, y, x + w, y + r); t.lineTo(x + w, y + h - r); t.quadraticCurveTo(x + w, y + h, x + w - r, y + h); t.lineTo(x + r, y + h); t.quadraticCurveTo(x, y + h, x, y + h - r); t.lineTo(x, y + r); t.quadraticCurveTo(x, y, x + r, y); return t; };
@@ -3637,8 +3639,9 @@
       if (!spec || !Array.isArray(spec.parts) || !spec.parts.length) throw new Error('a model needs a list of parts');
       const here = base || location.href;
       const parts = spec.parts.slice(0, 40).map((p, i) => ({ id: String(p.id || 'part' + (i + 1)), name: String(p.name || p.id || 'Part ' + (i + 1)).slice(0, 40), col: hexOf(p.colour || p.color, PALETTE[i % PALETTE.length]), ex: Array.isArray(p.move) ? n3(p.move) : null, desc: String(p.about || p.desc || '').slice(0, 200), spec: String(p.spec || '').slice(0, 80), shapes: Array.isArray(p.shapes) ? p.shapes.slice(0, 200) : [] }));
-      return { id: String(spec.id || ''), kit: !!spec.kit, unit: ['mm', 'cm', 'm', 'in'].indexOf(spec.unit) >= 0 ? spec.unit : 'mm', title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? +spec.scale : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
-        async build(add) { for (const p of parts) for (const sh of p.shapes) { const g = await shapeOf(sh, here); if (!g) continue; const at = n3(sh.at), tn = sh.turn ? n3(sh.turn).map((d) => (d * Math.PI) / 180) : null; add(p.id, g, at[0], at[1], at[2], { rot: tn, color: sh.colour || sh.color ? hexOf(sh.colour || sh.color, p.col) : undefined, opacity: isFinite(+sh.opacity) && sh.opacity !== null && sh.opacity !== undefined ? Math.max(0.05, Math.min(1, +sh.opacity)) : undefined }); } } };
+      return { id: String(spec.id || ''), kit: !!spec.kit, unit: ['mm', 'cm', 'm', 'in'].indexOf(spec.unit) >= 0 ? spec.unit : 'mm', title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? Math.min(1, +spec.scale) : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
+        /* (the print files are fetched together, not one after another: a kit of 22 came in one at a time) */
+        async build(add) { const jobs = []; parts.forEach((p) => p.shapes.forEach((sh) => jobs.push(shapeOf(sh, here).then((g) => ({ p, sh, g }), (e) => ({ p, sh, e }))))); const done = await Promise.all(jobs); let bad = null; for (const { p, sh, g, e } of done) { if (e) { bad = bad || e; continue; } if (!g) continue; const at = n3(sh.at), tn = sh.turn ? n3(sh.turn).map((d) => (d * Math.PI) / 180) : null; add(p.id, g, at[0], at[1], at[2], { rot: tn, color: sh.colour || sh.color ? hexOf(sh.colour || sh.color, p.col) : undefined, opacity: isFinite(+sh.opacity) && sh.opacity !== null && sh.opacity !== undefined ? Math.max(0.05, Math.min(1, +sh.opacity)) : undefined }); } if (bad) throw bad; } };
     };
     const fetchModel = async (url) => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' could not be fetched (' + r.status + ')'); return readModel(await r.json(), new URL(url, location.href).href); };
     // the list of models a page offers: the ones built in, then those listed at the address given (each fetched only when shown)
@@ -3697,7 +3700,7 @@
         layout(); shade(); pose(); lastT = 0;
         return true;
       };
-      V.close = () => { if (!V.on) return; V.on = false; o.pointer.remove(V.target); o.scene.remove(V.root); o.scene.remove(V.lights); o.scene.remove(V.grab);
+      V.close = () => { if (!V.on) return; V.on = false; V.held = false; /* (a model put away while it was held would never turn again) */ o.pointer.remove(V.target); o.scene.remove(V.root); o.scene.remove(V.lights); o.scene.remove(V.grab);
         V.root.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material !== edge && m.material.dispose) m.material.dispose(); }); V.root = null; V.groups = {}; V.target = null; };
       V.pull = (t) => { V.t = Math.max(0, Math.min(1, +t || 0)); if (V.on) { layout(); if (V.alone) refit(); } return V.t; };
       // A kit (a model marked "kit": loose pieces set out on a tray, not one thing put together) shows a picked piece by
@@ -3860,13 +3863,13 @@
       B.find = () => {
         const a = B.aim; a.place = null; a.hit = null; if (!B.root) return a;
         o.camera.getWorldPosition(org); o.camera.getWorldDirection(dir); B.root.worldToLocal(org); dir.transformDirection(m4.copy(B.root.matrixWorld).invert());
-        const H = N * C / 2; let prev = null;
+        const H = N * C / 2; let has = false, pi = 0, pj = 0, pk = 0; /* (the last empty cell the line came through: three numbers, not a new list at every step) */
         for (let t = 0.3; t < 3.3; t += 0.01) {
           const x = org.x + dir.x * t, y = org.y + dir.y * t, z = org.z + dir.z * t, i = Math.floor((x + H) / C), j = Math.floor((z + H) / C), k = Math.floor(y / C);
           if (y < 0) { if (i >= 0 && j >= 0 && i < N && j < N && !B.has(i, j, 0)) a.place = [i, j, 0]; break; } /* (the table: a block may stand on any free square) */
-          if (!inside(i, j, k)) { prev = null; continue; }
-          if (B.has(i, j, k)) { a.hit = [i, j, k]; a.place = prev; break; } /* (a block: the next one goes against the face looked at) */
-          prev = [i, j, k];
+          if (!inside(i, j, k)) { has = false; continue; }
+          if (B.has(i, j, k)) { a.hit = [i, j, k]; a.place = has ? [pi, pj, pk] : null; break; } /* (a block: the next one goes against the face looked at) */
+          has = true; pi = i; pj = j; pk = k;
         }
         return a;
       };
@@ -3888,7 +3891,7 @@
         o.scene.add(lights); o.scene.add(root); root.updateMatrixWorld(true); draw();
         // one patch over the whole table and what stands on it takes the order; where exactly is worked out from the line of sight
         grab = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.3), new THREE.MeshBasicMaterial({ visible: false })); grab.position.set(root.position.x * 0.9, -DOWN + 0.3, root.position.z * 0.9); grab.lookAt(0, 0, 0); o.scene.add(grab);
-        target = o.pointer.add({ object: grab, hw: 0.75, hh: 0.65, kind: 'blocks', pri: 0, dwell: false, on: { select() { B.act(); } } });
+        target = o.pointer.add({ object: grab, hw: 0.75, hh: 0.65, kind: 'blocks', pri: -1, /* (below everything else: its patch is wide and near, and at 0 it lay over the left half of its own window, so Mode and Undo could not be picked) */ dwell: false, on: { select() { B.act(); } } });
         B.on = true; return true;
       };
       B.close = () => { if (!B.on) return; B.on = false; o.pointer.remove(target); [B.root, lights, grab].forEach((x) => o.scene.remove(x)); B.root.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); B.root = null; mesh = ghost = mark = lights = grab = target = null; B.aim.place = B.aim.hit = null; };
@@ -3971,7 +3974,8 @@
 
     VRE.birds = function (o) {
       const R = 6, COAST = 1.2, GATE = 14 * D;
-      const B = { on: false, lead: o.lead || 1, any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 200, k: VRE.lead(), name: '', group: null };
+      const BASE = o.every || 250, okLead = (s) => Math.max(0.25, Math.min(3, isFinite(+s) && +s > 0 ? +s : 1));
+      const B = { on: false, lead: okLead(o.lead), any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 250, k: VRE.lead(), name: '', group: null };
       const T = o.things; let lastLook = -1e9, lastSeenList = [];
       const g = new THREE.Group(); g.visible = false; g.renderOrder = 40; B.group = g;
       // Strokes are thin flat strips, not lines: a line is one dot of the screen wide whatever is asked, too fine to see in a viewer.
@@ -3991,7 +3995,8 @@
       o.scene.add(g);
       const q = new THREE.Quaternion(), v = new THREE.Vector3(), now3 = new THREE.Vector3(), then3 = new THREE.Vector3();
       // where a thing in the picture is, as a direction in the room: its place off the camera's axis, turned as the head is turned
-      B.dirOf = (thing, view) => { const a = T.dir(thing, view.across, view.aspect, view.turn); v.set(Math.tan(a.yaw), Math.tan(a.pitch), -1).normalize(); o.camera.getWorldQuaternion(q); return { dir: v.clone().applyQuaternion(q), wide: a.wide }; };
+      // (view.zoom: the home enlarges the camera's picture to fill the view, 1.34 times for a 16:9 camera; what is seen through it is that much farther from the middle, and that much wider)
+      B.dirOf = (thing, view) => { const a = T.dir(thing, view.across, view.aspect, view.turn), z = view.zoom > 0 ? view.zoom : 1; v.set(Math.tan(a.yaw) * z, Math.tan(a.pitch) * z, -1).normalize(); o.camera.getWorldQuaternion(q); return { dir: v.clone().applyQuaternion(q), wide: 2 * Math.atan(Math.tan(a.wide / 2) * z) }; };
       // what it will follow: birds only; or any of the ten animals the recogniser knows; or anything it knows
       const ANIMALS = ['bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe'];
       const wanted = (th) => B.follow === 'any' || (B.follow === 'animals' ? ANIMALS.indexOf(th.name) >= 0 : th.name === 'bird');
@@ -4007,7 +4012,7 @@
       };
       B.start = () => { if (B.on) return; B.on = true; B.k.clear(); B.target = null; if (T && T.scan) T.scan(1e10); };
       B.stop = () => { B.on = false; g.visible = false; B.target = null; if (T) T.on = false; };
-      B.setLead = (s) => { B.lead = Math.max(0.25, Math.min(3, +s || 1)); return B.lead; };
+      B.setLead = (s) => { B.lead = okLead(s); return B.lead; };
       B.setFollow = (what) => { B.follow = what === 'any' || what === 'animals' ? what : 'birds'; B.any = B.follow === 'any'; B.k.clear(); B.target = null; return B.follow; };
       B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
       B.animals = ANIMALS;
@@ -4015,7 +4020,7 @@
       B.update = (nowMs, video, view) => {
         if (!B.on) return null;
         const t = nowMs / 1000;
-        if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
+        if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; B.every = Math.max(BASE, Math.min(700, (T.ms || 0) * 6)); /* (a look stops the picture for as long as it takes: on a slow phone they are spaced out to six times a look's length) */ T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
         const k = B.k, age = k.age(t);
         if (!k.n || age > COAST) { if (B.target) B.lost++; B.target = null; g.visible = false; return null; }
         const fade = age < 0.35 ? 1 : Math.max(0.15, 1 - (age - 0.35) / (COAST - 0.35));
@@ -4030,7 +4035,7 @@
         ring.position.copy(then3).multiplyScalar(R); ring.lookAt(0, 0, 0); ring.scale.setScalar(ringR); /* (the ring is 2.2 degrees across whatever the bird's size) */
         const past = k.past(), tp = trailG.attributes.position; for (let i = 0; i < past.length && i < 10; i++) tp.setXYZ(i, past[i].x * R, past[i].y * R, past[i].z * R); tp.needsUpdate = true; trailG.setDrawRange(0, Math.min(10, past.length));
         g.visible = true;
-        B.target = { name: B.name, score: B.score, speed: k.speed, turning: k.turning, nearer: k.nearer, sure: k.sure, lost: age > 0.35, age, lead: now3.angleTo(then3) / D };
+        const tg = B.target || {}; tg.name = B.name; tg.score = B.score; tg.speed = k.speed; tg.turning = k.turning; tg.nearer = k.nearer; tg.sure = k.sure; tg.lost = age > 0.35; tg.age = age; tg.lead = now3.angleTo(then3) / D; B.target = tg; /* (one target, filled in again each picture) */
         return B.target;
       };
       B.parts = { box, line, ring, trail };

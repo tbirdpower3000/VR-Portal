@@ -46,13 +46,13 @@
       B.find = () => {
         const a = B.aim; a.place = null; a.hit = null; if (!B.root) return a;
         o.camera.getWorldPosition(org); o.camera.getWorldDirection(dir); B.root.worldToLocal(org); dir.transformDirection(m4.copy(B.root.matrixWorld).invert());
-        const H = N * C / 2; let prev = null;
+        const H = N * C / 2; let has = false, pi = 0, pj = 0, pk = 0; /* (the last empty cell the line came through: three numbers, not a new list at every step) */
         for (let t = 0.3; t < 3.3; t += 0.01) {
           const x = org.x + dir.x * t, y = org.y + dir.y * t, z = org.z + dir.z * t, i = Math.floor((x + H) / C), j = Math.floor((z + H) / C), k = Math.floor(y / C);
           if (y < 0) { if (i >= 0 && j >= 0 && i < N && j < N && !B.has(i, j, 0)) a.place = [i, j, 0]; break; } /* (the table: a block may stand on any free square) */
-          if (!inside(i, j, k)) { prev = null; continue; }
-          if (B.has(i, j, k)) { a.hit = [i, j, k]; a.place = prev; break; } /* (a block: the next one goes against the face looked at) */
-          prev = [i, j, k];
+          if (!inside(i, j, k)) { has = false; continue; }
+          if (B.has(i, j, k)) { a.hit = [i, j, k]; a.place = has ? [pi, pj, pk] : null; break; } /* (a block: the next one goes against the face looked at) */
+          has = true; pi = i; pj = j; pk = k;
         }
         return a;
       };
@@ -74,7 +74,7 @@
         o.scene.add(lights); o.scene.add(root); root.updateMatrixWorld(true); draw();
         // one patch over the whole table and what stands on it takes the order; where exactly is worked out from the line of sight
         grab = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.3), new THREE.MeshBasicMaterial({ visible: false })); grab.position.set(root.position.x * 0.9, -DOWN + 0.3, root.position.z * 0.9); grab.lookAt(0, 0, 0); o.scene.add(grab);
-        target = o.pointer.add({ object: grab, hw: 0.75, hh: 0.65, kind: 'blocks', pri: 0, dwell: false, on: { select() { B.act(); } } });
+        target = o.pointer.add({ object: grab, hw: 0.75, hh: 0.65, kind: 'blocks', pri: -1, /* (below everything else: its patch is wide and near, and at 0 it lay over the left half of its own window, so Mode and Undo could not be picked) */ dwell: false, on: { select() { B.act(); } } });
         B.on = true; return true;
       };
       B.close = () => { if (!B.on) return; B.on = false; o.pointer.remove(target); [B.root, lights, grab].forEach((x) => o.scene.remove(x)); B.root.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); B.root = null; mesh = ghost = mark = lights = grab = target = null; B.aim.place = B.aim.hit = null; };

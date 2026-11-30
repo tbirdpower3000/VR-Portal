@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.51.5"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.52.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -244,14 +244,14 @@
         BIRDS.dial = pass.value; if (pass.value > 0.05) pass.set(0); /* (the bird is seen through the camera: your room, while the tracker is open) */
         b.start(); again(); };
       const way = (t) => (t.speed < 1.5 ? 'hardly moving' : Math.round(t.speed) + ' degrees a second' + (t.turning > 8 ? ', turning' : '')) + (t.nearer > 0.15 ? ', coming nearer' : t.nearer < -0.15 ? ', going away' : '');
-      const win = wins.open({ id: 'birds', title: 'Bird tracker', w: 1.1, h: 0.62, onClose() { b.stop(); if (BIRDS.dial != null) { pass.set(BIRDS.dial); BIRDS.dial = null; } setTimeout(tidy, 0); },
+      const win = wins.open({ id: 'birds', title: 'Bird tracker', w: 1.1, h: 0.62, onGone() { b.stop(); if (BIRDS.dial != null) { pass.set(BIRDS.dial); BIRDS.dial = null; } }, onClose() { setTimeout(tidy, 0); },
         draw(x, W) { const t = b.target, what = b.follow === 'any' ? 'anything it knows' : b.follow === 'animals' ? 'an animal' : 'a bird';
-          wins.text(x, W, BIRDS.note ? [BIRDS.note] : T.loading ? ['Getting the recogniser (once, about 7 MB)...'] : T.err ? ['It could not start: ' + T.err] : !b.on ? ['Starting...'] : t ? [(t.name.charAt(0).toUpperCase() + t.name.slice(1)) + (t.lost ? ': lost, following its course' : ': ' + Math.round(t.score * 100) + '% sure'), way(t), 'The ring is where it should be in ' + b.lead + ' s.'] : ['Looking for ' + what + '.', b.follow === 'animals' ? 'It knows bird, cat, dog, horse, sheep, cow, elephant, bear, zebra and giraffe.' : 'Point your head at the sky or the trees. A box is drawn on what is found.'], { px: 52, y: 14, x: 40, w: W - 80 }); },
+          wins.text(x, W, BIRDS.note ? [BIRDS.note] : T.loading ? ['Getting the recogniser (once, about 7 MB)...'] : T.err ? ['It could not start: ' + T.err] : !b.on ? ['Starting...'] : t ? [(t.name.charAt(0).toUpperCase() + t.name.slice(1)) + (t.lost ? ': lost, following its course' : ': ' + Math.round(t.score * 100) + '% sure'), way(t), 'The ring is where it should be in ' + b.lead + ' s.'] : ['Looking for ' + what + '.', b.follow === 'animals' ? 'It knows bird, cat, dog, horse, sheep, cow, elephant, bear, zebra and giraffe.' : 'Point your head at the sky or the trees. A box is drawn on what is found.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
         spots: [
           { id: 'lead', x: 40, y: 300, w: 500, h: 96, label: () => 'Ahead: ' + b.lead + ' s', select() { const L = [0.5, 1, 2]; b.setLead(L[(L.indexOf(b.lead) + 1) % L.length]); VRE.store.set('vrBirdLead', b.lead); again(); } },
           { id: 'any', x: 560, y: 300, w: 500, h: 96, label: () => 'Follow: ' + (b.follow === 'any' ? 'anything' : b.follow), select() { const F = ['birds', 'animals', 'any']; b.setFollow(F[(F.indexOf(b.follow) + 1) % 3]); VRE.store.set('vrBirdFollow', b.follow); again(); } },
         ] });
-      { const D2 = Math.PI / 180, f = new THREE.Vector3(); sh.camera.getWorldDirection(f); win.yaw = Math.atan2(f.x, -f.z); win.pitch = -30 * D2; win.s = 0.8; wins.place(win); } /* (low down, out of the sky) */
+      { const D2 = Math.PI / 180, f = new THREE.Vector3(); sh.camera.getWorldDirection(f); win.yaw = Math.atan2(f.x, -f.z); win.pitch = -32 * D2; win.s = 1; wins.place(win); } /* (low down, out of the sky) */
       go();
       return win;
     },
@@ -330,21 +330,21 @@
       if (!MODELS.asked) { MODELS.asked = true; MODELS.ready = VRE.viewer.list('models/index.json').then((L) => { MODELS.list = L; again(); }); }
       MODELS.ready.then(() => { const k = MODELS.list.findIndex((e) => e.id === VRE.store.get('vrHomeModel', 'headset')); if (k > 0 && wins.get('models')) MODELS.show(k); }); /* (it opens on the model last looked at) */
       // its measures as a line of words: "158 x 92 x 120 mm", and how it is shown ("life size", or "2.4 times life size")
-      MODELS.sizeLine = () => { const d = v.size(), t = v.times(), n = (q) => (q >= 100 ? Math.round(q) : Math.round(q * 10) / 10); return n(d[0]) + ' x ' + n(d[1]) + ' x ' + n(d[2]) + ' ' + v.unit + ' (wide, high, deep)'; };
+      MODELS.sizeLine = () => { const d = v.size(), t = v.times(), n = (q) => (q >= 100 ? Math.round(q) : Math.round(q * 10) / 10); return n(d[0]) + ' x ' + n(d[1]) + ' x ' + n(d[2]) + ' ' + v.unit; }; /* (wide, high, deep) */
       MODELS.scaleLine = () => { const t = v.times(); return Math.abs(t - 1) < 0.005 ? 'Shown life size' : 'Shown ' + (t >= 1 ? (Math.round(t * 10) / 10) + ' times life size' : 'at 1 to ' + (Math.round(10 / t) / 10)); };
-      const win = wins.open({ id: 'models', title: '3D viewer', w: 1.2, h: 1.03, onClose() { v.close(); setTimeout(tidy, 0); },
+      const win = wins.open({ id: 'models', title: '3D viewer', w: 1.2, h: 1.03, onGone() { v.close(); }, onClose() { setTimeout(tidy, 0); },
         draw(x, W) { const p = v.part(), n = v.model.parts.length, many = MODELS.list.length > 1 ? ' (model ' + (MODELS.i + 1) + ' of ' + MODELS.list.length + ')' : '';
-          wins.text(x, W, MODELS.busy ? ['Fetching ' + MODELS.busy + '...'] : MODELS.err ? [MODELS.err] : !v.on ? ['...'] : p ? [(v.sel + 1) + ' of ' + n + ': ' + p.name, MODELS.sizeLine(), p.spec, p.desc] : [v.model.title + ': ' + n + (n === 1 ? ' part' : ' parts') + many, MODELS.sizeLine(), MODELS.scaleLine(), 'Pinch on the model and turn your head to turn it.'], { px: 52, y: 14, x: 40, w: W - 80 }); },
+          wins.text(x, W, MODELS.busy ? ['Fetching ' + MODELS.busy + '...'] : MODELS.err ? [MODELS.err] : !v.on ? ['...'] : p ? [(v.sel + 1) + ' of ' + n + ': ' + p.name, MODELS.sizeLine() + (p.spec ? ' · ' + p.spec : ''), p.desc.length > 74 ? p.desc.slice(0, 72).replace(/\s+\S*$/, '') + '...' : p.desc] : [v.model.title + ': ' + n + (n === 1 ? ' part' : ' parts') + many, MODELS.sizeLine(), MODELS.scaleLine(), 'Pinch on the model and turn your head to turn it.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
         spots: [
           { id: 'pull', x: 40, y: 500, w: 1120, h: 80, label: () => 'Pull apart ' + Math.round(v.t * 100) + '%', value: () => v.t, slide(f) { v.pull(f); } },
-          B('asm', 0, 'Together', () => v.pull(0)), B('exp', 1, 'Apart', () => v.pull(1)), B('prev', 2, '◀ Part', () => v.step(-1)), B('next', 3, 'Part ▶', () => v.step(1)),
+          B('asm', 0, 'Join', () => v.pull(0)), B('exp', 1, 'Apart', () => v.pull(1)), B('prev', 2, '◀ Part', () => v.step(-1)), B('next', 3, 'Part ▶', () => v.step(1)),
           B('turn', 4, () => (v.turn ? 'Turning' : 'Still'), () => v.turning()),
           VW('vfront', 0, 'Front', () => v.view('front')), VW('vtop', 1, 'Top', () => v.view('top')), VW('vside', 2, 'Side', () => v.view('side')), VW('vcorner', 3, 'Corner', () => v.view('corner')),
           M3('mprev', 0, '◀ Model', () => {}), M3('life', 1, () => (v.lifeOn ? 'Life size: on' : 'Life size: off'), () => { if (!v.life()) { MODELS.err = 'Too big to show life size.'; setTimeout(() => { MODELS.err = ''; again(); }, 2500); } }), M3('mnext', 2, 'Model ▶', () => {}),
         ] });
       win.spec.spots.find((x) => x.id === 'mprev').select = () => MODELS.show(MODELS.i - 1); win.spec.spots.find((x) => x.id === 'mnext').select = () => MODELS.show(MODELS.i + 1);
       // the window stands to the right of the model, turned to face you, so both are in view at once
-      { const D2 = Math.PI / 180; win.yaw = v.place.yaw + 37 * D2; win.pitch = -4 * D2; win.s = 0.85; wins.place(win); }
+      { const D2 = Math.PI / 180; win.yaw = v.place.yaw + 40 * D2; win.pitch = -4 * D2; win.s = 1; wins.place(win); } /* (full size: at 0.85 its words were 1.7 degrees tall, under the 2.3 the home keeps to) */
       return win;
     },
     // ---- Blocks: a table to build on (the engine's VRE.blocks). Look where a block should go and pinch. ----
@@ -354,16 +354,16 @@
       const b = BLOCKS.b, again = () => { const w = wins.get('blocks'); if (w) w.redraw(); };
       const T = (id, i, y, label, fn) => ({ id, x: 40 + i * 410, y, w: 400, h: 96, label, select() { fn(); again(); } });
       b.open(); BLOCKS.opened++; BLOCKS.sure = 0;
-      const win = wins.open({ id: 'blocks', title: 'Blocks', w: 0.9, h: 0.66, onClose() { b.close(); setTimeout(tidy, 0); },
-        draw(x, W) { wins.text(x, W, [b.count() + (b.count() === 1 ? ' block' : ' blocks') + ' on the table', b.mode === 'remove' ? 'Look at a block and pinch to take it away.' : 'Look where a block should go and pinch.'], { px: 52, y: 14, x: 40, w: W - 230 });
+      const win = wins.open({ id: 'blocks', title: 'Blocks', w: 0.9, h: 0.66, onGone() { b.close(); }, onClose() { setTimeout(tidy, 0); },
+        draw(x, W) { wins.text(x, W, [b.count() + (b.count() === 1 ? ' block' : ' blocks') + ' on the table', b.mode === 'remove' ? 'Look at a block and pinch to take it away.' : 'Look where a block should go and pinch.'], { px: 60, y: 10, x: 40, w: W - 230 });
           x.fillStyle = '#' + ['d9601a', '3f7fc0', '5c9a52', 'd9b23a', 'b8423a', 'd8dde4', '4a5568'][b.colour]; x.fillRect(W - 150, 20, 110, 110); /* (the colour the next block will be) */ },
         spots: [
           T('mode', 0, 250, () => (b.mode === 'remove' ? 'Mode: Remove' : 'Mode: Place'), () => b.setMode(b.mode === 'remove' ? 'place' : 'remove')),
           T('colour', 1, 250, () => 'Colour: ' + b.colours[b.colour], () => b.nextColour(1)),
           T('undo', 0, 356, 'Undo', () => b.undo()),
-          T('clear', 1, 356, () => (BLOCKS.sure ? 'Sure? Pick again' : 'Clear the table'), () => { if (BLOCKS.sure) { b.clear(); BLOCKS.sure = 0; } else { BLOCKS.sure = 1; setTimeout(() => { BLOCKS.sure = 0; again(); }, 3000); } }),
+          T('clear', 1, 356, () => (BLOCKS.sure ? 'Sure? Again' : 'Clear the table'), () => { if (BLOCKS.sure) { b.clear(); BLOCKS.sure = 0; } else { BLOCKS.sure = 1; setTimeout(() => { BLOCKS.sure = 0; again(); }, 3000); } }),
         ] });
-      { const D2 = Math.PI / 180; win.yaw = b.place.yaw + 38 * D2; win.pitch = -8 * D2; win.s = 0.85; wins.place(win); }
+      { const D2 = Math.PI / 180; win.yaw = b.place.yaw + 42 * D2; win.pitch = -8 * D2; win.s = 1; wins.place(win); }
       BLOCKS.n = b.count();
       return win;
     },
@@ -424,7 +424,7 @@
   /* the block table: one, made when first asked for */
   const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
   /* the bird tracker: its own recogniser (it looks five times a second and takes fainter sightings than Objects does), made when first asked for */
-  const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 200, min: 0.3, max: 6 }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
+  const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6 }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
   const MODELS = { v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
@@ -499,7 +499,7 @@
         if (VID.on) placeVideo();
         if (paint.on) paint.update();
         if (MODELS.v && MODELS.v.on) MODELS.v.update(now);
-        if (BIRDS.b && BIRDS.b.on) { const pv = pass.view, had = !!BIRDS.b.target, t = BIRDS.b.update(now, sh.vid, { across: pv.across, turn: pv.turn }); if (t && !had) BIRDS.found++; if (now > BIRDS.drawn || !!t !== had) { BIRDS.drawn = now + 500; const w = wins.get('birds'); if (w) w.redraw(); } }
+        if (BIRDS.b && BIRDS.b.on) { const pv = pass.view, had = !!BIRDS.b.target, t = BIRDS.b.update(now, sh.vid, { across: pv.across, turn: pv.turn, zoom: pv.zoom }); /* (zoom: the camera's picture is enlarged to fill the view, and the box must be enlarged with it) */ if (t && !had) BIRDS.found++; if (now > BIRDS.drawn || !!t !== had) { BIRDS.drawn = now + 500; const w = wins.get('birds'); if (w) w.redraw(); } }
         if (BLOCKS.b && BLOCKS.b.on) { BLOCKS.b.update(now); if (BLOCKS.b.count() !== BLOCKS.n) { BLOCKS.n = BLOCKS.b.count(); const w = wins.get('blocks'); if (w) w.redraw(); } }
         if (lastNow) {
           const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;

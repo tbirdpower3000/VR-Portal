@@ -70,7 +70,8 @@
 
     VRE.birds = function (o) {
       const R = 6, COAST = 1.2, GATE = 14 * D;
-      const B = { on: false, lead: o.lead || 1, any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 200, k: VRE.lead(), name: '', group: null };
+      const BASE = o.every || 250, okLead = (s) => Math.max(0.25, Math.min(3, isFinite(+s) && +s > 0 ? +s : 1));
+      const B = { on: false, lead: okLead(o.lead), any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 250, k: VRE.lead(), name: '', group: null };
       const T = o.things; let lastLook = -1e9, lastSeenList = [];
       const g = new THREE.Group(); g.visible = false; g.renderOrder = 40; B.group = g;
       // Strokes are thin flat strips, not lines: a line is one dot of the screen wide whatever is asked, too fine to see in a viewer.
@@ -90,7 +91,8 @@
       o.scene.add(g);
       const q = new THREE.Quaternion(), v = new THREE.Vector3(), now3 = new THREE.Vector3(), then3 = new THREE.Vector3();
       // where a thing in the picture is, as a direction in the room: its place off the camera's axis, turned as the head is turned
-      B.dirOf = (thing, view) => { const a = T.dir(thing, view.across, view.aspect, view.turn); v.set(Math.tan(a.yaw), Math.tan(a.pitch), -1).normalize(); o.camera.getWorldQuaternion(q); return { dir: v.clone().applyQuaternion(q), wide: a.wide }; };
+      // (view.zoom: the home enlarges the camera's picture to fill the view, 1.34 times for a 16:9 camera; what is seen through it is that much farther from the middle, and that much wider)
+      B.dirOf = (thing, view) => { const a = T.dir(thing, view.across, view.aspect, view.turn), z = view.zoom > 0 ? view.zoom : 1; v.set(Math.tan(a.yaw) * z, Math.tan(a.pitch) * z, -1).normalize(); o.camera.getWorldQuaternion(q); return { dir: v.clone().applyQuaternion(q), wide: 2 * Math.atan(Math.tan(a.wide / 2) * z) }; };
       // what it will follow: birds only; or any of the ten animals the recogniser knows; or anything it knows
       const ANIMALS = ['bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe'];
       const wanted = (th) => B.follow === 'any' || (B.follow === 'animals' ? ANIMALS.indexOf(th.name) >= 0 : th.name === 'bird');
@@ -106,7 +108,7 @@
       };
       B.start = () => { if (B.on) return; B.on = true; B.k.clear(); B.target = null; if (T && T.scan) T.scan(1e10); };
       B.stop = () => { B.on = false; g.visible = false; B.target = null; if (T) T.on = false; };
-      B.setLead = (s) => { B.lead = Math.max(0.25, Math.min(3, +s || 1)); return B.lead; };
+      B.setLead = (s) => { B.lead = okLead(s); return B.lead; };
       B.setFollow = (what) => { B.follow = what === 'any' || what === 'animals' ? what : 'birds'; B.any = B.follow === 'any'; B.k.clear(); B.target = null; return B.follow; };
       B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
       B.animals = ANIMALS;
@@ -114,7 +116,7 @@
       B.update = (nowMs, video, view) => {
         if (!B.on) return null;
         const t = nowMs / 1000;
-        if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
+        if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; B.every = Math.max(BASE, Math.min(700, (T.ms || 0) * 6)); /* (a look stops the picture for as long as it takes: on a slow phone they are spaced out to six times a look's length) */ T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
         const k = B.k, age = k.age(t);
         if (!k.n || age > COAST) { if (B.target) B.lost++; B.target = null; g.visible = false; return null; }
         const fade = age < 0.35 ? 1 : Math.max(0.15, 1 - (age - 0.35) / (COAST - 0.35));
@@ -129,7 +131,7 @@
         ring.position.copy(then3).multiplyScalar(R); ring.lookAt(0, 0, 0); ring.scale.setScalar(ringR); /* (the ring is 2.2 degrees across whatever the bird's size) */
         const past = k.past(), tp = trailG.attributes.position; for (let i = 0; i < past.length && i < 10; i++) tp.setXYZ(i, past[i].x * R, past[i].y * R, past[i].z * R); tp.needsUpdate = true; trailG.setDrawRange(0, Math.min(10, past.length));
         g.visible = true;
-        B.target = { name: B.name, score: B.score, speed: k.speed, turning: k.turning, nearer: k.nearer, sure: k.sure, lost: age > 0.35, age, lead: now3.angleTo(then3) / D };
+        const tg = B.target || {}; tg.name = B.name; tg.score = B.score; tg.speed = k.speed; tg.turning = k.turning; tg.nearer = k.nearer; tg.sure = k.sure; tg.lost = age > 0.35; tg.age = age; tg.lead = now3.angleTo(then3) / D; B.target = tg; /* (one target, filled in again each picture) */
         return B.target;
       };
       B.parts = { box, line, ring, trail };

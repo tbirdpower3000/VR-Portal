@@ -81,6 +81,7 @@
       w.tex.dispose();
       saved[w.id] = Object.assign(saved[w.id] || {}, { yaw: +(w.yaw / D).toFixed(1), pitch: +(w.pitch / D).toFixed(1), s: +w.s.toFixed(2), open: false });
       store.set(key, saved);
+      if (w.spec.onGone) { try { w.spec.onGone(w); } catch (e) {} } /* (2.52.0: called however the window went, closed by its dot or cleared away with the rest (closeAll is quiet and skips onClose): for what a window put in the room and must take out again) */
       if (!quiet && w.spec.onClose) w.spec.onClose(w);
     }
     const api = {
