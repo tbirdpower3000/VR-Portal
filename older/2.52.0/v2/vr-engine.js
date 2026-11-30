@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.29.0', v2: true };
+  const VRE = { version: '2.52.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -252,7 +252,7 @@
     const n = lines.length;
     lines.forEach((ln, i) => {
       const big = i === 0;
-      x.font = `${big ? 700 : 500} ${big ? Math.min(64, c.height / (n + 0.6)) : Math.min(40, c.height / (n + 1.6))}px system-ui, sans-serif`;
+      x.font = `${big ? (VRE.type ? 600 : 700) : 500} ${big ? Math.min(64, c.height / (n + 0.6)) : Math.min(40, c.height / (n + 1.6))}px ${VRE.type ? VRE.type.stack : 'system-ui, sans-serif'}`; // (where the engine carries its own lettering, VRE.type (v2), signs are set in it, the first line in semibold; elsewhere as before)
       x.fillStyle = big ? '#ffd88a' : '#e9eef5';
       x.fillText(ln, c.width / 2, (c.height * (i + 0.5 + (big ? 0 : 0.15))) / n);
     });
@@ -662,13 +662,44 @@
     const COUNT = count === 2 ? 2 : 1;
     // Inside the home screen its hand finder is lent as well, already loaded and already working on this very camera
     // picture. A second one, made here, cost seconds and memory, and on the phone (28 Nov) it did not see the hand.
-    if (VRE.host && VRE.host.hands) return VRE.host.hands;
+    if (VRE.host && VRE.host.hands) return (COUNT === 2 && VRE.host.hands2) || VRE.host.hands; // (a page that asks for two hands is lent the home's two-hand finder: until 1.16.0 it was lent the one-hand one whatever it asked, so a game with a blade for each hand never had both at once inside the home)
     let landmarker = null;
     // The hand finder. It is tried on the phone's graphics chip first, which is quickest. If that cannot be set up, or it
     // is set up but then fails on picture after picture, the same hand finder is made on the ordinary processor instead:
     // slower, but it runs everywhere. What went wrong is kept, to be shown on the setup page and saved with the round.
     const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
     const handSys = { on: '', err: '', make: null, fails: 0, swapping: false };
+    // Hand shapes (1.13.0), for a page that asks: setGestures(true) changes the hand finder for Google's gesture
+    // recogniser, which is the same hand finder with a small reader of hand shapes after it. The hand's points come
+    // out exactly as before, from one look, so everything that used them goes on working; and with them comes a name
+    // for each hand's shape: Open_Palm, Closed_Fist, Pointing_Up, Thumb_Up, Thumb_Down, Victory, ILoveYou, or None.
+    // gestures.all[i] is the shape of the i-th hand of the last look. setGestures(false) puts the plain finder back.
+    // Nothing changes for a page that never asks.
+    const GEST_MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+    const G = { on: false, all: [], err: '', busy: false };
+    let modRef = null, fsRef = null, plainMake = null;
+    async function setGestures(on) {
+      on = !!on;
+      if (G.busy) { G.want = on; return G.on; } // (asked again while the last asking is still being made: remembered, and done when that one is; until 1.16.2 it was dropped, and the switch and the finder could disagree)
+      if (on === G.on) return G.on;
+      if (!modRef || !plainMake || !landmarker) { G.err = 'the hand finder is not loaded yet'; return G.on; }
+      G.busy = true; G.err = '';
+      try {
+        const gestMake = async (delegate) => {
+          const r = await modRef.GestureRecognizer.createFromOptions(fsRef, { baseOptions: { modelAssetPath: GEST_MODEL, delegate }, runningMode: 'VIDEO', numHands: COUNT, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+          r.detectForVideo = (src, ts) => { const res = r.recognizeForVideo(src, ts), gs = (res && res.gestures) || []; G.all = gs.map((g) => (g && g[0] ? { name: g[0].categoryName || '', score: g[0].score || 0 } : { name: '', score: 0 })); return res; };
+          return r;
+        };
+        const make = on ? gestMake : plainMake; let next;
+        try { next = await make(handSys.on || 'GPU'); } catch (e) { if (handSys.on === 'CPU') throw e; next = await make('CPU'); }
+        const old = landmarker; landmarker = next; handSys.make = make; handSys.fails = 0; // (make: so a change to the processor, if the graphics chip fails, keeps the kind in use)
+        try { old.close(); } catch (e) {}
+        G.on = on; if (!on) G.all = [];
+      } catch (e) { G.err = errText(e); }
+      G.busy = false;
+      if (G.want != null) { const w = G.want; G.want = null; if (w !== G.on) return setGestures(w); }
+      return G.on;
+    }
     const errText = (e) => String((e && (e.message || e.name)) || e || 'unknown').slice(0, 120);
     async function loadHands() {
       handSys.err = '';
@@ -676,7 +707,8 @@
       try { mod = await import(MP + '/vision_bundle.mjs'); }
       catch (e) { await new Promise((r) => setTimeout(r, 600)); mod = await import(MP + '/vision_bundle.mjs?again=1'); } // one more try at fetching it
       const fs = await mod.FilesetResolver.forVisionTasks(MP + '/wasm');
-      handSys.make = (delegate) => mod.HandLandmarker.createFromOptions(fs, {
+      modRef = mod; fsRef = fs;
+      handSys.make = plainMake = (delegate) => mod.HandLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate },
         runningMode: 'VIDEO', numHands: COUNT, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
       });
@@ -750,7 +782,84 @@
       const s = roi.sUsed, l = roi.lUsed, t = roi.tUsed, d = (h) => Math.hypot(l + h[9].x * s - last.x, t + h[9].y * s - last.y);
       return d(all[1]) < d(all[0]) ? 1 : 0;
     }
-    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; } };
+    return { handSys, errText, loadHands, handSwap, roi, roiSource, roiAfter, pick, count: COUNT, get lm() { return landmarker; }, gestures: G, setGestures };
+  };
+
+  // ---------- a cursor for each hand ----------
+  // For an app in which the hands themselves do the pointing (two blades, two brushes), where the home's way (the
+  // head aims, a hand gives the order) would be the wrong tool. Each app chooses: this is asked for, never imposed.
+  // Give it every hand found in a look; it keeps two cursors, 'L' and 'R', and says which hand is which from one look
+  // to the next: by where they were (so the two do not swap when they pass near each other), and, for a hand that
+  // appears with no history, by which side of the picture it is on (through a back camera, the left of the picture is
+  // your left). A cursor is a place in the picture (u, v from 0 to 1, of the fingertip unless another point is asked
+  // for), with its speed, so it can be carried forward between camera pictures.
+  //   const hc = VRE.handCursors();                       hands = VRE.hands({ vid, MP, count: 2 })
+  //   hc.feed(res.landmarks, now)                         after hands.roiAfter(lm, all), so the points are whole-picture
+  //   hc.L, hc.R -> { id, ok, u, v, vu, vv, t, i }           hc.at(hc.L, now, out) -> [u, v] now, carried forward
+  VRE.handCursors = function (o) {
+    o = o || {};
+    const TIP = o.point == null ? 8 : o.point, LIVE = o.live || 350, CARRY = o.carry == null ? 0.05 : o.carry;
+    const mk = (id) => ({ id, ok: false, u: 0.5, v: 0.5, vu: 0, vv: 0, t: -1e9 });
+    const C = { L: mk('L'), R: mk('R'), looks: 0, both: 0 };
+    const put = (c, p, now) => {
+      const ds = (now - c.t) / 1000;
+      if (c.ok && ds > 0 && ds < 0.2) { c.vu += ((p.u - c.u) / ds - c.vu) * 0.5; c.vv += ((p.v - c.v) / ds - c.vv) * 0.5; } else c.vu = c.vv = 0;
+      c.ok = true; c.u = p.u; c.v = p.v; c.t = now; c.fed = now; c.i = p.i; // (i: which of the hands given this one was, for a page that wants the rest of its points)
+    };
+    const dist = (c, p) => Math.hypot(c.u - p.u, c.v - p.v);
+    C.feed = (all, now) => {
+      const pts = (all || []).map((h, i) => (h && h[TIP] ? { u: h[TIP].x, v: h[TIP].y, i } : null)).filter(Boolean).slice(0, 2);
+      const liveL = now - C.L.t < LIVE, liveR = now - C.R.t < LIVE;
+      C.looks++;
+      if (pts.length === 2) {
+        C.both++;
+        let lFirst;
+        if (liveL && liveR) lFirst = dist(C.L, pts[0]) + dist(C.R, pts[1]) <= dist(C.L, pts[1]) + dist(C.R, pts[0]); // (both known: whichever pairing moves them least)
+        else if (liveL) lFirst = dist(C.L, pts[0]) <= dist(C.L, pts[1]);
+        else if (liveR) lFirst = dist(C.R, pts[1]) <= dist(C.R, pts[0]);
+        else lFirst = pts[0].u <= pts[1].u;                                                                          // (neither known: by side)
+        put(C.L, pts[lFirst ? 0 : 1], now); put(C.R, pts[lFirst ? 1 : 0], now);
+      } else if (pts.length === 1) {
+        const p = pts[0];
+        const c = liveL && liveR ? (dist(C.L, p) <= dist(C.R, p) ? C.L : C.R) : liveL ? C.L : liveR ? C.R : p.u < 0.5 ? C.L : C.R;
+        put(c, p, now);
+      }
+      if (C.L.fed !== now) C.L.ok = false;
+      if (C.R.fed !== now) C.R.ok = false;
+      return C;
+    };
+    // where a cursor is now: where it was last seen, carried forward by its speed for at most a twentieth of a second
+    C.at = (c, now, out) => {
+      const a = Math.min(CARRY, Math.max(0, (now - c.t) / 1000)), cl = (x) => Math.max(0, Math.min(1, x));
+      out = out || [0, 0]; out[0] = cl(c.u + c.vu * a); out[1] = cl(c.v + c.vv * a); return out;
+    };
+    C.reset = () => { [C.L, C.R].forEach((c) => { c.ok = false; c.t = -1e9; c.vu = c.vv = 0; }); };
+    return C;
+  };
+
+  // ---------- a hand shape, held ----------
+  // A hand passes through many shapes on its way to somewhere, and a hand at rest looks like an open palm. So a shape
+  // is an order only when it has been held: the same name, sure enough (0.6 or more), at every look for `ms` (600 by
+  // default). It is then given once, and not again until the hand has let go of it (another shape, or none, for 250 ms).
+  //   const gh = VRE.gestureHold({ ms: 600, onGesture: (name) => {} });   gh.feed(name, score, now) at each look
+  VRE.gestureHold = function (o) {
+    o = o || {};
+    const MS = o.ms || 600, MIN = o.min || 0.6, FREE = o.free || 250;
+    const H = { name: '', since: 0, fired: '', gone: 0, count: 0 };
+    H.feed = (name, score, now) => {
+      const n = name && name !== 'None' && (score == null || score >= MIN) ? name : '';
+      if (H.fired) { // one has been given: wait for the hand to let go of it
+        if (n === H.fired) { H.gone = 0; return null; }
+        if (!H.gone) H.gone = now;
+        if (now - H.gone < FREE) return null;
+        H.fired = ''; H.gone = 0; H.name = ''; 
+      }
+      if (n !== H.name) { H.name = n; H.since = now; return null; }
+      if (n && now - H.since >= MS) { H.fired = n; H.count++; if (o.onGesture) o.onGesture(n); return n; }
+      return null;
+    };
+    H.reset = () => { H.name = ''; H.fired = ''; H.gone = 0; };
+    return H;
   };
 
   // ---------- the page's real size ----------
@@ -770,6 +879,39 @@
       return [w, h];
     };
   })();
+
+  // ---------- the phone's own turning ----------
+  // Which way the phone is turned, as a quaternion, from the motion sensors: the Planetary Atlas's own text (it was the
+  // games' before it was VRE.head's, and all three were the same), moved here in 1.11.0 as the third stage of the atlas
+  // onto this engine, for a page that does its own thing with the answer (the atlas walks round a world with it; it
+  // does not simply point a camera). It also tells a phone lying on its side under rotation lock (an upright page, the
+  // phone's right-hand edge pointing up or down): `rot` is then 90 or -90, and onTurn(rot) is called when it changes.
+  // The page's shape is measured (VRE.pageSize), not taken from the browser's word, as in VRE.head.
+  //   const ori = VRE.orient({ onTurn: (rot) => {}, touch });   touch: is this a phone (default: by its touch screen)
+  //   addEventListener('deviceorientation', ori.handle);        then ori.q, ori.rot, ori.motion
+  VRE.orient = function (opts) {
+    const o = opts || {}, TOUCH = o.touch != null ? !!o.touch : 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const q = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), zee = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler(), q0 = new THREE.Quaternion(), va = new THREE.Vector3();
+    const api = {
+      q, rot: 0, motion: false,
+      handle(e) {
+        if (!e || e.alpha == null) return;
+        api.motion = true;
+        eul.set(e.beta * D, e.alpha * D, -e.gamma * D, 'YXZ');
+        q.setFromEuler(eul).multiply(q1);
+        let a = (screen.orientation && screen.orientation.angle) != null ? screen.orientation.angle : window.orientation || 0;
+        const pg = VRE.pageSize();
+        if (TOUCH && pg[1] > pg[0]) {
+          // rotation lock keeps the page upright: the phone's right-hand edge points up or down when it is on its side
+          const ry = va.set(1, 0, 0).applyQuaternion(q).y, nr = ry > 0.6 ? 90 : ry < -0.6 ? -90 : Math.abs(ry) < 0.3 ? 0 : api.rot;
+          if (nr !== api.rot) { api.rot = nr; if (o.onTurn) o.onTurn(nr); }
+          a = api.rot;
+        } else if (api.rot !== 0) { api.rot = 0; if (o.onTurn) o.onTurn(0); } // (the page itself is sideways now: no quarter turn is wanted)
+        q.multiply(q0.setFromAxisAngle(zee, -a * D));
+      },
+    };
+    return api;
+  };
 
   // ---------- the head ----------
   // Which way the head is turned, from the phone's motion sensors. Taken out of Skeet VR v0.20 by slicing its own text
@@ -1176,6 +1318,87 @@
     return { snd, sndInit, panOf, tone, hiss, listen, wake() { try { ac = ac || (VRE.host && VRE.host.audio) || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} } /* inside the home screen its sound is used: it is already awake, where a new one would stay silent until a press */, get ac() { return ac; } };
   };
 
+  // ---------- things: telling the objects in the room apart ----------
+  // The camera's picture is handed to a small recogniser that runs on the phone itself (Google's object detector,
+  // from the same library that finds the hand; nothing is sent anywhere). It knows about eighty everyday things:
+  // person, chair, couch, bed, table, tv, laptop, cup, bottle, book, plant, cat, dog and so on. It gives a name, how
+  // sure it is, and a box in the picture. From the box, the camera's view across and the way the head is turned, each
+  // thing gets a direction in the room, and the directions are remembered: a map of what is where, kept on the phone
+  // for the home and the games alike.
+  //
+  // A look costs tens of milliseconds, in which no picture is drawn. So it is not left running: things.scan(ms) looks
+  // every 400 ms for a while (the wearer turns round the room), then stops by itself; the map stays.
+  //
+  //   const things = VRE.things();                await things.load();        // the recogniser, once
+  //   things.scan(20000);                                                     // look round for 20 seconds
+  //   things.look(video, now, { yaw, pitch, across, aspect, turn });          // each picture; does nothing unless scanning and due
+  //   things.where('tv') -> { name, yaw, pitch, wide, score, n } or null      things.all() -> every thing, surest first
+  //   VRE.things.saved() -> the map as last kept on this phone (for a game that only wants to read it)
+  VRE.things = function (o) {
+    o = o || {};
+    const KEY = o.key || 'vrThings', MODEL = o.model || 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+    const D2 = Math.PI / 180, T = { on: false, ready: false, loading: false, list: [], map: [], looks: 0, ms: 0, err: '', every: o.every || 400, min: o.min || 0.5, until: 0 };
+    let det = null, last = -1e9;
+    try { const was = VRE.store.get(KEY, []); if (Array.isArray(was)) T.map = was.filter((m) => m && typeof m.name === 'string' && isFinite(m.yaw) && isFinite(m.pitch)); } catch (e) {}
+    T.use = (d) => { det = d; T.ready = !!d; return T; }; // (a recogniser made elsewhere; the checks use a made-up one)
+    T.load = async (MP) => {
+      if (det || T.loading) return T.ready;
+      T.loading = true; T.err = '';
+      try {
+        const base = MP || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', mod = await import(base + '/vision_bundle.mjs');
+        const fs = await mod.FilesetResolver.forVisionTasks(base + '/wasm');
+        det = await mod.ObjectDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' }, runningMode: 'VIDEO', scoreThreshold: T.min, maxResults: o.max || 8 });
+        T.ready = true;
+      } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); }
+      T.loading = false; return T.ready;
+    };
+    // what the recogniser gave, as plain things: a name, how sure (0 to 1), and a box as parts of the picture
+    T.read = (res, vw, vh) => ((res && res.detections) || []).map((d) => {
+      const b = d.boundingBox, c = d.categories && d.categories[0]; if (!b || !c || !(vw > 0) || !(vh > 0) || c.score < T.min) return null;
+      const x = b.originX / vw, y = b.originY / vh, w = b.width / vw, h = b.height / vh;
+      return { name: c.categoryName, score: +c.score.toFixed(2), x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+    }).filter(Boolean);
+    // where a thing in the picture is, as angles off the camera's own axis: across is the picture's view from side to
+    // side in degrees, aspect its height over its width, turn a quarter-turn of the picture (rotation lock)
+    T.dir = (thing, across, aspect, turn) => {
+      const k = 2 * Math.tan(((across || 68) * D2) / 2); let dx = (thing.cx - 0.5) * k, dy = (0.5 - thing.cy) * k * (aspect || 0.75);
+      if (turn) { const a = turn * D2, c = Math.cos(a), s2 = Math.sin(a), ox = dx; dx = ox * c - dy * s2; dy = ox * s2 + dy * c; }
+      return { yaw: Math.atan(dx), pitch: Math.atan(dy), wide: Math.atan(thing.w * k) };
+    };
+    const apart = (a, b) => Math.hypot((((a.yaw - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.cos(a.pitch), a.pitch - b.pitch);
+    // remember what was seen: the same name within 20 degrees is the same thing, seen again (its place is eased
+    // towards the new sighting); otherwise it is another one of them. Four of a kind at most, forty things in all.
+    T.note = (list, view) => {
+      const v = view || {};
+      (list || []).forEach((th) => {
+        const d = T.dir(th, v.across, v.aspect, v.turn), at = { yaw: (v.yaw || 0) + d.yaw, pitch: (v.pitch || 0) + d.pitch };
+        const same = T.map.filter((m) => m.name === th.name), near = same.find((m) => apart(m, at) < 20 * D2);
+        if (near) { const k = 0.3, dy = ((at.yaw - near.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; near.yaw += dy * k; near.pitch += (at.pitch - near.pitch) * k; near.wide += (d.wide - near.wide) * k; near.score = Math.max(near.score, th.score); near.n++; }
+        else if (same.length < 4 && T.map.length < 40) T.map.push({ name: th.name, yaw: at.yaw, pitch: at.pitch, wide: d.wide, score: th.score, n: 1 });
+      });
+      return T.map;
+    };
+    T.scan = (ms) => { T.on = true; T.until = performance.now() + (ms || 20000); return T; };
+    T.stop = () => { if (!T.on) return; T.on = false; T.keep(); if (o.onDone) o.onDone(T); };
+    T.keep = () => { try { VRE.store.set(KEY, T.map.map((m) => ({ name: m.name, yaw: +m.yaw.toFixed(3), pitch: +m.pitch.toFixed(3), wide: +m.wide.toFixed(3), score: m.score, n: m.n }))); } catch (e) {} };
+    T.forget = () => { T.map = []; T.list = []; T.keep(); };
+    // each picture: does nothing unless a scan is on, the recogniser is ready, the camera has a picture and a look is due
+    T.look = (video, now, view) => {
+      if (!T.on) return null;
+      if (performance.now() > T.until) { T.stop(); return null; }
+      if (!det || !video || video.readyState < 2 || !video.videoWidth || now - last < T.every) return null;
+      last = now; const t0 = performance.now();
+      try { T.list = T.read(det.detectForVideo(video, now), video.videoWidth, video.videoHeight); } catch (e) { T.err = String((e && e.message) || e).slice(0, 120); return null; }
+      T.ms = performance.now() - t0; T.looks++;
+      T.note(T.list, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view));
+      return T.list;
+    };
+    T.all = () => T.map.slice().sort((a, b) => b.n * b.score - a.n * a.score);
+    T.where = (name) => T.all().find((m) => m.name === name) || null;
+    return T;
+  };
+  VRE.things.saved = (key) => { try { const m = VRE.store.get(key || 'vrThings', []); return Array.isArray(m) ? m : []; } catch (e) { return []; } };
+
   // =====================================================================================================================
   // v2: the spatial home. Look and pinch, floating windows, a home screen of icons, a see-through mode.
   // What a phone in a browser cannot do, and so what this does not try: it cannot see your eyes, so the middle of
@@ -1248,12 +1471,24 @@
   VRE.pointer = function (o) {
     const camera = o.camera;
     const HOLD_MS = 800, EMPTY_HOLD_MS = 1000, DRAG_DEG = 2.5, NO_HAND_MS = 3000, DWELL_MS = 1000, STICK = 1.15;
+    // Three of these can be changed on the phone (the home's Tuning window, VRE.tune, a later part): each is asked for
+    // at the moment it is used, and is the number written here when nothing was changed or that part is not there.
+    const tuned = (key, normal) => (VRE.tune ? VRE.tune.get(key) : normal), holdMs = () => tuned('hold', HOLD_MS), dwellMs = () => tuned('rest', DWELL_MS), approachDeg = () => tuned('brought', APPROACH_DEG);
     const P = {
       targets: [], hover: null, hit: null, lock: null, lockHit: null, down: false, drag: false, held: false, t0: 0,
       mode: 'pinch', lastSeen: -1e9, dwellOn: null, dwellT: 0, spent: null, cool: 0, carry: null, fill: 0, seen: false,
       picks: 0, misses: 0,
     };
     const fwd = new THREE.Vector3(), f0 = new THREE.Vector3(), org = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), inv = new THREE.Matrix4();
+    // Resting the ring picks a thing only if the ring was BROUGHT to it. With the tiles in rows of four, straight ahead
+    // is a gap little over a degree wide, and a head that is merely held still sways across a tile's edge (the QC
+    // review, 30 Nov 2026: with no hand in view, Paint or Room measure opened themselves seconds after Start). So a
+    // crossing counts only if the ring is at least APPROACH_DEG from where it pointed nine tenths of a second before:
+    // a turn of the head, however slow and careful (three degrees a second is enough), and not sway.
+    const APPROACH_DEG = 2.5, trail = [];
+    const cameFrom = (now) => { let s = null; for (let i = 0; i < trail.length; i++) { if (now - trail[i].t >= 900) s = trail[i]; else break; } return s ? fwd.angleTo(s.v) / D : 0; };
+    // which part of a thing the ring is on, for things with parts (a window's switches, the paint sheet's tools)
+    const zoneNow = () => (P.hover && P.hover.on.zone ? P.hover.on.zone(P.hit) : '');
     const yawOf = (v) => Math.atan2(v.x, -v.z), pitchOf = (v) => Math.asin(Math.max(-1, Math.min(1, v.y)));
     let yaw0 = 0, pitch0 = 0, stillSince = 0, stillRef = new THREE.Vector3();
 
@@ -1320,12 +1555,15 @@
       // how many degrees of the view a target covers (its smaller side), from where the camera is
       degOf(t) { t.object.getWorldPosition(a); camera.getWorldPosition(b); const s = new THREE.Vector3().setFromMatrixScale(t.object.matrixWorld).x; return VRE.angle(2 * Math.min(t.hw, t.hh) * s, a.distanceTo(b)); },
       press() { cast(); pick(P.hover, P.hit); },
+      // let go of whatever a pinch had hold of, without picking it (the two-hand stretch takes the pinch over)
+      cancel() { if (!P.down) return; P.down = false; if (P.drag && P.lock && P.lock.on.dragEnd) P.lock.on.dragEnd(); P.lock = null; P.drag = false; P.held = false; P.fill = 0; },
       update(now, inp) {
         const pinch = !!(inp && inp.pinch), seen = !!(inp && inp.seen);
         if (seen) P.lastSeen = now;
         P.seen = seen;
         P.mode = o.allowDwell !== false && now - P.lastSeen > NO_HAND_MS ? 'dwell' : 'pinch';
         const h = cast();
+        if (!trail.length || now - trail[trail.length - 1].t > 80) { const q = trail.length > 20 ? trail.shift() : { t: 0, v: new THREE.Vector3() }; q.t = now; q.v.copy(fwd); trail.push(q); } /* (where the ring has been pointing, twelve times a second, for the last second and a half) */
         // Resting the ring picks a thing only if the ring was brought to it: the ring crossed onto a thing that was
         // already there. A thing that appears under a ring that is already resting (the tile straight ahead when the
         // room first shows, tiles coming back when a window closes, a window opening) is not picked: on the phone
@@ -1343,7 +1581,7 @@
         const was = P.hover;
         if (!P.down && !P.carry) setHover(h);
         else P.hit = h && h.t === (P.lock || P.carry) ? { x: h.x, y: h.y, s: h.s } : P.hit;
-        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150) P.armedT = P.hover;
+        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150 && cameFrom(now) >= approachDeg()) P.armedT = P.hover; /* (2.44.1: and it was brought there by a turn of the head, not by the head's own sway: see APPROACH_DEG) */
         if (P.armedT && !shown(P.armedT.object)) P.armedT = null;
         P.armed = !!P.hover && P.armedT === P.hover;
         P.fill = 0;
@@ -1355,7 +1593,7 @@
           if (!P.drag && L && L.on.drag && moved > DRAG_DEG) { P.drag = true; if (L.on.dragStart) L.on.dragStart(); }
           if (P.drag) L.on.drag(dragInfo());
           else if (!P.held && moved < DRAG_DEG) {
-            const need = L ? HOLD_MS : EMPTY_HOLD_MS;
+            const need = L ? holdMs() : EMPTY_HOLD_MS;
             P.fill = Math.min(1, (now - P.t0) / need);
             if (now - P.t0 >= need) { P.held = true; if (L) { if (L.on.hold) L.on.hold(); } else if (o.onRecenter) o.onRecenter(); }
           }
@@ -1368,14 +1606,14 @@
           if (P.carry) { // being carried by the head: put down when the head has been still for a second
             P.carry.on.drag(dragInfo());
             if (fwd.angleTo(stillRef) / D > 1.2) { stillRef.copy(fwd); stillSince = now; }
-            P.fill = Math.min(1, (now - stillSince) / DWELL_MS);
-            if (now - stillSince >= DWELL_MS) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; P.cool = now + 1200; }
-          } else if (P.hover && P.armed && P.hover.dwell !== false && P.hover !== P.spent && now > P.cool) {
-            if (P.dwellOn !== P.hover) { P.dwellOn = P.hover; P.dwellT = now; }
-            P.fill = Math.min(1, (now - P.dwellT) / DWELL_MS);
-            if (now - P.dwellT >= DWELL_MS) {
+            P.fill = Math.min(1, (now - stillSince) / dwellMs());
+            if (now - stillSince >= dwellMs()) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; P.cool = now + 1200; }
+          } else if (P.hover && P.armed && P.hover.dwell !== false && (P.hover !== P.spent || zoneNow() !== P.spentZone) && now > P.cool) {
+            if (P.dwellOn !== P.hover || zoneNow() !== P.dwellZone) { P.dwellOn = P.hover; P.dwellZone = zoneNow(); P.dwellT = now; } /* (a rest is on one part of a thing: moving to another part of the same window starts a new one) */
+            P.fill = Math.min(1, (now - P.dwellT) / dwellMs());
+            if (now - P.dwellT >= dwellMs()) {
               const t = P.hover;
-              P.spent = t; P.dwellOn = null; P.cool = now + 600; // the ring must leave and come back before it picks the same thing again
+              P.spent = t; P.spentZone = zoneNow(); P.dwellOn = null; P.cool = now + 600; // the ring must leave and come back before it picks the same thing again
               if (t.on.drag && !t.on.select) { P.carry = t; begin(); stillRef.copy(fwd); stillSince = now; if (t.on.dragStart) t.on.dragStart(); }
               else pick(t, P.hit);
             }
@@ -1403,9 +1641,9 @@
   //   const w = wins.open({ id, title, w, h, draw(ctx, W, H, win), spots: [{ id, x, y, w, h, label, select(win), slide(frac, win) }] })
   //   w.redraw()  w.close()   wins.list   wins.layout()
   VRE.windows = function (o) {
-    const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer;
+    const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer; let NEAR = o.near || R; /* (near: the distance windows float at. They are drawn for R; nearer, they are made smaller in step, so they fill the same angle and only their depth changes) */
     const list = [], saved = store.get(key, {});
-    const INK = '#e9eef5', GOLD = '#ffd88a', FONT = '"Instrument Sans", system-ui, sans-serif';
+    const INK = '#e9eef5', GOLD = '#ffd88a', F = (w, px) => (VRE.type ? VRE.type.font(w, px) : w + ' ' + px + 'px system-ui, sans-serif'); // (the lettering comes from VRE.type: one face, two weights)
     const fwd = new THREE.Vector3();
     const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
     const save = () => { const out = {}; Object.keys(saved).forEach((k) => (out[k] = saved[k])); list.forEach((w) => (out[w.id] = { yaw: +(w.yaw / D).toFixed(1), pitch: +(w.pitch / D).toFixed(1), s: +w.s.toFixed(2), open: true })); Object.assign(saved, out); store.set(key, saved); };
@@ -1417,36 +1655,46 @@
       return m;
     };
     function place(w) { // on a ball round you, R away, facing you
-      w.g.position.set(Math.sin(w.yaw) * Math.cos(w.pitch) * R, Math.sin(w.pitch) * R, -Math.cos(w.yaw) * Math.cos(w.pitch) * R);
+      w.g.position.set(Math.sin(w.yaw) * Math.cos(w.pitch) * NEAR, Math.sin(w.pitch) * NEAR, -Math.cos(w.yaw) * Math.cos(w.pitch) * NEAR);
       w.g.lookAt(0, 0, 0);
-      w.g.scale.setScalar(w.s);
+      w.g.scale.setScalar((w.s * NEAR) / R);
       w.g.updateMatrixWorld(true);
     }
     function paint(w) {
       const { c, x } = w, W = c.width, H = c.height;
       x.clearRect(0, 0, W, H);
-      rr(x, 3, 3, W - 6, H - 6, 34);
+      // the same glass as the tiles, thicker: a window carries small words, so it lets less of the room through
+      const T = VRE.style.win; // (the colours, corners and rim come from the style in use: see VRE.styles)
+      rr(x, 3, 3, W - 6, H - 6, T.rad);
       const g = x.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, 'rgba(26,40,66,0.92)'); g.addColorStop(1, 'rgba(8,13,26,0.92)'); // dark enough that white words stand clear of whatever is behind
+      g.addColorStop(0, T.body[0]); g.addColorStop(1, T.body[1]); // dark enough that light words stand clear of whatever is behind
       x.fillStyle = g; x.fill();
-      x.lineWidth = 3; x.strokeStyle = 'rgba(233,238,245,0.30)'; x.stroke();
-      x.fillStyle = INK; x.font = '700 54px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.save(); x.clip(); if (T.sheen) { const sheen = x.createLinearGradient(0, 0, 0, Math.min(H * 0.4, 260)); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(0, 0, W, Math.min(H * 0.4, 260)); } x.restore();
+      const rim = x.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, T.rim[0]); rim.addColorStop(0.4, T.rim[1]); rim.addColorStop(1, T.rim[2]);
+      rr(x, 4, 4, W - 8, H - 8, Math.max(2, T.rad - 1)); x.lineWidth = 3; x.strokeStyle = rim; x.stroke();
+      x.fillStyle = T.ink; x.font = F(600, 54); x.textAlign = 'left'; x.textBaseline = 'middle';
       x.fillText(w.title, 34, 44);
-      x.fillStyle = 'rgba(233,238,245,0.16)'; x.fillRect(28, 76, W - 56, 2);
+      x.fillStyle = T.rule; x.fillRect(28, 76, W - 56, 2);
       x.save(); x.translate(0, 84);
       if (w.spec.draw) w.spec.draw(x, W, H - 84, w);
       (w.spec.spots || []).forEach((sp) => { // the parts of the window that can be picked
         const hot = w.hot === sp;
-        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(22, sp.h / 2));
-        x.fillStyle = hot ? 'rgba(255,216,138,0.28)' : 'rgba(233,238,245,0.10)'; x.fill();
-        x.lineWidth = hot ? 4 : 2; x.strokeStyle = hot ? GOLD : 'rgba(233,238,245,0.35)'; x.stroke();
+        rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(30, T.rad, sp.h / 2));
+        x.fillStyle = hot ? T.hot[0] : T.spot[0]; x.fill();
+        x.lineWidth = hot ? 4 : 2; x.strokeStyle = hot ? T.hot[1] : T.spot[1]; x.stroke();
         if (sp.slide) { // a slider: a track with a knob at its value
           const v = Math.max(0, Math.min(1, sp.value ? sp.value(w) : 0));
           x.fillStyle = 'rgba(127,200,255,0.55)'; rr(x, sp.x + 6, sp.y + sp.h / 2 - 5, (sp.w - 12) * v, 10, 5); x.fill();
-          x.fillStyle = INK; x.beginPath(); x.arc(sp.x + 6 + (sp.w - 12) * v, sp.y + sp.h / 2, Math.min(18, sp.h / 2 - 4), 0, 7); x.fill();
+          x.fillStyle = T.ink; x.beginPath(); x.arc(sp.x + 6 + (sp.w - 12) * v, sp.y + sp.h / 2, Math.min(18, sp.h / 2 - 4), 0, 7); x.fill();
         }
         if (sp.paint) sp.paint(x, sp, hot, w); // (a part that draws itself: a picture card, say)
-        if (sp.label) { x.fillStyle = INK; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
+        if (sp.toggle) { // a switch (2.43.0; Norman: show the state, do not spell it): its name on the left, and on the right a track with a knob, lit and to the right when on
+          const on = !!sp.toggle(w), tw = 96, th = 52, tx = sp.x + sp.w - tw - 22, ty = sp.y + (sp.h - th) / 2;
+          rr(x, tx, ty, tw, th, th / 2); x.fillStyle = on ? T.hot[1] : 'rgba(255,255,255,0.14)'; x.fill(); x.lineWidth = 2; x.strokeStyle = on ? T.hot[1] : T.spot[1]; x.stroke();
+          x.fillStyle = on ? '#10141f' : T.ink; x.beginPath(); x.arc(on ? tx + tw - th / 2 : tx + th / 2, ty + th / 2, th / 2 - 7, 0, 7); x.fill();
+          x.fillStyle = T.ink; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = F(500, 52); const room = sp.w - tw - 62, nw = x.measureText(sp.name || '').width; if (nw > room) x.font = F(500, Math.max(40, Math.floor((52 * room) / nw))); /* (a name too long is set smaller, never squeezed sideways) */ x.fillText(sp.name || '', sp.x + 24, sp.y + sp.h / 2 + 2);
+        }
+        if (sp.label && !sp.toggle) { x.fillStyle = T.ink; x.font = F(600, 52); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
       });
       x.restore();
       w.tex.needsUpdate = true;
@@ -1466,16 +1714,20 @@
       w.tex.dispose();
       saved[w.id] = Object.assign(saved[w.id] || {}, { yaw: +(w.yaw / D).toFixed(1), pitch: +(w.pitch / D).toFixed(1), s: +w.s.toFixed(2), open: false });
       store.set(key, saved);
+      if (w.spec.onGone) { try { w.spec.onGone(w); } catch (e) {} } /* (2.52.0: called however the window went, closed by its dot or cleared away with the rest (closeAll is quiet and skips onClose): for what a window put in the room and must take out again) */
       if (!quiet && w.spec.onClose) w.spec.onClose(w);
     }
     const api = {
-      list, R, MAX,
+      list, R, MAX, place, save,
+      restyle() { list.forEach(paint); }, // (the style was changed: every open window is painted again in it)
+      get NEAR() { return NEAR; },
+      near(n) { NEAR = n || R; list.forEach(place); return NEAR; }, /* (move every window to this distance, now and from here on; nothing: back to R) */
       // Words in a window, at a size that can be read through the lenses (60 pixels: 2.3 degrees at this distance),
       // wrapped to the window's width. Give it the lines or paragraphs; it gives back where the words ended.
       text(x, W, lines, opt) {
         const px = (opt && opt.px) || 60, left = (opt && opt.x) || 34, width = (opt && opt.w) || W - left - 34;
         let y = (opt && opt.y) || 12;
-        x.fillStyle = (opt && opt.color) || INK; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '600 ' + px + 'px ' + FONT;
+        x.fillStyle = (opt && opt.color) || VRE.style.win.ink; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = F(500, px);
         (Array.isArray(lines) ? lines : [lines]).forEach((para) => {
           let line = '';
           String(para).split(' ').forEach((wd) => { if (line && x.measureText(line + ' ' + wd).width > width) { x.fillText(line, left, y); y += px * 1.22; line = wd; } else line = line ? line + ' ' + wd : wd; });
@@ -1509,23 +1761,29 @@
           for (let k = 1; near(w.yaw) && k <= 6; k++) w.yaw += (k % 2 ? 1 : -1) * k * 38 * D; // not on top of another window
         }
         // the bar, the dot that closes, the corner that sizes
-        const lit = (m) => (on) => { m.material.opacity = on ? 1 : 0.75; m.scale.setScalar(on ? 1.15 : 1); };
-        const bar = glyph([0.34, 0.085], (x) => { x.fillStyle = INK; rr(x, 4, 52, 120, 24, 12); x.fill(); });
-        bar.position.set(0, -hh / 2 - 0.075, 0);
-        const dotM = glyph([0.07, 0.07], (x) => { x.fillStyle = INK; x.beginPath(); x.arc(64, 64, 40, 0, 7); x.fill(); x.strokeStyle = '#070b14'; x.lineWidth = 10; x.beginPath(); x.moveTo(46, 46); x.lineTo(82, 82); x.moveTo(82, 46); x.lineTo(46, 82); x.stroke(); });
-        dotM.position.set(-0.27, -hh / 2 - 0.075, 0);
-        const corner = glyph([0.09, 0.09], (x) => { x.strokeStyle = INK; x.lineWidth = 16; x.lineCap = 'round'; x.beginPath(); x.arc(40, 40, 62, 0.15, Math.PI / 2 - 0.15); x.stroke(); });
-        corner.position.set(ww / 2 + 0.01, -hh / 2 - 0.01, 0);
+        // The three handles under a window, made larger and made to say what they are (2.40.0; the owner, 29 Nov 2026:
+        // "I haven't figured how to use the pinch controls to manipulate the windows"). Rest the ring on one and a line
+        // of words appears beneath: what it is for and what to do. The cross closes; the long bar moves; the corner sizes.
+        const tip = VRE.textPlane(1.0, 0.225, 800, 180); tip.position.set(0, -hh / 2 - 0.27, 0); /* (two lines: what it is, in large letters, and what to do) */ tip.renderOrder = 31; tip.visible = false;
+        const lit = (m, words) => (on) => { m.material.opacity = on ? 1 : 0.8; m.scale.setScalar(on ? 1.12 : 1); if (on) VRE.drawText(tip, words); tip.visible = on; w.tip = on ? words.join(': ') : ''; };
+        const bar = glyph([0.46, 0.1], (x) => { x.fillStyle = 'rgba(9,14,27,0.85)'; rr(x, 2, 30, 124, 68, 34); x.fill(); x.strokeStyle = INK; x.lineWidth = 5; x.stroke(); x.fillStyle = INK; rr(x, 26, 56, 76, 16, 8); x.fill(); });
+        bar.position.set(0, -hh / 2 - 0.08, 0);
+        const dotM = glyph([0.1, 0.1], (x) => { x.fillStyle = INK; x.beginPath(); x.arc(64, 64, 52, 0, 7); x.fill(); x.strokeStyle = '#070b14'; x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(42, 42); x.lineTo(86, 86); x.moveTo(86, 42); x.lineTo(42, 86); x.stroke(); });
+        dotM.position.set(-0.33, -hh / 2 - 0.08, 0);
+        const corner = glyph([0.12, 0.12], (x) => { x.fillStyle = 'rgba(9,14,27,0.85)'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.strokeStyle = INK; x.lineWidth = 5; x.stroke(); x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(40, 40); x.lineTo(88, 88); x.moveTo(88, 60); x.lineTo(88, 88); x.lineTo(60, 88); x.moveTo(40, 68); x.lineTo(40, 40); x.lineTo(68, 40); x.stroke(); });
+        corner.position.set(ww / 2 + 0.01, -hh / 2 - 0.02, 0);
+        g.add(tip);
         g.add(bar, dotM, corner);
         let y0 = 0, p0 = 0, s0 = 1;
         // the patches that can be picked are larger than what is drawn, so each covers 3 degrees or more
-        w.targets.push(pointer.add({ object: bar, hw: 0.17, hh: 0.045, kind: 'bar', pri: 2, win: w, on: {
-          hover: lit(bar), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
+        w.targets.push(pointer.add({ object: bar, hw: 0.23, hh: 0.055, kind: 'bar', pri: 2, win: w, on: {
+          hover: lit(bar, ['Move', 'pinch, turn your head, let go']), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
           drag(d) { w.yaw = y0 + d.dyaw; w.pitch = Math.max(-50 * D, Math.min(50 * D, p0 + d.dpitch)); place(w); }, dragEnd: save } }));
-        w.targets.push(pointer.add({ object: dotM, hw: 0.045, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM), select() { close(w); } } }));
-        w.targets.push(pointer.add({ object: corner, hw: 0.05, hh: 0.05, kind: 'size', pri: 2, win: w, on: {
-          hover: lit(corner), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
+        w.targets.push(pointer.add({ object: dotM, hw: 0.06, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM, ['Close', 'pinch']), select() { close(w); } } }));
+        w.targets.push(pointer.add({ object: corner, hw: 0.065, hh: 0.065, kind: 'size', pri: 2, win: w, on: {
+          hover: lit(corner, ['Size', 'pinch, turn your head, let go']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
         w.targets.push(pointer.add({ object: panel, hw: ww / 2, hh: hh / 2, kind: 'panel', win: w, dwell: true, on: {
+          zone(hit) { const sp = spotAt(w, hit); return sp ? 's' + (w.spec.spots || []).indexOf(sp) : ''; }, /* (each switch or button is its own place to rest the ring on) */
           hover(on) { if (!on && w.hot) { w.hot = null; paint(w); } },
           move(hit) { const sp = spotAt(w, hit); if (sp !== w.hot) { w.hot = sp; paint(w); } },
           select(hit) { const sp = spotAt(w, hit); w.used = performance.now(); if (!sp) return; if (sp.slide) sp.slide(frac(w, sp, hit), w); else if (sp.select) sp.select(w); paint(w); },
@@ -1535,6 +1793,11 @@
         place(w);
         paint(w);
         save();
+        // it comes in softly, over a fifth of a second by the clock (a thing that pops into a moving view is easily missed)
+        { const t0 = performance.now(), mats = [panel, bar, dotM, corner].map((m) => [m.material, m.material.opacity]);
+          mats.forEach((r) => { r[0].opacity = 0; }); w.fadeIn = 0;
+          const step = () => { const f = Math.min(1, (performance.now() - t0) / 200); w.fadeIn = f; if (list.indexOf(w) < 0) return; mats.forEach((r) => { r[0].opacity = r[1] * f; }); if (f < 1) requestAnimationFrame(step); };
+          requestAnimationFrame(step); }
         if (o.sound && o.sound.snd.on && o.sound.ac) o.sound.tone('sine', 520, 780, 0.12, 0.14, { x: w.g.position.x, y: w.g.position.y, z: w.g.position.z });
         return w;
       },
@@ -1556,7 +1819,7 @@
         : e.kind === 'window' && (typeof e.app !== 'string' || !e.app) ? 'a window needs an app name'
         : '';
       if (why) { skipped.push({ index: i, name: e && e.name, why }); try { console.warn('apps.json: entry ' + i + ' left out (' + why + ')'); } catch (x) {} return; }
-      apps.push({ direct: e.direct === true, /* direct: picked, it opens at once, with no card first */ inside: e.inside === true, about: typeof e.about === 'string' ? e.about.trim().slice(0, 90) : '', name: e.name.trim().slice(0, 24), icon: typeof e.icon === 'string' && e.icon ? [...e.icon].slice(0, 2).join('') : e.name.trim()[0].toUpperCase(), kind: e.kind, url: e.url, app: e.app, color: /^#[0-9a-f]{6}$/i.test(e.color || '') ? e.color : '#35507a' });
+      apps.push({ direct: e.direct === true, /* direct: picked, it opens at once, with no card first */ inside: e.inside === true, about: typeof e.about === 'string' ? e.about.trim().slice(0, 90) : '', name: e.name.trim().slice(0, 24), icon: typeof e.icon === 'string' && e.icon ? [...e.icon].slice(0, 2).join('') : e.name.trim()[0].toUpperCase(), kind: e.kind, url: e.url, app: e.app, color: /^#[0-9a-f]{6}$/i.test(e.color || '') ? e.color : '#35507a', group: typeof e.group === 'string' && /^[a-z]{1,12}$/.test(e.group) ? e.group : '' /* (group: which set of tiles it sits with on a home that groups them; left out, a page goes with the games and a window with the tools) */ });
     });
     return { apps, skipped };
   };
@@ -1577,22 +1840,63 @@
   VRE.home = function (o) {
     const TILE = o.shape === 'tile';
     const R = o.R || 1.5, PER_ROW = o.perRow || (TILE ? 3 : 4), STEP = (TILE ? 16.2 : 11) * D, ROW = (TILE ? 11.6 : 11.5) * D, TOP = (o.pitch != null ? o.pitch : -1) * D, ICON = VRE.sizeAt(7, R) / 2;
-    const TW = VRE.sizeAt(15, R), TH = VRE.sizeAt(10.5, R);
+    const TW = VRE.sizeAt(15, R), TH = VRE.sizeAt(10.5, R), LIFT0 = o.lift || 0; let LIFT = LIFT0; /* (lift: if given, the tile aimed at comes this far towards you, in metres: real depth, seen by the two eyes. The home sets it from a button in Settings: api.setLift) */
     const card = (app) => {
       // a tile carries only what can be read at a glance: its sign, and its name in letters over two degrees tall
       const c = document.createElement('canvas'); c.width = 600; c.height = 420;
       const x = c.getContext('2d'), rr = (a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
-      const g = x.createLinearGradient(0, 0, 0, 420);
-      g.addColorStop(0, 'rgba(30,46,76,0.95)'); g.addColorStop(1, 'rgba(8,13,26,0.95)');
-      rr(5, 5, 590, 410, 40); x.fillStyle = g; x.fill(); x.lineWidth = 6; x.strokeStyle = 'rgba(233,238,245,0.5)'; x.stroke();
-      x.fillStyle = app.color; x.beginPath(); x.arc(300, 104, 74, 0, 7); x.fill();
-      x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 88px ' : '88px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 110);
-      x.font = '700 84px "Instrument Sans", system-ui, sans-serif';
+      // Glass, as far as a phone can afford it (2.31.0; after Apple's and Google's guidance for things that float in a
+      // room: see-through before solid, round before square, a light rim and a soft shadow for depth). The room is not
+      // blurred behind it: that would be a second pass over the camera's picture at every frame. It is tinted, lit from
+      // above and rimmed, and the words carry their own faint shadow so they stand clear of a bright room.
+      // (the colours, corners, rim and shadow come from the style in use: see VRE.styles)
+      const T = VRE.style.tile, IN = T.inset || 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = T.rad, tint = VRE.styleTint(app);
+      x.save(); x.shadowColor = T.shadow[0]; x.shadowBlur = T.shadow[1]; x.shadowOffsetY = T.shadow[2]; rr(IN, IN, CW, CH, RAD); x.fillStyle = T.shadow[3]; x.fill(); x.restore();
+      const body = T.body(app), g = x.createLinearGradient(0, IN, 0, IN + CH);
+      g.addColorStop(0, body[0]); g.addColorStop(1, body[1]);
+      rr(IN, IN, CW, CH, RAD); x.fillStyle = g; x.fill();
+      if (T.sheen) { x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore(); }
+      { const rc = T.rimApp ? [tint, tint, tint] : T.rim, rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, rc[0]); rim.addColorStop(0.5, rc[1]); rim.addColorStop(1, rc[2]);
+        x.save(); if (T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow; } rr(IN + 2, IN + 2, CW - 4, CH - 4, Math.max(2, RAD - 2)); x.lineWidth = T.rimW; x.strokeStyle = rim; x.stroke(); x.restore(); }
+      if (T.layout === 'big') { // the sign leads, large; the name follows, one size and one weight for every tile
+        const key = VRE.icons ? VRE.icons.keyOf(app) : '', cy = IN + CH * 0.40;
+        if (!key || !VRE.icons.draw(x, key, 300, cy, T.iconSize || 1.4, T.icon(app), T.iconW)) { x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 120px ' : '120px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, cy + 6); } // (an app with no drawing of ours keeps its own sign)
+        const FACE2 = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW2 = CW - 44, nm = T.short ? T.short(app.name) : app.name;
+        x.font = T.nameWeight + ' ' + T.nameSize + 'px ' + FACE2;
+        const wd2 = x.measureText(nm).width, px2 = wd2 > AW2 ? Math.max(44, Math.floor((T.nameSize * AW2) / wd2)) : T.nameSize; // (only a name too long even when shortened is set smaller)
+        c.fit = px2; c.icon = key; c.label = nm; c.face = T.nameWeight + ' ' + FACE2; x.font = T.nameWeight + ' ' + px2 + 'px ' + FACE2; if (VRE.type) VRE.type.track(x, -0.01);
+        x.fillStyle = T.text; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = T.textShadow; x.shadowBlur = 6; x.shadowOffsetY = 2;
+        x.fillText(nm, 300, IN + CH * 0.81); x.shadowColor = 'transparent'; if (VRE.type) VRE.type.track(x, 0);
+        return VRE.sharp(new THREE.CanvasTexture(c));
+      }
+      x.fillStyle = T.disc(app); x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
+      if (T.discHi) { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,' + T.discHi + ')'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); }
+      if (T.discRing || T.discApp) { x.save(); if (T.discApp && T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow * 0.7; } x.lineWidth = T.discApp || 3; x.strokeStyle = T.discApp ? tint : T.discRing; x.stroke(); x.restore(); }
+      x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = (/[\u0000-ÿ]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 122);
+      x.fillStyle = T.text;
+      /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
+      const FACE = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW = CW - 56, WT = '600 '; /* (names in semibold: the heaviest weight filled in and ran together through the lenses) */
+      x.font = WT + '84px ' + FACE;
       const words = app.name.split(' '); let l1 = '', l2 = '';
-      words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < 560) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
-      x.fillText(l1, 300, l2 ? 250 : 296, 570); if (l2) x.fillText(l2, 300, 342, 570);
+      words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < AW) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
+      const widest = Math.max(x.measureText(l1).width, x.measureText(l2).width), px = Math.max(60, Math.min(84, Math.floor((84 * AW) / Math.max(1, widest))));
+      c.fit = px; c.face = WT + FACE; x.font = WT + px + 'px ' + FACE;
+      x.shadowColor = T.textShadow; x.shadowBlur = 8; x.shadowOffsetY = 2;
+      x.fillText(l1, 300, l2 ? 252 : 292, AW + 30); if (l2) x.fillText(l2, 300, 252 + px * 1.06, AW + 30);
+      x.shadowColor = 'transparent';
       return VRE.sharp(new THREE.CanvasTexture(c));
+    };
+    // what you are aiming at wears an outline (after Google's guidance for glasses: an outline says "this one" more
+    // plainly than a change of size, and the name on the tile does not move). One picture, shared by every tile.
+    let rimTex = null;
+    const outlineTex = () => {
+      if (rimTex) return rimTex;
+      const c = document.createElement('canvas'); c.width = 600; c.height = 420;
+      const x = c.getContext('2d'), IN = VRE.style.tile.inset || 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = VRE.style.tile.rad, OL = VRE.style.tile.outline;
+      x.beginPath(); x.moveTo(IN + RAD, IN); x.arcTo(IN + CW, IN, IN + CW, IN + CH, RAD); x.arcTo(IN + CW, IN + CH, IN, IN + CH, RAD); x.arcTo(IN, IN + CH, IN, IN, RAD); x.arcTo(IN, IN, IN + CW, IN, RAD); x.closePath();
+      x.shadowColor = OL[1]; x.shadowBlur = 12; x.lineWidth = 9; x.strokeStyle = OL[0]; x.stroke();
+      return (rimTex = VRE.sharp(new THREE.CanvasTexture(c)));
     };
     const g = new THREE.Group(), icons = [];
     o.scene.add(g);
@@ -1612,13 +1916,34 @@
     // place it left. A pinch without a turn of the head is still a pick. The order is kept on this phone.
     const MOVE = !!o.movable, orderKey = o.key || 'vrHomeOrder';
     if (MOVE) { const saved = store.get(orderKey, []); if (Array.isArray(saved) && saved.length) o.apps = o.apps.slice().sort((a, b) => { const x = saved.indexOf(a.name), y = saved.indexOf(b.name); return (x < 0 ? 1e3 : x) - (y < 0 ? 1e3 : y); }); }
+    // Groups (2.43.0; the design pass, after Mueller-Brockmann's grids and the Gestalt rule that like things sit
+    // together): o.groups = [{ id, label }, ...] sets the tiles out group by group, each under its own small heading,
+    // each group's tiles in a row of their own (wrapping at o.groupRow, four to begin with). A tile's group is the one
+    // its app names, or by its kind: a page goes with the first group, a window with the second. Tiles are moved about
+    // within their own group. With no groups given, the tiles fill one grid as before.
+    const GROUPS = Array.isArray(o.groups) && o.groups.length ? o.groups : null, G_ROW = o.groupRow || 4, HEAD = (o.headDeg || 3.6) * D;
+    const groupOf = (app) => { if (!GROUPS) return 0; const k = GROUPS.findIndex((gr) => gr.id === app.group); return k >= 0 ? k : Math.min(GROUPS.length - 1, app.kind === 'page' ? 0 : 1); };
+    if (GROUPS) o.apps = o.apps.map((a, k) => [a, k]).sort((p, q) => groupOf(p[0]) - groupOf(q[0]) || p[1] - q[1]).map((p) => p[0]); // (group by group, each in the order it had)
+    const SLOTS = [], HEADS = [];
+    if (GROUPS) {
+      const counts = GROUPS.map((gr, k) => o.apps.filter((a) => groupOf(a) === k).length), rowsOf = (n) => Math.ceil(n / G_ROW);
+      const total = counts.reduce((t, n) => t + (n ? HEAD + rowsOf(n) * ROW : 0), 0);
+      let at = TOP + total / 2; // (the whole block is centred where the plain grid was)
+      counts.forEach((n, k) => {
+        if (!n) return;
+        HEADS.push({ k, label: GROUPS[k].label, pitch: at - HEAD / 2 }); at -= HEAD;
+        for (let r = 0; r < rowsOf(n); r++) { const inRow = Math.min(G_ROW, n - r * G_ROW); for (let c = 0; c < inRow; c++) SLOTS.push({ yaw: (c - (inRow - 1) / 2) * STEP, pitch: at - ROW / 2, g: k }); at -= ROW; }
+      });
+    }
     const rows = Math.ceil(o.apps.length / PER_ROW);
     const slot = (i) => { // where the i-th place on the grid is
+      if (GROUPS) return SLOTS[i];
       const r = Math.floor(i / PER_ROW), inRow = Math.min(PER_ROW, o.apps.length - r * PER_ROW), k = i - r * PER_ROW;
       return { yaw: (k - (inRow - 1) / 2) * STEP, pitch: TOP - r * ROW + ((rows - 1) * ROW) / 2 };
     };
     const put = (ic, yaw, pitch) => { ic.yaw = yaw; ic.pitch = pitch; ic.holder.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R, -Math.cos(yaw) * Math.cos(pitch) * R); ic.holder.lookAt(0, 0, 0); ic.holder.updateMatrixWorld(true); };
-    const api = { moves: 0 };
+    const api = { moves: 0, locked: false };
+    const openOne = (app) => { if (o.onOpen) o.onOpen(app); if (app.kind === 'page') { if (o.onPage) o.onPage(VRE.fromHome(app.url), app); else location.assign(VRE.fromHome(app.url)); } else if (o.onWindow) o.onWindow(app); }; /* (onOpen: told of every app opened, whichever kind: for "Continue") */
     o.apps.forEach((app, i) => {
       const { yaw, pitch } = slot(i);
       const m = new THREE.Mesh(TILE ? new THREE.PlaneGeometry(TW, TH) : new THREE.CircleGeometry(ICON, 48), new THREE.MeshBasicMaterial({ map: TILE ? card(app) : disc(app), transparent: true, depthTest: false, depthWrite: false }));
@@ -1631,24 +1956,27 @@
       VRE.drawText(label, [app.name], { bg: false });
       label.visible = !TILE; // a tile carries its own name
       holder.add(m, label);
+      const rimM = TILE ? new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshBasicMaterial({ map: outlineTex(), transparent: true, depthTest: false, depthWrite: false })) : null;
+      if (rimM) { rimM.renderOrder = 26; rimM.visible = false; holder.add(rimM); }
       g.add(holder);
       const t = o.pointer.add({ object: m, hw: TILE ? TW / 2 : ICON * 1.08, hh: TILE ? TH / 2 : ICON * 1.08, round: !TILE, kind: 'icon', pri: 1, app, on: {
-        hover(on) { m.scale.setScalar(on ? (TILE ? 1.08 : 1.16) : 1); m.material.color.setScalar(on || !TILE ? 1 : 0.9); label.material.opacity = on ? 1 : 0.8; },
-        select() { if (app.kind === 'page') { if (o.onPage) o.onPage(VRE.fromHome(app.url), app); else location.assign(VRE.fromHome(app.url)); } else if (o.onWindow) o.onWindow(app); },
+        hover(on) { m.scale.setScalar(on ? (TILE ? (LIFT ? 1 : 1.03) : 1.16) : 1); if (TILE && LIFT) { m.position.z = on ? LIFT : 0; m.updateMatrixWorld(true); } if (rimM) { rimM.visible = on; rimM.scale.setScalar(on && !LIFT ? 1.03 : 1); rimM.position.z = on ? LIFT : 0; } m.material.color.setScalar(on || !TILE ? 1 : 0.92); label.material.opacity = on ? 1 : 0.8; },
+        select() { openOne(app); },
       } });
       label.material.opacity = 0.8;
-      if (TILE) m.material.color.setScalar(0.9);
-      const ic = { app, mesh: m, holder, target: t, yaw, pitch, slot: i };
+      if (TILE) m.material.color.setScalar(0.92);
+      const ic = { app, mesh: m, rim: rimM, holder, target: t, yaw, pitch, slot: i };
       icons.push(ic);
       if (MOVE) {
         let y0 = 0, p0 = 0;
-        t.on.dragStart = () => { y0 = ic.yaw; p0 = ic.pitch; m.renderOrder = 27; holder.scale.setScalar(1.12); }; // lifted a little, and drawn over the others
-        t.on.drag = (d) => put(ic, y0 + d.dyaw, Math.max(-55 * D, Math.min(55 * D, p0 + d.dpitch)));
+        t.on.dragStart = () => { if (api.locked) return; y0 = ic.yaw; p0 = ic.pitch; m.renderOrder = 27; holder.scale.setScalar(1.12); }; // lifted a little, and drawn over the others
+        t.on.drag = (d) => !api.locked && put(ic, y0 + d.dyaw, Math.max(-55 * D, Math.min(55 * D, p0 + d.dpitch)));
         t.on.dragEnd = () => {
+          if (api.locked) return;
           m.renderOrder = 25; holder.scale.setScalar(1);
           // the nearest place on the grid; whoever is there swaps with this one
           let best = ic.slot, bd = Infinity;
-          for (let j = 0; j < icons.length; j++) { const q = slot(j), dd = Math.hypot((q.yaw - ic.yaw) * Math.cos(ic.pitch), q.pitch - ic.pitch); if (dd < bd) { bd = dd; best = j; } }
+          for (let j = 0; j < icons.length; j++) { const q = slot(j); if (GROUPS && q.g !== slot(ic.slot).g) continue; /* (a tile stays in its own group) */ const dd = Math.hypot((q.yaw - ic.yaw) * Math.cos(ic.pitch), q.pitch - ic.pitch); if (dd < bd) { bd = dd; best = j; } }
           const other = icons.find((x) => x.slot === best);
           if (other && other !== ic) { other.slot = ic.slot; const q = slot(other.slot); put(other, q.yaw, q.pitch); api.moves++; }
           ic.slot = best;
@@ -1658,6 +1986,15 @@
         };
       }
     });
+    // each group's heading: small, quiet words above its row
+    const headDraw = (m, label) => { const u = m.userData, x = u.x; x.clearRect(0, 0, u.c.width, u.c.height); x.font = VRE.type ? VRE.type.font(600, 62) : '600 62px system-ui, sans-serif'; if (VRE.type) VRE.type.track(x, 0.12); /* (62 of the sign's 90: letters 2.3 degrees tall, the least that reads through the lenses) */ x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = (VRE.style.tile.head || VRE.style.win.ink); x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 6; x.fillText(label.toUpperCase(), u.c.width / 2, u.c.height / 2 + 2); x.shadowColor = 'transparent'; if (VRE.type) VRE.type.track(x, 0); u.tex.needsUpdate = true; u.last = label; }; // (small capitals, spaced out, in the style's own ink: gold is kept for the tile aimed at)
+    const heads = HEADS.map((h) => { const m = VRE.textPlane(VRE.sizeAt(22.67, R), VRE.sizeAt(3.4, R), 600, 90); headDraw(m, h.label); m.material.opacity = 0.7; m.renderOrder = 24;
+      m.position.set(0, Math.sin(h.pitch) * R, -Math.cos(h.pitch) * R); m.lookAt(0, 0, 0); g.add(m); return { label: h.label, pitch: h.pitch, mesh: m, k: h.k }; });
+    Object.assign(api, { heads, groups: GROUPS ? GROUPS.map((gr) => gr.id) : null, groupOf: (app) => (GROUPS ? GROUPS[groupOf(app)].id : '') });
+    Object.assign(api, { setLift(v) { icons.forEach((ic) => { if (ic.target.on.hover) ic.target.on.hover(false); }); LIFT = v || 0; return LIFT; }, get lift() { return LIFT; } });
+    // the style was changed: every tile's picture is drawn again in it, and the outline with them
+    api.restyle = () => { const old = rimTex; rimTex = null; icons.forEach((ic) => { if (!TILE) { const lb = ic.holder.children.find((ch) => ch.userData && ch.userData.c); if (lb) { lb.userData.last = ''; VRE.drawText(lb, [ic.app.name], { bg: false }); } return; } /* (a round icon's name is a sign beneath it: written again, in the lettering now in use) */ const was = ic.mesh.material.map; ic.mesh.material.map = card(ic.app); ic.mesh.material.needsUpdate = true; if (was) was.dispose(); if (ic.rim) { ic.rim.material.map = outlineTex(); ic.rim.material.needsUpdate = true; } }); if (old) old.dispose(); heads.forEach((h) => headDraw(h.mesh, h.label)); };
+    api.kit = { put, card, outline: outlineTex, TW, TH, STEP, ROW, TH_DEG: 10.5 * D, pointer: o.pointer, open: openOne }; /* (what another way of setting the tiles out needs: see 17-wall.js) */
     Object.assign(api, { group: g, icons, R, slot, show(on) { g.visible = on; }, order: () => icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name) });
     Object.defineProperty(api, 'shown', { get: () => g.visible });
     return api;
@@ -1719,6 +2056,8 @@
       },
       // dark(true): a completely black surrounding, for watching a video with nothing else in sight; dark(false): back to the dial's setting
       dark(on) { P.dark = !!on; this.set(P.value); return P.dark; },
+      get isDark() { return !!P.dark; },
+      get view() { return { across: P.across, w: P.w, h: P.h, turn: P.turn, live: P.live, zoom: P.zoom || 1 }; }, /* (what the camera's picture covers: for placing what is recognised in it) */
       // the camera's view across, in degrees (the widest lens is about 100, the ordinary one about 68), and whether the
       // picture is turned a quarter with the phone (rotation lock)
       update(turnDeg) {
@@ -1742,6 +2081,56 @@
     };
     api.set(o.value != null ? o.value : 0);
     return api;
+  };
+
+  // ---------- the floor: lines of equal distance ----------
+  // A flat picture has no depth; a floor with lines on it has. The lines here are level sets: each joins the places
+  // that are the same distance from something. With a room measured (three or more corners marked at the foot of the
+  // walls), that something is the nearest wall: the walls themselves are drawn, and inside them a line every half
+  // metre in from the walls, like the contours of a map. With no room measured, it is you: rings every half metre
+  // out from where you stand. The lines lie at floor height (your eye height below the eyes), so the two eyes see
+  // them running away at their true distances, and what floats in the room is seen to float above a floor.
+  // floor.dist(x, z) is the rule itself: inside the marks, how far to the nearest wall; outside them, the same with
+  // a minus sign; with no room, how far from you.
+  VRE.floor = function (o) {
+    const N = o.px || 1024, c = document.createElement('canvas'); c.width = c.height = N;
+    const x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    mesh.rotation.x = -Math.PI / 2; mesh.renderOrder = -5; mesh.frustumCulled = false; mesh.visible = false; o.scene.add(mesh);
+    const F = { mesh, canvas: c, h: 1.2, pts: [], ext: 4.2, step: o.step || 0.5, drawn: 0, ms: 0 };
+    F.dist = (px, pz) => {
+      const P = F.pts; if (P.length < 3) return Math.sqrt(px * px + pz * pz);
+      let best = 1e9, inside = false;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+        const a = P[j], b = P[i], ex = b.x - a.x, ez = b.z - a.z, t = Math.max(0, Math.min(1, ((px - a.x) * ex + (pz - a.z) * ez) / (ex * ex + ez * ez || 1)));
+        const dx = px - a.x - ex * t, dz = pz - a.z - ez * t, d = dx * dx + dz * dz; if (d < best) best = d;
+        if ((a.z > pz) !== (b.z > pz) && px < ((b.x - a.x) * (pz - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+      }
+      return inside ? Math.sqrt(best) : -Math.sqrt(best);
+    };
+    F.set = (h, pts) => {
+      const t0 = performance.now();
+      F.h = h || 1.2; F.pts = (pts || []).map((q) => ({ x: q.x, z: q.z })); const room = F.pts.length >= 3;
+      F.ext = room ? Math.min(9, Math.max(1.5, ...F.pts.map((q) => Math.max(Math.abs(q.x), Math.abs(q.z)))) + 0.3) : 4.2;
+      const img = x.createImageData(N, N), px = img.data, E = F.ext, S = F.step, SIG = 0.022;
+      for (let j = 0; j < N; j++) {
+        const wz = ((j + 0.5) / N - 0.5) * 2 * E; // (the top of the picture is straight ahead)
+        for (let i = 0; i < N; i++) {
+          const wx = ((i + 0.5) / N - 0.5) * 2 * E, d = F.dist(wx, wz), k = (j * N + i) * 4;
+          let a = 0, r = 190, g = 222, b = 255;
+          if (room) {
+            if (d > -0.035) { const m = d - Math.floor(d / S) * S, e = Math.min(m, S - m); a = 0.06 + 0.5 * Math.exp(-(e * e) / (SIG * SIG));
+              if (Math.abs(d) < 0.035) { a = 0.9; r = 255; g = 216; b = 138; } } // (the walls themselves, in the gold of the posts)
+          } else if (d > 0.45 && d < E - 0.05) { const m = d - Math.floor(d / S) * S, e = Math.min(m, S - m); a = 0.55 * Math.exp(-(e * e) / (SIG * SIG)) * (1 - d / E); } // (rings, fainter further out; none under your feet)
+          px[k] = r; px[k + 1] = g; px[k + 2] = b; px[k + 3] = Math.round(a * 255);
+        }
+      }
+      x.putImageData(img, 0, 0); tex.needsUpdate = true;
+      mesh.scale.set(2 * E, 2 * E, 1); mesh.position.set(0, -F.h, 0); mesh.updateMatrixWorld(true);
+      F.drawn++; F.ms = performance.now() - t0; return F;
+    };
+    F.show = (on) => { mesh.visible = !!on; };
+    return F;
   };
 
   // ---------- the shell: everything a spatial page needs, in one call ----------
@@ -1790,7 +2179,8 @@
     const { lens, lensRender } = VRE.lens({ renderer, scene, camera, stereo });
     const sound = VRE.sound(camera);
     const vid = $('vreVid'), info = {};
-    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0] };
+    const hand = { seen: false, pinch: false, looks: 0, found: 0, t: 0, count: 0, tally: [0, 0, 0], gesture: '', gestures: {}, get two() { return two; } };
+    const gestHold = VRE.gestureHold({ ms: 600 });
     // How many hands are in view: none, one or two. Kept for every look, whoever asked for it (this page or a game it
     // lent the finder to, and counted before a game is handed only its one hand): hand.count is the latest answer,
     // hand.tally how many looks found none, one and two.
@@ -1908,18 +2298,46 @@
       try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
-      const all = (res && res.landmarks) || [], pi = hands.pick(all, hand.at), lm = all[pi];
+      const all = (res && res.landmarks) || []; let pi = hands.pick(all, hand.at);
+      if (twoOn() && all.length === 2 && !hand.pinch && !two.stretch) pi = all[0][9].x > all[1][9].x ? 0 : 1; /* (two hands, each with its own order: the one on the right is the one that picks) */
+      const lm = all[pi];
       hands.roiAfter(lm, all);
+      hand.all = all; hand.worlds = (res && res.worldLandmarks) || []; hand.allAt = now; /* (every hand of this look, in whole-picture terms: for a page that gives each hand its own cursor) */
       counted(all.length);
       if (lm) hand.at = { x: lm[9].x, y: lm[9].y };
       const took = performance.now() - t0;
       hand.lookMs = (hand.lookMs || took) + (took - (hand.lookMs || took)) * 0.1; hand.lookN = (hand.lookN || 0) + 1;
       dev.saw(lm, 'home', took);
-      if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); return; }
+      { const gs = hands.gestures, g1 = gs && gs.on && lm ? gs.all[pi] : null; hand.gesture = g1 ? g1.name : ''; const fired = gs && gs.on ? gestHold.feed(g1 ? g1.name : '', g1 ? g1.score : 0, now) : null; if (fired) { hand.gestures[fired] = (hand.gestures[fired] || 0) + 1; if (o.onGesture) o.onGesture(fired); } } /* (a hand shape held for six tenths of a second is an order, given once) */
+      if (!lm) { hand.seen = false; hand.pinch = pinch.feed(null); twoStep(now, all, pi, res); return; }
       const how = guard.sighting(now, lm[8].x, lm[8].y, Math.hypot(lm[5].x - lm[17].x, lm[5].y - lm[17].y));
       if (how === 'doubt') return; // a sighting that jumped: not believed, the hand is where it was
       hand.found++; hand.seen = true; hand.t = now;
       hand.pinch = pinch.feed((res.worldLandmarks && res.worldLandmarks[pi]) || lm);
+      twoStep(now, all, pi, res);
+    }
+    // Two hands, each with its own order (o.twoHands() says whether; the head still does all the aiming). With both
+    // hands in the picture, the right-hand one is the one that picks, as one hand does alone. The other one's pinch,
+    // made and let go, is a second order (o.onSecond: the home goes back with it). Both pinched at once is a stretch:
+    // o.onStretch(ratio, 'start' | 'move' | 'end'), the ratio being how far apart the hands are against how far they
+    // were when the second pinch closed; pull them apart to make a thing larger, bring them together to make it
+    // smaller. A stretch takes the pinch away from the ring, so nothing is picked or dragged by it, and the picking
+    // hand must open before it can pick again.
+    const two = { seen: false, pinch: false, stretch: false, hold: false, used: false, t0: 0, d0: 0, ratio: 1, backs: 0, stretches: 0 }, pinch2 = VRE.pinch();
+    const twoOn = () => !!(o.twoHands && o.twoHands());
+    function twoStep(now, all, pi, res) {
+      const on = twoOn() && all.length === 2 && !!all[pi], was = two.pinch, oi = 1 - pi;
+      if (!hand.pinch) two.hold = false;
+      two.seen = on;
+      two.pinch = pinch2.feed(on ? (res.worldLandmarks && res.worldLandmarks[oi]) || all[oi] : null);
+      if (!on) { if (two.stretch) { two.stretch = false; if (o.onStretch) o.onStretch(two.ratio, 'end'); } two.used = true; return; } // (the other hand gone from sight: whatever it was doing is dropped, and is no order)
+      if (two.pinch && !was) { two.t0 = now; two.used = false; }
+      if (two.pinch && hand.pinch) {
+        const d = Math.hypot(all[pi][9].x - all[oi][9].x, all[pi][9].y - all[oi][9].y) || 1e-6;
+        if (!two.stretch) { two.stretch = true; two.hold = true; two.used = true; two.d0 = d; two.ratio = 1; two.stretches++; pointer.cancel(); if (o.onStretch) o.onStretch(1, 'start'); }
+        else { two.ratio += (d / two.d0 - two.ratio) * 0.4; if (o.onStretch) o.onStretch(two.ratio, 'move'); } // (eased: the hands' places tremble)
+      } else if (two.stretch) { two.stretch = false; if (o.onStretch) o.onStretch(two.ratio, 'end'); }
+      if (!two.pinch && was && !two.used && now - two.t0 < 1500) { two.backs++; if (o.onSecond) o.onSecond(); } // (made and let go within a second and a half, with no stretch: the second order)
     }
     function frame(now) {
       if (!S.on) return;
@@ -1948,7 +2366,7 @@
       if (S.hands && !S.handsOff) { lookForHand(now); if (hand.seen && now - hand.t > 500) { hand.seen = false; hand.pinch = pinch.feed(null); } }
       else if (hand.seen || hand.pinch) { hand.seen = false; hand.pinch = pinch.feed(null); }
       if (S.counting) VRE.drawText(noteM, ['Put the phone in the viewer', 'Starting in ' + Math.max(1, Math.ceil((S.count - now) / 1000))]);
-      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
+      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch && !two.hold, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
       if (sound.listen) sound.listen();
       if (o.onFrame) o.onFrame(now, Math.min(0.1, gap / 1000), sh);
       const w = S.w, h = S.h;
@@ -1967,6 +2385,9 @@
       get hands() { return hands; },
       // hand control at home, on or off (kept for next time under the key given, if any)
       cameraFace, // cameraFace(true): the front camera; (false): the back one; (): which is in use. Answers once the switch is made.
+      // hand shapes as orders: gestures(true) asks the hand finder to name them too (see VRE.hands), gestures(false) stops it; (): are they on. o.onGesture(name) is called for a shape held.
+      async gestures(on) { if (on != null && hands && hands.setGestures) { await hands.setGestures(on); gestHold.reset(); if (!on) hand.gesture = ''; } return !!(hands && hands.gestures && hands.gestures.on); },
+      get gestureErr() { return (hands && hands.gestures && hands.gestures.err) || ''; },
       handControl(on, key) { if (on != null) { S.handsOff = !on; if (key) store.set(key, !!on); } return !!S.hands && !S.handsOff; },
       // Start. The sound is woken and the motion question asked at once, from the press itself; the camera comes after.
       async start() {
@@ -2013,7 +2434,7 @@
         const fr = document.createElement('iframe');
         fr.allow = 'camera; microphone; gyroscope; accelerometer; magnetometer; xr-spatial-tracking; autoplay; fullscreen; screen-wake-lock';
         fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;opacity:0;pointer-events:none';
-        const G = (S.game = { frame: fr, url, shown: false, t0: performance.now() });
+        const G = (S.game = { frame: fr, url, shown: false, t0: performance.now(), lookDown: true }); // (lookDown: does looking at your feet go home from this page; see VRE_HOST.lookDown)
         // The way home from inside a game, without taking the viewer off, the same in every game and at any moment:
         // look down at your feet and keep looking for a second and a half, or hold the viewer's button for as long.
         // A card in each eye says so when the game starts, and fills while you do either. (After a round a game waits
@@ -2027,11 +2448,11 @@
           const t = performance.now();
           head.apply(); // (nothing is drawn here meanwhile; this only reads which way the head is turned)
           const pitch = Math.asin(Math.max(-1, Math.min(1, wf.set(0, 0, -1).applyQuaternion(camera.quaternion).y))) / D;
-          downSince = pitch < LOOK_DOWN ? downSince || t : 0;
+          downSince = G.lookDown && pitch < LOOK_DOWN ? downSince || t : 0;
           const held = Math.max(downSince ? t - downSince : 0, pressSince ? t - pressSince : 0);
           if (held >= HOLD_MS) return window.VRE_HOST && window.VRE_HOST.back();
           if (held > 250) card('Going home\u2026', held / HOLD_MS);
-          else if (t < hintUntil) card('To go home: look down at your feet, or hold the button', null);
+          else if (t < hintUntil) card(G.lookDown ? 'To go home: look down at your feet, or hold the button' : 'To go home: hold the button', null);
           else card('', 0);
         };
         const press = () => { pressSince = performance.now(); }, lift = () => { pressSince = 0; };
@@ -2068,7 +2489,7 @@
           };
           const real = () => hands.lm;
           const mk = (both) => {
-            const L = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource,
+            const L = { handSys: hands.handSys, errText: hands.errText, loadHands: async () => {}, handSwap: hands.handSwap, roi: hands.roi, roiSource: hands.roiSource, pick: hands.pick, count: both ? 2 : 1, /* (pick and count: what a page's own finder has, so a page written for its own works with the lent one) */
               roiAfter(lm, all) { if (both) hands.roi.two = true; hands.roiAfter(lm, both ? all : null); if (lm) lastAt = { x: lm[9].x, y: lm[9].y }; dev.saw(lm, 'game', took); } }; // (the dev view is told what each look found, whoever asked for it)
             Object.defineProperty(L, 'lm', { get() { return real() ? { detectForVideo: (src) => look(src, both), close() {} } : null; } });
             Object.defineProperty(L, 'looks', { get: () => lent.looks });
@@ -2090,6 +2511,12 @@
           stream: S.stream ? { active: true, id: S.stream.id, lent: true, getTracks: () => [], getAudioTracks: () => [], getVideoTracks: () => S.stream.getVideoTracks().map((t) => ({ label: t.label, kind: t.kind, readyState: t.readyState, getSettings: () => t.getSettings(), getCapabilities: () => (t.getCapabilities ? t.getCapabilities() : {}), applyConstraints: async () => {}, stop() {} })) } : null,
           audio: sound.ac, info,
           ready: show,
+          // For a page in which looking down is part of its use (a sky all round you, the ground under your feet):
+          // lookDown(false) and looking at your feet no longer goes home from this page; holding the button still
+          // does, and the card says only that. lookDown(true) puts it back; lookDown() changes nothing. All three
+          // answer with what is now in force. It belongs to this one running of this one page: the next page begins
+          // with it on, and a call from a page that is no longer the one running changes nothing (and is told "on").
+          lookDown(on) { if (S.game !== G) return true; if (on != null) { G.lookDown = !!on; if (!G.lookDown) downSince = 0; } return G.lookDown; },
           back() {
             if (S.game !== G) return;
             window.removeEventListener('deviceorientation', pass);
@@ -2135,6 +2562,8 @@
   //   Head: the ring is the brush tip. Pinch and turn your head. No arm travel at all.
   //   Hand: the pinching fingers are the brush. The middle of the camera's picture is spread over the whole sheet,
   //         so a small movement of the hand covers it; a gold dot on the sheet shows where the brush is.
+  //   Both: each hand is a brush of its own (VRE.handCursors says which is which): a gold dot for the right hand, a
+  //         blue one for the left; each draws while its own fingers are pinched, so two lines can be drawn at once.
   // The tools are picked the usual way, by ring and pinch: eight colours, three widths, Eraser, Undo, Clear, Head or
   // Hand, Close. What is drawn is kept as strokes (so Undo is exact), for as long as the page stays open.
   //   const paint = VRE.paint({ onChange });   onChange(open): the sheet was opened or closed
@@ -2144,7 +2573,7 @@
     let sh = null, target = null;
     const PW = 1200, PH = 720, BAR = 170, CW = PW, CH = PH + BAR, MW = 1.5, MH = MW * CH / CW; // the sheet in points; the whole board in points and in metres
     const COLS = ['#111111', '#d62828', '#f77f00', '#fcbf49', '#2a9d8f', '#1d6fa5', '#6a4c93', '#ffffff'], SIZES = [6, 14, 30];
-    const S = { on: false, mode: store.get('vrPaintMode', 'head') === 'hand' ? 'hand' : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0 };
+    const S = { on: false, mode: ['hand', 'both'].indexOf(store.get('vrPaintMode', 'head')) >= 0 ? store.get('vrPaintMode', 'head') : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0, aim: store.get('vrPaintAim', 'spread') === 'finger' ? 'finger' : 'spread' };
     const c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const x = c.getContext('2d'), tex = VRE.sharp(new THREE.CanvasTexture(c));
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: tex, transparent: false, depthTest: false, depthWrite: false }));
@@ -2152,12 +2581,49 @@
     const dot = new THREE.Mesh(new THREE.RingGeometry(0.008, 0.013, 24), new THREE.MeshBasicMaterial({ color: 0xffb000, depthTest: false, depthWrite: false, transparent: true }));
     dot.renderOrder = 29; dot.visible = false;
     const g = new THREE.Group(); g.add(mesh); g.add(dot); g.visible = false;
+    // both hands: a cursor, a pinch, a dot and a stroke of its own for each
+    const HC = VRE.handCursors(), B = {};
+    ['L', 'R'].forEach((id) => { const d = new THREE.Mesh(new THREE.RingGeometry(0.008, 0.013, 24), new THREE.MeshBasicMaterial({ color: id === 'R' ? 0xffb000 : 0x3aa0ff, depthTest: false, depthWrite: false, transparent: true })); d.renderOrder = 29; d.visible = false; g.add(d); B[id] = { id, dot: d, pd: VRE.pinch(), pinch: false, seen: false, hx: 0.5, hy: 0.5, cur: null, last: null }; });
+    // Where a hand is on the sheet (2.39.0; the phone, 29 Nov 2026: "too jumpy or too big"). The hand's place in the
+    // camera's picture is spread over the sheet: the middle SPAN of the picture is the whole sheet. It was six tenths,
+    // so a hand's width of movement crossed a sixth of the sheet; it is now eight and a half tenths (three tenths
+    // less brush for the same hand). And each sighting is cleaned before it is used (VRE.steady: the middle of the
+    // last three, then a filter that is heavy while the hand is slow, for a steady line, and light while it is
+    // fast, so a quick stroke is not left behind), where before it was only eased by a fixed part at each picture.
+    // (The reach can be changed on the phone: the home's Tuning window, VRE.tune 'reach'. It is asked for each time a
+    // hand is placed; a span given when the sheet was made comes before it, and 0.85 stands when nothing was changed.)
+    const SPAN = o.span || 0.85, span = () => (o.span || !VRE.tune ? SPAN : VRE.tune.get('reach')), onSheet = (u) => { const s = span(); return Math.max(0, Math.min(1, (u - (1 - s) / 2) / s)); };
+    const mkSteady = () => ({ x: VRE.steady(1.3, 6), y: VRE.steady(1.3, 6) }), ST = { one: mkSteady(), L: mkSteady(), R: mkSteady() };
+    // Where the hand is on the sheet, two ways (S.aim):
+    //   'spread'  the middle SPAN of the camera's picture is the whole sheet (above): a place for the hand, not a sight of it.
+    //   'finger'  the brush is where the finger is SEEN to be on the sheet (2.40.0). The fingertip's place in the
+    //             camera's picture is a direction from the head (the picture's view across, in degrees, sets the
+    //             scale: tan of half of it is half the picture's width); that line of sight is followed to the
+    //             sheet, and the brush is where it lands. The room is drawn by the same directions, and the lenses
+    //             bend both alike (the engine's lens fitting is the bending of light at the lens, as Google measured
+    //             it for this viewer, applied to the whole view), so the dot sits on the finger you see. It is off by
+    //             the few centimetres between the phone's camera and your eyes. Off the sheet's edge, no brush.
+    const fa = new THREE.Vector3(), fb = new THREE.Vector3(), finv = new THREE.Matrix4();
+    const fingerAt = (u, v) => {
+      const V = o.view && o.view(); if (!V || !sh || !(V.w > 0) || !(V.h > 0)) return null;
+      const k = 2 * Math.tan(((V.across || 68) * D) / 2); let dx = (u - 0.5) * k, dy = (0.5 - v) * k * (V.h / V.w);
+      if (V.turn) { const a = V.turn * D, cs = Math.cos(a), sn = Math.sin(a), ox = dx; dx = ox * cs - dy * sn; dy = ox * sn + dy * cs; }
+      sh.camera.updateMatrixWorld(); finv.copy(mesh.matrixWorld).invert();
+      fa.set(0, 0, 0).applyMatrix4(sh.camera.matrixWorld); fb.set(dx, dy, -1).applyMatrix4(sh.camera.matrixWorld);
+      fa.applyMatrix4(finv); fb.applyMatrix4(finv).sub(fa);
+      if (Math.abs(fb.z) < 1e-9) return null; const t = -fa.z / fb.z; if (!(t > 0)) return null;
+      const hx = (fa.x + fb.x * t) / MW + 0.5, hy = ((0.5 - (fa.y + fb.y * t) / MH) * CH) / PH;
+      return hx < 0 || hx > 1 || hy < 0 || hy > 1 ? null : [hx, hy];
+    };
+    const placeOf = (u, v) => (S.aim === 'finger' ? fingerAt(u, v) : [onSheet(u), onSheet(v)]);
+    const steadyAt = (st, p, now, fresh) => { if (fresh) { st.x.reset(); st.y.reset(); } return [st.x.f(p[0], now), st.y.f(p[1], now)]; };
+    const liftBoth = () => { ['L', 'R'].forEach((id) => { const b = B[id]; b.cur = null; b.last = null; b.dot.visible = false; b.seen = false; b.pinch = false; b.pd.feed(null); }); HC.reset(); };
     // the strip of tools: where each one is, in the board's points
     const tools = [];
     COLS.forEach((col, i) => tools.push({ id: 'col' + i, x: 14 + i * 84, y: PH + 10, w: 76, h: 70, pick() { S.col = i; S.erase = false; } }));
     SIZES.forEach((sz, i) => tools.push({ id: 'size' + i, x: 700 + i * 96, y: PH + 10, w: 88, h: 70, pick() { S.size = i; } }));
     [['erase', 'Eraser', () => { S.erase = !S.erase; }], ['undo', 'Undo', () => { S.strokes.pop(); redraw(); }], ['clear', 'Clear', () => { if (S.strokes.length) { S.strokes.push({ clear: true }); redraw(); } }],
-      ['mode', () => (S.mode === 'head' ? 'Brush: head' : 'Brush: hand'), () => { S.mode = S.mode === 'head' ? 'hand' : 'head'; store.set('vrPaintMode', S.mode); if (sh) sh.note(S.mode === 'head' ? ['The ring is the brush', 'Pinch and turn your head'] : ['Your hand is the brush', 'Pinch to draw; the dot shows where'], 2600); }],
+      ['mode', () => (S.mode === 'head' ? 'Brush: head' : S.mode === 'hand' ? 'Brush: hand' : 'Brush: both'), () => { up(); liftBoth(); S.mode = S.mode === 'head' ? 'hand' : S.mode === 'hand' ? 'both' : 'head'; store.set('vrPaintMode', S.mode); if (sh) sh.note(S.mode === 'head' ? ['The ring is the brush', 'Pinch and turn your head'] : S.mode === 'hand' ? ['Your hand is the brush', 'Pinch to draw; the dot shows where'] : ['Each hand is a brush', 'Pinch with either to draw', 'Gold: right. Blue: left'], 2600); }],
       ['close', 'Close', () => api.close()]].forEach((t, i) => tools.push({ id: t[0], x: 14 + i * 236, y: PH + 90, w: 226, h: 70, label: t[1], pick: t[2] }));
     const toolAt = (px, py) => tools.find((t) => px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h) || null;
     function seg(s, a, b) { x.strokeStyle = s.erase ? '#ffffff' : COLS[s.col]; x.lineWidth = s.w; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
@@ -2169,7 +2635,7 @@
         x.fillRect(t.x, t.y, t.w, t.h);
         x.lineWidth = on ? 7 : hot ? 4 : 2; x.strokeStyle = on ? '#ffd88a' : hot ? '#ffd88a' : 'rgba(233,238,245,0.45)'; x.strokeRect(t.x + 1, t.y + 1, t.w - 2, t.h - 2);
         if (t.id.indexOf('size') === 0) { x.fillStyle = '#e9eef5'; x.beginPath(); x.arc(t.x + t.w / 2, t.y + t.h / 2, SIZES[+t.id.slice(4)] / 2 + 2, 0, 7); x.fill(); }
-        if (t.label) { x.fillStyle = '#e9eef5'; x.font = '700 44px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof t.label === 'function' ? t.label() : t.label, t.x + t.w / 2, t.y + t.h / 2 + 2); }
+        if (t.label) { x.fillStyle = '#e9eef5'; x.font = VRE.type ? VRE.type.font(600, 42) : '600 42px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof t.label === 'function' ? t.label() : t.label, t.x + t.w / 2, t.y + t.h / 2 + 2); }
       });
       tex.needsUpdate = true;
     }
@@ -2181,9 +2647,10 @@
       x.restore(); bar();
     }
     // the brush is put down at, moved to, or lifted from a place on the sheet (in the sheet's points)
-    function down(px, py) { S.cur = { col: S.col, w: S.erase ? SIZES[S.size] * 2.4 : SIZES[S.size], erase: S.erase, pts: [[px, py]] }; S.strokes.push(S.cur); if (S.strokes.length > 600) S.strokes.shift(); S.last = [px, py]; S.drawn++; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); seg(S.cur, S.last, [px + 0.01, py]); x.restore(); tex.needsUpdate = true; }
-    function move(px, py) { if (!S.cur || Math.hypot(px - S.last[0], py - S.last[1]) < 1.5) return; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); seg(S.cur, S.last, [px, py]); x.restore(); S.cur.pts.push([px, py]); S.last = [px, py]; tex.needsUpdate = true; }
-    function up() { S.cur = null; S.last = null; }
+    // (h: whose brush: the sheet's own single one, or one hand's when each hand has its own)
+    function down(px, py, h) { h = h || S; h.cur = { col: S.col, w: S.erase ? SIZES[S.size] * 2.4 : SIZES[S.size], erase: S.erase, pts: [[px, py]] }; S.strokes.push(h.cur); if (S.strokes.length > 600) S.strokes.shift(); h.last = [px, py]; S.drawn++; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); seg(h.cur, h.last, [px + 0.01, py]); x.restore(); tex.needsUpdate = true; }
+    function move(px, py, h) { h = h || S; if (!h.cur || Math.hypot(px - h.last[0], py - h.last[1]) < 1.5) return; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); seg(h.cur, h.last, [px, py]); x.restore(); h.cur.pts.push([px, py]); h.last = [px, py]; tex.needsUpdate = true; }
+    function up(h) { h = h || S; h.cur = null; h.last = null; }
     const toPx = (hit) => [(hit.x / MW + 0.5) * CW, (0.5 - hit.y / MH) * CH];
     function front() { // in front of where you are looking, a little below the line of sight
       const f = new THREE.Vector3(); sh.camera.getWorldDirection(f);
@@ -2191,18 +2658,20 @@
       g.position.set(Math.sin(yaw) * Math.cos(pitch) * 1.5, Math.sin(pitch) * 1.5, -Math.cos(yaw) * Math.cos(pitch) * 1.5); g.lookAt(0, 0, 0); g.updateMatrixWorld(true);
     }
     const api = {
-      S, mesh, canvas: c, tools, PW, PH,
+      S, mesh, canvas: c, tools, PW, PH, both: B, cursors: HC, get span() { return span(); }, onSheet, fingerAt,
+      aim(a) { if (a === 'finger' || a === 'spread') { S.aim = a; store.set('vrPaintAim', a); up(); liftBoth(); S.hseen = false; } return S.aim; }, // (where a hand's brush is: 'spread' over the sheet, or on the 'finger' as seen)
       get on() { return S.on; },
       attach(shell) {
         sh = shell; sh.scene.add(g);
         target = sh.pointer.add({ object: mesh, hw: MW / 2, hh: MH / 2, kind: 'paint', pri: 1, dwell: true, on: {
+          zone(hit) { const p = toPx(hit), t = toolAt(p[0], p[1]); return t ? t.id : ''; },
           hover(on) { if (!on && S.hot) { S.hot = null; bar(); } },
           move(hit) { const p = toPx(hit), t = toolAt(p[0], p[1]); if (t !== S.hot) { S.hot = t; bar(); } },
           select(hit) { const p = toPx(hit), t = toolAt(p[0], p[1]); if (t && !S.strokeHere) { t.pick(); bar(); } }, // (a pinch let go on a tool picks it, unless that pinch was a stroke)
         } });
       },
-      open() { if (S.on || !sh) return; S.on = true; g.visible = true; front(); redraw(); if (o.onChange) o.onChange(true); sh.note(S.mode === 'head' ? ['Paint', 'Pinch and turn your head to draw'] : ['Paint', 'Pinch and move your hand to draw'], 2800); },
-      close() { if (!S.on) return; S.on = false; g.visible = false; dot.visible = false; up(); if (o.onChange) o.onChange(false); },
+      open() { if (S.on || !sh) return; S.on = true; g.visible = true; front(); redraw(); if (o.onChange) o.onChange(true); sh.note(S.mode === 'head' ? ['Paint', 'Pinch and turn your head to draw'] : S.mode === 'hand' ? ['Paint', 'Pinch and move your hand to draw'] : ['Paint', 'Pinch with either hand to draw'], 2800); },
+      close() { if (!S.on) return; S.on = false; g.visible = false; dot.visible = false; up(); liftBoth(); if (o.onChange) o.onChange(false); },
       toggle() { if (S.on) api.close(); else api.open(); },
       // each picture while the sheet is open
       update() {
@@ -2210,11 +2679,26 @@
         if (sh.head.jumped) front(); // (straight ahead was set again: the sheet comes with it)
         const P = sh.pointer.state, onMe = P.lock === target || (!P.down && P.hover === target), hit = onMe && P.hit ? toPx(P.hit) : null, onBar = !!hit && hit[1] > PH;
         let pen = null; // where the brush is, when it is down
+        if (S.mode === 'both') {
+          // each hand: its fingertip's place in the middle six tenths of the picture, spread over the sheet and eased; its own pinch puts its own brush down
+          const H = sh.hand, fresh = !!(H.all && sh.handControl() && performance.now() - (H.allAt || 0) < 400), ringOnBar = P.hover === target && onBar;
+          if (fresh && H.allAt !== S.fedAt) { S.fedAt = H.allAt; HC.feed(H.all, H.allAt); ['L', 'R'].forEach((id) => { const cu = HC[id], b = B[id]; b.pinch = b.pd.feed(cu.ok ? (H.worlds && H.worlds[cu.i]) || H.all[cu.i] : null); }); }
+          ['L', 'R'].forEach((id) => {
+            const cu = HC[id], b = B[id], raw = fresh && cu.ok ? placeOf(cu.u, cu.v) : null, seen = !!raw; /* (seen: found, and, when the brush is on the finger, on the sheet) */
+            if (seen && (cu.t !== b.fedT || !b.seen)) { const p = steadyAt(ST[id], raw, cu.t, !b.seen); b.fedT = cu.t; b.hx = p[0]; b.hy = p[1]; } /* (a new sighting of this hand: cleaned, then used) */
+            b.seen = seen; b.dot.visible = seen; if (seen) b.dot.position.set((b.hx - 0.5) * MW, (0.5 - b.hy * PH / CH) * MH, 0.002);
+            if (seen && b.pinch && !ringOnBar) { if (!b.cur) { down(b.hx * PW, b.hy * PH, b); S.strokeHere = true; } else move(b.hx * PW, b.hy * PH, b); }
+            else if (b.cur) up(b);
+          });
+          dot.visible = false; if (S.cur) up();
+          if (!P.down && !sh.hand.pinch && !B.L.pinch && !B.R.pinch) S.strokeHere = false;
+          return;
+        }
         if (S.mode === 'head') { if (P.down && P.lock === target && hit && !onBar) pen = hit; }
         else {
           // the hand: midway between thumb tip and finger tip, the middle six tenths of the picture spread over the sheet, eased
-          const L = sh.dev && sh.dev.lm, seen = !!(L && sh.hand.seen);
-          if (seen) { const hx = ((L[4].x + L[8].x) / 2 - 0.2) / 0.6, hy = ((L[4].y + L[8].y) / 2 - 0.2) / 0.6, k = S.hseen ? 0.45 : 1; S.hx += (Math.max(0, Math.min(1, hx)) - S.hx) * k; S.hy += (Math.max(0, Math.min(1, hy)) - S.hy) * k; }
+          const L = sh.dev && sh.dev.lm, raw1 = L && sh.hand.seen ? placeOf((L[4].x + L[8].x) / 2, (L[4].y + L[8].y) / 2) : null, seen = !!raw1;
+          if (seen && (sh.hand.t !== S.fedT || !S.hseen)) { const p = steadyAt(ST.one, raw1, sh.hand.t, !S.hseen); S.fedT = sh.hand.t; S.hx = p[0]; S.hy = p[1]; } /* (a new sighting: cleaned, then used) */
           S.hseen = seen;
           dot.visible = seen; if (seen) dot.position.set((S.hx - 0.5) * MW, (0.5 - S.hy * PH / CH) * MH, 0.002);
           if (seen && sh.hand.pinch && !(P.hover === target && onBar)) pen = [S.hx * PW, S.hy * PH];
@@ -2421,7 +2905,8 @@
       // be read (it is another site's), so nothing can be rebuilt from them; but the browser can be asked to run a
       // small sharpening filter over the player as it draws it, at the player's full size, before it is scaled down.
       if (!document.getElementById(SHARP)) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = '<svg width="0" height="0"><filter id="' + SHARP + '" x="0" y="0" width="100%" height="100%"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.6 0 -0.6 3.4 -0.6 0 -0.6 0"/></filter></svg>'; document.body.appendChild(d); }
-      const sharpen = () => VID.eyes.forEach((E) => { E.hold.style.filter = VID.sharp ? 'url(#' + SHARP + ') contrast(1.04) saturate(1.06)' : ''; });
+      const sharpen = () => VID.eyes.forEach((E) => { const f = VID.sharp && VID.sharpNow !== false ? 'url(#' + SHARP + ') contrast(1.04) saturate(1.06)' : ''; if (E.hold.style.filter !== f) E.hold.style.filter = f; }); /* (sharpNow: the sharpening rests while the screen is off towards the edge of the view; see placeVideo) */
+      VID.sharpen = sharpen; VID.sharpNow = true; VID.sharpAt = 0;
       const resume = VID.resume; VID.resume = null;
       const link = VRE.store.get('vrHomeVideo', ''), list = resume && resume.single ? '' : vidList(link), auto = !list; // (a card picked on the wall plays that one video: the pasted playlist is not handed to YouTube, which would start wherever it had last got to)
       // // (resume: reopened at another quality: the same video, from where it was) // (it plays on by itself unless a playlist was pasted, which runs its own order)
@@ -2463,7 +2948,7 @@
       for (let i = 0; i < n; i++) {
         const eye = document.createElement('div'), hold = document.createElement('div'), slot = document.createElement('div');
         eye.style.cssText = 'position:absolute;top:0;bottom:0;overflow:hidden;' + (n === 2 ? 'width:50%;left:' + (i ? '50%' : '0') : 'left:0;right:0');
-        hold.style.cssText = 'position:absolute;left:0;top:0;width:' + VID.W + 'px;height:' + VID.H + 'px;transform-origin:50% 50%;visibility:hidden;background:#000;border-radius:6px;overflow:hidden';
+        hold.style.cssText = 'position:absolute;left:0;top:0;width:' + VID.W + 'px;height:' + VID.H + 'px;transform-origin:50% 50%;visibility:hidden;background:#000;border-radius:6px;overflow:hidden;will-change:transform';
         hold.appendChild(slot); eye.appendChild(hold); box.appendChild(eye); VID.eyes.push({ eye, hold, slot });
       }
       document.getElementById('vreView').appendChild(box);
@@ -2670,19 +3155,19 @@
           if (!v) { c.clearRect(sp.x - 3, sp.y - 3, sp.w + 6, sp.h + 6); c.fillStyle = 'rgba(8,13,26,0.92)'; c.fillRect(sp.x - 3, sp.y - 3, sp.w + 6, sp.h + 6); return; } // (an empty place on the shelf: no card)
           const t = thumb(v.id, () => { const w = wins.get('wall'); if (w) w.redraw(); }), px = sp.x + 8, py = sp.y + 8, pw = sp.w - 16, ph = Math.round(pw * 9 / 16);
           if (t.ok) { try { c.drawImage(t.img, px, py, pw, ph); } catch (err) { t.ok = false; t.bad = true; } }
-          if (!t.ok) { c.fillStyle = 'rgba(127,200,255,0.16)'; c.fillRect(px, py, pw, ph); c.fillStyle = INK2; c.font = '700 90px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('▶', px + pw / 2, py + ph / 2); }
-          if (REC.T.seen.indexOf(v.id) >= 0) { c.fillStyle = 'rgba(8,13,26,0.78)'; c.fillRect(px, py + ph - 44, 170, 44); c.fillStyle = INK2; c.font = '600 36px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('Watched', px + 12, py + ph - 21); }
+          if (!t.ok) { c.fillStyle = 'rgba(127,200,255,0.16)'; c.fillRect(px, py, pw, ph); c.fillStyle = INK2; c.font = (VRE.type ? VRE.type.font(700, 90) : '700 90px system-ui, sans-serif'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('▶', px + pw / 2, py + ph / 2); }
+          if (REC.T.seen.indexOf(v.id) >= 0) { c.fillStyle = 'rgba(8,13,26,0.78)'; c.fillRect(px, py + ph - 44, 170, 44); c.fillStyle = INK2; c.font = (VRE.type ? VRE.type.font(600, 36) : '600 36px system-ui, sans-serif'); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('Watched', px + 12, py + ph - 21); }
           // (words: 44 points on a wall drawn a quarter larger than its canvas, about 2.1 degrees: near the 2.3 that reads easily, the most that fits two lines to a card)
-          c.fillStyle = INK2; c.font = '600 44px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
+          c.fillStyle = INK2; c.font = (VRE.type ? VRE.type.font(600, 44) : '600 44px system-ui, sans-serif'); c.textAlign = 'left'; c.textBaseline = 'top';
           const tl = lines(c, v.title || 'A video (named when it plays)', pw - 8, 2);
           tl.forEach((ln, k) => c.fillText(ln, px + 4, py + ph + 6 + k * 48));
-          if (v.chName && tl.length < 2) { c.fillStyle = 'rgba(233,238,245,0.66)'; c.font = '500 38px system-ui, sans-serif'; c.fillText(lines(c, v.chName, pw - 8, 1)[0] || '', px + 4, py + ph + 6 + 50); }
+          if (v.chName && tl.length < 2) { c.fillStyle = 'rgba(233,238,245,0.66)'; c.font = (VRE.type ? VRE.type.font(500, 38) : '500 38px system-ui, sans-serif'); c.fillText(lines(c, v.chName, pw - 8, 1)[0] || '', px + 4, py + ph + 6 + 50); }
         } });
       const INK2 = '#e9eef5';
       const win = wins.open({ id: 'wall', title: 'Videos', w: 2.0, h: 1.275, px: 800,
         draw(c, W) {
           const n = shelf(WALL.tab).length;
-          c.fillStyle = 'rgba(233,238,245,0.7)'; c.font = '500 40px system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+          c.fillStyle = 'rgba(233,238,245,0.7)'; c.font = (VRE.type ? VRE.type.font(500, 40) : '500 40px system-ui, sans-serif'); c.textAlign = 'right'; c.textBaseline = 'middle';
           c.fillText(n ? (WALL.page + 1) + ' of ' + pages() : '', 1240, 59);
           if (!n) wins.text(c, W, WALL.tab === 'again' ? ['Nothing watched yet.'] : WALL.tab === 'follow' ? ['No channels followed yet.', 'Pick More like this while a video plays.'] : ['Nothing is lined up.', 'Add links to your profile file, or a', 'YouTube key, on the start page.'], { px: 50, y: 330 });
         },
@@ -2737,19 +3222,874 @@
       dir(pitch, vc).applyQuaternion(vq); dir(pitch + 0.05, vu).applyQuaternion(vq);
       const front = vc.z < -0.25 && vu.z < -0.2, vx = front ? vc.x / -vc.z : 0, vy = front ? vc.y / -vc.z : 0;
       const roll = front ? Math.atan2(vu.x / -vu.z - vx, vu.y / -vu.z - vy) : 0, L = sh.lens, S = sh.S;
+      // Smooth before sharp (the phone, 29 Nov 2026: with Sharpen on, the view "stays slow" for as long as the screen is
+      // near the edge of it). The sharpening is worked out by the browser over the whole player, again whenever the
+      // player is drawn at a new size, and towards the edge of a lens the size changes with every small movement of the
+      // head; at the middle it hardly changes at all. So it is on only while the screen is being looked at: it rests
+      // once the middle of the screen is 23 degrees from the middle of the view, and comes back, after four tenths of a
+      // second, within 18. One switch each way, not one at every picture.
+      { const r = front ? Math.hypot(vx, vy) : 9, tn = performance.now(), want = r < (VID.sharpNow ? 0.42 : 0.32);
+        if (want === VID.sharpNow) VID.sharpAt = tn; else if (!want || tn - VID.sharpAt > 400) { VID.sharpNow = want; VID.sharpAt = tn; VID.log.rests = (VID.log.rests || 0) + (want ? 0 : 1); if (VID.sharpen) VID.sharpen(); } }
       VID.eyes.forEach((E, i) => {
         const side = VID.eyes.length === 2 ? (i ? 1 : -1) : 0, vxe = vx - side * (0.032 / 2.2); // (each eye sees a screen 2.2 m off a little to its own side)
         let x, y, unit, s = 1, off = 0;
         if (side && L.on && L.place && L.unit) { const p = L.place(vxe, vy, side); x = p.x; y = p.y; s = p.s; unit = L.unit; off = i ? S.w / 2 : 0; }
         else { const tanH = Math.tan((sh.camera.fov * Math.PI) / 360), ew = side ? S.w / 2 : S.w; unit = S.h / 2 / tanH; x = ew / 2 + vxe * unit; y = S.h / 2 - vy * unit; }
-        const k = (2 * VID.half * unit * s) / VID.W, show = front && Math.hypot(vxe, vy) < 1.0 && VID.ready > i && !E.blank; // (blank: this eye is held back while the other plays out an advert)
-        E.hold.style.visibility = show ? 'visible' : 'hidden';
+        // (in: once shown, a screen stays shown a little further out than where it comes back, so a head held at the limit does not switch it on and off at every picture)
+        const k = (2 * VID.half * unit * s) / VID.W, show = front && Math.hypot(vxe, vy) < (E.in ? 1.0 : 0.93) && VID.ready > i && !E.blank; // (blank: this eye is held back while the other plays out an advert)
+        E.in = show;
+        const vis = show ? 'visible' : 'hidden'; if (E.hold.style.visibility !== vis) E.hold.style.visibility = vis;
         if (show) E.hold.style.transform = 'translate(' + (x - off - VID.W / 2).toFixed(1) + 'px,' + (y - VID.H / 2).toFixed(1) + 'px) rotate(' + roll.toFixed(4) + 'rad) scale(' + k.toFixed(4) + ')';
         E.at = show ? { x: x, y: y, k: k } : null;
       });
     }
     return { VID, REC, WALL, shelf, fetchList, vidId, vidList, open: openVideo, close: closeVideo, place: placeVideo, wall: openWall, attach(s, w) { sh = s; wins = w; } };
   };
+  // ---------- styles: how tiles and windows look ----------
+  // One place for the look of the home's tiles and windows, so a look can be changed, added or taken away without
+  // touching the code that lays them out. A style says, for a tile and for a window: the ground (its two colours, top
+  // and bottom), the sheen, the rim, the corners, the shadow, the words' colour, and the outline of the tile aimed at.
+  // Windows keep a dark ground and light words in every style: what apps draw inside them is drawn in light colours.
+  //   VRE.styles            the looks, by name          VRE.style            the one in use
+  //   VRE.setStyle(name)    change it, and keep it on this phone; then ask home.restyle() and windows.restyle()
+  {
+    const W = (a) => 'rgba(255,255,255,' + a + ')';
+    const hex = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); const n = m ? parseInt(m[1], 16) : 0x35507a; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+    const mix = (c, to, k, a) => { const p = hex(c); return 'rgba(' + p.map((v, i) => Math.round(v + (to[i] - v) * k)).join(',') + ',' + a + ')'; };
+    // an app's colour brought to a set strength and lightness, so that a row of them sits together: the hue is the
+    // app's own, the rest is the style's (Itten: a palette is made by holding two of the three constant)
+    const tone = (c, sat, light, a) => {
+      const p = hex(c).map((v) => v / 255), mx = Math.max(p[0], p[1], p[2]), mn = Math.min(p[0], p[1], p[2]), d = mx - mn;
+      let h = 0; if (d > 1e-6) h = mx === p[0] ? ((p[1] - p[2]) / d) % 6 : mx === p[1] ? (p[2] - p[0]) / d + 2 : (p[0] - p[1]) / d + 4; h = (h * 60 + 360) % 360;
+      return 'hsla(' + Math.round(h) + ',' + Math.round((d < 0.06 ? 0.08 : sat) * 100) + '%,' + Math.round(light * 100) + '%,' + (a == null ? 1 : a) + ')';
+    };
+    const SHORT = { 'Planetary Atlas': 'Atlas', 'Room measure': 'Measure' };
+    VRE.styles = {
+      // tinted glass: see-through, lit from above, a light rim (the first look, 2.31.0)
+      glass: { label: 'Glass',
+        tile: { rad: 76, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(58,76,112,0.50)', 'rgba(12,18,34,0.62)'], sheen: 0.17, rim: [W(0.78), W(0.28), W(0.16)], rimW: 4, disc: (app) => app.color, discHi: 0.34, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
+        win: { rad: 46, body: ['rgba(44,60,94,0.88)', 'rgba(9,14,27,0.91)'], sheen: 0.12, rim: [W(0.62), W(0.22), W(0.14)], ink: '#e9eef5', rule: 'rgba(233,238,245,0.16)', spot: [W(0.10), 'rgba(233,238,245,0.35)'], hot: ['rgba(255,216,138,0.26)', '#ffd88a'] } },
+      // paper: light cards with dark words and a soft shadow; easy to read in a bright room
+      paper: { label: 'Paper',
+        tile: { rad: 54, shadow: ['rgba(0,0,0,0.45)', 22, 9, 'rgba(0,0,0,0.10)'], body: () => ['rgba(250,247,240,0.96)', 'rgba(232,227,216,0.96)'], sheen: 0, rim: ['rgba(255,255,255,0.95)', 'rgba(210,204,190,0.9)', 'rgba(170,163,148,0.9)'], rimW: 3, disc: (app) => app.color, discHi: 0.22, discRing: 'rgba(0,0,0,0.12)', glyph: '#ffffff', text: '#1c2230', textShadow: 'rgba(255,255,255,0)', outline: ['#1d6fa5', 'rgba(29,111,165,0.85)'] },
+        win: { rad: 36, body: ['rgba(52,58,70,0.94)', 'rgba(30,34,43,0.95)'], sheen: 0.05, rim: ['rgba(250,247,240,0.85)', 'rgba(250,247,240,0.35)', 'rgba(250,247,240,0.25)'], ink: '#f4f1ea', rule: 'rgba(250,247,240,0.22)', spot: ['rgba(250,247,240,0.12)', 'rgba(250,247,240,0.45)'], hot: ['rgba(120,190,240,0.30)', '#8fd0ff'] } },
+      // neon: near black, each tile edged and lit in its own app's colour
+      neon: { label: 'Neon',
+        tile: { rad: 40, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(6,8,14,0.86)', 'rgba(2,3,6,0.90)'], sheen: 0, rim: null, rimApp: 1, rimW: 6, glow: 18, disc: () => 'rgba(0,0,0,0)', discHi: 0, discRing: null, discApp: 5, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.6)', outline: ['#ffffff', 'rgba(255,255,255,0.95)'] },
+        win: { rad: 26, body: ['rgba(8,10,18,0.93)', 'rgba(2,3,6,0.95)'], sheen: 0, rim: ['rgba(90,230,255,0.95)', 'rgba(90,230,255,0.55)', 'rgba(180,110,255,0.75)'], ink: '#eafcff', rule: 'rgba(90,230,255,0.45)', spot: ['rgba(90,230,255,0.07)', 'rgba(90,230,255,0.6)'], hot: ['rgba(255,90,200,0.25)', '#ff7bd5'] } },
+      // colour: each tile filled with its own app's colour, bold and flat
+      colour: { label: 'Colour',
+        tile: { rad: 64, shadow: ['rgba(0,0,0,0.45)', 18, 8, 'rgba(0,0,0,0.20)'], body: (app) => [mix(app.color, [255, 255, 255], 0.16, 0.95), mix(app.color, [0, 0, 0], 0.30, 0.95)], sheen: 0.10, rim: [W(0.55), W(0.2), W(0.1)], rimW: 3, disc: () => W(0.18), discHi: 0, discRing: W(0.55), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.45)', outline: ['#ffffff', 'rgba(255,255,255,0.9)'] },
+        win: { rad: 40, body: ['rgba(38,50,84,0.93)', 'rgba(16,22,42,0.95)'], sheen: 0.08, rim: [W(0.5), W(0.2), W(0.12)], ink: '#f2f5fb', rule: 'rgba(242,245,251,0.2)', spot: ['rgba(120,150,255,0.18)', 'rgba(170,190,255,0.5)'], hot: ['rgba(255,200,90,0.30)', '#ffc85a'] } },
+      // plain: flat and solid, square-ish, nothing see-through: the cheapest to draw and the highest contrast
+      plain: { label: 'Plain',
+        tile: { rad: 18, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], rimW: 4, disc: (app) => app.color, discHi: 0, discRing: null, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0)', outline: ['#ffd400', 'rgba(255,212,0,0)'] },
+        win: { rad: 14, body: ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], ink: '#ffffff', rule: W(0.5), spot: ['rgba(255,255,255,0.08)', W(0.75)], hot: ['rgba(255,212,0,0.25)', '#ffd400'] } },
+      // studio (2.42.0): the design pass by the book. One family of line icons, drawn large, leads; the name follows in
+      // one size and one weight for every tile and is never shrunk (long names are shortened instead); every app's
+      // colour is brought to one strength and lightness; a quiet neutral ground with more air round it; and gold means
+      // one thing only: this is the one you are aiming at.
+      studio: { label: 'Studio',
+        tile: { layout: 'big', inset: 30, rad: 58, shadow: ['rgba(0,0,0,0.42)', 18, 6, 'rgba(0,0,0,0.18)'], body: () => ['rgba(34,37,46,0.80)', 'rgba(20,22,29,0.86)'], sheen: 0.05, rim: [W(0.30), W(0.12), W(0.08)], rimW: 2,
+          icon: (app) => tone(app.color, 0.62, 0.72), iconW: 7, iconSize: 1.55, nameSize: 62, nameWeight: 600, short: (name) => SHORT[name] || name.replace(/ VR$/, ''), text: '#eef0f4', textShadow: 'rgba(0,0,0,0.35)', glyph: '#ffffff', outline: ['#ffd88a', 'rgba(255,216,138,0.85)'] },
+        win: { rad: 40, body: ['rgba(34,37,46,0.93)', 'rgba(18,20,26,0.95)'], sheen: 0.04, rim: [W(0.32), W(0.14), W(0.10)], ink: '#eef0f4', rule: W(0.14), spot: [W(0.07), W(0.26)], hot: ['rgba(255,216,138,0.22)', '#ffd88a'] } },
+    };
+    VRE.styleNames = Object.keys(VRE.styles);
+    const kept = store.get('vrStyle', 'glass');
+    VRE.styleName = VRE.styles[kept] ? kept : 'glass';
+    VRE.style = VRE.styles[VRE.styleName];
+    VRE.setStyle = (name) => { if (VRE.styles[name]) { VRE.styleName = name; VRE.style = VRE.styles[name]; store.set('vrStyle', name); } return VRE.styleName; };
+    VRE.styleTint = (app, a) => mix(app.color, [255, 255, 255], 0.25, a == null ? 1 : a); // (an app's colour, lightened a little: for an edge or a glow in it)
+  }
+  // ---------- icons: one family of line drawings ----------
+  // The tiles' signs were emoji: pictures from several families (some flat, some glossy, some plain marks) that the
+  // phone draws as it pleases. A style may ask for these instead: one family, drawn here, all in the same line, the
+  // same weight and the same roundness, in whatever colour the style gives. Each is drawn in a box 100 across,
+  // centred on nought, and scaled where it is put.
+  //   VRE.icons.keyOf(app)                        which drawing suits an app (by what it opens, else by its name)
+  //   VRE.icons.draw(x, key, cx, cy, k, colour, w) -> true if there is such a drawing (else draw the app's own sign)
+  {
+    const TAU = Math.PI * 2;
+    const L = (x, pts, close) => { x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); if (close) x.closePath(); x.stroke(); };
+    const C = (x, cx, cy, r, fill) => { x.beginPath(); x.arc(cx, cy, r, 0, TAU); if (fill) x.fill(); else x.stroke(); };
+    const DRAW = {
+      target(x) { C(x, 0, 0, 40); C(x, 0, 0, 23); C(x, 0, 0, 6, true); },
+      fruit(x) { C(x, -2, 6, 33); L(x, [[-2, -27], [-2, -40]]); x.beginPath(); x.moveTo(-2, -36); x.quadraticCurveTo(14, -48, 24, -36); x.quadraticCurveTo(10, -28, -2, -36); x.stroke(); L(x, [[-42, 34], [40, -22]]); },
+      planet(x) { C(x, 0, 0, 24); x.save(); x.rotate(-0.38); x.beginPath(); x.ellipse(0, 0, 46, 13, 0, 0.62, TAU - 3.76); x.stroke(); x.restore(); },
+      star(x) { const s = (cx, cy, r) => { x.beginPath(); x.moveTo(cx, cy - r); x.quadraticCurveTo(cx, cy, cx + r, cy); x.quadraticCurveTo(cx, cy, cx, cy + r); x.quadraticCurveTo(cx, cy, cx - r, cy); x.quadraticCurveTo(cx, cy, cx, cy - r); x.closePath(); x.stroke(); }; s(-6, 4, 38); s(30, -28, 14); },
+      play(x) { x.beginPath(); const a = -44, b = -30, w = 88, h = 60, r = 14; x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.stroke(); x.beginPath(); x.moveTo(-10, -14); x.lineTo(16, 0); x.lineTo(-10, 14); x.closePath(); x.fill(); x.stroke(); },
+      brush(x) { L(x, [[38, -40], [-2, 0]]); x.beginPath(); x.moveTo(-2, 0); x.quadraticCurveTo(-30, 2, -28, 26); x.quadraticCurveTo(-26, 40, -42, 40); x.quadraticCurveTo(-8, 46, 6, 22); x.quadraticCurveTo(12, 10, -2, 0); x.closePath(); x.fill(); x.stroke(); },
+      half(x) { C(x, 0, 0, 38); x.beginPath(); x.arc(0, 0, 38, -Math.PI / 2, Math.PI / 2); x.closePath(); x.fill(); },
+      cross(x) { C(x, 0, 0, 26); C(x, 0, 0, 5, true); L(x, [[0, -44], [0, -30]]); L(x, [[0, 30], [0, 44]]); L(x, [[-44, 0], [-30, 0]]); L(x, [[30, 0], [44, 0]]); },
+      ruler(x) { L(x, [[-38, 36], [40, 36], [-38, -38]], true); L(x, [[-38, 14], [-26, 14]]); L(x, [[-38, -8], [-26, -8]]); L(x, [[-14, 36], [-14, 24]]); L(x, [[10, 36], [10, 24]]); },
+      magnifier(x) { C(x, -9, -9, 27); L(x, [[11, 11], [40, 40]]); },
+      bricks(x) { [[-40, 4, 38, 30], [2, 4, 38, 30], [-19, -30, 38, 30]].forEach((r) => L(x, [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]], true)); },
+      bird(x) { L(x, [[-42, -4], [-18, -24], [0, -2], [18, -24], [42, -4]]); L(x, [[0, -2], [0, 14]]); C(x, 26, 26, 8); L(x, [[4, 16], [20, 24]]); },
+      cube(x) { L(x, [[0, -42], [36, -22], [36, 20], [0, 42], [-36, 20], [-36, -22]], true); L(x, [[-36, -22], [0, -2], [36, -22]]); L(x, [[0, -2], [0, 42]]); },
+      gear(x) { C(x, 0, 0, 13); C(x, 0, 0, 29); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8, c = Math.cos(a), s = Math.sin(a); L(x, [[c * 31, s * 31], [c * 43, s * 43]]); } },
+      home(x) { L(x, [[-40, 0], [0, -38], [40, 0]]); L(x, [[-28, -8], [-28, 38], [28, 38], [28, -8]]); L(x, [[-9, 38], [-9, 12], [9, 12], [9, 38]]); },
+    };
+    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', blocks: 'bricks', birds: 'bird', settings: 'gear', home: 'home' };
+    const BY_NAME = [[/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler']];
+    VRE.icons = {
+      names: Object.keys(DRAW),
+      keyOf(app) { if (!app) return ''; if (app.app && BY_APP[app.app]) return BY_APP[app.app]; const hit = BY_NAME.find((r) => r[0].test(app.name || '')); return hit ? hit[1] : ''; },
+      draw(x, key, cx, cy, k, colour, w) {
+        const f = DRAW[key]; if (!f) return false;
+        x.save(); x.translate(cx, cy); x.scale(k, k); x.strokeStyle = colour; x.fillStyle = colour; x.lineWidth = w || 7; x.lineCap = 'round'; x.lineJoin = 'round'; f(x); x.restore();
+        return true;
+      },
+    };
+  }
+  // ---------- type: the lettering ----------
+  // Until 2.44.0 every sign asked for a face that was never loaded, so the phone's own was used, and nearly all of it
+  // in the heaviest weight. Now one face is shipped with the engine and loaded by it: Inter (SIL Open Font License; see
+  // fonts/), made for screens, in two weights: medium for running words, semibold for names and titles. No heavier
+  // weight is used: at the sizes read through a lens, bold letters fill in and run together.
+  //   VRE.type.stack     the family to draw with: Inter, then the phone's own if it could not be had
+  //   VRE.type.font(weight, px) -> a canvas font string, the weight held to 500 or 600
+  //   VRE.type.ready     settles when the face is in (or could not be had): draw again then
+  //   VRE.type.track(ctx, em)   letter spacing, where the browser can do it (a little tighter for large words,
+  //                             a little wider for small capitals); elsewhere it does nothing
+  {
+    const SELF = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
+    const base = SELF ? new URL('../fonts/', SELF).href : 'fonts/', FACE = 'Inter';
+    const T = { face: FACE, base, stack: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif', loaded: false, failed: '', weights: [500, 600] };
+    T.font = (weight, px) => (weight >= 600 ? 600 : 500) + ' ' + Math.round(px) + 'px ' + T.stack;
+    T.track = (x, em) => { try { if ('letterSpacing' in x) x.letterSpacing = em ? (em * 100).toFixed(1) / 100 + 'em' : '0px'; } catch (e) {} };
+    T.ready = (async () => {
+      try {
+        if (typeof FontFace === 'undefined' || !document.fonts) throw new Error('this browser cannot load a face from a page');
+        const faces = T.weights.map((w) => new FontFace(FACE, 'url(' + base + 'inter-latin-' + w + '.woff2) format("woff2")', { weight: String(w), style: 'normal', display: 'swap' }));
+        const got = await Promise.all(faces.map((f) => f.load()));
+        got.forEach((f) => document.fonts.add(f));
+        T.loaded = true;
+      } catch (e) { T.failed = String((e && e.message) || e).slice(0, 100); }
+      return T.loaded;
+    })();
+    VRE.type = T;
+  }
+  // ---------- backdrop: Waves, a moving scene to stand in ----------
+  // A second kind of scene for the inside of the sky's sphere, beside the still picture of 07-sky.js: a deep colour
+  // that lightens toward a level horizon, and three soft bands of light that rise, fall and drift across it very
+  // slowly. Our own design; it is drawn by the graphics chip from a few lines of arithmetic, with no picture to load.
+  //   VRE.backdrop.names             the palettes: 'tide', 'heather', 'ember'
+  //   VRE.backdrop.label(name)       the name to show: 'Tide', 'Heather', 'Ember'
+  //   VRE.backdrop.make(name)        -> a material for the inside of a sphere centred on the head
+  //   VRE.backdrop.update(mat, ms)   each picture WHILE IT IS IN VIEW: sets the time from the clock (milliseconds) and
+  //                                  takes the material's opacity. Not called, nothing moves and nothing is worked out.
+  // What it costs, for each point of the picture: four sines, three divisions, no picture lookups, no loops, nothing
+  // thrown away. The time comes from the clock, so the drift is the same at 30 and at 60 pictures a second.
+  // Comfort: the colour depends on height alone, so the horizon is a level line that never tilts or turns; only the
+  // bands move, about a degree a second at most, and their brightness changes over minutes, never in a flash.
+  {
+    // each palette: low (underfoot), high (overhead), glow (along the horizon), and the three bands' light
+    const PAL = {
+      tide: { label: 'Tide', low: [0.004, 0.016, 0.035], high: [0.012, 0.050, 0.120], glow: [0.030, 0.150, 0.200], a: [0.10, 0.62, 0.60], b: [0.16, 0.36, 0.78], c: [0.34, 0.74, 0.56] },
+      heather: { label: 'Heather', low: [0.022, 0.008, 0.035], high: [0.062, 0.028, 0.125], glow: [0.210, 0.085, 0.180], a: [0.74, 0.34, 0.56], b: [0.44, 0.30, 0.80], c: [0.82, 0.50, 0.46] },
+      ember: { label: 'Ember', low: [0.032, 0.012, 0.006], high: [0.095, 0.040, 0.026], glow: [0.250, 0.110, 0.040], a: [0.86, 0.50, 0.16], b: [0.74, 0.27, 0.15], c: [0.88, 0.70, 0.36] },
+    };
+    // The time is kept under one whole turn of all four waves (their speeds are whole multiples of 0.005 a second, so
+    // after 400 pi seconds, about 21 minutes, every wave is back where it began and the picture carries on unbroken).
+    // Small numbers keep the arithmetic exact on a phone's graphics chip.
+    const PERIOD = 400 * Math.PI;
+    const VERT = [
+      'uniform float uTime;',
+      'varying vec3 vDir;',
+      'varying vec4 vPhase;',
+      'void main() {',
+      '  vDir = (modelMatrix * vec4(position, 0.0)).xyz;', /* (the direction out from the head, in the room's own axes: up is up) */
+      '  vPhase = mod(uTime * vec4(0.05, 0.04, 0.03, 0.06), 6.2831853);', /* (how far along each wave is: the same for the whole picture, so worked out here and not for every point) */
+      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+      '}'].join('\n');
+    // Where a band sits is worked out finely (highp), or it would creep in visible steps; colour is not (mediump).
+    const FRAG = [
+      '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+      '#define FINE highp',
+      '#else',
+      '#define FINE mediump',
+      '#endif',
+      'precision mediump float;',
+      'uniform vec3 uLow; uniform vec3 uHigh; uniform vec3 uGlow; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC;',
+      'uniform float uOpacity;',
+      'varying FINE vec3 vDir;',
+      'varying FINE vec4 vPhase;',
+      'void main() {',
+      '  FINE vec3 d = normalize(vDir);',
+      '  FINE float y = d.y;',
+      '  FINE float w1 = sin(d.x * 3.3 + vPhase.x);',
+      '  FINE float w2 = sin(d.z * 2.7 - vPhase.y);',
+      '  FINE float w3 = sin((d.x + d.z) * 2.0 + vPhase.z);',
+      '  FINE float w4 = sin((d.x - d.z) * 4.1 - vPhase.w);',
+      '  FINE float da = (y - 0.21 - 0.12 * w1 - 0.06 * w2) / (0.065 + 0.025 * w3);', /* (how far this point is from the middle of each band, in band widths) */
+      '  FINE float db = (y - 0.48 - 0.11 * w3 + 0.06 * w1) / (0.095 + 0.030 * w4);',
+      '  FINE float dc = (y - 0.05 - 0.08 * w2 - 0.05 * w4) / (0.045 + 0.015 * w1);',
+      '  float ra = (0.26 + 0.10 * w4) / (1.0 + da * da);', /* (bright at the middle, fading smoothly to nothing: no edge anywhere) */
+      '  float rb = (0.17 + 0.07 * w2) / (1.0 + db * db);',
+      '  float rc = (0.20 + 0.08 * w3) / (1.0 + dc * dc);',
+      '  float up = smoothstep(-0.55, 0.85, y);',
+      '  float hz = 1.0 - min(1.0, abs(y - 0.02) * 2.6);',
+      '  vec3 col = mix(uLow, uHigh, up) + uGlow * (hz * hz * 0.5);',
+      '  col += (uA * ra + uB * rb + uC * rc) * smoothstep(-0.30, 0.02, y);', /* (the bands belong to the sky: they fade out below the horizon) */
+      '  col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;', /* (a grain finer than one step of colour, so the slow gradient does not show as stripes) */
+      '  gl_FragColor = vec4(col, uOpacity);',
+      '}'].join('\n');
+    VRE.backdrop = {
+      names: Object.keys(PAL), PERIOD,
+      label: (name) => (PAL[name] ? PAL[name].label : ''),
+      make(name) {
+        const p = PAL[name] || PAL.tide, v = (k) => ({ value: new THREE.Vector3(p[k][0], p[k][1], p[k][2]) });
+        const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false,
+          uniforms: { uTime: { value: 0 }, uOpacity: { value: 1 }, uLow: v('low'), uHigh: v('high'), uGlow: v('glow'), uA: v('a'), uB: v('b'), uC: v('c') } });
+        m.userData.backdrop = PAL[name] ? name : 'tide';
+        return m;
+      },
+      update(m, nowMs) {
+        const u = m.uniforms;
+        u.uTime.value = ((nowMs / 1000) % PERIOD + PERIOD) % PERIOD;
+        u.uOpacity.value = m.opacity; /* (the surroundings dial fades the scene in over the room by the material's opacity) */
+        return u.uTime.value;
+      },
+    };
+  }
+  // ---------- wall: the home's tiles as a wall of panels ----------
+  // A second way of setting out the home's tiles, beside the groups in rows (06-home.js): a wide wall curving round
+  // you at eye level, in three panels, each a slab of glass with its heading, and a bar beneath:
+  //   CONTINUE   the thing you last opened, ready to open again, with the time and the date beneath it
+  //   GAMES      the games, two across and two down
+  //   TOOLS      the tools, likewise
+  //   the bar    the home's own three (surroundings, straight ahead, settings), side by side under the middle
+  // The rows stand either side of level, so the ring begins in the gap between them, on nothing.
+  // The same tiles are used: the wall only moves them, makes them a little smaller, and adds the slabs, the headings,
+  // the Continue tile and the clock. Switching it off puts every tile back where the rows had it.
+  //   const wall = VRE.wall(home, { recent: 'Paint' });   wall.set(true | false);   wall.setRecent(name);   wall.on
+  VRE.wall = function (home, o) {
+    o = o || {};
+    const K = home.kit, R = home.R, S = 0.9, STEP = K.STEP * S, ROW = K.ROW * S, GAP = 2.5 * D, TOP = (o.pitch != null ? o.pitch : 0) * D;
+    const at = (yaw, pitch, r) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, -Math.cos(yaw) * Math.cos(pitch) * r);
+    // the columns, the whole wall centred on straight ahead: Continue | Games Games | Tools Tools; and the bar's three under the middle
+    const LEFT = -(5 * STEP + 2 * GAP) / 2, C = { cont: LEFT + STEP / 2 };
+    C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-STEP, 0, STEP];
+    // rows: two, or three when a panel has a fifth or sixth tile (then the wall is taller, and still centred on level)
+    const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = most > 4 ? 3 : 2;
+    const TOPW = TOP + (NR === 3 ? ROW / 2 : 0); /* (three rows are set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
+    const rowsY = Array.from({ length: NR }, (_, r) => TOPW + ((NR - 1) / 2 - r) * ROW), HEAD_Y = rowsY[0] + ROW / 2 + 2.6 * D, BAR_Y = rowsY[NR - 1] - ROW / 2 - 5.2 * D - ROW / 2;
+    const W = { on: false, extras: new THREE.Group(), recent: null, places: [], moved: 0 };
+    W.extras.visible = false; home.group.add(W.extras);
+    // where each tile goes on the wall: by its group, in the order the rows had; a fifth game or tool has no place and is left out of sight
+    const place = () => {
+      const seen = { games: 0, tools: 0, home: 0 }, order = home.icons.slice().sort((a, b) => a.slot - b.slot);
+      W.places = order.map((ic) => {
+        const g = home.groupOf(ic.app), n = seen[g]++;
+        if (g === 'home') return n < 3 ? { ic, yaw: C.bar[n], pitch: BAR_Y, s: S } : { ic, hide: true };
+        if (!C[g] || n >= NR * 2) return { ic, hide: true };
+        return { ic, yaw: C[g][n % 2], pitch: rowsY[Math.floor(n / 2)], s: S };
+      });
+    };
+    // a slab of glass behind a panel, and its heading
+    const slab = (yaw0, yaw1, label, bar) => {
+      const wide = yaw1 - yaw0 + STEP + 1.4 * D, tall = bar ? ROW + 1.6 * D : ROW * NR + 7.4 * D, mid = (yaw0 + yaw1) / 2, cy = bar ? BAR_Y : (rowsY[0] + rowsY[NR - 1]) / 2 + 1.6 * D;
+      const c = document.createElement('canvas'); c.width = Math.round(120 * wide / D / 10); c.height = Math.round(120 * tall / D / 10);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * (R + 0.06) * Math.tan(wide / 2), 2 * (R + 0.06) * Math.tan(tall / 2)), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false }));
+      m.position.copy(at(mid, cy, R + 0.06)); m.lookAt(0, 0, 0); m.renderOrder = 23; m.userData = { c, label, kind: 'slab' };
+      const h = VRE.textPlane(VRE.sizeAt(wide / D, R), VRE.sizeAt(3.2, R), Math.round(190 * wide / D / 10), 90);
+      h.position.copy(at(mid, HEAD_Y, R)); h.lookAt(0, 0, 0); h.renderOrder = 24; h.material.opacity = 0.78; h.userData.label = label; h.userData.kind = 'head';
+      W.extras.add(m, h); return { m, h };
+    };
+    const paintSlab = (m) => { const c = m.userData.c, x = c.getContext('2d'), T = VRE.style.win, w = c.width, h = c.height, r = 34;
+      x.clearRect(0, 0, w, h); x.beginPath(); x.moveTo(r, 2); x.arcTo(w - 2, 2, w - 2, h - 2, r); x.arcTo(w - 2, h - 2, 2, h - 2, r); x.arcTo(2, h - 2, 2, 2, r); x.arcTo(2, 2, w - 2, 2, r); x.closePath();
+      const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(255,255,255,0.045)'); g.addColorStop(1, 'rgba(255,255,255,0.03)'); x.fillStyle = 'rgba(8,12,22,0.34)'; x.fill(); x.fillStyle = g; x.fill();
+      const rim = x.createLinearGradient(0, 0, 0, h); rim.addColorStop(0, T.rim[0]); rim.addColorStop(0.5, T.rim[1]); rim.addColorStop(1, T.rim[2]); x.lineWidth = 2; x.strokeStyle = rim; x.globalAlpha = 0.6; x.stroke(); x.globalAlpha = 1; m.material.map.needsUpdate = true; };
+    const paintHead = (h) => { const u = h.userData, x = u.x; x.clearRect(0, 0, u.c.width, u.c.height); const F = (px) => (VRE.type ? VRE.type.font(600, px) : '600 ' + px + 'px system-ui, sans-serif'), words = u.label.toUpperCase(); if (VRE.type) VRE.type.track(x, 0.1); x.font = F(60); const ww = x.measureText(words).width, room = u.c.width - 44; if (ww > room) x.font = F(Math.max(42, Math.floor((60 * room) / ww))); /* (a heading too long for its panel is set smaller, never cut off) */ x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = VRE.style.win.ink; x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 6; x.fillText(words, 22, u.c.height / 2 + 2); x.shadowColor = 'transparent'; if (VRE.type) VRE.type.track(x, 0); u.tex.needsUpdate = true; };
+    const slabs = [slab(C.cont, C.cont, 'Continue'), slab(C.games[0], C.games[1], 'Games'), slab(C.tools[0], C.tools[1], 'Tools'), slab(C.bar[0], C.bar[2], '', true)];
+    // the Continue tile: a tile of its own that shows, and opens, whatever was opened last
+    const cont = { app: null, holder: new THREE.Group() };
+    cont.mesh = new THREE.Mesh(new THREE.PlaneGeometry(K.TW, K.TH), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false })); cont.mesh.renderOrder = 25;
+    cont.rim = new THREE.Mesh(new THREE.PlaneGeometry(K.TW, K.TH), new THREE.MeshBasicMaterial({ map: K.outline(), transparent: true, depthTest: false, depthWrite: false })); cont.rim.renderOrder = 26; cont.rim.visible = false;
+    cont.holder.add(cont.mesh, cont.rim); cont.holder.position.copy(at(C.cont, rowsY[0], R)); cont.holder.lookAt(0, 0, 0); cont.holder.scale.setScalar(S); W.extras.add(cont.holder);
+    cont.target = K.pointer.add({ object: cont.mesh, hw: K.TW / 2, hh: K.TH / 2, kind: 'icon', pri: 1, on: {
+      hover(on) { cont.mesh.scale.setScalar(on ? 1.03 : 1); cont.rim.visible = on; cont.rim.scale.setScalar(on ? 1.03 : 1); cont.mesh.material.color.setScalar(on ? 1 : 0.92); },
+      select() { if (cont.app) K.open(cont.app); } } });
+    cont.mesh.material.color.setScalar(0.92);
+    // the time and the date, beneath it: read once a minute, and only while the wall is up
+    const clock = VRE.textPlane(K.TW * S, K.TH * S * 0.62, 510, 220); clock.position.copy(at(C.cont, rowsY[1] + 1.4 * D, R)); clock.lookAt(0, 0, 0); clock.renderOrder = 24; W.extras.add(clock);
+    const paintClock = () => { const u = clock.userData, x = u.x, d = new Date(), F = (w, px) => (VRE.type ? VRE.type.font(w, px) : w + ' ' + px + 'px system-ui, sans-serif');
+      const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), day = d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+      if (u.last === t + day + VRE.styleName) return; u.last = t + day + VRE.styleName; W.clock = t + ' ' + day;
+      x.clearRect(0, 0, u.c.width, u.c.height); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = VRE.style.win.ink; x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 6;
+      x.font = F(600, 104); x.fillText(t, u.c.width / 2, 78); x.globalAlpha = 0.74; x.font = F(500, 56); x.fillText(day, u.c.width / 2, 170); x.globalAlpha = 1; x.shadowColor = 'transparent'; u.tex.needsUpdate = true; };
+    let timer = 0;
+    W.setRecent = (name) => { const ic = home.icons.find((i) => i.app.name === name) || home.icons.find((i) => home.groupOf(i.app) === 'games') || home.icons[0]; if (!ic) return null; cont.app = ic.app; W.recent = ic.app.name; const was = cont.mesh.material.map; cont.mesh.material.map = K.card(ic.app); cont.mesh.material.needsUpdate = true; if (was) was.dispose(); return W.recent; };
+    W.restyle = () => { slabs.forEach((s) => { paintSlab(s.m); paintHead(s.h); }); cont.rim.material.map = K.outline(); cont.rim.material.needsUpdate = true; if (cont.app) W.setRecent(cont.app.name); clock.userData.last = ''; paintClock(); };
+    // up or down: the tiles are moved to the wall and made smaller, or put back in their rows as they were
+    W.set = (on) => {
+      on = !!on; W.on = on; W.extras.visible = on; cont.target.off = !on;
+      home.heads.forEach((h) => { h.mesh.visible = !on; });
+      home.locked = on; /* (tiles are not carried about while they are on the wall) */
+      if (on) { place(); W.places.forEach((p) => { p.ic.holder.visible = !p.hide; if (!p.hide) { K.put(p.ic, p.yaw, p.pitch); p.ic.holder.scale.setScalar(p.s); p.ic.holder.updateMatrixWorld(true); } }); W.restyle(); clearInterval(timer); timer = setInterval(paintClock, 20000); }
+      else { clearInterval(timer); home.icons.forEach((ic) => { const q = home.slot(ic.slot); ic.holder.visible = true; ic.holder.scale.setScalar(1); K.put(ic, q.yaw, q.pitch); }); }
+      W.moved++; return W.on;
+    };
+    W.columns = C; W.rows = rowsY; W.barY = BAR_Y; W.rowsDown = NR; W.slabs = slabs; W.cont = cont; W.clockMesh = clock; W.scale = S;
+    cont.target.off = true; W.setRecent(o.recent || '');
+    return W;
+  };
+  // ---------- viewer: a model to look at in the round ----------
+  // A thing made of parts, floating in the room, seen by both eyes at its true depth. It can be turned, pulled apart
+  // into its parts and put back, and gone through part by part (the one chosen stays solid, the rest fade). Made for
+  // looking over something that is to be printed in pieces before it is printed.
+  //   VRE.models             the models built in, by name: each { title, scale, parts: [...], build(add) }
+  //   const v = VRE.viewer({ scene, camera, pointer });
+  //   await v.open(name or model)  v.close()  v.pull(0..1)  v.pick(i or -1)  v.turning(on)  v.update(now)  each picture while v.on
+  // A part is { id, name, col, ex: [x, y, z] how far it moves when pulled apart (in the model's own units), desc, spec }.
+  // A model is drawn in its own units (millimetres, say) and shown at `scale` metres a unit; with no scale given it
+  // is fitted to `size` metres across (0.42 unless said).
+  //
+  // ANY project can have its model shown, without a line of code: a model may be written down as plain data (JSON)
+  // and read with VRE.viewer.read(description, itsAddress):
+  //   { "title": "...", "size": 0.42, "parts": [
+  //   ("kit": true beside the title marks loose pieces on a tray, not one thing put together: a picked piece is then shown by itself, large)
+  //       { "id": "base", "name": "Base", "colour": "#8fa3b8", "move": [0, -40, 0], "about": "...", "spec": "PETG",
+  //         "shapes": [ { "box": [120, 6, 80], "at": [0, 0, 0] },
+  //                     { "cylinder": [10, 30], "at": [0, 18, 0], "turn": [0, 0, 0], "colour": "#333333", "opacity": 0.6 },
+  //                     { "plate": [120, 80, 8, 4], "holes": [[30, 20, 4, 20, 0]] },      a rounded sheet: width, height, corner, thickness
+  //                     { "ring": [24, 18, 10] },                                      outer radius, inner radius, thickness
+  //                     { "stl": "base.stl" } ] } ] }                                  a print file, beside the description
+  // "move" is how far the part goes when pulled apart; left out, parts move straight out from the model's middle.
+  // VRE.viewer.list(address) reads a list of such models: [ { "id", "title", "url" }, ... ] (see models/ in this repo).
+  {
+    // ---- the owner's headset in seven printed modules (from his own drawing of it, "Modular Headset Sketch", 23 Nov 2026) ----
+    const HEADSET = {
+      title: 'Modular headset', scale: 0.0024, lift: -0.02,
+      parts: [
+        { id: 'tray', name: 'Phone tray', col: 0xd9601a, ex: [0, 0, -120], desc: 'Clamps the phone, with an open corner for the cameras and LiDAR. The only part that changes with the phone.', spec: 'PETG, swap per phone' },
+        { id: 'phone', name: 'iPhone 15 Pro', col: 0x2a3442, ex: [0, 0, -62], desc: 'Shown for fit. Screen faces the lenses, cameras face out through the tray window.', spec: 'not printed' },
+        { id: 'frame', name: 'Main frame', col: 0x8fa3b8, ex: [0, 0, 0], desc: 'The dark box between screen and lenses, with a centre wall. Carries the rail on all four sides.', spec: 'PETG, matte black inside' },
+        { id: 'lens', name: 'Lens carriers', col: 0x4f86b8, ex: [0, 0, 62], desc: 'Two carriers that slide sideways on rods to match your eye spacing. Reprint to fit other lenses.', spec: '37 mm lenses, 56 to 72 mm spacing' },
+        { id: 'face', name: 'Face cushion', col: 0x6f7d5c, ex: [0, 0, 120], desc: 'Flexible ring that seals out light, with a nose notch. Presses onto the frame; no screws.', spec: 'TPU, washable' },
+        { id: 'strap', name: 'Strap clips', col: 0xb89a3e, ex: [58, 0, 0], mirror: true, desc: 'Slide onto the side rails and take a 25 mm elastic strap.', spec: 'PETG, 2 side + 1 top' },
+        { id: 'addon', name: 'Rail add-ons', col: 0xa0527a, ex: [0, 52, 0], desc: 'Anything with the rail shoe: here the trigger button, and a blank block for a fan, battery or light.', spec: 'button + accessory block' },
+      ],
+      build(add) {
+        const rr = (t, w, h, r, cx, cy) => { const x = (cx || 0) - w / 2, y = (cy || 0) - h / 2; t.moveTo(x + r, y); t.lineTo(x + w - r, y); t.quadraticCurveTo(x + w, y, x + w, y + r); t.lineTo(x + w, y + h - r); t.quadraticCurveTo(x + w, y + h, x + w - r, y + h); t.lineTo(x + r, y + h); t.quadraticCurveTo(x, y + h, x, y + h - r); t.lineTo(x, y + r); t.quadraticCurveTo(x, y, x + r, y); return t; };
+        const extrude = (shape, d) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -d / 2); return g; };
+        const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), PI = Math.PI;
+        { // the main frame: a tube with a centre wall, and the dovetail rail on four sides
+          const s = rr(new THREE.Shape(), 158, 92, 14); s.holes.push(rr(new THREE.Path(), 150, 84, 11));
+          add('frame', extrude(s, 44)); add('frame', box(2.4, 84, 30), 0, 0, -6);
+          const rail = (len) => { const sh = new THREE.Shape(); sh.moveTo(-10, 0); sh.lineTo(10, 0); sh.lineTo(7.5, 4); sh.lineTo(-7.5, 4); sh.lineTo(-10, 0); return extrude(sh, len); };
+          add('frame', rail(110), 0, 46, 0, { rot: [0, PI / 2, 0] }); add('frame', rail(110), 0, -46, 0, { rot: [PI, PI / 2, 0] });
+          add('frame', rail(36), 79, 0, 0, { rot: [0, 0, -PI / 2] }); add('frame', rail(36), -79, 0, 0, { rot: [0, 0, PI / 2] });
+        }
+        { // the phone tray: a back plate with the camera corner open, and lips that hold the phone
+          const s = rr(new THREE.Shape(), 158, 92, 14); s.holes.push(rr(new THREE.Path(), 46, 44, 9, 49, 12));
+          add('tray', extrude(s, 3), 0, 0, -36); add('tray', box(120, 4, 12), 0, 38, -29); add('tray', box(120, 4, 12), 0, -38, -29); add('tray', box(4, 40, 12), -76, 0, -29); add('tray', box(4, 22, 12), 76, -22, -29);
+        }
+        { // the phone: a slab, the camera island and the LiDAR dot on its back
+          add('phone', extrude(rr(new THREE.Shape(), 146.6, 70.6, 9), 8.25), 0, 0, -28, { opacity: 0.92 });
+          add('phone', extrude(rr(new THREE.Shape(), 38, 38, 9), 2.4), 50, 12, -33.3, { color: 0x3a4656 });
+          const lens = new THREE.CylinderGeometry(7, 7, 2, 24);
+          [[41, 20], [41, 4], [58, 12]].forEach((p) => add('phone', lens, p[0], p[1], -35.2, { rot: [PI / 2, 0, 0], color: 0x10161f }));
+          add('phone', new THREE.CylinderGeometry(3, 3, 1, 16), 58, 26, -34.8, { rot: [PI / 2, 0, 0], color: 0x10161f });
+        }
+        { // the lens carriers on two rods
+          const rod = new THREE.CylinderGeometry(1.6, 1.6, 146, 12);
+          add('lens', rod, 0, 31, 14, { rot: [0, 0, PI / 2], color: 0x9aa7b5 }); add('lens', rod, 0, -31, 14, { rot: [0, 0, PI / 2], color: 0x9aa7b5 });
+          [-32, 32].forEach((x) => {
+            const s = new THREE.Shape(); s.absarc(0, 0, 24, 0, PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, 18.5, 0, PI * 2, true); s.holes.push(h);
+            add('lens', extrude(s, 10), x, 0, 14); add('lens', box(14, 10, 8), x, 29, 14); add('lens', box(14, 10, 8), x, -29, 14);
+            add('lens', new THREE.CylinderGeometry(18.5, 18.5, 3, 40), x, 0, 14, { rot: [PI / 2, 0, 0], color: 0x7fb4d6, opacity: 0.5 });
+          });
+        }
+        { // the face cushion: a soft ring with a nose notch
+          const s = rr(new THREE.Shape(), 164, 98, 26), h = new THREE.Path(), w = 128, hh = 66, r = 22, x = -w / 2, y = -hh / 2;
+          h.moveTo(x + r, y); h.lineTo(-17, y); h.quadraticCurveTo(0, y - 24, 17, y); h.lineTo(x + w - r, y); h.quadraticCurveTo(x + w, y, x + w, y + r); h.lineTo(x + w, y + hh - r); h.quadraticCurveTo(x + w, y + hh, x + w - r, y + hh);
+          h.lineTo(x + r, y + hh); h.quadraticCurveTo(x, y + hh, x, y + hh - r); h.lineTo(x, y + r); h.quadraticCurveTo(x, y, x + r, y); s.holes.push(h);
+          add('face', extrude(s, 16), 0, 0, 30);
+        }
+        [1, -1].forEach((sg) => { add('strap', box(7, 40, 30), sg * 87, 0, 0); add('strap', box(3, 26, 40), sg * 91, 0, 30, { color: 0x56606b, opacity: 0.85 }); }); // the strap clips, one each side, with a stub of strap
+        { // the rail add-ons: the trigger button with its lever, and a blank block
+          add('addon', box(22, 12, 28), 34, 57, 0); add('addon', box(5, 5, 34), 34, 56, -20, { color: 0xc98aa9 }); add('addon', new THREE.CylinderGeometry(6, 6, 5, 20), 34, 65, 4, { color: 0xc98aa9 });
+          add('addon', box(46, 16, 30), -26, 59, 0); for (let i = -2; i <= 2; i++) add('addon', box(2, 16.4, 22), -26 + i * 8, 59, 0, { color: 0x7d3f60 });
+        }
+      },
+    };
+    VRE.models = { headset: HEADSET };
+
+    // ---- a model written down as plain data, and print files (STL) ----
+    const hexOf = (c, d) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); return m ? parseInt(m[1], 16) : d; };
+    const n3 = (a, d) => (Array.isArray(a) ? [0, 1, 2].map((k) => (isFinite(+a[k]) ? +a[k] : d == null ? 0 : d)) : [d || 0, d || 0, d || 0]);
+    // an STL print file, either kind (binary, or the one written out in words), as a shape
+    const readSTL = (buf) => {
+      const dv = new DataView(buf), nTri = buf.byteLength >= 84 ? dv.getUint32(80, true) : 0, pos = [];
+      if (nTri > 0 && 84 + nTri * 50 === buf.byteLength) { for (let t = 0; t < nTri; t++) { const b = 84 + t * 50 + 12; for (let k = 0; k < 9; k++) pos.push(dv.getFloat32(b + k * 4, true)); } }
+      else { const txt = new TextDecoder().decode(buf), re = /vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g; let m; while ((m = re.exec(txt))) pos.push(+m[1], +m[2], +m[3]); }
+      if (pos.length < 9 || pos.length % 9) throw new Error('not an STL file that can be read');
+      for (let i = 0; i < pos.length; i++) if (!isFinite(pos[i])) throw new Error('an STL file with a number in it that is not a number');
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.computeVertexNormals(); return g;
+    };
+    const roundRect = (t, w, h, r, cx, cy) => { r = Math.max(0, Math.min(r || 0, w / 2, h / 2)); const x = (cx || 0) - w / 2, y = (cy || 0) - h / 2; t.moveTo(x + r, y); t.lineTo(x + w - r, y); t.quadraticCurveTo(x + w, y, x + w, y + r); t.lineTo(x + w, y + h - r); t.quadraticCurveTo(x + w, y + h, x + w - r, y + h); t.lineTo(x + r, y + h); t.quadraticCurveTo(x, y + h, x, y + h - r); t.lineTo(x, y + r); t.quadraticCurveTo(x, y, x + r, y); return t; };
+    const slab = (shape, d) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -d / 2); return g; };
+    const shapeOf = async (sh, base) => {
+      if (sh.box) { const v = n3(sh.box, 10); return new THREE.BoxGeometry(v[0], v[1], v[2]); }
+      if (sh.cylinder) return new THREE.CylinderGeometry(+sh.cylinder[0] || 5, +sh.cylinder[0] || 5, +sh.cylinder[1] || 10, Math.max(6, Math.min(64, +sh.cylinder[2] || 28)));
+      if (sh.sphere) return new THREE.SphereGeometry(+sh.sphere[0] || +sh.sphere || 5, 24, 16);
+      if (sh.plate) { const p = sh.plate, s2 = roundRect(new THREE.Shape(), +p[0] || 10, +p[1] || 10, +p[2] || 0); (sh.holes || []).forEach((h) => s2.holes.push(roundRect(new THREE.Path(), +h[0] || 1, +h[1] || 1, +h[2] || 0, +h[3] || 0, +h[4] || 0))); return slab(s2, +p[3] || 2); }
+      if (sh.ring) { const r = sh.ring, s2 = new THREE.Shape(); s2.absarc(0, 0, +r[0] || 10, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, Math.min(+r[1] || 0, (+r[0] || 10) - 0.01), 0, Math.PI * 2, true); if (+r[1] > 0) s2.holes.push(h); return slab(s2, +r[2] || 2); }
+      if (sh.stl) { const r = await fetch(new URL(sh.stl, base).href); if (!r.ok) throw new Error(sh.stl + ' could not be fetched (' + r.status + ')'); const b = await r.arrayBuffer(); if (b.byteLength > 15e6) throw new Error(sh.stl + ' is too big to show on a phone (over 15 MB)'); return readSTL(b); }
+      return null;
+    };
+    const PALETTE = [0x8fa3b8, 0xd9601a, 0x4f86b8, 0x6f7d5c, 0xb89a3e, 0xa0527a, 0x5c8a8a, 0x9a6b4a];
+    const readModel = (spec, base) => {
+      if (!spec || !Array.isArray(spec.parts) || !spec.parts.length) throw new Error('a model needs a list of parts');
+      const here = base || location.href;
+      const parts = spec.parts.slice(0, 40).map((p, i) => ({ id: String(p.id || 'part' + (i + 1)), name: String(p.name || p.id || 'Part ' + (i + 1)).slice(0, 40), col: hexOf(p.colour || p.color, PALETTE[i % PALETTE.length]), ex: Array.isArray(p.move) ? n3(p.move) : null, desc: String(p.about || p.desc || '').slice(0, 200), spec: String(p.spec || '').slice(0, 80), shapes: Array.isArray(p.shapes) ? p.shapes.slice(0, 200) : [] }));
+      return { id: String(spec.id || ''), kit: !!spec.kit, unit: ['mm', 'cm', 'm', 'in'].indexOf(spec.unit) >= 0 ? spec.unit : 'mm', title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? Math.min(1, +spec.scale) : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
+        /* (the print files are fetched together, not one after another: a kit of 22 came in one at a time) */
+        async build(add) { const jobs = []; parts.forEach((p) => p.shapes.forEach((sh) => jobs.push(shapeOf(sh, here).then((g) => ({ p, sh, g }), (e) => ({ p, sh, e }))))); const done = await Promise.all(jobs); let bad = null; for (const { p, sh, g, e } of done) { if (e) { bad = bad || e; continue; } if (!g) continue; const at = n3(sh.at), tn = sh.turn ? n3(sh.turn).map((d) => (d * Math.PI) / 180) : null; add(p.id, g, at[0], at[1], at[2], { rot: tn, color: sh.colour || sh.color ? hexOf(sh.colour || sh.color, p.col) : undefined, opacity: isFinite(+sh.opacity) && sh.opacity !== null && sh.opacity !== undefined ? Math.max(0.05, Math.min(1, +sh.opacity)) : undefined }); } if (bad) throw bad; } };
+    };
+    const fetchModel = async (url) => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' could not be fetched (' + r.status + ')'); return readModel(await r.json(), new URL(url, location.href).href); };
+    // the list of models a page offers: the ones built in, then those listed at the address given (each fetched only when shown)
+    const listModels = async (url) => {
+      const out = Object.keys(VRE.models).map((k) => ({ id: k, title: VRE.models[k].title, builtIn: true }));
+      try { const r = await fetch(url, { cache: 'no-cache' }); if (r.ok) { const j = await r.json(), base = new URL(url, location.href).href; (Array.isArray(j) ? j : j.models || []).slice(0, 60).forEach((m) => { if (m && typeof m.url === 'string') out.push({ id: String(m.id || m.url), title: String(m.title || m.id || m.url).slice(0, 40), url: new URL(m.url, base).href }); }); } } catch (e) {}
+      return out;
+    };
+
+    const UNITS = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254 }; /* (how many metres one of the model's units is) */
+    VRE.viewer = function (o) {
+      const V = { on: false, name: '', model: null, t: 0.72, sel: -1, turn: true, yaw: -0.62, pitch: 0.3, groups: {}, root: null, lights: null, target: null, turned: 0 };
+      const edge = new THREE.LineBasicMaterial({ color: 0x1b2f47, transparent: true, opacity: 0.55 });
+      let lastT = 0, y0 = 0, p0 = 0;
+      const layout = () => { V.model.parts.forEach((p) => { const g = V.groups[p.id]; if (p.mirror) { g.position.set(0, 0, 0); g.children.forEach((m) => { m.position.x = m.userData.x0 + Math.sign(m.userData.x0) * p.ex[0] * V.t; }); } else g.position.set(p.ex[0] * V.t, p.ex[1] * V.t, p.ex[2] * V.t); }); };
+      const shade = () => { V.model.parts.forEach((p, i) => { const on = V.sel < 0 || V.sel === i; V.groups[p.id].userData.mats.forEach((m) => { m.opacity = on ? m.userData.base : m.userData.base * 0.12; m.depthWrite = on; }); V.groups[p.id].renderOrder = on ? 12 : 11; }); };
+      const pose = () => { V.root.rotation.set(V.pitch, V.yaw, 0, 'YXZ'); V.root.updateMatrixWorld(true); };
+      V.open = async (name, at) => {
+        const model = typeof name === 'string' ? VRE.models[name] : name; if (!model || V.on || V.opening) return false;
+        // where it will float: straight ahead of where you are looking now (or where the last one was, if told), a little above level, a metre and a tenth away
+        const f = new THREE.Vector3(); o.camera.getWorldDirection(f); const yaw = at && isFinite(at.yaw) ? at.yaw : Math.atan2(f.x, -f.z), R = 1.1, pitch = 0.07; /* (a little above level: its window of controls sits below) */
+        V.place = { yaw, R };
+        V.opening = true; V.model = model; V.name = typeof name === 'string' ? name : model.id || model.title || ''; V.sel = -1; V.groups = {}; V.err = '';
+        const root = new THREE.Group(), inner = new THREE.Group(); root.add(inner);
+        model.parts.forEach((p) => { const g = new THREE.Group(); g.userData = { def: p, mats: [] }; V.groups[p.id] = g; inner.add(g); });
+        const add = (id, geo, x, y, z, opt) => {
+          opt = opt || {}; const g = V.groups[id]; if (!g || !geo) return null;
+          const m = new THREE.MeshLambertMaterial({ color: opt.color != null ? opt.color : g.userData.def.col, transparent: true, opacity: opt.opacity != null ? opt.opacity : 1, side: THREE.DoubleSide });
+          m.userData.base = m.opacity; g.userData.mats.push(m);
+          const mesh = new THREE.Mesh(geo, m); mesh.position.set(x || 0, y || 0, z || 0); if (opt.rot) mesh.rotation.set(opt.rot[0], opt.rot[1], opt.rot[2]); mesh.userData.x0 = mesh.position.x;
+          const tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+          if (tris < 20000) mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), edge)); /* (a very fine print file is shown without its edges drawn: finding them would hold the picture up) */
+          g.add(mesh); return mesh;
+        };
+        try { await model.build(add); } catch (e) { V.err = String((e && e.message) || e).slice(0, 120); }
+        // its size: as the model says, or fitted to `size` metres across its largest measure; and where no part says how it moves, each goes straight out from the middle
+        inner.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(inner), dim = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()), big = Math.max(dim.x, dim.y, dim.z) || 1;
+        // its measures, in the model's own units (millimetres unless it says): the whole, and each part
+        const r1 = (n) => Math.round(n * 10) / 10; V.unit = UNITS[model.unit] ? model.unit : 'mm'; V.dims = { all: [r1(dim.x), r1(dim.y), r1(dim.z)], parts: {} };
+        V.boxes = {}; model.parts.forEach((p) => { const b = new THREE.Box3().setFromObject(V.groups[p.id]); const d = b.isEmpty() ? new THREE.Vector3() : b.getSize(new THREE.Vector3()); V.dims.parts[p.id] = [r1(d.x), r1(d.y), r1(d.z)]; V.boxes[p.id] = { mid: b.isEmpty() ? mid.clone() : b.getCenter(new THREE.Vector3()), span: Math.max(d.x, d.y, d.z) || 1 }; });
+        V.inner = inner; V.mid = model.scale ? null : mid.clone(); V.lifeOn = false;
+        V.span = big; V.scale = V.scale0 = model.scale || (model.size || 0.42) / big; inner.scale.setScalar(V.scale);
+        if (!model.scale) inner.position.copy(mid).multiplyScalar(-V.scale); /* (a fitted model is also centred) */
+        model.parts.forEach((p) => { if (p.ex) return; const b = new THREE.Box3().setFromObject(V.groups[p.id]); const c = b.isEmpty() ? mid.clone() : b.getCenter(new THREE.Vector3()); const d = c.sub(mid); p.ex = d.length() > big * 0.02 ? d.normalize().multiplyScalar(big * 0.55).toArray() : [0, 0, 0]; p.auto = true; });
+        V.root = root; V.on = true; V.opening = false;
+        root.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R + (model.lift || 0), -Math.cos(yaw) * Math.cos(pitch) * R);
+        V.yaw = -yaw - 0.62; V.pitch = 0.3; V.viewNow = 'corner'; /* (seen from a corner to begin with: -yaw turns its front to you wherever you were looking) */
+        // its own light (only this has surfaces that take light), gone again when it closes
+        V.lights = new THREE.Group(); V.lights.add(new THREE.HemisphereLight(0xffffff, 0x4a5868, 0.52)); const sun = new THREE.DirectionalLight(0xffffff, 0.42); /* (soft: brighter, and every colour washes out to white) */ sun.position.set(2, 4, 3); V.lights.add(sun);
+        o.scene.add(V.lights); o.scene.add(root);
+        // a patch to take hold of: pinch on the model and turn your head, and it turns with you
+        const grab = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.5), new THREE.MeshBasicMaterial({ visible: false })); grab.position.copy(root.position); grab.lookAt(0, 0, 0); o.scene.add(grab); V.grab = grab;
+        V.target = o.pointer.add({ object: grab, hw: 0.31, hh: 0.25, kind: 'model', pri: 0, dwell: false, on: {
+          dragStart() { y0 = V.yaw; p0 = V.pitch; V.held = true; V.viewNow = ''; }, drag(d) { V.yaw = y0 + d.dyaw * 2.2; V.pitch = Math.max(-1.2, Math.min(1.2, p0 - d.dpitch * 2.2)); pose(); }, dragEnd() { V.held = false; V.turned++; } } });
+        layout(); shade(); pose(); lastT = 0;
+        return true;
+      };
+      V.close = () => { if (!V.on) return; V.on = false; V.held = false; /* (a model put away while it was held would never turn again) */ o.pointer.remove(V.target); o.scene.remove(V.root); o.scene.remove(V.lights); o.scene.remove(V.grab);
+        V.root.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material !== edge && m.material.dispose) m.material.dispose(); }); V.root = null; V.groups = {}; V.target = null; };
+      V.pull = (t) => { V.t = Math.max(0, Math.min(1, +t || 0)); if (V.on) { layout(); if (V.alone) refit(); } return V.t; };
+      // A kit (a model marked "kit": loose pieces set out on a tray, not one thing put together) shows a picked piece by
+      // itself: the others are put away and the piece is brought to the middle and shown as large as the whole kit was.
+      const refit = () => { if (!V.on || !V.inner) return; const alone = !!V.model.kit && V.sel >= 0, p = alone ? V.model.parts[V.sel] : null, bx = p ? V.boxes[p.id] : null;
+        const sc = V.lifeOn ? UNITS[V.unit] : bx ? (V.model.size || 0.42) / bx.span : V.scale0; V.scale = sc; V.inner.scale.setScalar(sc);
+        if (bx) V.inner.position.copy(bx.mid).add(V.groups[p.id].position).multiplyScalar(-sc); else if (V.mid) V.inner.position.copy(V.mid).multiplyScalar(-sc); else V.inner.position.set(0, 0, 0);
+        V.model.parts.forEach((q, i) => { V.groups[q.id].visible = !alone || i === V.sel; }); V.alone = alone; V.root.updateMatrixWorld(true); };
+      V.pick = (i) => { const n = V.model ? V.model.parts.length : 0; V.sel = i == null || i < 0 || i >= n ? -1 : i; if (V.on) { shade(); refit(); } return V.sel; };
+      V.step = (by) => { const n = V.model.parts.length; return V.pick(V.sel < 0 ? (by > 0 ? 0 : n - 1) : V.sel + by >= n || V.sel + by < 0 ? -1 : V.sel + by); }; // (on from the last part is "all of them" again)
+      V.turning = (on) => { V.turn = on == null ? !V.turn : !!on; if (V.turn) V.viewNow = ''; return V.turn; };
+      // each picture: it turns slowly by itself (ten degrees a second, by the clock) unless held or told not to
+      V.update = (now) => { if (!V.on) return; const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0; lastT = now; if (V.turn && !V.held) { V.yaw += dt * 0.175; pose(); } };
+      V.part = () => (V.model && V.sel >= 0 ? V.model.parts[V.sel] : null);
+      // ---- for engineering: its measures, life size, and the square-on views of a drawing ----
+      // the measures of the whole model, or of the part picked: [across, up, deep] in V.unit
+      V.size = () => (V.dims ? (V.part() ? V.dims.parts[V.part().id] : V.dims.all) : [0, 0, 0]);
+      // how many times life size it is shown (1 is life size)
+      V.times = () => V.scale / UNITS[V.unit || 'mm'];
+      // life size on or off; refused (false) for a thing more than a metre across, which would not fit in front of you
+      V.life = (on) => { if (!V.on) return false; on = on == null ? !V.lifeOn : !!on; const what = V.alone ? V.boxes[V.model.parts[V.sel].id].span : V.span; if (on && what * UNITS[V.unit] > 1) return false; V.lifeOn = on; refit(); return true; };
+      // a square-on view, as on a drawing: 'front', 'top', 'side' (its right side), or 'corner'; it stops turning so the view holds
+      V.view = (name) => { if (!V.on) return ''; const f = -V.place.yaw, to = { front: [f, 0], top: [f, Math.PI / 2], side: [f - Math.PI / 2, 0], corner: [f - 0.62, 0.3] }[name]; if (!to) return ''; V.turn = false; V.yaw = to[0]; V.pitch = to[1]; V.viewNow = name; pose(); return name; };
+      return V;
+    };
+    VRE.viewer.read = readModel; VRE.viewer.fetch = fetchModel; VRE.viewer.list = listModels; VRE.viewer.stl = readSTL;
+  }
+  // ---------- hangar: a workshop hall to stand in ----------
+  // A third kind of scene for the inside of the sky's sphere, beside the still Sky (07-sky.js) and Waves
+  // (16-backdrop.js): a big dim hall. A concrete floor in slabs with two yellow lanes, steel walls with ribs and a
+  // striped band at their foot, a roof of trusses, and two rows of warm work lights that pool on the floor. Our own
+  // design; drawn by the graphics chip from a few lines of arithmetic, with no picture to load.
+  //   VRE.hangar.names            ['hangar']
+  //   VRE.hangar.label(name)      'Hangar'
+  //   VRE.hangar.make(name)       -> a material for the inside of a sphere centred on the head
+  //   VRE.hangar.update(mat, ms)  each picture while it is in view: takes the material's opacity, and lets the lights
+  //                               breathe very slightly (two parts in a hundred, over half a minute)
+  // The hall is 16 m wide, 8 m high and 48 m long; you stand in its middle, eyes 1.5 m above the floor. It does not
+  // move: it is a room, and a room that stays put is the steadiest thing to look at.
+  // Smooth before sharp: every line is drawn wider and fainter the farther off it is, so far lines melt into the
+  // haze instead of flickering as the head turns. What it costs, for each point: four divisions, a dozen fract and
+  // smoothstep, one exp, no picture lookups, no loops.
+  {
+    const VERT = [
+      'varying vec3 vDir;',
+      'void main() {',
+      '  vDir = (modelMatrix * vec4(position, 0.0)).xyz;', /* (the direction out from the head, in the room's own axes: up is up) */
+      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+      '}'].join('\n');
+    const FRAG = [
+      '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+      '#define FINE highp',
+      '#else',
+      '#define FINE mediump',
+      '#endif',
+      'precision mediump float;',
+      'uniform float uOpacity; uniform float uGlow;',
+      'varying FINE vec3 vDir;',
+      /* how near a point is to the nearest of a set of lines `per` apart: 1 on the line, 0 a width away; wider and softer with distance t */
+      'float ln(FINE float u, float per, float w, FINE float t) { FINE float d = abs(fract(u / per + 0.5) - 0.5) * per; float ww = w + t * 0.006; return (1.0 - smoothstep(ww, ww * 2.0 + 0.004, d)) * w / ww; }',
+      'void main() {',
+      '  FINE vec3 d = normalize(vDir);',
+      '  FINE float tx = 8.0 / max(abs(d.x), 0.0001);', /* (how far along this line of sight the side walls, the floor or roof, and the end walls are) */
+      '  FINE float ty = (d.y < 0.0 ? 1.5 : 6.5) / max(abs(d.y), 0.0001);',
+      '  FINE float tz = 24.0 / max(abs(d.z), 0.0001);',
+      '  FINE float t = min(tx, min(ty, tz));',
+      '  FINE vec3 p = d * t;',
+      '  vec3 warm = vec3(1.0, 0.72, 0.42);',
+      /* the nearest lamp: two rows, 4 m either side of the middle, one every 6 m along the hall */
+      '  FINE float lx = abs(p.x) - 4.0;',
+      '  FINE float lz = (fract(p.z / 6.0 + 0.5) - 0.5) * 6.0;',
+      '  FINE float r2 = lx * lx + lz * lz;',
+      '  vec3 col;',
+      '  if (t == ty && d.y < 0.0) {', /* the floor: slabs 2 m square, two yellow lanes, a pool of light under each lamp */
+      '    col = vec3(0.105, 0.110, 0.118);',
+      '    col *= 1.0 - 0.55 * max(ln(p.x, 2.0, 0.012, t), ln(p.z, 2.0, 0.012, t));',
+      '    col = mix(col, vec3(0.42, 0.33, 0.05), 0.85 * ln(abs(p.x) - 6.0, 400.0, 0.05, t));',
+      '    col += warm * (0.34 * uGlow / (1.0 + r2 * 0.20));',
+      '  } else if (t == ty) {', /* the roof: trusses across every 4 m, rails along every 2 m, and the lamps themselves */
+      '    col = vec3(0.040, 0.045, 0.054);',
+      '    col += vec3(0.085, 0.092, 0.105) * max(ln(p.z, 4.0, 0.14, t), 0.6 * ln(p.x, 2.0, 0.04, t));',
+      '    col += warm * (uGlow * (0.9 * (1.0 - smoothstep(0.10, 0.20, r2)) + 0.30 / (1.0 + r2 * 0.7)));',
+      '  } else {', /* a wall: ribs every 4 m, a seam every 2.5 m up, a striped band at its foot; the end walls carry a great door */
+      '    FINE float u = t == tx ? p.z : p.x;',
+      '    float lit = 1.0 - smoothstep(-1.5, 6.5, p.y);', /* (the lamps light the foot of the wall more than its top) */
+      '    col = vec3(0.062, 0.072, 0.090) * (0.50 + 1.2 * lit);',
+      '    col += vec3(0.050, 0.058, 0.070) * ln(u, 4.0, 0.10, t);',
+      '    col *= 1.0 - 0.45 * ln(p.y - 1.0, 2.5, 0.015, t);',
+      '    if (t != tx) { float door = (1.0 - smoothstep(4.9, 5.0, abs(p.x))) * (1.0 - smoothstep(4.4, 4.5, p.y)); col = mix(col, vec3(0.085, 0.088, 0.092) * (0.6 + 0.6 * lit) * (1.0 - 0.4 * ln(p.y, 1.0, 0.02, t)), door); }',
+      '    float band = 1.0 - smoothstep(-1.12, -1.08, p.y);',
+      '    float stripe = smoothstep(0.42, 0.50, abs(fract((u + p.y) * 0.9) - 0.5) * 2.0);',
+      '    col = mix(col, mix(vec3(0.020, 0.020, 0.020), vec3(0.30, 0.235, 0.035), stripe), band * 0.8 / (1.0 + t * 0.05));', /* (far off the stripes run together into one dull band) */
+      '  }',
+      '  float haze = 1.0 - exp(-t * 0.030);', /* (the far end is lost in a blue-grey haze, a little warmed by the lamps) */
+      '  col = mix(col, vec3(0.046, 0.052, 0.062) + warm * 0.012, haze);',
+      '  col += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;', /* (a grain finer than one step of colour, so the slow gradients do not show as stripes) */
+      '  gl_FragColor = vec4(col, uOpacity);',
+      '}'].join('\n');
+    VRE.hangar = {
+      names: ['hangar'], PERIOD: 32,
+      label: (name) => (name === 'hangar' ? 'Hangar' : ''),
+      make() {
+        const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { uOpacity: { value: 1 }, uGlow: { value: 1 } } });
+        m.userData.backdrop = 'hangar';
+        return m;
+      },
+      update(m, nowMs) {
+        const u = m.uniforms;
+        u.uOpacity.value = m.opacity; /* (the surroundings dial fades the scene in over the room by the material's opacity) */
+        u.uGlow.value = 1 + 0.02 * Math.sin((nowMs / 1000) * (2 * Math.PI / 32)); /* (the lights breathe: two parts in a hundred, once in 32 seconds; too little and too slow to be seen as a flicker) */
+        return u.uGlow.value;
+      },
+    };
+  }
+  // ---------- blocks: a table to build on, one block at a time ----------
+  // A free-building game of our own. A table of 8 by 8 squares floats in front of you, below eye level. Where you
+  // look, a faint block shows where the next one would go: on the table, or against the side or top of a block
+  // already there. An order (a pinch, or the viewer's button) puts it down. Remove takes away the block looked at.
+  // The head aims; the hand only gives the order.
+  //   const b = VRE.blocks({ scene, camera, pointer, sound, key });
+  //   b.open()  b.close()  b.update(now) each picture while b.on
+  //   b.act()                 does what the mode says at the place aimed at (this is what the order calls)
+  //   b.setMode('place' | 'remove')   b.nextColour(+1 | -1)   b.undo()   b.clear()
+  //   b.put(i, j, k, colour)  b.take(i, j, k)  b.has(i, j, k)  b.count()  b.cellWorld(i, j, k) -> a point in the room
+  //   b.aim                   { place: [i, j, k] or null, hit: [i, j, k] or null }: what the ring is on now
+  // What is built is kept on the phone (key, 'vrBlocks' unless said) and is there next time.
+  // Cost: all the blocks of one colour are one drawing (an instanced mesh), so seven drawings at most; finding the place aimed at is a walk of at most 300
+  // short steps along the line of sight, with no lookups of the picture.
+  {
+    const N = 8, K = 6, C = 0.12, MAX = N * N * K;
+    const COLOURS = [['Orange', 0xd9601a], ['Blue', 0x3f7fc0], ['Green', 0x5c9a52], ['Yellow', 0xd9b23a], ['Red', 0xb8423a], ['White', 0xd8dde4], ['Slate', 0x4a5568]];
+    VRE.blocks = function (o) {
+      const KEY = o.key || 'vrBlocks';
+      const B = { on: false, mode: 'place', colour: 0, colours: COLOURS.map((c) => c[0]), N, K, cell: C, aim: { place: null, hit: null }, placed: 0, removed: 0, undone: 0, root: null, place: null };
+      const cells = new Map(), past = [];
+      const id = (i, j, k) => i + j * N + k * N * N, inside = (i, j, k) => i >= 0 && j >= 0 && k >= 0 && i < N && j < N && k < K;
+      const centre = (i, j, k, v) => v.set((i - (N - 1) / 2) * C, (k + 0.5) * C, (j - (N - 1) / 2) * C);
+      let mesh = null, ghost = null, mark = null, lights = null, grab = null, target = null;
+      const m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), org = new THREE.Vector3(), dir = new THREE.Vector3();
+      const keep = () => { const out = []; cells.forEach((c, n) => out.push([n % N, Math.floor(n / N) % N, Math.floor(n / (N * N)), c])); try { VRE.store.set(KEY, out); } catch (e) {} };
+      const read = () => { cells.clear(); let a = []; try { a = VRE.store.get(KEY, []); } catch (e) {} if (Array.isArray(a)) a.slice(0, MAX).forEach((q) => { if (Array.isArray(q) && inside(q[0] | 0, q[1] | 0, q[2] | 0)) cells.set(id(q[0] | 0, q[1] | 0, q[2] | 0), Math.max(0, Math.min(COLOURS.length - 1, q[3] | 0))); }); };
+      /* (one drawing for each colour: all the blocks of a colour are drawn together) */
+      const draw = () => { if (!mesh) return; const n = mesh.map(() => 0); cells.forEach((c, at) => { centre(at % N, Math.floor(at / N) % N, Math.floor(at / (N * N)), v3); m4.makeTranslation(v3.x, v3.y, v3.z); mesh[c].setMatrixAt(n[c]++, m4); }); mesh.forEach((m, c) => { m.count = n[c]; m.instanceMatrix.needsUpdate = true; }); };
+      const tone = (f) => { try { if (o.sound && o.sound.ac && o.sound.snd.on) o.sound.tone('sine', f, f * 1.2, 0.05, 0.12, 0); } catch (e) {} };
+      // each face of a block: its colour, a shade darker toward the edge, so blocks of one colour side by side still read as blocks
+      const face = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#b9b9b9'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#ffffff'; x.fillRect(3, 3, 58, 58); const t = new THREE.CanvasTexture(c); return t; };
+
+      B.has = (i, j, k) => cells.has(id(i, j, k));
+      B.colourAt = (i, j, k) => (B.has(i, j, k) ? cells.get(id(i, j, k)) : -1);
+      B.drawn = () => (mesh ? mesh.map((m) => m.count) : []); /* (how many blocks of each colour are being drawn) */
+      B.count = () => cells.size;
+      B.put = (i, j, k, c, quiet) => { if (!inside(i, j, k) || B.has(i, j, k) || cells.size >= MAX) return false; c = c == null ? B.colour : c; cells.set(id(i, j, k), c); if (!quiet) { past.push(['put', i, j, k, c]); if (past.length > 60) past.shift(); B.placed++; } draw(); keep(); return true; };
+      B.take = (i, j, k, quiet) => { if (!B.has(i, j, k)) return false; const c = cells.get(id(i, j, k)); cells.delete(id(i, j, k)); if (!quiet) { past.push(['take', i, j, k, c]); if (past.length > 60) past.shift(); B.removed++; } draw(); keep(); return true; };
+      B.undo = () => { const p = past.pop(); if (!p) return false; if (p[0] === 'put') B.take(p[1], p[2], p[3], true); else if (p[0] === 'take') B.put(p[1], p[2], p[3], p[4], true); else if (p[0] === 'clear') { p[1].forEach((q) => cells.set(q[0], q[1])); draw(); keep(); } B.undone++; return true; };
+      B.clear = () => { if (!cells.size) return false; past.push(['clear', Array.from(cells.entries())]); cells.clear(); draw(); keep(); return true; };
+      B.setMode = (m) => { B.mode = m === 'remove' ? 'remove' : 'place'; return B.mode; };
+      B.nextColour = (by) => { B.colour = (B.colour + (by || 1) + COLOURS.length) % COLOURS.length; if (ghost) ghost.material.color.setHex(COLOURS[B.colour][1]); return B.colour; };
+      B.cellWorld = (i, j, k) => { const p = centre(i, j, k, new THREE.Vector3()); return B.root ? B.root.localToWorld(p) : p; };
+      // what the line of sight meets first: the table, or a block
+      B.find = () => {
+        const a = B.aim; a.place = null; a.hit = null; if (!B.root) return a;
+        o.camera.getWorldPosition(org); o.camera.getWorldDirection(dir); B.root.worldToLocal(org); dir.transformDirection(m4.copy(B.root.matrixWorld).invert());
+        const H = N * C / 2; let has = false, pi = 0, pj = 0, pk = 0; /* (the last empty cell the line came through: three numbers, not a new list at every step) */
+        for (let t = 0.3; t < 3.3; t += 0.01) {
+          const x = org.x + dir.x * t, y = org.y + dir.y * t, z = org.z + dir.z * t, i = Math.floor((x + H) / C), j = Math.floor((z + H) / C), k = Math.floor(y / C);
+          if (y < 0) { if (i >= 0 && j >= 0 && i < N && j < N && !B.has(i, j, 0)) a.place = [i, j, 0]; break; } /* (the table: a block may stand on any free square) */
+          if (!inside(i, j, k)) { has = false; continue; }
+          if (B.has(i, j, k)) { a.hit = [i, j, k]; a.place = has ? [pi, pj, pk] : null; break; } /* (a block: the next one goes against the face looked at) */
+          has = true; pi = i; pj = j; pk = k;
+        }
+        return a;
+      };
+      B.act = () => { const a = B.find(); let did = false; if (B.mode === 'remove') { if (a.hit) did = B.take(a.hit[0], a.hit[1], a.hit[2]); } else if (a.place) did = B.put(a.place[0], a.place[1], a.place[2]); tone(did ? (B.mode === 'remove' ? 300 : 520) : 160); return did; };
+      B.open = (at) => {
+        if (B.on) return false; read();
+        const f = new THREE.Vector3(); o.camera.getWorldDirection(f); const yaw = at && isFinite(at.yaw) ? at.yaw : Math.atan2(f.x, -f.z), R = 1.25, DOWN = 0.42; /* (the table's near edge is 29 degrees below level, just above the Home button; its far edge 14) */
+        B.place = { yaw, R };
+        const root = new THREE.Group(); root.position.set(Math.sin(yaw) * R, -DOWN, -Math.cos(yaw) * R); root.rotation.y = -yaw; B.root = root;
+        // the table: a dark sheet, lines between its squares, a rim
+        const top = new THREE.Mesh(new THREE.PlaneGeometry(N * C, N * C), new THREE.MeshBasicMaterial({ color: 0x18212e, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })); top.rotation.x = -Math.PI / 2; top.renderOrder = 9; root.add(top);
+        const pts = [], H = N * C / 2; for (let n = 0; n <= N; n++) { const q = -H + n * C; pts.push(q, 0.001, -H, q, 0.001, H, -H, 0.001, q, H, 0.001, q); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x7f93ad, transparent: true, opacity: 0.55 })); lines.renderOrder = 10; root.add(lines);
+        const box = new THREE.BoxGeometry(C, C, C), tex = face();
+        mesh = COLOURS.map((c) => { const m = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial({ map: tex, color: c[1], transparent: true }) /* (transparent only so that it is drawn after the scene behind, which is drawn late and over everything solid) */, MAX); m.count = 0; m.frustumCulled = false; m.renderOrder = 11; root.add(m); return m; });
+        ghost = new THREE.Mesh(new THREE.BoxGeometry(C * 0.98, C * 0.98, C * 0.98), new THREE.MeshBasicMaterial({ color: COLOURS[B.colour][1], transparent: true, opacity: 0.42, depthWrite: false })); ghost.visible = false; ghost.renderOrder = 12; root.add(ghost);
+        mark = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(C * 1.06, C * 1.06, C * 1.06)), new THREE.LineBasicMaterial({ color: 0xff5a4a, depthTest: false, transparent: true })); mark.visible = false; mark.renderOrder = 13; root.add(mark);
+        lights = new THREE.Group(); lights.add(new THREE.HemisphereLight(0xffffff, 0x55606e, 0.5)); const sun = new THREE.DirectionalLight(0xffffff, 0.34); sun.position.set(1.5, 4, 2.5); lights.add(sun);
+        o.scene.add(lights); o.scene.add(root); root.updateMatrixWorld(true); draw();
+        // one patch over the whole table and what stands on it takes the order; where exactly is worked out from the line of sight
+        grab = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.3), new THREE.MeshBasicMaterial({ visible: false })); grab.position.set(root.position.x * 0.9, -DOWN + 0.3, root.position.z * 0.9); grab.lookAt(0, 0, 0); o.scene.add(grab);
+        target = o.pointer.add({ object: grab, hw: 0.75, hh: 0.65, kind: 'blocks', pri: -1, /* (below everything else: its patch is wide and near, and at 0 it lay over the left half of its own window, so Mode and Undo could not be picked) */ dwell: false, on: { select() { B.act(); } } });
+        B.on = true; return true;
+      };
+      B.close = () => { if (!B.on) return; B.on = false; o.pointer.remove(target); [B.root, lights, grab].forEach((x) => o.scene.remove(x)); B.root.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); B.root = null; mesh = ghost = mark = lights = grab = target = null; B.aim.place = B.aim.hit = null; };
+      // each picture: the faint block (or, to remove, a red frame) follows where you look
+      B.update = () => { if (!B.on) return; const a = B.find(), rm = B.mode === 'remove';
+        if (!rm && a.place) { centre(a.place[0], a.place[1], a.place[2], ghost.position); ghost.visible = true; } else ghost.visible = false;
+        if (rm && a.hit) { centre(a.hit[0], a.hit[1], a.hit[2], mark.position); mark.visible = true; } else mark.visible = false; };
+      return B;
+    };
+  }
+  // ---------- tracker: a box on a bird, and a line to where it will be ----------
+  // For watching birds. The phone's recogniser (VRE.things: Google's object detector, on the phone, nothing sent)
+  // finds a bird in the camera's picture a few times a second. Each sighting is turned into a direction in the room
+  // (so turning your head is not mistaken for the bird moving), and from the last second and a half of sightings the
+  // tracker works out which way and how fast it is going, whether it is turning, and whether it is coming nearer.
+  // It draws, in the room, over the bird: a box of four corners, a line from it to a ring where it should be in
+  // LEAD seconds, and a faint trail of where it has been. Our own drawing.
+  //
+  // Two pieces, so the sums can be checked without a camera:
+  //   const k = VRE.lead();                      the sums alone
+  //   k.see(t, dir, wide, score)                 a sighting: time in seconds, a unit vector, its width in radians, how sure
+  //   k.at(t) -> unit vector                     where it is judged to be at time t (now, or ahead)
+  //   k.speed -> degrees a second   k.turning -> degrees a second, each second   k.nearer -> part of its width a second
+  //   k.sure -> 0..1                k.age(t) -> seconds since it was last seen     k.n -> sightings in use
+  //
+  //   const b = VRE.birds({ scene, camera, things, lead: 1 });
+  //   b.start()  b.stop()  b.update(now, video, view) each picture  b.setLead(seconds)
+  //   b.setFollow('birds' | 'animals' | 'any')   birds only; the ten animals the recogniser knows (bird, cat, dog, horse, sheep, cow,
+  //                                              elephant, bear, zebra, giraffe); or anything it knows, to try it indoors
+  //   b.target -> { name, score, speed, turning, nearer, sure, lost } or null
+  // What goes into the judgement: every sighting's time and place, how sure the recogniser was (a surer sighting
+  // counts for more), the way the head was turned, the box's size from one sighting to the next, and the time since
+  // the last one. When the bird is lost the line carries on from its last course for 1.2 seconds, fading, then goes.
+  {
+    const D = Math.PI / 180;
+    VRE.lead = function (o) {
+      o = o || {};
+      const SPAN = o.span || 1.5, MAXN = o.max || 10, K = { n: 0, speed: 0, turning: 0, nearer: 0, sure: 0, last: -1e9 };
+      const S = []; let fit = null;
+      // The sightings are laid out flat about the latest one (east and north of it, in radians along the sky), where a
+      // steady course is a straight line however far it runs. Each of the two numbers is fitted against time, weighted
+      // by how sure the sighting was: as a straight line, and as a curve; the curve is believed only when the sightings
+      // plainly do not lie on a line (a wobble in them must not be read as a turn).
+      const r = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), tmp = new THREE.Vector3();
+      const flat = (v) => { const c = Math.max(-1, Math.min(1, v.dot(r))), a = Math.acos(c); if (a < 1e-9) return [0, 0]; tmp.copy(v).addScaledVector(r, -c).normalize(); return [tmp.dot(e1) * a, tmp.dot(e2) * a]; };
+      const round = (x, y, out) => { const a = Math.hypot(x, y); if (a < 1e-9) return out.copy(r); return out.copy(r).multiplyScalar(Math.cos(a)).addScaledVector(e1, (x / a) * Math.sin(a)).addScaledVector(e2, (y / a) * Math.sin(a)).normalize(); };
+      const fitTo = (pts, m, pick) => { const A = [], b = []; for (let i = 0; i < m; i++) { A.push(new Array(m).fill(0)); b.push(0); } pts.forEach((s) => { const p = [1, s.x, s.x * s.x]; for (let i = 0; i < m; i++) { for (let c = 0; c < m; c++) A[i][c] += s.w * p[i] * p[c]; b[i] += s.w * p[i] * pick(s); } });
+        const M = A.map((row, i) => row.concat(b[i])); for (let i = 0; i < m; i++) { let p = i; for (let q = i + 1; q < m; q++) if (Math.abs(M[q][i]) > Math.abs(M[p][i])) p = q; if (Math.abs(M[p][i]) < 1e-12) return null; const sw = M[i]; M[i] = M[p]; M[p] = sw; for (let q = 0; q < m; q++) if (q !== i) { const f = M[q][i] / M[i][i]; for (let c = i; c <= m; c++) M[q][c] -= f * M[i][c]; } } return M.map((row, i) => row[m] / row[i]); };
+      const val = (c, x) => c[0] + (c[1] || 0) * x + (c[2] || 0) * x * x;
+      const missOf = (pts, cx, cy) => { let e = 0, ws = 0; pts.forEach((s) => { e += s.w * Math.hypot(val(cx, s.x) - s.px, val(cy, s.x) - s.py); ws += s.w; }); return ws ? e / ws : 0; };
+      const solve = () => {
+        const n = S.length; K.n = n; if (!n) { fit = null; K.speed = K.turning = K.nearer = K.sure = 0; return; }
+        const t0 = S[n - 1].t; r.copy(S[n - 1].v); e1.set(0, 1, 0).cross(r); if (e1.lengthSq() < 1e-6) e1.set(1, 0, 0); e1.normalize(); e2.copy(r).cross(e1).normalize(); /* (east, and north) */
+        const pts = S.map((s) => { const p = flat(s.v); return { x: s.t - t0, px: p[0], py: p[1], w: s.w, wide: s.wide }; });
+        let cx = [0], cy = [0], miss = 0;
+        if (n >= 2) { cx = fitTo(pts, 2, (s) => s.px) || [0]; cy = fitTo(pts, 2, (s) => s.py) || [0]; miss = missOf(pts, cx, cy);
+          if (n >= 6 && t0 - S[0].t >= 0.6) { const near = pts.filter((s) => s.x >= -0.85), qx = fitTo(near, 3, (s) => s.px), qy = fitTo(near, 3, (s) => s.py); /* (a turn is read from the last 0.85 s: older sightings belong to a different part of the bend) */ if (qx && qy && near.length >= 5) { const m2 = missOf(near, qx, qy); if (miss > 0.4 * D && m2 < miss * 0.3) { cx = qx; cy = qy; miss = m2; } } } }
+        const cw = n >= 2 ? fitTo(pts, 2, (s) => s.wide) : null;
+        const vel = Math.hypot(cx[1] || 0, cy[1] || 0), acc = 2 * Math.hypot(cx[2] || 0, cy[2] || 0);
+        // Looking ahead, even a believed turn is trusted only so far: it may move the ring at most 40% as far as the straight course does.
+        fit = { t0, cx, cy, r: r.clone(), e1: e1.clone(), e2: e2.clone(), bend: (x) => { const bow = (acc / 2) * x * x, run = vel * x; return bow > 0.4 * run && bow > 0 ? (0.4 * run) / bow : 1; } };
+        K.speed = vel / D; K.turning = acc / D; K.nearer = cw && cw[0] > 1e-6 ? (cw[1] || 0) / cw[0] : 0;
+        // how sure: more sightings, surer sightings, and a course the sightings agree with
+        let sc = 0; S.forEach((s) => { sc += s.score; });
+        K.sure = Math.max(0, Math.min(1, (Math.min(n, 6) / 6) * (sc / n) * (1 / (1 + miss / D / 2))));
+      };
+      K.see = (t, dir, wide, score) => {
+        if (S.length && t <= S[S.length - 1].t) return K;
+        S.push({ t, v: dir.clone().normalize(), wide: wide || 0, score: score == null ? 1 : score, w: 0.3 + (score == null ? 1 : score) });
+        while (S.length > MAXN || (S.length > 1 && t - S[0].t > SPAN)) S.shift();
+        K.last = t; solve(); return K;
+      };
+      K.at = (t, out) => { out = out || new THREE.Vector3(); if (!fit) return out.set(0, 0, -1); const x = Math.max(-SPAN, Math.min(4, t - fit.t0)), bend = x > 0 ? fit.bend(x) : 1, f = (c) => c[0] + (c[1] || 0) * x + (c[2] || 0) * x * x * bend; r.copy(fit.r); e1.copy(fit.e1); e2.copy(fit.e2); return round(f(fit.cx), f(fit.cy), out); };
+      K.age = (t) => t - K.last;
+      K.past = () => S.map((s) => s.v);
+      K.wide = () => (S.length ? S[S.length - 1].wide : 0);
+      K.clear = () => { S.length = 0; solve(); K.last = -1e9; };
+      return K;
+    };
+
+    VRE.birds = function (o) {
+      const R = 6, COAST = 1.2, GATE = 14 * D;
+      const BASE = o.every || 250, okLead = (s) => Math.max(0.25, Math.min(3, isFinite(+s) && +s > 0 ? +s : 1));
+      const B = { on: false, lead: okLead(o.lead), any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 250, k: VRE.lead(), name: '', group: null };
+      const T = o.things; let lastLook = -1e9, lastSeenList = [];
+      const g = new THREE.Group(); g.visible = false; g.renderOrder = 40; B.group = g;
+      // Strokes are thin flat strips, not lines: a line is one dot of the screen wide whatever is asked, too fine to see in a viewer.
+      const THICK = R * Math.tan(0.28 * D), flat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, side: THREE.DoubleSide }), strip = new THREE.PlaneGeometry(1, 1);
+      // the box: four corners, each two short strokes (placed and sized each picture, always the same thickness to the eye)
+      const box = new THREE.Group(), amber = flat(0xffc94a), arms = []; box.renderOrder = 41; g.add(box);
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((c) => { [0, 1].forEach((up) => { const m = new THREE.Mesh(strip, amber); m.renderOrder = 41; m.userData = { c, up }; box.add(m); arms.push(m); }); });
+      const setBox = (size) => { const l = Math.max(size * 0.28, THICK * 2); arms.forEach((m) => { const c = m.userData.c, h = size / 2; if (m.userData.up) { m.position.set(c[0] * h, c[1] * (h - l / 2), 0); m.scale.set(THICK, l, 1); } else { m.position.set(c[0] * (h - l / 2), c[1] * h, 0); m.scale.set(l, THICK, 1); } }); };
+      // the line to where it will be, and the ring there with a dot in it
+      const mint = flat(0x9dffb0), line = new THREE.Mesh(strip, mint); line.renderOrder = 41; line.frustumCulled = false; g.add(line);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 28), mint); ring.renderOrder = 42; g.add(ring);
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.24, 12), mint); dot.renderOrder = 42; ring.add(dot);
+      const ex = new THREE.Vector3(), ey = new THREE.Vector3(), seg = new THREE.Vector3();
+      // the trail: where it has been
+      const trailG = new THREE.BufferGeometry(); trailG.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(30), 3)); trailG.setDrawRange(0, 0);
+      const trail = new THREE.Points(trailG, new THREE.PointsMaterial({ color: 0xffc94a, size: 0.16, transparent: true, opacity: 0.7, depthTest: false, depthWrite: false })); trail.renderOrder = 40; trail.frustumCulled = false; g.add(trail);
+      o.scene.add(g);
+      const q = new THREE.Quaternion(), v = new THREE.Vector3(), now3 = new THREE.Vector3(), then3 = new THREE.Vector3();
+      // where a thing in the picture is, as a direction in the room: its place off the camera's axis, turned as the head is turned
+      // (view.zoom: the home enlarges the camera's picture to fill the view, 1.34 times for a 16:9 camera; what is seen through it is that much farther from the middle, and that much wider)
+      B.dirOf = (thing, view) => { const a = T.dir(thing, view.across, view.aspect, view.turn), z = view.zoom > 0 ? view.zoom : 1; v.set(Math.tan(a.yaw) * z, Math.tan(a.pitch) * z, -1).normalize(); o.camera.getWorldQuaternion(q); return { dir: v.clone().applyQuaternion(q), wide: 2 * Math.atan(Math.tan(a.wide / 2) * z) }; };
+      // what it will follow: birds only; or any of the ten animals the recogniser knows; or anything it knows
+      const ANIMALS = ['bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe'];
+      const wanted = (th) => B.follow === 'any' || (B.follow === 'animals' ? ANIMALS.indexOf(th.name) >= 0 : th.name === 'bird');
+      // a look's findings: the one being followed is the sighting nearest to where it was expected (within a gate that widens with its speed); with none being followed, the surest
+      B.take = (list, t, view) => {
+        B.looks++; lastSeenList = list || [];
+        const c = lastSeenList.filter(wanted).map((th) => Object.assign({ th }, B.dirOf(th, view)));
+        let pick = null;
+        if (B.k.n && B.k.age(t) < COAST) { const exp = B.k.at(t), gate = GATE + B.k.speed * D * Math.max(0.1, B.k.age(t)); let best = gate; c.forEach((x) => { if (x.th.name !== B.name) return; const d = exp.angleTo(x.dir); if (d < best) { best = d; pick = x; } }); }
+        else { B.k.clear(); c.forEach((x) => { if (!pick || x.th.score > pick.th.score) pick = x; }); if (pick) B.name = pick.th.name; }
+        if (pick) { B.k.see(t, pick.dir, pick.wide, pick.th.score); B.seen++; B.score = pick.th.score; }
+        return pick;
+      };
+      B.start = () => { if (B.on) return; B.on = true; B.k.clear(); B.target = null; if (T && T.scan) T.scan(1e10); };
+      B.stop = () => { B.on = false; g.visible = false; B.target = null; if (T) T.on = false; };
+      B.setLead = (s) => { B.lead = okLead(s); return B.lead; };
+      B.setFollow = (what) => { B.follow = what === 'any' || what === 'animals' ? what : 'birds'; B.any = B.follow === 'any'; B.k.clear(); B.target = null; return B.follow; };
+      B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
+      B.animals = ANIMALS;
+      // each picture: a look when one is due; then the drawing is put where the bird is judged to be at this very moment
+      B.update = (nowMs, video, view) => {
+        if (!B.on) return null;
+        const t = nowMs / 1000;
+        if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; B.every = Math.max(BASE, Math.min(700, (T.ms || 0) * 6)); /* (a look stops the picture for as long as it takes: on a slow phone they are spaced out to six times a look's length) */ T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
+        const k = B.k, age = k.age(t);
+        if (!k.n || age > COAST) { if (B.target) B.lost++; B.target = null; g.visible = false; return null; }
+        const fade = age < 0.35 ? 1 : Math.max(0.15, 1 - (age - 0.35) / (COAST - 0.35));
+        k.at(t, now3); k.at(t + B.lead, then3);
+        const wide = Math.max(2.5 * D, Math.min(40 * D, k.wide() * 1.25)), size = 2 * R * Math.tan(wide / 2);
+        box.position.copy(now3).multiplyScalar(R); box.lookAt(0, 0, 0); setBox(size); amber.opacity = 0.95 * fade;
+        // the line runs from the box's edge to the ring's edge, laid flat to you and turned along the bird's course
+        const ringR = R * Math.tan(1.1 * D); seg.copy(then3).sub(now3).multiplyScalar(R); const len = seg.length(), from = Math.min(len, size * 0.6), to = Math.max(from, len - ringR);
+        line.visible = to - from > THICK;
+        if (line.visible) { line.position.copy(now3).multiplyScalar(R).addScaledVector(seg, (from + to) / 2 / len); line.lookAt(0, 0, 0); ex.set(1, 0, 0).applyQuaternion(line.quaternion); ey.set(0, 1, 0).applyQuaternion(line.quaternion); line.rotateZ(Math.atan2(seg.dot(ey), seg.dot(ex))); line.scale.set(to - from, THICK, 1); }
+        mint.opacity = 0.95 * fade;
+        ring.position.copy(then3).multiplyScalar(R); ring.lookAt(0, 0, 0); ring.scale.setScalar(ringR); /* (the ring is 2.2 degrees across whatever the bird's size) */
+        const past = k.past(), tp = trailG.attributes.position; for (let i = 0; i < past.length && i < 10; i++) tp.setXYZ(i, past[i].x * R, past[i].y * R, past[i].z * R); tp.needsUpdate = true; trailG.setDrawRange(0, Math.min(10, past.length));
+        g.visible = true;
+        const tg = B.target || {}; tg.name = B.name; tg.score = B.score; tg.speed = k.speed; tg.turning = k.turning; tg.nearer = k.nearer; tg.sure = k.sure; tg.lost = age > 0.35; tg.age = age; tg.lead = now3.angleTo(then3) / D; B.target = tg; /* (one target, filled in again each picture) */
+        return B.target;
+      };
+      B.parts = { box, line, ring, trail };
+      return B;
+    };
+  }
+  // ---------- tuning: the numbers that set how the home feels, changed on the phone ----------
+  // How long the ring must rest before it picks, how far the head must turn to count as bringing the ring to a thing,
+  // how long a pinch is held before it carries, how much arm the brush needs: only the owner can judge these, and each
+  // try used to cost a new version. Here each is a number with a name in plain words, a range worth trying and a
+  // step; the home's Tuning window moves them, and the parts that use them read them at the moment of use.
+  //   VRE.tune.list()          every number: { key, name, unit, def, min, max, step, feel, value }
+  //   VRE.tune.get(key)        what it is now: what was kept, or its normal value when nothing was kept (or what
+  //                            was kept is not a number in its range)
+  //   VRE.tune.set(key, v)     kept within its range and on its step, remembered on this phone; gives back what was kept
+  //   VRE.tune.reset(key)      back to normal (no key: all of them)
+  //   VRE.tune.changed()       only those that are not at their normal value
+  //   VRE.tune.line()          the same as a line of words for the report
+  // Nothing kept means every number is its normal value, and the home behaves exactly as it did before this part.
+  // The normal values here are the constants in the parts that use them (03-pointer.js, 11-paint.js): a check holds
+  // the two together. Kept under one name in the phone's storage, 'vrTune': { rest: 800, ... }, only what was changed.
+  VRE.tune = (function () {
+    const KEY = 'vrTune';
+    const DEFS = [
+      { key: 'rest', name: 'Rest to pick', unit: 'ms', def: 1000, min: 600, max: 2000, step: 100, feel: 'Lower: a rest picks sooner, and more by accident. Higher: safer, and slower.' },
+      { key: 'brought', name: 'Brought, not swayed', unit: 'degrees', def: 2.5, min: 1.5, max: 4, step: 0.25, feel: 'Lower: a small sway can open things. Higher: a slow, careful turn may not count.' },
+      { key: 'hold', name: 'Hold to carry', unit: 'ms', def: 800, min: 400, max: 1500, step: 100, feel: 'Lower: a pinch becomes a hold sooner. Higher: a slow pinch is still a pick.' },
+      { key: 'reach', name: 'Paint reach', unit: '', def: 0.85, min: 0.5, max: 1, step: 0.05, feel: 'Lower: less arm crosses the sheet, with more jitter. Higher: more arm, a steadier line.' },
+    ];
+    const by = {}; DEFS.forEach((d) => { by[d.key] = d; });
+    const fit = (d, v) => { const n = Math.round((Math.max(d.min, Math.min(d.max, v)) - d.min) / d.step) * d.step + d.min; return +Math.max(d.min, Math.min(d.max, n)).toFixed(4); }; /* (within the range, on a step, with no stray digits) */
+    const good = (d, v) => typeof v === 'number' && isFinite(v) && v >= d.min && v <= d.max;
+    let now = null; /* (what is kept, read from the phone's storage once and then held here: the pointer asks at every picture) */
+    const read = () => { now = {}; let was = null; try { was = store.get(KEY, null); } catch (e) {} if (was && typeof was === 'object') DEFS.forEach((d) => { if (good(d, was[d.key])) now[d.key] = fit(d, was[d.key]); }); return now; };
+    const keep = () => { const out = {}; DEFS.forEach((d) => { if (now[d.key] != null && now[d.key] !== d.def) out[d.key] = now[d.key]; }); store.set(KEY, out); };
+    const get = (key) => { const d = by[key]; if (!d) return undefined; const v = (now || read())[key]; return v == null ? d.def : v; };
+    const T = {
+      key: KEY, get,
+      list: () => DEFS.map((d) => Object.assign({}, d, { value: get(d.key) })),
+      set(key, v) { const d = by[key]; if (!d) return undefined; v = +v; if (!isFinite(v)) return get(key); if (!now) read(); now[key] = fit(d, v); keep(); return now[key]; },
+      reset(key) { if (!now) read(); if (key == null) now = {}; else delete now[key]; keep(); return key == null ? undefined : get(key); },
+      changed: () => T.list().filter((d) => d.value !== d.def),
+      load: () => { read(); return T; }, /* (read again what the phone has kept: for the checks, and for a page that changed it by another road) */
+      // "Rest to pick: 800 ms", and for the report "Rest to pick 800 ms (normal 1000)"
+      words: (d) => d.name + ': ' + d.value + (d.unit ? ' ' + d.unit : ''),
+      line() { const c = T.changed(); return 'Tuning: ' + (c.length ? c.map((d) => d.name + ' ' + d.value + (d.unit ? ' ' + d.unit : '') + ' (normal ' + d.def + ')').join('; ') : 'nothing changed'); },
+    };
+    return T;
+  })();
 
   window.VRE = VRE;
 })();

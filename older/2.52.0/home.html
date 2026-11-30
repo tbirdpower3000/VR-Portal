@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>VR Portal home</title>
+<style>
+  :root { --space: #070b14; --ink: #e9eef5; --gold: #ffd88a; --blue: #7fc8ff; }
+  html, body { margin: 0; min-height: 100%; background: var(--space); color: var(--ink); font: 16px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  /* the page's own lettering, shipped with it (fonts/, SIL Open Font License); the phone's own is used if it cannot be had */
+  @font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: swap; src: url(fonts/inter-latin-500.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/inter-latin-600.woff2) format("woff2"); }
+  main { max-width: 660px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; } h2 { font-size: 1.05rem; margin: 22px 0 6px; }
+  .muted { color: #9fb0c6; } a { color: var(--gold); } li { margin: 6px 0; } label { display: block; margin: 8px 0; }
+  button#go { font: inherit; color: var(--space); background: var(--gold); border: 0; border-radius: 10px; padding: 12px 22px; font-weight: 600; }
+  table { border-collapse: collapse; font-size: 0.92rem; } td, th { padding: 3px 10px; text-align: right; border-bottom: 1px solid rgba(233, 238, 245, 0.12); } th { color: #9fb0c6; font-weight: 500; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="setup">
+  <p role="note" style="background:#ffd88a;color:#070b14;padding:10px 14px;border-radius:10px;font-weight:600">This is an older copy of the home screen, kept in case the current one misbehaves: engine 2.52.0, as it was on 30 Nov. <a href="../../home.html" style="color:#070b14">Back to the current version</a></p>
+  <h1>VR Portal home <span class="muted" id="ver"></span></h1>
+  <p class="muted">A home screen you stand inside, for a phone in a Cardboard viewer. Look at a tile and pinch to open a game or a tool. Your own room shows through the camera; you can dim it or replace it with a scene.</p>
+  <p><button id="go">Start</button></p>
+  <p id="status" class="muted" role="status"></p>
+  
+  <p id="lpm" role="alert" hidden style="background:#ffd88a;color:#070b14;padding:10px 14px;border-radius:10px;font-weight:600">Low Power Mode looks to be on (the yellow battery sign). Switch it off before you start: <b>Settings &gt; Battery &gt; Low Power Mode</b>. With it on, the picture runs at half speed and videos may not start.</p>
+  <p><button id="fresh" style="font:inherit;padding:8px 14px;border-radius:10px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Get the newest version</button> <span id="freshNote" class="muted"></span></p>
+  <label><input type="checkbox" id="lensOn" checked /> Fit the picture to the Cardboard's lenses</label>
+  <label>Picture size <output id="lensSizeO">100%</output><br /><input type="range" id="lensSize" min="80" max="125" step="1" value="100" style="width: 100%" /></label>
+  <label><input type="checkbox" id="useCam" checked /> Use the rear camera (for your hand, and to see your room). Without it, rest the ring on an icon for a second to pick it.</label>
+  <label>Video for the screen in the room: paste a YouTube link (a playlist link gives you Next and Previous in the viewer) <input id="vidLink" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." style="box-sizing:border-box;width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(233,238,245,.3);background:rgba(233,238,245,.06);color:#e9eef5" /></label>
+  <label>YouTube key (optional). With one, the video screen plays on by itself: more from the same creator, channels like it, and it learns from what you watch and skip. The key stays on this phone. <input id="ytKey" type="password" autocomplete="off" placeholder="AIza..." style="box-sizing:border-box;width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid rgba(233,238,245,.3);background:rgba(233,238,245,.06);color:#e9eef5" /></label>
+  <p class="muted"><b>Your video profile.</b> What you have watched on the video screen, the channels it follows and what it has lined up, kept on this phone. <span id="tasteNote"></span><br />
+    <button id="tasteSave" style="font:inherit;padding:4px 10px;border-radius:8px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Save it as a text file</button>
+    <button id="tasteLoad" style="font:inherit;padding:4px 10px;border-radius:8px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Load a profile file</button>
+    <input id="tasteFile" type="file" accept=".txt,text/plain" hidden />
+    <button id="tasteReset" style="font:inherit;padding:4px 10px;border-radius:8px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Forget what it has learned</button></p>
+  <label><input type="checkbox" id="devOn" /> <b>Dev view.</b> A small panel in each eye shows the camera's picture with your hand's points drawn on it, and the tracking figures. It stays on inside the games. (In the room it is under the Settings tile, with Front camera beside it: prop the phone up facing you and watch your own hand being found.)</label>
+  <h2>Report</h2>
+  <p class="muted">After you press Exit, a technical summary of the session appears here. It stays on this page unless you copy it; include it when reporting a problem.</p>
+  <pre id="report" class="muted" style="white-space:pre-wrap;font:13px/1.4 ui-monospace,Menlo,monospace;background:rgba(233,238,245,.06);padding:10px;border-radius:8px">Nothing yet.</pre>
+  <p><button id="copyReport" style="font:inherit;padding:8px 14px;border-radius:10px;border:0;background:rgba(233,238,245,.14);color:#e9eef5">Copy report</button></p>
+  <h2>How it works</h2>
+  <ul>
+    <li><b>Aim with your head.</b> A small ring marks the middle of your view. What it rests on lights up.</li>
+    <li><b>Line it up first.</b> The thin line down the middle should sit between the two lenses, with the phone's edges even in the viewer.</li>
+    <li><b>Pick</b> in any of three ways: press the viewer's button; or rest the ring on a thing for a second; or pinch thumb to index finger with your hand held out where the rear camera can see it (the ring turns blue when it does). A hand down by your waist is out of the camera's sight.</li>
+    <li><b>Hands on/off</b> (a tile in the room) switches hand control off here at home, which makes the picture smoother; the button and resting the ring still pick. The games keep their hand control either way.</li>
+    <li><b>Move the tiles about:</b> pinch a tile, turn your head to carry it, and let go; it swaps places with the tile it is dropped on. The order is remembered. (This needs the pinch, so your hand held out where the camera sees it.)</li>
+    <li><b>Pinch a window's bar and turn your head</b> to move it. The dot closes it; the corner sizes it. While a window is open the icons step aside; the <b>Home</b> icon, low down, brings them back.</li>
+    <li><b>Pinch and hold on empty space</b> for a second (or pick Recenter) to bring everything back to the front.</li>
+    <li><b>Surroundings</b> has the dial: your room, your room dimmed, or a sky.</li>
+  </ul>
+  <p class="muted"><a href="#" id="tidyTiles">Put the tiles back in their first order</a></p>
+  <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="v2/vr-engine.js?v=2.52.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  if (!window.THREE || !window.VRE) { $('status').textContent = 'The page could not load its parts. Check the connection and reload.'; return; }
+  $('ver').textContent = 'engine ' + VRE.version;
+  let sh = null, wins = null, pass = null, home = null, lastTick = 0, fps = 60, lastNow = 0;
+  // what went wrong and what was done, kept for the report
+  const LOG = { errors: [], games: [], picks: 0, misses: 0, slow: 0, frames: 0, t0: 0, worstMs: 0, sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '' };
+  addEventListener('error', (e) => LOG.errors.push(String(e.message).slice(0, 140)));
+  addEventListener('unhandledrejection', (e) => LOG.errors.push(String(e.reason && e.reason.message || e.reason).slice(0, 140)));
+  function report() {
+    const hs = sh.hands && sh.hands.handSys, F = sh.dev.figures(), secs = Math.round((performance.now() - LOG.t0) / 1000);
+    // Is the phone itself holding the page back? If the usual gap between pictures sits at a round fraction of the
+    // screen's 60 a second (33 ms is 30 a second) and hardly any picture ever comes sooner, and it makes no difference
+    // whether the hand was looked for in a picture, then the page is not slow: the phone is limiting it. An iPhone in
+    // Low Power Mode holds every web page to 30 pictures a second.
+    const sorted = LOG.gaps.slice().sort((a, b) => a - b), mid = sorted.length ? sorted[sorted.length >> 1] : 0;
+    const same = LOG.withLook[0] > 20 && LOG.without[0] > 20 && Math.abs(LOG.withLook[1] / LOG.withLook[0] - LOG.without[1] / LOG.without[0]) < 6;
+    const held = LOG.frames > 120 && mid > 30 && mid < 37 && LOG.quick < LOG.frames * 0.03 && same;
+    LOG.held = held;
+    // Heat. No browser tells a page the phone's temperature (an iPhone tells it nothing at all: not heat, not battery).
+    // What a page can see is the phone slowing itself down as it warms: the same work taking longer at the end of a
+    // visit than at the start. A look for the hand is the best measure, as it is the same job every time and is not
+    // held to the screen's beat. So the first third of the visit is set against the last third.
+    const T = LOG.trend, third = Math.floor(T.length / 3), avg = (rows, k) => rows.reduce((s, r) => s + r[k], 0) / Math.max(1, rows.length);
+    const early = T.slice(0, third), late = T.slice(T.length - third);
+    const lookA = avg(early, 1), lookB = avg(late, 1), picA = avg(early, 0), picB = avg(late, 0);
+    const warm = third >= 2 && ((lookA > 1 && lookB > lookA * 1.3 && lookB - lookA > 4) || (picB > picA * 1.25 && picB - picA > 5));
+    const heat = 'Heat: a web page is not told the phone\'s temperature. ' + (third < 2 ? 'This visit was too short to look for signs of it (it needs about 15 seconds).'
+      : 'Signs of it: ' + (lookA > 1 ? 'a look for the hand took ' + lookA.toFixed(0) + ' ms early on and ' + lookB.toFixed(0) + ' ms at the end; ' : '') + 'a picture took ' + picA.toFixed(0) + ' ms, then ' + picB.toFixed(0) + ' ms. ' + (warm ? 'The phone got slower as the visit went on, which is what a phone does when it is hot.' : 'No sign of the phone slowing down from heat.'))
+      + (LOG.strain ? ' The browser called the load on the processor "' + LOG.strain + '" at its worst.' : '');
+    LOG.warm = warm;
+    const lines = [
+      'VR Portal home report, engine ' + VRE.version + ', ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC',
+      'Screen ' + (LOG.scr ? LOG.scr[0] + 'x' + LOG.scr[1] + ' points while in the room' : innerWidth + 'x' + innerHeight + ' points as the report was made') + ', ' + devicePixelRatio + ' pixels a point; view ' + (sh.S.turned ? 'turned ' + sh.S.rot + ' (rotation lock)' : 'not turned') + '; ' + secs + ' s in the room',
+      'Pictures: ' + Math.round(fps) + ' a second at the end, ' + (LOG.sumMs ? ((1000 * LOG.frames) / LOG.sumMs).toFixed(0) : 0) + ' on average; ' + (LOG.frames ? Math.round((100 * LOG.slow) / LOG.frames) : 0) + '% of them late (over 25 ms); worst gap ' + Math.round(LOG.worstMs) + ' ms; sharpness ' + sh.perf.pr + ' (of ' + sh.perf.min + ' to ' + sh.perf.max + ')',
+      'A picture takes ' + (LOG.withLook[0] ? (LOG.withLook[1] / LOG.withLook[0]).toFixed(0) : '-') + ' ms when the hand is looked for in it (' + LOG.withLook[0] + ' of them) and ' + (LOG.without[0] ? (LOG.without[1] / LOG.without[0]).toFixed(0) : '-') + ' ms when it is not (' + LOG.without[0] + '); the room was sent to the graphics chip ' + (pass.state.sent || 0) + ' times',
+      held ? 'The phone held this page to about ' + Math.round(1000 / mid) + ' pictures a second: the usual gap was ' + mid.toFixed(0) + ' ms, with or without a look for the hand, and only ' + LOG.quick + ' of ' + LOG.frames + ' pictures came sooner than 22 ms. On an iPhone that is Low Power Mode (the yellow battery sign): switch it off in Settings > Battery and the page can draw 60.' : 'The phone let the page draw freely (' + LOG.quick + ' of ' + LOG.frames + ' pictures came within 22 ms; the usual gap was ' + mid.toFixed(0) + ' ms)',
+      heat,
+      'Room measure: ' + (ROOM.pts.length ? ROOM.pts.length + ' corners at ' + ROOM.pts.map((q) => q.d.toFixed(1)).join(', ') + ' m, eye height ' + ROOM.h.toFixed(2) + ' m' : 'no corners marked'),
+      'Objects: ' + (THINGS.looks || THINGS.map.length ? THINGS_LOG.scans + ' scans, ' + THINGS.looks + ' looks, the last took ' + Math.round(THINGS.ms) + ' ms; remembered: ' + (THINGS.all().map((m) => m.name + ' x' + m.n).join(', ') || 'nothing') : THINGS.err ? 'could not start: ' + THINGS.err : 'not used'),
+      'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
+      'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
+      'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
+      'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
+      'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
+      'Blocks: ' + (BLOCKS.opened ? 'opened ' + BLOCKS.opened + ' times; ' + BLOCKS.b.placed + ' placed, ' + BLOCKS.b.removed + ' removed, ' + BLOCKS.b.undone + ' undone; ' + BLOCKS.b.count() + ' on the table' : 'not used'),
+      '3D viewer: ' + (MODELS.opened ? 'opened ' + MODELS.opened + ' times; the model was turned by hand ' + (MODELS.v ? MODELS.v.turned : 0) + ' times; ' + MODELS.list.length + ' models listed, showing ' + MODELS.list[MODELS.i].title + (MODELS.err ? ' (' + MODELS.err + ')' : '') : 'not used'),
+      'Layout: ' + (LAYOUT.wall ? 'Wall (Continue: ' + (LAYOUT.recent || 'nothing yet') + ')' : 'Rows'),
+      'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
+      VRE.tune.line(), /* ("Tuning: nothing changed", or each number that was moved, with its normal value) */
+      'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
+      'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
+      'Paint: ' + (paint.S.drawn ? paint.S.drawn + ' strokes drawn, brush by ' + paint.S.mode + (paint.S.mode !== 'head' ? (paint.S.aim === 'finger' ? ', on the finger as seen' : ', spread over the sheet') : '') : 'not used') + (paint.cursors.looks ? '; with a brush for each hand, both were in view in ' + paint.cursors.both + ' of ' + paint.cursors.looks + ' looks' : ''),
+      'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
+      VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; ' + 'Sharpen ' + (VID.sharp ? 'on, rested at the edge of the view ' + (VID.log.rests || 0) + ' times' : 'off') + '; ' + (VID.log.list || 'no playlist read') + '; wall opened ' + (VID.log.wall || 0) + ' times, pictures on it loaded ' + (VID.log.thumbs || 0) + ', refused ' + (VID.log.thumbsBad || 0) + '; picture ' + VID.W + ' by ' + VID.H + (VID.sharp ? ', sharpened' : '') + '; times one eye was held for an advert or loading: ' + (VID.log.adverts || 0) + '; jumps to get back in step: ' + (VID.log.jumps || 0) + '; left margin taken off the players ' + (VID.notch || 0) + ' points, and Edge ' + (VID.edge || 0) + ' more (the phone gives left, right, top, bottom: ' + (VID.margins || []).join(', ') + '); sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; profile of ' + REC.T.pool.length + ' videos; auto-play ' + (!REC.on() ? 'from the profile only (no key): moved on ' + (VID.log.auto || 0) + ' times' : 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '')) : 'Video screen: not opened',
+      'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
+      'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
+      (() => { const t = sh.hand.tally, n = t[0] + t[1] + t[2], p = (k) => (n ? Math.round((100 * t[k]) / n) : 0); return 'Hands in view (home and games together, ' + n + ' looks): none ' + p(0) + '%, one ' + p(1) + '%, two ' + p(2) + '%'; })(),
+      'Hand finder: ' + (sh.S.hands ? (sh.handControl() ? '' : 'switched off at home; ') + (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a hand was in sight ' + (LOG.frames ? Math.round((100 * LOG.seenFrames) / LOG.frames) : 0) + '% of the time; a look takes ' + (sh.hand.lookMs || 0).toFixed(0) + ' ms; camera reopened ' + (sh.S.camRestarts || 0) + ' times' : 'off'),
+      'Picking: ' + (LOG.moves || 0) + ' tiles moved, ' + LOG.picks + ' picks, ' + LOG.misses + ' pinches or presses on nothing; windows open at exit: ' + wins.list.map((w) => w.id).join(', ') || 'none',
+      'Games run inside: ' + (LOG.games.length ? LOG.games.map((g) => g.name + ' (ready in ' + g.readyMs + ' ms, ' + g.secs + ' s, looked ' + g.looks + ' times, hand found in ' + g.foundPct + '%)').join('; ') : 'none'),
+      'Errors: ' + (LOG.errors.length ? LOG.errors.slice(0, 5).join(' | ') : 'none'),
+    ];
+    $('report').textContent = lines.join('\n');
+    if (held) $('status').textContent = 'Your phone held this page to 30 pictures a second. If the battery sign is yellow, Low Power Mode is on: switch it off in Settings > Battery for a smoother picture.';
+    // the figures are also kept on this phone (the last 30 visits), so that settings can be chosen from what really
+    // happened here and not from guesses: see docs/notes.md, "what the numbers are for"
+    const runs = VRE.store.get('vrHomeRuns', []);
+    runs.push({ t: Date.now(), engine: VRE.version, secs, hands012: sh.hand.tally.slice(), held: !!LOG.held, warm: !!LOG.warm, fps: LOG.sumMs ? +((1000 * LOG.frames) / LOG.sumMs).toFixed(1) : 0, late: LOG.frames ? +(LOG.slow / LOG.frames).toFixed(3) : 0, msLook: LOG.withLook[0] ? +(LOG.withLook[1] / LOG.withLook[0]).toFixed(1) : null, msNoLook: LOG.without[0] ? +(LOG.without[1] / LOG.without[0]).toFixed(1) : null, sharp: sh.perf.pr, lookMs: +(sh.hand.lookMs || 0).toFixed(1), handSeen: LOG.frames ? +(LOG.seenFrames / LOG.frames).toFixed(3) : 0, picks: LOG.picks, misses: LOG.misses, camRestarts: sh.S.camRestarts || 0, games: LOG.games.map((g) => ({ name: g.name, readyMs: g.readyMs, secs: g.secs, looks: g.looks, found: g.foundPct })), errors: LOG.errors.length });
+    VRE.store.set('vrHomeRuns', runs.slice(-30));
+  }
+  $('copyReport').onclick = async () => { try { await navigator.clipboard.writeText($('report').textContent); $('copyReport').textContent = 'Copied'; } catch (e) { $('copyReport').textContent = 'Select the text and copy it'; } setTimeout(() => ($('copyReport').textContent = 'Copy report'), 2000); };
+  const FONT = VRE.type ? VRE.type.stack : 'system-ui, sans-serif';
+  /* the page and its engine must be the same version. The engine's address carries the version, so this should not happen; if it does (an old page kept by the phone, a half-finished update), say so plainly and go on as best it can. */
+  { const tag = document.querySelector('script[src*="vr-engine.js"]'), wanted = tag ? (/[?&]v=([\d.]+)/.exec(tag.getAttribute('src')) || [])[1] : '';
+    window.__engineStep = { wanted, got: VRE.version, ok: !wanted || wanted === VRE.version };
+    if (!VRE.type) VRE.type = { stack: 'system-ui, sans-serif', font: (w, px) => (w >= 600 ? 600 : 500) + ' ' + Math.round(px) + 'px system-ui, sans-serif', track() {}, ready: Promise.resolve(false), loaded: false, failed: 'the engine is older than the page' };
+    if (!window.__engineStep.ok) addEventListener('load', () => { const st = document.getElementById('status'); if (st) st.textContent = 'This page (made for engine ' + wanted + ') was given engine ' + VRE.version + '. Tap "Get the newest version" below; it will still try to run.'; }); }
+  const setDial = (v) => { pass.set(v); VRE.store.set('vrHomeSurround', +v.toFixed(2)); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 400 + v * 400, 420 + v * 400, 0.06, 0.1, 0); };
+  const setDark = (on) => { pass.dark(on); VRE.store.set('vrHomeDark', !!on); }; // (a black surrounding; remembered)
+  // The scene that stands in for the room (2.45.0): the still Sky, as always, or Waves in one of its palettes (a thing
+  // to try, so Sky unless chosen). The choice only swaps what the sky's sphere is drawn with; the dial, Dimmed and
+  // Black work on it exactly as they do on the Sky. Waves moves only while it is in view: SCENE.tick is its clock.
+  const BACK = VRE.backdrop || { names: [], label: () => '' }; /* (an engine from before 2.45.0, kept by the phone: Sky only, and the page still starts) */
+  const HALL = VRE.hangar || { names: [], label: () => '' }; /* (2.48.0: a workshop hall, a scene of another kind; an older engine has none) */
+  const SCENE = { names: ['sky'].concat(BACK.names, HALL.names), kind: (n) => (HALL.names.indexOf(n) >= 0 ? HALL : BACK), now: VRE.store.get('vrHomeBackdrop', 'sky'), mats: {}, still: null, ticks: 0,
+    label: () => 'Scene: ' + (SCENE.now === 'sky' ? 'Sky' : SCENE.kind(SCENE.now) === HALL ? HALL.label(SCENE.now) : 'Waves, ' + BACK.label(SCENE.now)),
+    apply() { if (SCENE.names.indexOf(SCENE.now) < 0) SCENE.now = 'sky'; const sky = pass.sky; SCENE.still = SCENE.still || sky.material; const m = SCENE.now === 'sky' ? SCENE.still : SCENE.mats[SCENE.now] || (SCENE.mats[SCENE.now] = SCENE.kind(SCENE.now).make(SCENE.now)); if (sky.material !== m) { sky.material = m; pass.set(pass.value); } /* (set again, so the new material takes the dial's opacity) */ },
+    next() { SCENE.now = SCENE.names[(SCENE.names.indexOf(SCENE.now) + 1) % SCENE.names.length]; VRE.store.set('vrHomeBackdrop', SCENE.now); SCENE.apply(); return SCENE.now; },
+    tick(now) { if (SCENE.now !== 'sky' && pass.sky.visible && pass.sky.material.uniforms) { SCENE.ticks++; SCENE.kind(SCENE.now).update(pass.sky.material, now); } } };
+  const APPS = {
+    surroundings: () => wins.open({ id: 'surroundings', title: 'Surroundings', w: 0.9, h: 0.62, /* (0.5 until 2.45.0: taller for the Scene button) */
+      draw(x, W) { if (!pass.state.live) wins.text(x, W, ['No camera: ' + (!sh.S.camAsked ? 'its box was not ticked at Start' : sh.S.camErr ? 'the phone said ' + sh.S.camErr : 'sky only')], { px: 44, y: 8 }); },
+      spots: [
+        { id: 'room', x: 40, y: 80, w: 195, h: 90, label: 'My room', select() { setDark(false); setDial(0); } },
+        { id: 'dim', x: 245, y: 80, w: 195, h: 90, label: 'Dimmed', select() { setDark(false); setDial(0.5); } },
+        { id: 'sky', x: 450, y: 80, w: 195, h: 90, label: 'Sky', select() { setDark(false); setDial(1); } },
+        { id: 'black', x: 655, y: 80, w: 195, h: 90, label: 'Black', select() { setDark(true); } },
+        { id: 'dial', x: 40, y: 270, w: 810, h: 70, label: () => 'Blend ' + Math.round(pass.value * 100) + '%', value: () => pass.value, slide(f) { setDark(false); setDial(f); } },
+        { id: 'scene', x: 40, y: 380, w: 810, h: 90, label: () => SCENE.label(), select() { SCENE.next(); } }, /* (steps Sky, then each Waves palette, and back to Sky; what it shows is seen where the dial is past Dimmed) */
+      ] }),
+    status: () => wins.open({ id: 'status', title: 'Status', w: 1.25, h: 0.7, draw(x, W) {
+      const hs = sh.hands && sh.hands.handSys;
+      wins.text(x, W, [Math.round(fps) + ' pictures a second, sharpness ' + sh.perf.pr.toFixed(2).replace(/0$/, ''),
+        'Head: ' + (sh.head.motion ? 'motion sensors' : 'dragging'),
+        'Hand: ' + (sh.S.hands ? (hs.on === 'GPU' ? 'graphics chip' : 'processor') + ', seen ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%' : 'off'),
+        'Camera: ' + (sh.info.cam ? (sh.info.camFps ? sh.info.camFps + ' a second' : 'on') : 'none'),
+        'Room: ' + (pass.state.live ? (pass.state.zoom || 1).toFixed(2) + ' times life size' : 'not shown')], { px: 56 });
+    } }),
+    about: () => wins.open({ id: 'about', title: 'About', w: 1.25, h: 0.86, draw: (x, W) => wins.text(x, W, ['Your head aims. Your hand picks, held low.', 'Windows stay put as your head turns.', 'It cannot follow your eyes, or where you walk.', 'Engine ' + VRE.version + '. Built with Claude by tbirdpower3000 and contributors.'], { gap: 8, px: 54 }) }),
+    recenter: () => { sh.head.recenter(); sh.note('Straight ahead set', 1200); },
+    hands: () => { const on = !sh.handControl(); sh.handControl(on, 'vrHomeHands'); sh.note(!sh.S.hands ? ['No hand finder', 'The camera is off'] : on ? ['Hand control on', 'Hold a hand out and pinch'] : ['Hand control off', 'Press the button, or rest the ring'], 1800); },
+    // ---- Settings: the switches that were tiles of their own (hand control, dev view, front camera) and the two windows of facts ----
+    // Kept off the wall of tiles so that the wall is things to do; each button here does exactly what its tile did.
+    // Settings (2.43.0, the design pass): switches, not buttons that spell out "on" and "off", in three sections under
+    // small headings: what controls the home, the things to try, and the look and the pages about it. A switch shows
+    // its state by where its knob is and by its colour. (Each still answers label() with the words it used to show,
+    // for the checks and the report.)
+    settings: () => {
+      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [80, 188, 368, 476, 656, 764, 872], HEADY = [38, 326, 614];
+      const SW = (id, col, row, name, isOn, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, name, toggle: isOn, label: () => name + ': ' + (isOn() ? 'on' : 'off'), select() { fn(); again(); } });
+      const BT = (id, col, row, label, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, label, select() { fn(); again(); } });
+      const sp = {
+        hands: SW('set00', 0, 0, 'Hands', () => sh.handControl(), () => APPS.hands()),
+        dev: SW('set10', 1, 3, 'Dev view', () => !!sh.dev.on, () => APPS.dev()),
+        cam: Object.assign(SW('set01', 1, 1, 'Front camera', () => !!sh.cameraFace(), () => { const p = APPS.frontcam(); if (p && p.then) p.then(again, again); /* (the switch is drawn again when the camera has really changed, not only when it was asked to) */ }), { label: () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back') }),
+        status: BT('set11', 1, 4, 'Status', () => APPS.status()),
+        about: BT('set02', 0, 5, 'About', () => APPS.about()),
+        layout: BT('set15', 1, 5, () => 'Layout: ' + (LAYOUT.wall ? 'Wall' : 'Rows'), () => { LAYOUT.wall = !LAYOUT.wall; VRE.store.set('vrHomeLayout', LAYOUT.wall ? 'wall' : 'rows'); LAYOUT.apply(); }), /* (the tiles in rows by group, or as a wall of panels; a thing to try) */
+        tuning: BT('set16', 0, 6, 'Tuning', () => APPS.tuning()), /* (the numbers that set the feel, each on a slider: a window of its own) */
+        floor: SW('set12', 0, 2, 'Floor lines', () => FLOOR.on, () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
+        gest: SW('set13', 0, 1, 'Gestures', () => GEST.on, () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(again); }),
+        style: BT('set05', 0, 4, () => 'Style: ' + VRE.style.label, () => { const n = VRE.styleNames; VRE.setStyle(n[(n.indexOf(VRE.styleName) + 1) % n.length]); if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); wins.restyle(); LOG.styles = (LOG.styles || 0) + 1; }), /* (the look of the tiles and windows: each press is the next one) */
+        finger: SW('set14', 0, 3, 'Finger brush', () => paint.S.aim === 'finger', () => { paint.aim(paint.S.aim === 'finger' ? 'spread' : 'finger'); }),
+        two: SW('set04', 1, 0, 'Two hands', () => TWOH.on, () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
+        depth: SW('set03', 1, 2, 'Depth', () => DEPTH.on, () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
+      };
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 1.07, /* (0.96 until the Tuning button: one more row) */ sections: ['Controls', 'Things to try', 'Look and about'],
+        draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.7; x.font = VRE.type.font(600, 60); VRE.type.track(x, 0.08); x.textAlign = 'left'; x.textBaseline = 'middle'; ['Controls', 'Things to try', 'Look and about'].forEach((s, k) => x.fillText(s.toUpperCase(), 34, HEADY[k])); VRE.type.track(x, 0); x.globalAlpha = 1; /* (60 points: 2.3 degrees, the least that reads through the lenses) */ },
+        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning] }); },
+    // ---- Tuning: the numbers that set how the home feels, each on a slider ----
+    // How long a rest takes to pick, how far the head must turn to count, how long a pinch is held before it carries,
+    // how much arm the brush needs: the owner finds each by feel here, in one sitting, and the report says what they
+    // settled on. The numbers, their ranges and the keeping are the engine's (VRE.tune); a change is felt at once.
+    tuning: () => {
+      if (wins.get('tuning')) return wins.get('tuning');
+      const T = VRE.tune, one = (key) => T.list().find((d) => d.key === key);
+      const S = (d, k) => ({ id: 'tune-' + d.key, key: d.key, x: 40, y: 70 + 145 * k, w: 1020, h: 80, label: () => T.words(one(d.key)), value: () => (T.get(d.key) - d.min) / (d.max - d.min), slide(f) { T.set(d.key, d.min + f * (d.max - d.min)); TUNING.last = d.key; TUNING.moves++; } });
+      return wins.open({ id: 'tuning', title: 'Tuning', w: 1.1, h: 0.99, onClose() { setTimeout(tidy, 0); },
+        draw(x, W) { const d = TUNING.last ? one(TUNING.last) : null; wins.text(x, W, d ? [d.feel + ' Normal: ' + d.def + (d.unit ? ' ' + d.unit : '') + '.'] : ['Aim at a place on a line and pick it. What you set is kept on this phone.'], { px: 48, y: 600, x: 40, w: W - 80 }); },
+        spots: T.list().map(S).concat([{ id: 'tune-normal', x: 40, y: 790, w: 500, h: 96, label: 'Back to normal', select() { T.reset(); TUNING.last = ''; } }]) }); },
+
+    // ---- Objects: what is where in the room ----
+    // The phone's own recogniser (VRE.things) names the everyday things the camera can see and where each is. It is
+    // not left running, as each look holds the picture up: "Scan the room" looks for twenty seconds while you turn
+    // round, then stops. What it found stays, on this phone, with a label floating at each thing while this window
+    // is open. The games can read the same map.
+    things: () => {
+      if (wins.get('things')) return wins.get('things');
+      const T = THINGS, redraw = () => { const w = wins.get('things'); if (w) w.redraw(); };
+      const label = (m) => { const pl = VRE.textPlane(0.62, 0.17, 496, 136), R2 = 2; VRE.drawText(pl, [m.name]);
+        pl.position.set(Math.sin(m.yaw) * Math.cos(m.pitch) * R2, Math.sin(m.pitch) * R2, -Math.cos(m.yaw) * Math.cos(m.pitch) * R2); pl.lookAt(0, 0, 0); pl.renderOrder = 22; sh.scene.add(pl); return pl; };
+      T.marks = T.marks || [];
+      T.sync = () => { T.marks.forEach((pl) => { sh.scene.remove(pl); if (pl.material.map) pl.material.map.dispose(); pl.material.dispose(); pl.geometry.dispose(); }); T.marks = T.shown ? T.all().map(label) : []; redraw(); };
+      const side = (m) => { const f = new THREE.Vector3(); sh.camera.getWorldDirection(f); const d = ((((m.yaw - Math.atan2(f.x, -f.z)) * 180) / Math.PI + 540) % 360) - 180; return Math.abs(d) < 12 ? 'ahead' : Math.abs(d) > 150 ? 'behind' : Math.round(Math.abs(d) / 10) * 10 + '° ' + (d > 0 ? 'right' : 'left'); };
+      T.shown = true;
+      const win = wins.open({ id: 'things', title: 'Objects', w: 1.3, h: 0.78, onClose() { T.shown = false; if (T.on) T.stop(); T.sync(); setTimeout(tidy, 0); },
+        draw(x, W) {
+          const all = T.all(), L = [T.on ? 'Looking: turn slowly round the room. ' + Math.max(0, Math.ceil((T.until - performance.now()) / 1000)) + ' s left.' : T.loading ? 'Getting the recogniser (once, about 7 MB)...' : T.err ? 'It could not start: ' + T.err : all.length ? 'Found ' + all.length + '. Each has a label where it is.' : 'Press Scan, then turn slowly round the room.'];
+          all.slice(0, 8).forEach((m) => L.push(m.name + ': ' + side(m) + (m.n > 2 ? '' : ' (seen once or twice)')));
+          wins.text(x, W, L, { px: 44, y: 140, x: 30, w: W - 60 });
+        },
+        spots: [
+          { id: 'scan', x: 30, y: 20, w: 420, h: 100, label: () => (T.on ? 'Stop' : 'Scan the room'), async select() {
+            if (T.on) { T.stop(); return; }
+            if (sh.cameraFace()) { sh.note(['The front camera is on', 'Objects needs the back one'], 2600); return; }
+            if (!sh.S.stream) { sh.note(['No camera', 'Objects needs it'], 2200); return; }
+            if (!T.ready) { const p = T.load(); redraw(); await p; redraw(); if (!T.ready) return; }
+            T.scan(20000); THINGS_LOG.scans++; redraw(); } },
+          { id: 'forget', x: 470, y: 20, w: 260, h: 100, label: 'Forget', select() { T.forget(); T.sync(); } },
+        ] });
+      T.sync();
+      return win;
+    },
+    // ---- Bird tracker: a box on a bird and a line to where it will be (the engine's VRE.birds) ----
+    birds: () => {
+      if (wins.get('birds')) return wins.get('birds');
+      const T = BIRDS.t, again = () => { const w = wins.get('birds'); if (w) w.redraw(); };
+      if (!BIRDS.b) BIRDS.b = VRE.birds({ scene: sh.scene, camera: sh.camera, things: T, lead: VRE.store.get('vrBirdLead', 1) });
+      const b = BIRDS.b; BIRDS.opened++; BIRDS.note = ''; b.setFollow(VRE.store.get('vrBirdFollow', 'birds')); /* (what it follows is kept from last time) */
+      const go = async () => {
+        if (sh.cameraFace()) { BIRDS.note = 'The front camera is on. The tracker needs the back one.'; again(); return; }
+        if (!sh.S.stream) { BIRDS.note = 'No camera. The tracker needs it.'; again(); return; }
+        if (!T.ready) { const p = T.load(); again(); await p; again(); if (!T.ready) return; }
+        if (!wins.get('birds')) return;
+        BIRDS.dial = pass.value; if (pass.value > 0.05) pass.set(0); /* (the bird is seen through the camera: your room, while the tracker is open) */
+        b.start(); again(); };
+      const way = (t) => (t.speed < 1.5 ? 'hardly moving' : Math.round(t.speed) + ' degrees a second' + (t.turning > 8 ? ', turning' : '')) + (t.nearer > 0.15 ? ', coming nearer' : t.nearer < -0.15 ? ', going away' : '');
+      const win = wins.open({ id: 'birds', title: 'Bird tracker', w: 1.1, h: 0.62, onGone() { b.stop(); if (BIRDS.dial != null) { pass.set(BIRDS.dial); BIRDS.dial = null; } }, onClose() { setTimeout(tidy, 0); },
+        draw(x, W) { const t = b.target, what = b.follow === 'any' ? 'anything it knows' : b.follow === 'animals' ? 'an animal' : 'a bird';
+          wins.text(x, W, BIRDS.note ? [BIRDS.note] : T.loading ? ['Getting the recogniser (once, about 7 MB)...'] : T.err ? ['It could not start: ' + T.err] : !b.on ? ['Starting...'] : t ? [(t.name.charAt(0).toUpperCase() + t.name.slice(1)) + (t.lost ? ': lost, following its course' : ': ' + Math.round(t.score * 100) + '% sure'), way(t), 'The ring is where it should be in ' + b.lead + ' s.'] : ['Looking for ' + what + '.', b.follow === 'animals' ? 'It knows bird, cat, dog, horse, sheep, cow, elephant, bear, zebra and giraffe.' : 'Point your head at the sky or the trees. A box is drawn on what is found.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
+        spots: [
+          { id: 'lead', x: 40, y: 300, w: 500, h: 96, label: () => 'Ahead: ' + b.lead + ' s', select() { const L = [0.5, 1, 2]; b.setLead(L[(L.indexOf(b.lead) + 1) % L.length]); VRE.store.set('vrBirdLead', b.lead); again(); } },
+          { id: 'any', x: 560, y: 300, w: 500, h: 96, label: () => 'Follow: ' + (b.follow === 'any' ? 'anything' : b.follow), select() { const F = ['birds', 'animals', 'any']; b.setFollow(F[(F.indexOf(b.follow) + 1) % 3]); VRE.store.set('vrBirdFollow', b.follow); again(); } },
+        ] });
+      { const D2 = Math.PI / 180, f = new THREE.Vector3(); sh.camera.getWorldDirection(f); win.yaw = Math.atan2(f.x, -f.z); win.pitch = -32 * D2; win.s = 1; wins.place(win); } /* (low down, out of the sky) */
+      go();
+      return win;
+    },
+    // ---- Room measure: how far off the walls are, and how long, from where they meet the floor ----
+    // One camera cannot tell a small room near from a large one far: something of known length is needed. That thing
+    // is your own eye height. The motion sensors say how far below level you are looking, to about a degree; so a
+    // spot on the floor is (eye height) / tan(that angle) away. Aim the ring at the foot of a corner, where two walls
+    // and the floor meet, and pinch (or press the viewer's button): its distance is known, and its direction. Two
+    // corners give the wall between them, from the two distances and the angle turned through; three or more give a
+    // floor plan and its area. Each mark is left standing in the room as a gold post, which should sit on the real
+    // corner when the room is shown: that is the check on it. Good to a hand's breadth or two at three metres if the
+    // eye height is right; worse far off, as the angle there is small. Setting straight ahead again turns the marks
+    // with the view, so they no longer stand on their corners: mark again.
+    room: () => {
+      if (wins.get('room')) return wins.get('room');
+      const R = ROOM, redraw = () => { const w = wins.get('room'); if (w) w.redraw(); };
+      const post = (pt) => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xffd88a, depthTest: false, transparent: true, opacity: 0.9 });
+        const line = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.4, 6), m); line.position.y = 1.2; g.add(line);
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), m); g.add(foot);
+        g.position.set(pt.x, -R.h, pt.z); g.renderOrder = 20; sh.scene.add(g); return g; };
+      R.sync = () => { R.posts.forEach((g) => sh.scene.remove(g)); R.posts = R.on ? R.pts.map(post) : []; VRE.store.set('vrRoom', { h: R.h, pts: R.pts }); if (floor) floor.set(R.h, R.pts); redraw(); };
+      R.mark = () => { // the ring is where it is: if that is below level, a mark is made there on the floor
+        const f = new THREE.Vector3(); sh.camera.getWorldDirection(f);
+        const down = -Math.asin(Math.max(-1, Math.min(1, f.y))), yaw = Math.atan2(f.x, -f.z);
+        if (down < 4 * Math.PI / 180) { sh.note(['Aim lower', 'at where the wall meets the floor'], 2200); return false; }
+        if (R.pts.length >= 12) { sh.note('Twelve marks is the most', 1800); return false; }
+        const d = R.h / Math.tan(down);
+        R.pts.push({ d: +d.toFixed(3), yaw: +yaw.toFixed(4), x: +(Math.sin(yaw) * d).toFixed(3), z: +(-Math.cos(yaw) * d).toFixed(3) });
+        sh.note(['Corner ' + R.pts.length, d.toFixed(2) + ' m away'], 1800); R.sync(); return true; };
+      const span = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+      R.walls = () => R.pts.slice(1).map((pt, i) => +span(R.pts[i], pt).toFixed(2));
+      R.area = () => { const P = R.pts; if (P.length < 3) return 0; let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; s += a.x * b.z - b.x * a.z; } return +Math.abs(s / 2).toFixed(2); };
+      R.on = true;
+      const win = wins.open({ id: 'room', title: 'Room measure', w: 1.3, h: 0.74, onClose() { R.on = false; R.sync(); setTimeout(tidy, 0); },
+        draw(x, W) {
+          const P = R.pts, L = ['Eye height ' + R.h.toFixed(2) + ' m. Aim at the foot of a corner and pinch.'];
+          if (P.length) L.push('Corners: ' + P.map((q) => q.d.toFixed(1)).join(', ') + ' m away');
+          if (P.length > 1) L.push('Walls: ' + R.walls().map((v) => v.toFixed(1)).join(', ') + ' m');
+          if (P.length > 2) L.push('Floor inside the marks: ' + R.area().toFixed(1) + ' square m');
+          wins.text(x, W, L, { px: 42, y: 140, w: 820, x: 30 });
+          // the plan, seen from above: you in the middle, straight ahead upwards
+          const cx = 1090, cy = 400, far = Math.max(1.5, ...P.map((q) => q.d)), k = 170 / far;
+          x.strokeStyle = 'rgba(233,238,245,0.35)'; x.lineWidth = 2; x.strokeRect(cx - 190, cy - 190, 380, 380);
+          x.fillStyle = '#7fc8ff'; x.beginPath(); x.arc(cx, cy, 9, 0, 7); x.fill();
+          if (P.length) { x.strokeStyle = '#ffd88a'; x.lineWidth = 4; x.beginPath(); P.forEach((q, i) => { const px = cx + q.x * k, py = cy + q.z * k; if (i) x.lineTo(px, py); else x.moveTo(px, py); }); if (P.length > 2) x.closePath(); x.stroke();
+            x.fillStyle = '#ffd88a'; P.forEach((q) => { x.beginPath(); x.arc(cx + q.x * k, cy + q.z * k, 8, 0, 7); x.fill(); }); }
+        },
+        spots: [
+          { id: 'lower', x: 30, y: 20, w: 190, h: 100, label: 'Eye −', select() { R.h = Math.max(0.6, +(R.h - 0.05).toFixed(2)); R.rescale(); } },
+          { id: 'higher', x: 235, y: 20, w: 190, h: 100, label: 'Eye +', select() { R.h = Math.min(2.2, +(R.h + 0.05).toFixed(2)); R.rescale(); } },
+          { id: 'undo', x: 440, y: 20, w: 200, h: 100, label: 'Undo', select() { R.pts.pop(); R.sync(); } },
+          { id: 'clear', x: 655, y: 20, w: 200, h: 100, label: 'Clear', select() { R.pts.length = 0; R.sync(); } },
+        ] });
+      // a change of eye height moves every mark out or in along its own direction: the angles were what was measured
+      R.rescale = () => { const was = R.hWas || R.h; R.pts.forEach((q) => { const d = q.d * R.h / was; q.d = +d.toFixed(3); q.x = +(Math.sin(q.yaw) * d).toFixed(3); q.z = +(-Math.cos(q.yaw) * d).toFixed(3); }); R.hWas = R.h; R.sync(); };
+      R.hWas = R.h; R.sync();
+      sh.note(['Room measure', 'Aim at the foot of a corner, pinch'], 3200);
+      return win; },
+    // ---- 3D viewer: a model to look at in the round (the engine's VRE.viewer) ----
+    // The model floats a little over a metre ahead; this window, below it, pulls it apart, steps through its parts
+    // and says what each is. Pinch on the model and turn your head to turn it.
+    models: () => {
+      if (wins.get('models')) return wins.get('models');
+      if (!MODELS.v) MODELS.v = VRE.viewer({ scene: sh.scene, camera: sh.camera, pointer: sh.pointer });
+      const v = MODELS.v, again = () => { const w = wins.get('models'); if (w) w.redraw(); };
+      const row = (y, n) => (id, i, label, fn) => ({ id, x: 40 + i * (1130 / n), y, w: 1130 / n - 10, h: 96, label, select() { fn(); again(); } });
+      const B = row(600, 5), VW = row(706, 4), M3 = row(812, 3);
+      // the models there are: the one built in, then any listed in models/index.json (each fetched only when shown). Model steps through them.
+      MODELS.show = async (i) => {
+        const L = MODELS.list; if (MODELS.busy || !L.length) return false; i = ((i % L.length) + L.length) % L.length; const e = L[i];
+        MODELS.busy = e.title; MODELS.err = ''; again();
+        try { const m = e.builtIn ? VRE.models[e.id] : MODELS.cache[e.url] || (MODELS.cache[e.url] = await VRE.viewer.fetch(e.url)); const at = v.place; v.close(); await v.open(m, at); MODELS.i = i; MODELS.err = v.err ? 'Part of it could not be shown: ' + v.err : ''; VRE.store.set('vrHomeModel', e.id); if (!wins.get('models')) v.close(); }
+        catch (er) { MODELS.err = e.title + ' could not be shown: ' + String((er && er.message) || er).slice(0, 90); }
+        MODELS.busy = ''; again(); return true; };
+      v.open('headset'); MODELS.i = 0; MODELS.err = ''; MODELS.opened++;
+      if (!MODELS.asked) { MODELS.asked = true; MODELS.ready = VRE.viewer.list('models/index.json').then((L) => { MODELS.list = L; again(); }); }
+      MODELS.ready.then(() => { const k = MODELS.list.findIndex((e) => e.id === VRE.store.get('vrHomeModel', 'headset')); if (k > 0 && wins.get('models')) MODELS.show(k); }); /* (it opens on the model last looked at) */
+      // its measures as a line of words: "158 x 92 x 120 mm", and how it is shown ("life size", or "2.4 times life size")
+      MODELS.sizeLine = () => { const d = v.size(), t = v.times(), n = (q) => (q >= 100 ? Math.round(q) : Math.round(q * 10) / 10); return n(d[0]) + ' x ' + n(d[1]) + ' x ' + n(d[2]) + ' ' + v.unit; }; /* (wide, high, deep) */
+      MODELS.scaleLine = () => { const t = v.times(); return Math.abs(t - 1) < 0.005 ? 'Shown life size' : 'Shown ' + (t >= 1 ? (Math.round(t * 10) / 10) + ' times life size' : 'at 1 to ' + (Math.round(10 / t) / 10)); };
+      const win = wins.open({ id: 'models', title: '3D viewer', w: 1.2, h: 1.03, onGone() { v.close(); }, onClose() { setTimeout(tidy, 0); },
+        draw(x, W) { const p = v.part(), n = v.model.parts.length, many = MODELS.list.length > 1 ? ' (model ' + (MODELS.i + 1) + ' of ' + MODELS.list.length + ')' : '';
+          wins.text(x, W, MODELS.busy ? ['Fetching ' + MODELS.busy + '...'] : MODELS.err ? [MODELS.err] : !v.on ? ['...'] : p ? [(v.sel + 1) + ' of ' + n + ': ' + p.name, MODELS.sizeLine() + (p.spec ? ' · ' + p.spec : ''), p.desc.length > 74 ? p.desc.slice(0, 72).replace(/\s+\S*$/, '') + '...' : p.desc] : [v.model.title + ': ' + n + (n === 1 ? ' part' : ' parts') + many, MODELS.sizeLine(), MODELS.scaleLine(), 'Pinch on the model and turn your head to turn it.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
+        spots: [
+          { id: 'pull', x: 40, y: 500, w: 1120, h: 80, label: () => 'Pull apart ' + Math.round(v.t * 100) + '%', value: () => v.t, slide(f) { v.pull(f); } },
+          B('asm', 0, 'Join', () => v.pull(0)), B('exp', 1, 'Apart', () => v.pull(1)), B('prev', 2, '◀ Part', () => v.step(-1)), B('next', 3, 'Part ▶', () => v.step(1)),
+          B('turn', 4, () => (v.turn ? 'Turning' : 'Still'), () => v.turning()),
+          VW('vfront', 0, 'Front', () => v.view('front')), VW('vtop', 1, 'Top', () => v.view('top')), VW('vside', 2, 'Side', () => v.view('side')), VW('vcorner', 3, 'Corner', () => v.view('corner')),
+          M3('mprev', 0, '◀ Model', () => {}), M3('life', 1, () => (v.lifeOn ? 'Life size: on' : 'Life size: off'), () => { if (!v.life()) { MODELS.err = 'Too big to show life size.'; setTimeout(() => { MODELS.err = ''; again(); }, 2500); } }), M3('mnext', 2, 'Model ▶', () => {}),
+        ] });
+      win.spec.spots.find((x) => x.id === 'mprev').select = () => MODELS.show(MODELS.i - 1); win.spec.spots.find((x) => x.id === 'mnext').select = () => MODELS.show(MODELS.i + 1);
+      // the window stands to the right of the model, turned to face you, so both are in view at once
+      { const D2 = Math.PI / 180; win.yaw = v.place.yaw + 40 * D2; win.pitch = -4 * D2; win.s = 1; wins.place(win); } /* (full size: at 0.85 its words were 1.7 degrees tall, under the 2.3 the home keeps to) */
+      return win;
+    },
+    // ---- Blocks: a table to build on (the engine's VRE.blocks). Look where a block should go and pinch. ----
+    blocks: () => {
+      if (wins.get('blocks')) return wins.get('blocks');
+      if (!BLOCKS.b) BLOCKS.b = VRE.blocks({ scene: sh.scene, camera: sh.camera, pointer: sh.pointer, sound: sh.sound });
+      const b = BLOCKS.b, again = () => { const w = wins.get('blocks'); if (w) w.redraw(); };
+      const T = (id, i, y, label, fn) => ({ id, x: 40 + i * 410, y, w: 400, h: 96, label, select() { fn(); again(); } });
+      b.open(); BLOCKS.opened++; BLOCKS.sure = 0;
+      const win = wins.open({ id: 'blocks', title: 'Blocks', w: 0.9, h: 0.66, onGone() { b.close(); }, onClose() { setTimeout(tidy, 0); },
+        draw(x, W) { wins.text(x, W, [b.count() + (b.count() === 1 ? ' block' : ' blocks') + ' on the table', b.mode === 'remove' ? 'Look at a block and pinch to take it away.' : 'Look where a block should go and pinch.'], { px: 60, y: 10, x: 40, w: W - 230 });
+          x.fillStyle = '#' + ['d9601a', '3f7fc0', '5c9a52', 'd9b23a', 'b8423a', 'd8dde4', '4a5568'][b.colour]; x.fillRect(W - 150, 20, 110, 110); /* (the colour the next block will be) */ },
+        spots: [
+          T('mode', 0, 250, () => (b.mode === 'remove' ? 'Mode: Remove' : 'Mode: Place'), () => b.setMode(b.mode === 'remove' ? 'place' : 'remove')),
+          T('colour', 1, 250, () => 'Colour: ' + b.colours[b.colour], () => b.nextColour(1)),
+          T('undo', 0, 356, 'Undo', () => b.undo()),
+          T('clear', 1, 356, () => (BLOCKS.sure ? 'Sure? Again' : 'Clear the table'), () => { if (BLOCKS.sure) { b.clear(); BLOCKS.sure = 0; } else { BLOCKS.sure = 1; setTimeout(() => { BLOCKS.sure = 0; again(); }, 3000); } }),
+        ] });
+      { const D2 = Math.PI / 180; win.yaw = b.place.yaw + 42 * D2; win.pitch = -8 * D2; win.s = 1; wins.place(win); }
+      BLOCKS.n = b.count();
+      return win;
+    },
+    paint: () => { closeVideo(true); wins.closeAll(); paint.toggle(); }, // (the sheet has the view to itself)
+    video: () => openVideo(),
+    wall: () => video.wall(), // (the Video tile: a wall of videos to choose from; the one chosen plays on the screen)
+    frontcam: () => {
+      if (!sh.S.stream) { sh.note(['No camera', 'It was not switched on at Start'], 1800); return; }
+      const to = !sh.cameraFace();
+      sh.note('Switching camera', 4000);
+      if (to && !sh.dev.on) { sh.dev.set(true); $('devOn').checked = true; } // (the front camera is for watching the hand finder, so the dev view comes on with it)
+      return sh.cameraFace(to).then((f) => sh.note(f ? ['Front camera on', 'Left and right are swapped'] : f === to ? 'Back camera on' : ['The front camera did not open', 'Back camera on'], 2200));
+    },
+    dev: () => { sh.dev.set(!sh.dev.on); $('devOn').checked = sh.dev.on; sh.note(sh.dev.on ? 'Dev view on' : 'Dev view off', 1200); },
+  };
+  // ---------- the video screen in the room: all of it is in the engine now (VRE.video) ----------
+  // This page gives it the one thing that is the page's own: what the Room button steps through.
+  /* depth, a thing to try (a button in Settings): windows float a quarter of a metre nearer than the tiles' 1.5 m, kept the same size to the eye, and the tile aimed at comes 7 cm towards you. The video screen is already further off, at 2.2 m. */
+  const DEPTH = { on: VRE.store.get('vrHomeDepth', false), apply() { if (wins) wins.near(DEPTH.on ? 1.25 : 0); if (home) home.setLift(DEPTH.on ? 0.07 : 0); } };
+  /* objects: the recogniser and its map of the room (VRE.things); looks only while a scan is on */
+  const THINGS_LOG = { scans: 0 }, THINGS = VRE.things({ onDone(T) { if (T.sync) T.sync(); if (sh) sh.note(['Scan finished', T.map.length + ' thing' + (T.map.length === 1 ? '' : 's') + ' found'], 2200); } }), thingF = new THREE.Vector3(); let thingAt = 0;
+  /* hand shapes as orders, a thing to try (a button in Settings). A shape held for six tenths of a second:
+     thumbs up picks what the ring is on; an open palm pauses or plays the video, or with no video goes home;
+     thumbs down closes the video or the window last used; two fingers (victory) sets straight ahead. */
+  const GEST = { on: VRE.store.get('vrHomeGestures', false), log: {}, last: '',
+    names: { Thumb_Up: 'Thumbs up', Open_Palm: 'Open palm', Thumb_Down: 'Thumbs down', Victory: 'Two fingers' },
+    async apply() { if (!sh) return false; const got = await sh.gestures(GEST.on); if (GEST.on && !got) { sh.note(['Gestures could not start', sh.gestureErr || 'no hand finder'], 2600); GEST.on = false; VRE.store.set('vrHomeGestures', false); /* (the switch goes back to off: it must not say on with nothing running) */ } return got; },
+    act(name) {
+      let did = '';
+      if (name === 'Thumb_Up') { sh.pointer.press(); did = 'pick'; }
+      else if (name === 'Victory') { sh.head.recenter(); did = 'straight ahead set'; }
+      else if (name === 'Open_Palm') { const w = wins.get('video'), sp = w && VID.on ? w.spec.spots.find((s) => s.id === 'play') : null; if (sp) { sp.select(w); w.redraw(); did = 'play or pause'; } else if (wins.list.length || paint.on) { wins.closeAll(); paint.close(); tidy(); did = 'home'; } }
+      else if (name === 'Thumb_Down') { if (VID.on) { closeVideo(); tidy(); did = 'video closed'; } else if (wins.list.length) { wins.list.slice().sort((a, b) => b.used - a.used)[0].close(); tidy(); did = 'window closed'; } }
+      GEST.log[name] = (GEST.log[name] || 0) + 1; GEST.last = name + (did ? ': ' + did : '');
+      if (did) sh.note([GEST.names[name] || name, did], 1400);
+      return did;
+    } };
+  /* two hands, each with its own order; a thing to try (a button in Settings). The head still aims. With both hands
+     in the camera's view: the right one picks, as ever; the left one's pinch goes back (closes the video, else the
+     window last used); both pinched and pulled apart or together makes the video screen, or the window the ring is
+     on, larger or smaller. Not with the front camera, whose picture is the other way round. */
+  const TWOH = { on: VRE.store.get('vrHomeTwoHands', false), backs: 0, stretches: 0, last: '', t: null,
+    back() { let did = ''; if (VID.on) { closeVideo(); tidy(); did = 'video closed'; } else if (wins.list.length) { wins.list.slice().sort((a, b) => b.used - a.used)[0].close(); tidy(); did = 'window closed'; } else if (paint.on) { paint.close(); tidy(); did = 'paint closed'; }
+      TWOH.backs++; TWOH.last = 'back' + (did ? ': ' + did : ': nothing open'); if (did) sh.note(['Left pinch', did], 1400); return did; },
+    stretch(ratio, phase) {
+      if (phase === 'start') { const hv = sh.pointer.hover, w = hv && hv.win && hv.win.id !== 'video' ? hv.win : null;
+        TWOH.t = VID.on && !w ? { kind: 'video', v0: VID.half } : w ? { kind: 'window', w, v0: w.s } : !VID.on && wins.list.length ? { kind: 'window', w: wins.list.slice().sort((a, b) => b.used - a.used)[0], v0: 0 } : null;
+        if (TWOH.t && TWOH.t.kind === 'window' && !TWOH.t.v0) TWOH.t.v0 = TWOH.t.w.s;
+        TWOH.stretches++; TWOH.last = 'stretch: ' + (TWOH.t ? TWOH.t.kind : 'nothing to size'); return; }
+      const t = TWOH.t; if (!t) return;
+      if (t.kind === 'video') VID.half = Math.max(0.42, Math.min(0.7, t.v0 * ratio));
+      else if (wins.list.indexOf(t.w) >= 0) { t.w.s = Math.max(0.6, Math.min(1.8, t.v0 * ratio)); wins.place(t.w); }
+      if (phase === 'end') { if (t.kind === 'video') VRE.store.set('vrHomeVideoSize2', VID.half); else if (wins.list.indexOf(t.w) >= 0) wins.save(); TWOH.t = null; }
+    } };
+  /* the wall of panels: the other way of setting the tiles out (a thing to try, in Settings). It also keeps what was opened last, for its Continue panel. */
+  const LAYOUT = { wall: VRE.store.get('vrHomeLayout', 'rows') === 'wall', w: null, recent: VRE.store.get('vrHomeRecent', ''), apply() { if (LAYOUT.w) LAYOUT.w.set(LAYOUT.wall); }, opened(app) { LAYOUT.recent = app.name; VRE.store.set('vrHomeRecent', app.name); if (LAYOUT.w) LAYOUT.w.setRecent(app.name); } };
+  /* the 3D viewer: one viewer, made when first asked for */
+  /* the block table: one, made when first asked for */
+  const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
+  /* the bird tracker: its own recogniser (it looks five times a second and takes fainter sightings than Objects does), made when first asked for */
+  const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6 }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
+  const TUNING = { last: '', moves: 0 }; /* (the Tuning window: the slider last touched, and how many times one was moved this visit) */
+  const MODELS = { v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
+  const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
+  const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
+  const paint = VRE.paint({ onChange: () => { if (tidy) tidy(); }, view: () => (pass ? pass.view : null) }); /* (view: what the camera's picture covers, for a brush that sits on the finger as seen) */ // (a sheet to draw on: all of it is in the engine)
+  let dockFade = null; // (set once the dock exists: hides the Home button with the video's buttons)
+  const video = VRE.video({ onFade: (shown) => dockFade && dockFade(shown), room: {
+    label: () => (!pass ? 'sky' : pass.state.dark ? 'black' : !pass.state.live ? 'sky' : pass.value < 0.25 ? 'mine' : pass.value < 0.75 ? 'dim' : 'sky'),
+    // your room, your room dimmed, the dusk sky, all black, and round again (with no camera: sky and black)
+    step() {
+      if (pass.state.dark) { setDark(false); setDial(pass.state.live ? 0 : 1); return pass.state.live ? 'Your room' : 'Dusk sky'; }
+      if (!pass.state.live || pass.value >= 0.75) { setDark(true); return 'All black'; }
+      setDial(pass.value < 0.25 ? 0.5 : 1); return pass.value < 0.75 ? 'Your room, dimmed' : 'Dusk sky';
+    } } });
+  const { VID, REC, vidId, vidList } = video, openVideo = video.open, closeVideo = video.close, placeVideo = video.place;
+  // A page (a game, the atlas) does not open the moment its tile is picked. A card opens first: what it is, where it
+  // lives, and two buttons. A web page cannot be drawn inside this view (a browser will not paint one page into
+  // another's 3D picture), so opening it means leaving for that page; the card says so, and the page offers the way back.
+  function pageCard(app, url) {
+    const old = wins.get('card'); if (old) old.close();
+    let host = ''; try { host = new URL(url, location.href).host; } catch (e) {}
+    const w = wins.open({ id: 'card', title: app.name, w: 1.0, h: 0.56,
+      draw(x, W) {
+        x.fillStyle = app.color; x.beginPath(); x.arc(110, 110, 72, 0, 7); x.fill();
+        x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 110, 116);
+        wins.text(x, W, [app.about || (app.inside ? 'Runs right here.' : 'Opens as its own page.')], { x: 220, w: W - 250, y: 16, px: 56 });
+      },
+      spots: [
+        { id: 'open', x: 60, y: 330, w: 420, h: 110, label: 'Open', select() { openPage(app, url); } },
+        { id: 'no', x: 520, y: 330, w: 420, h: 110, label: 'Not now', select(win) { setTimeout(() => { win.close(); tidy(); }, 0); } },
+      ] });
+    w.spec.onClose = () => setTimeout(tidy, 0);
+    tidy();
+    return w;
+  }
+  // Opening a page. A game that can run inside this page (app.inside in apps.json, on this same site) is run here, in
+  // a frame over the whole screen: the camera, sound and motion stay open and are lent to it, so nothing is asked again
+  // and the view never drops out. This page keeps drawing, with a line of words, until the game says it is running;
+  // the game's Exit comes back here. Any other page is opened the ordinary way and offers a link back.
+  function openPage(app, url) {
+    closeVideo(true); // (a game takes the whole view)
+    if (app.inside && sh.canHost(url)) {
+      sh.note(['Opening ' + app.name, 'One moment'], 20000);
+      const g = { name: app.name, t0: performance.now(), readyMs: -1, secs: 0, looks: 0, foundPct: 0 }, seen = [0, 0];
+      const host = () => window.VRE_HOST && window.VRE_HOST.hands;
+      const tally = setInterval(() => { if (!sh.S.game || !sh.S.game.shown) return; seen[0]++; if (sh.dev.figures().seen) seen[1]++; if (host()) g.looks = host().looks; }, 250);
+      sh.play(url, { onShown() { g.readyMs = Math.round(performance.now() - g.t0); g.shownAt = performance.now(); const c = wins.get('card'); if (c) c.close(); },
+        onBack() { clearInterval(tally); g.secs = g.shownAt ? Math.round((performance.now() - g.shownAt) / 1000) : 0; g.foundPct = seen[0] ? Math.round((100 * seen[1]) / seen[0]) : 0; LOG.games.push(g); lastNow = 0; wins.closeAll(); tidy(); sh.note('Back home', 1200); } });
+    } else { sh.note('Opening ' + app.name, 900); setTimeout(() => location.assign(url), 350); }
+  }
+  let tidy = () => {};
+  async function build() {
+    const list = await VRE.loadApps('apps.json');
+    sh = VRE.shell({ hands: () => $('useCam').checked, camera: () => $('useCam').checked, status: $('status'),
+      onStart() { setTimeout(() => { if (sh.S.on && (lpm.low || (fps > 26 && fps < 33))) sh.note(['Low Power Mode looks to be on', 'Exit and switch it off:', 'Settings, Battery'], 7000); }, 9000); // (said in the room too, once the count and any camera note have passed)
+        if (!sh.S.stream) setTimeout(() => sh.note(['No camera this time', !sh.S.camAsked ? 'Its box was not ticked at Start' : sh.S.camErr ? 'The phone said: ' + sh.S.camErr : 'It did not open', 'Exit and press Start to try again'], 6000), 4200); // (said in the room, where it will be seen)
+        sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); LOG.scr = null; Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '', camStory: [], camState: '', camAt: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
+      onExit(x) { report(x); closeVideo(true); tasteShow(); },
+      onGesture(name) { if (GEST.on) GEST.act(name); },
+      twoHands: () => TWOH.on && !sh.cameraFace() && !(paint.on && paint.S.mode === 'both'), /* (not while each hand is a brush in Paint: a left pinch there is a line, not "back") */ onSecond() { TWOH.back(); }, onStretch(ratio, phase) { TWOH.stretch(ratio, phase); },
+      onPick(t) { if (t) LOG.picks++; else { LOG.misses++; if (ROOM.on && ROOM.mark) ROOM.mark(); } }, // (a pinch on nothing, while the room is being measured, marks a corner where the ring is)
+      onFrame(now) {
+        if (THINGS.on) { sh.camera.getWorldDirection(thingF); const pv = pass.view, n0 = THINGS.looks; THINGS.look(sh.vid, now, { yaw: Math.atan2(thingF.x, -thingF.z), pitch: Math.asin(Math.max(-1, Math.min(1, thingF.y))), across: pv.across, turn: pv.turn }); if ((THINGS.looks !== n0 || now > thingAt) && THINGS.sync) { thingAt = now + 1000; THINGS.sync(); } } /* (a look only when one is due; the labels and the countdown are brought up to date) */
+        if (!LOG.scr && now - LOG.t0 > 5000) LOG.scr = VRE.pageSize(true).slice(); /* (the page's size as measured five seconds in, with the phone in the viewer: at the end, when the report is made, the phone has usually been taken out and turned) */
+        if (GEST.on && !GEST.tried && sh.S.hands) { GEST.tried = true; GEST.apply(); } /* (kept on from last time: asked for once the hand finder is there) */
+        if (floor) floor.show(FLOOR.on && !pass.isDark); /* (no floor in the black surrounding: nothing there but the screen) */
+        // the camera's story, for the report: every change in its state, with what was going on at the time (a game in front, the video screen open or just closed)
+        if (now > (LOG.camAt || 0)) {
+          LOG.camAt = now + 500;
+          const tr = sh.S.stream && sh.S.stream.getVideoTracks()[0], state = !sh.S.stream ? 'no camera' + (sh.S.why ? ' (' + sh.S.why + ')' : '') : !tr ? 'no picture track' : tr.readyState === 'ended' ? 'ended' : tr.muted ? 'quiet' : 'live';
+          if (state !== LOG.camState) { LOG.camState = state; LOG.camStory = LOG.camStory || []; if (LOG.camStory.length < 24) LOG.camStory.push(Math.round((now - LOG.t0) / 1000) + ' s: ' + state + (sh.S.game ? ', a game in front' : '') + (VID.on ? ', video screen open' : VID.closedAt && now - VID.closedAt < 15000 ? ', video screen just closed' : '') + (sh.cameraFace() ? ', front camera' : '')); }
+        }
+        if (VID.on) placeVideo();
+        if (paint.on) paint.update();
+        if (MODELS.v && MODELS.v.on) MODELS.v.update(now);
+        if (BIRDS.b && BIRDS.b.on) { const pv = pass.view, had = !!BIRDS.b.target, t = BIRDS.b.update(now, sh.vid, { across: pv.across, turn: pv.turn, zoom: pv.zoom }); /* (zoom: the camera's picture is enlarged to fill the view, and the box must be enlarged with it) */ if (t && !had) BIRDS.found++; if (now > BIRDS.drawn || !!t !== had) { BIRDS.drawn = now + 500; const w = wins.get('birds'); if (w) w.redraw(); } }
+        if (BLOCKS.b && BLOCKS.b.on) { BLOCKS.b.update(now); if (BLOCKS.b.count() !== BLOCKS.n) { BLOCKS.n = BLOCKS.b.count(); const w = wins.get('blocks'); if (w) w.redraw(); } }
+        if (lastNow) {
+          const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
+          if (gap < 2000) { LOG.tAcc[0]++; LOG.tAcc[1] += gap; if (LOG.tAcc[0] >= 120) { if (LOG.trend.length < 600) LOG.trend.push([LOG.tAcc[1] / 120, sh.dev.figures().ms]); LOG.tAcc = [0, 0]; } } // (every 120 pictures: how long a picture and a look for the hand are taking now, to see whether the phone slows as it warms)
+          if (gap < 22) LOG.quick++; if (LOG.gaps.length < 4000 && gap < 2000) LOG.gaps.push(gap); // (how many pictures came at the full 60 a second, and every gap, for the middle one)
+          if (gap < 2000) { LOG.sumMs += gap; const k = sh.hand.looks !== LOG.lastLooks ? LOG.withLook : LOG.without; k[0]++; k[1] += gap; } // was the hand looked for in this picture?
+          if (sh.hand.seen) LOG.seenFrames++;
+        }
+        LOG.lastLooks = sh.hand.looks; lastNow = now;
+        if (sh.vid.videoWidth) LOG.cam = sh.vid.videoWidth + 'x' + sh.vid.videoHeight;
+        pass.update(sh.S.turned ? sh.S.rot : 0);
+        SCENE.tick(now); /* (Waves drifts by the clock, and only while it is in view: not in your room, not in the black) */
+        if (now - lastTick > 700) { lastTick = now; const s = wins.get('status'); if (s) s.redraw(); }
+      } });
+    // the camera's view across: about 100 degrees for the widest lens, about 68 for the ordinary one
+    pass = VRE.passthrough({ camera: sh.camera, scene: sh.scene, vid: sh.vid, across: 100, value: VRE.store.get('vrHomeSurround', 0.5) });
+    wins = VRE.windows({ scene: sh.scene, camera: sh.camera, pointer: sh.pointer, sound: sh.sound, key: 'vrHomeWindows' });
+    floor = VRE.floor({ scene: sh.scene }); floor.set(ROOM.h, ROOM.pts); /* (the floor's lines: your room if it has been measured, rings round you if not) */
+    video.attach(sh, wins);
+    paint.attach(sh);
+    if (VRE.store.get('vrHomeDark', false)) pass.dark(true);
+    SCENE.apply(); /* (the scene chosen last time; Sky changes nothing) */
+    // The icons and the windows take turns: while a window is open the icons step aside, so nothing lies behind a
+    // window to be picked by mistake, and a single Home icon, low down, closes the windows and brings the icons back.
+    tidy = () => { const any = wins.list.length > 0 || paint.on; home.show(!any); dock.show(any); }; // (the tiles step aside for a window or the paint sheet)
+    const openApp = (a) => { if (!APPS[a.app]) return sh.note('That app is not here yet', 1500); const w = APPS[a.app](); if (w && w.spec && !w.spec.onClose) w.spec.onClose = () => setTimeout(tidy, 0); tidy(); };
+    const dock = VRE.home({ scene: sh.scene, pointer: sh.pointer, pitch: -33, apps: VRE.readApps([{ name: 'Home', icon: '⌂', kind: 'window', app: 'home', color: '#7a5c1e' }]).apps, onWindow() { wins.closeAll(); paint.close(); tidy(); } });
+    dock.show(false);
+    dockFade = (shown) => dock.show(shown && wins.list.length > 0);
+    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', groupRow: 6, /* (six to a row: the tools are six) */ pitch: -5.8, /* (set so that level, where the ring begins, falls on the heading between the games and the tools: 2.3 degrees clear above and below, whatever the number of tiles in a row) */ onOpen: (app) => { if (app.app !== 'settings' && app.app !== 'recenter') LAYOUT.opened(app); }, groups: [{ id: 'games', label: 'Games' }, { id: 'tools', label: 'Tools' }, { id: 'home', label: 'Home' }], /* (like tiles together, each set under its own heading) */ onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
+      onMoved(ic, other) { LOG.moves = (LOG.moves || 0) + 1; sh.note(other ? [ic.app.name, 'swapped with ' + other.app.name] : [ic.app.name, 'put back'], 1100); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 660, 880, 0.08, 0.12, { x: ic.holder.position.x, y: ic.holder.position.y, z: ic.holder.position.z }); } });
+    if (list.failed || !list.apps.length) $('status').textContent = 'The list of apps could not be read.';
+    // Getting the newest version. A phone keeps its own copy of this page and its parts, and a page saved to the home
+    // screen has no reload button, so an update can sit unseen. newest() asks the site what it has now, going round
+    // the phone's copy; fresh() fetches this page, both engines, the list of apps and every page that runs inside
+    // anew, which replaces the phone's copies, and then loads the page again. (The worlds the atlas has saved are
+    // left alone: they are large and do not change with an update.)
+    async function newest() {
+      const out = { engine: '', newer: false };
+      try {
+        const m = /version: '([0-9.]+)'/.exec(await (await fetch('v2/vr-engine.js?now=' + Date.now(), { cache: 'no-store' })).text());
+        out.engine = m ? m[1] : '';
+        const num = (v) => v.split('.').reduce((s, p) => s * 1000 + (+p || 0), 0);
+        if (out.engine && num(out.engine) > num(VRE.version)) out.newer = true;
+        const mine = Date.parse(document.lastModified), r = await fetch(location.pathname + '?now=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), theirs = Date.parse(r.headers.get('last-modified') || '');
+        if (mine && theirs && theirs - mine > 5000) out.newer = true; // (this page itself was changed since the phone's copy was made)
+      } catch (e) { out.failed = true; }
+      return out;
+    }
+    async function fresh(reload) {
+      $('freshNote').textContent = 'Getting the newest version...';
+      const urls = [location.pathname, 'v2/vr-engine.js', (document.querySelector('script[src*="vr-engine.js"]') || { getAttribute: () => 'v2/vr-engine.js' }).getAttribute('src'), 'v1/vr-engine.js', 'apps.json'].concat(list.apps.filter((a) => a.inside && a.url).map((a) => a.url));
+      await Promise.all(urls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
+      (reload || (() => location.reload()))();
+    }
+    $('fresh').onclick = () => fresh();
+    newest().then((n) => { $('freshNote').textContent = n.failed ? '' : n.newer ? 'A newer version is ready' + (n.engine ? ' (engine ' + n.engine + ')' : '') + '. Press the button to get it.' : 'You have the newest (engine ' + VRE.version + ').'; if (n.newer) $('fresh').style.background = '#ffd88a', $('fresh').style.color = '#070b14'; });
+    window.__fresh = { newest, fresh };
+    window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
+    DEPTH.apply();
+    if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); LAYOUT.apply(); } /* (an engine from before 2.46.0 has no wall: rows only) */
+    VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS, TUNING };
+  }
+  $('go').onclick = async () => {
+    if (sh) return sh.start();
+    // the page's own parts are made first, quickly and without waiting on the network where it can be helped; the motion
+    // question must still come from this press, so the apps list was fetched ahead (below) and is only awaited if late
+    await ready; sh.start();
+  };
+  $('tidyTiles').onclick = (e) => { e.preventDefault(); VRE.store.set('vrHomeOrder', []); $('status').textContent = 'Done. Reload the page to see it.'; };
+  // The camera box is ticked afresh every time the page is shown. A browser puts a page's boxes back as they were
+  // when it reloads the page, so a box unticked once by a stray tap on its words stayed unticked through every
+  // reload, and the home came up with no camera and no word of why (the phone, 28 Nov 2026). Unticking it now
+  // lasts for the one visit.
+  const camBox = () => { $('useCam').checked = true; };
+  camBox(); addEventListener('pageshow', camBox); addEventListener('load', () => setTimeout(camBox, 0));
+  // ---- Low Power Mode: a warning before the viewer goes on ----
+  // An iPhone in Low Power Mode gives a page 30 pictures a second, not 60, and will not start a video by itself (the
+  // owner's phone, 28 and 29 Nov 2026: half-speed home, then a video stuck on a still picture). A page is not told the
+  // mode, but it can see the beat: the gaps between pictures sit at 33 ms and none comes sooner. So the page listens
+  // to its own beat for a second and a half whenever it is shown, and says so if that is what it hears. A screen that
+  // only does 30 a second would look the same, so the words say "looks to be".
+  const lpm = {
+    low: false,
+    from(gaps) { const g = gaps.filter((v) => v > 4 && v < 200).sort((a, b) => a - b); if (g.length < 20) return false; const mid = g[g.length >> 1], quick = g.filter((v) => v < 24).length; return mid > 30 && mid < 37 && quick < g.length * 0.05; },
+    show(on) { lpm.low = !!on; $('lpm').hidden = !on; },
+    listen() { const gaps = []; let last = 0, t0 = 0; const step = (now) => { if (!t0) t0 = now; if (last) gaps.push(now - last); last = now; if (now - t0 < 1500) requestAnimationFrame(step); else lpm.show(lpm.from(gaps)); }; requestAnimationFrame(step); },
+  };
+  window.__lpm = lpm;
+  lpm.listen(); addEventListener('pageshow', () => lpm.listen()); document.addEventListener('visibilitychange', () => { if (!document.hidden && !(sh && sh.S.on)) lpm.listen(); });
+  $('devOn').checked = !!VRE.store.get('vrDev', false);
+  $('ytKey').value = VRE.store.get('vrHomeYtKey', ''); $('ytKey').onchange = () => { VRE.store.set('vrHomeYtKey', $('ytKey').value.trim()); $('status').textContent = $('ytKey').value.trim() ? 'Key saved on this phone. The Video tile will now play on by itself.' : 'Key removed.'; };
+  const tasteShow = (extra) => { $('tasteNote').textContent = (extra ? extra + ' ' : '') + REC.T.pool.length + ' videos in it. ' + REC.summary() + (REC.on() ? '' : ' With no key it chooses from the profile only.'); }; tasteShow();
+  // the profile as a file: shared or saved through the phone's own sheet where it has one, else downloaded
+  $('tasteSave').onclick = async () => {
+    const text = REC.toText(), name = 'vr-portal-video-profile.txt';
+    try { const f = new File([text], name, { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'VR Portal video profile' }); tasteShow('Saved.'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); tasteShow('Saved to your downloads.');
+  };
+  $('tasteLoad').onclick = () => $('tasteFile').click();
+  $('tasteFile').onchange = async () => { const f = $('tasteFile').files[0]; if (!f) return; const got = REC.fromText(await f.text()); $('tasteFile').value = ''; tasteShow('Loaded: ' + got.channels + ' channels, ' + got.videos + ' videos, ' + got.links + ' new links.'); };
+  $('tasteReset').onclick = () => { if (confirm('Forget everything in your video profile?')) { REC.forget(); tasteShow('Forgotten.'); } };
+  $('vidLink').value = VRE.store.get('vrHomeVideo', ''); $('vidLink').onchange = () => { const t = $('vidLink').value.trim(); VRE.store.set('vrHomeVideo', t); $('status').textContent = !t ? '' : vidList(t) ? 'Playlist saved. Pick the Video tile in the room; Next and Previous work there.' : vidId(t) ? 'Video saved. Pick the Video tile in the room.' : 'That does not look like a YouTube video link.'; };
+  // Some browsers (not an iPhone's) say how hard the processor is being pushed, in four words. The worst is kept for the report.
+  try { if (window.PressureObserver) { const rank = ['nominal', 'fair', 'serious', 'critical']; new PressureObserver((rs) => rs.forEach((r) => { if (rank.indexOf(r.state) > rank.indexOf(LOG.strain)) LOG.strain = r.state; })).observe('cpu', { sampleInterval: 2000 }).catch(() => {}); } } catch (e) {}
+  const ready = build().catch((e) => { $('status').textContent = 'The home screen could not be set up: ' + (e && e.message); });
+})();
+</script>
+</body>
+</html>

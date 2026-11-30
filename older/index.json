@@ -1,5 +1,11 @@
 [
  {
+  "ver": "2.52.0",
+  "date": "30 Nov",
+  "sha": "a9c306e",
+  "note": "the version live before 2.53 to 2.56; all checks green; not tried on the phone"
+ },
+ {
   "ver": "2.38.0",
   "date": "29 Nov",
   "sha": "a38e2b4",
@@ -10,11 +16,5 @@
   "date": "29 Nov",
   "sha": "b216b69",
   "note": "29 Nov 2026: the owner tried Room measure on the phone and it worked"
- },
- {
-  "ver": "2.29.0",
-  "date": "29 Nov",
-  "sha": "e6da676",
-  "note": "before Settings and the light ranger"
  }
 ]
