@@ -19,13 +19,17 @@
       // above and rimmed, and the words carry their own faint shadow so they stand clear of a bright room.
       // (the colours, corners, rim and shadow come from the style in use: see VRE.styles)
       const T = VRE.style.tile, IN = T.inset || 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = T.rad, tint = VRE.styleTint(app);
+      const BOX = { a: IN, b: IN, w: CW, h: CH, r: RAD, rr }, TL = VRE.tileLayers; /* (2.65.0: the tile's ground in more layers: 27-tile.js) */
+      if (TL) TL.contact(x, T, BOX);
       x.save(); x.shadowColor = T.shadow[0]; x.shadowBlur = T.shadow[1]; x.shadowOffsetY = T.shadow[2]; rr(IN, IN, CW, CH, RAD); x.fillStyle = T.shadow[3]; x.fill(); x.restore();
       const body = T.body(app), g = x.createLinearGradient(0, IN, 0, IN + CH);
       g.addColorStop(0, body[0]); g.addColorStop(1, body[1]);
       rr(IN, IN, CW, CH, RAD); x.fillStyle = g; x.fill();
       if (T.sheen) { x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore(); }
+      if (TL) TL.under(x, app, T, BOX, T.layout === 'big' ? IN + CH * 0.40 : 108);
       { const rc = T.rimApp ? [tint, tint, tint] : T.rim, rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, rc[0]); rim.addColorStop(0.5, rc[1]); rim.addColorStop(1, rc[2]);
         x.save(); if (T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow; } rr(IN + 2, IN + 2, CW - 4, CH - 4, Math.max(2, RAD - 2)); x.lineWidth = T.rimW; x.strokeStyle = rim; x.stroke(); x.restore(); }
+      if (TL) TL.over(x, T, BOX);
       if (T.layout === 'big') { // the sign leads, large; the name follows, one size and one weight for every tile
         const key = VRE.icons ? VRE.icons.keyOf(app) : '', cy = IN + CH * 0.40;
         if (T.badge && VRE.badge) VRE.badge.draw(x, app, 300, cy, 160, T.badge); /* (2.62.0: the sign in layers, with a halo and its own shadow: 26-badge.js) */ else if (!key || !VRE.icons.draw(x, key, 300, cy, T.iconSize || 1.4, T.icon(app), T.iconW)) { x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 120px ' : '120px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, cy + 6); } // (an app with no drawing of ours keeps its own sign)

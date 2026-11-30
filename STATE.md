@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.63.0, v1 engine 1.19.0. Sixteen tiles: six games, six tools, four of the home's own.
+- Home and v2 engine 2.66.0, v1 engine 1.20.0. Sixteen tiles: six games, six tools, four of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -50,6 +50,8 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Zombie Siege 1.3.0: Both hands, two guns | Zombie Siege's own start page: tick Both hands: two guns | Does each hand get its own gun and keep it; is it still smooth with two hands followed | 2026-11-30 | waiting |  |
 | Layered badges on the tiles (2.62.0) | on in every style; Settings > Style to see each | Do the signs read at a glance; does the badge look raised off the tile; is any sign unclear (which) | 2026-11-30 | waiting |  |
 | Hand-drawn Paper signs (2.63.0) | Settings > Style until Paper | Does it look drawn by a hand; compare with the owner's own drawings (a photo of one wanted) | 2026-11-30 | waiting |  |
+| Tile layers and blended colour (2.65.0) | on in every style but Plain | Do the tiles look richer; is anything muddy or harder to read; does the room still show through Glass | 2026-11-30 | waiting |  |
+| Water style (2.66.0) | Settings > Style until Water | Does the water slosh when you turn and settle; ripple when aimed at; any stutter (the report's pictures a second with Water on) | 2026-11-30 | waiting |  |
 
 ## Known and open
 
@@ -101,3 +103,4 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 - 2026-11-30: 2.62.0: the tiles' signs as layered badges (26-badge.js) in every style; art-director and art-sheet skills added
 - 2026-11-30: 2.63.0: Paper's signs drawn by hand (ink, wash, hatching); a photo of the owner's drawing wanted to match their imperfections
+- 2026-11-30: 2.65.0 and 2.66.0: tile ground in layers and colours blended (27-tile.js); Water style, sealed vials of reactive water (28-water.js)

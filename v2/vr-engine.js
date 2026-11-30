@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.64.0', v2: true };
+  const VRE = { version: '2.66.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2074,13 +2074,17 @@
       // above and rimmed, and the words carry their own faint shadow so they stand clear of a bright room.
       // (the colours, corners, rim and shadow come from the style in use: see VRE.styles)
       const T = VRE.style.tile, IN = T.inset || 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = T.rad, tint = VRE.styleTint(app);
+      const BOX = { a: IN, b: IN, w: CW, h: CH, r: RAD, rr }, TL = VRE.tileLayers; /* (2.65.0: the tile's ground in more layers: 27-tile.js) */
+      if (TL) TL.contact(x, T, BOX);
       x.save(); x.shadowColor = T.shadow[0]; x.shadowBlur = T.shadow[1]; x.shadowOffsetY = T.shadow[2]; rr(IN, IN, CW, CH, RAD); x.fillStyle = T.shadow[3]; x.fill(); x.restore();
       const body = T.body(app), g = x.createLinearGradient(0, IN, 0, IN + CH);
       g.addColorStop(0, body[0]); g.addColorStop(1, body[1]);
       rr(IN, IN, CW, CH, RAD); x.fillStyle = g; x.fill();
       if (T.sheen) { x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore(); }
+      if (TL) TL.under(x, app, T, BOX, T.layout === 'big' ? IN + CH * 0.40 : 108);
       { const rc = T.rimApp ? [tint, tint, tint] : T.rim, rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, rc[0]); rim.addColorStop(0.5, rc[1]); rim.addColorStop(1, rc[2]);
         x.save(); if (T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow; } rr(IN + 2, IN + 2, CW - 4, CH - 4, Math.max(2, RAD - 2)); x.lineWidth = T.rimW; x.strokeStyle = rim; x.stroke(); x.restore(); }
+      if (TL) TL.over(x, T, BOX);
       if (T.layout === 'big') { // the sign leads, large; the name follows, one size and one weight for every tile
         const key = VRE.icons ? VRE.icons.keyOf(app) : '', cy = IN + CH * 0.40;
         if (T.badge && VRE.badge) VRE.badge.draw(x, app, 300, cy, 160, T.badge); /* (2.62.0: the sign in layers, with a halo and its own shadow: 26-badge.js) */ else if (!key || !VRE.icons.draw(x, key, 300, cy, T.iconSize || 1.4, T.icon(app), T.iconW)) { x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 120px ' : '120px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, cy + 6); } // (an app with no drawing of ours keeps its own sign)
@@ -3504,28 +3508,28 @@
     const mix = (c, to, k, a) => { const p = hex(c); return 'rgba(' + p.map((v, i) => Math.round(v + (to[i] - v) * k)).join(',') + ',' + a + ')'; };
     // an app's colour brought to a set strength and lightness, so that a row of them sits together: the hue is the
     // app's own, the rest is the style's (Itten: a palette is made by holding two of the three constant)
-    const tone = (c, sat, light, a) => {
+    const tone = (c, sat, light, a, shift) => { /* (shift, 2.65.0: turn the hue this many degrees; a gradient that turns its hue a little reads richer than one that only darkens) */
       const p = hex(c).map((v) => v / 255), mx = Math.max(p[0], p[1], p[2]), mn = Math.min(p[0], p[1], p[2]), d = mx - mn;
-      let h = 0; if (d > 1e-6) h = mx === p[0] ? ((p[1] - p[2]) / d) % 6 : mx === p[1] ? (p[2] - p[0]) / d + 2 : (p[0] - p[1]) / d + 4; h = (h * 60 + 360) % 360;
+      let h = 0; if (d > 1e-6) h = mx === p[0] ? ((p[1] - p[2]) / d) % 6 : mx === p[1] ? (p[2] - p[0]) / d + 2 : (p[0] - p[1]) / d + 4; h = (h * 60 + 360 + (shift || 0)) % 360;
       return 'hsla(' + Math.round(h) + ',' + Math.round((d < 0.06 ? 0.08 : sat) * 100) + '%,' + Math.round(light * 100) + '%,' + (a == null ? 1 : a) + ')';
     };
     const SHORT = { 'Planetary Atlas': 'Atlas', 'Room measure': 'Measure' };
     VRE.styles = {
       // tinted glass: see-through, lit from above, a light rim (the first look, 2.31.0)
       glass: { label: 'Glass',
-        tile: { badge: { plate: 'app', size: 156, depth: 9, ground: 0.5, bevel: 0.5, gloss: 0.34, halo: 0.16, glyphShadow: 0.45 }, rad: 76, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(58,76,112,0.50)', 'rgba(12,18,34,0.62)'], sheen: 0.17, rim: [W(0.78), W(0.28), W(0.16)], rimW: 4, disc: (app) => app.color, discHi: 0.34, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
+        tile: { layers: { wash: 0.24, contact: 0.55, grain: 0.035, glow: 0.22, vignette: 0.28, lip: 0.35, spec: 0.55 }, badge: { plate: 'app', size: 156, depth: 9, ground: 0.5, bevel: 0.5, gloss: 0.34, halo: 0.16, glyphShadow: 0.45 }, rad: 76, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(58,76,112,0.50)', 'rgba(12,18,34,0.62)'], sheen: 0.17, rim: [W(0.78), W(0.28), W(0.16)], rimW: 4, disc: (app) => app.color, discHi: 0.34, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
         win: { rad: 46, body: ['rgba(44,60,94,0.88)', 'rgba(9,14,27,0.91)'], sheen: 0.12, rim: [W(0.62), W(0.22), W(0.14)], ink: '#e9eef5', rule: 'rgba(233,238,245,0.16)', spot: [W(0.10), 'rgba(233,238,245,0.35)'], hot: ['rgba(255,216,138,0.26)', '#ffd88a'] } },
       // paper: light cards with dark words and a soft shadow; easy to read in a bright room
       paper: { label: 'Paper',
-        tile: { badge: { sketch: true, size: 156, glyphW: 8 }, /* (2.63.0: drawn by hand: 26-badge.js) */ rad: 54, shadow: ['rgba(0,0,0,0.45)', 22, 9, 'rgba(0,0,0,0.10)'], body: () => ['rgba(250,247,240,0.96)', 'rgba(232,227,216,0.96)'], sheen: 0, rim: ['rgba(255,255,255,0.95)', 'rgba(210,204,190,0.9)', 'rgba(170,163,148,0.9)'], rimW: 3, disc: (app) => app.color, discHi: 0.22, discRing: 'rgba(0,0,0,0.12)', glyph: '#ffffff', text: '#1c2230', textShadow: 'rgba(255,255,255,0)', outline: ['#1d6fa5', 'rgba(29,111,165,0.85)'] },
+        tile: { layers: { wash: 0.14, contact: 0.30, grain: 0.07, glow: 0.16, vignette: 0.10, lip: 0.12 }, badge: { sketch: true, size: 156, glyphW: 8 }, /* (2.63.0: drawn by hand: 26-badge.js) */ rad: 54, shadow: ['rgba(0,0,0,0.45)', 22, 9, 'rgba(0,0,0,0.10)'], body: () => ['rgba(250,247,240,0.96)', 'rgba(232,227,216,0.96)'], sheen: 0, rim: ['rgba(255,255,255,0.95)', 'rgba(210,204,190,0.9)', 'rgba(170,163,148,0.9)'], rimW: 3, disc: (app) => app.color, discHi: 0.22, discRing: 'rgba(0,0,0,0.12)', glyph: '#ffffff', text: '#1c2230', textShadow: 'rgba(255,255,255,0)', outline: ['#1d6fa5', 'rgba(29,111,165,0.85)'] },
         win: { rad: 36, body: ['rgba(52,58,70,0.94)', 'rgba(30,34,43,0.95)'], sheen: 0.05, rim: ['rgba(250,247,240,0.85)', 'rgba(250,247,240,0.35)', 'rgba(250,247,240,0.25)'], ink: '#f4f1ea', rule: 'rgba(250,247,240,0.22)', spot: ['rgba(250,247,240,0.12)', 'rgba(250,247,240,0.45)'], hot: ['rgba(120,190,240,0.30)', '#8fd0ff'] } },
       // neon: near black, each tile edged and lit in its own app's colour
       neon: { label: 'Neon',
-        tile: { badge: { plate: 'dark', size: 150, rimApp: 4, glow: 16, glyph: (app) => VRE.styleTint(app), glyphGlow: 14, halo: 0.10 }, rad: 40, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(6,8,14,0.86)', 'rgba(2,3,6,0.90)'], sheen: 0, rim: null, rimApp: 1, rimW: 6, glow: 18, disc: () => 'rgba(0,0,0,0)', discHi: 0, discRing: null, discApp: 5, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.6)', outline: ['#ffffff', 'rgba(255,255,255,0.95)'] },
+        tile: { layers: { glow: 0.22, vignette: 0.35, spec: 0.18 }, badge: { plate: 'dark', size: 150, rimApp: 4, glow: 16, glyph: (app) => VRE.styleTint(app), glyphGlow: 14, halo: 0.10 }, rad: 40, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(6,8,14,0.86)', 'rgba(2,3,6,0.90)'], sheen: 0, rim: null, rimApp: 1, rimW: 6, glow: 18, disc: () => 'rgba(0,0,0,0)', discHi: 0, discRing: null, discApp: 5, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.6)', outline: ['#ffffff', 'rgba(255,255,255,0.95)'] },
         win: { rad: 26, body: ['rgba(8,10,18,0.93)', 'rgba(2,3,6,0.95)'], sheen: 0, rim: ['rgba(90,230,255,0.95)', 'rgba(90,230,255,0.55)', 'rgba(180,110,255,0.75)'], ink: '#eafcff', rule: 'rgba(90,230,255,0.45)', spot: ['rgba(90,230,255,0.07)', 'rgba(90,230,255,0.6)'], hot: ['rgba(255,90,200,0.25)', '#ff7bd5'] } },
       // colour: each tile filled with its own app's colour, bold and flat
       colour: { label: 'Colour',
-        tile: { badge: { plate: 'frost', size: 156, depth: 7, ground: 0.35, bevel: 0.45, gloss: 0.26, halo: 0.14, glyphShadow: 0.4 }, rad: 64, shadow: ['rgba(0,0,0,0.45)', 18, 8, 'rgba(0,0,0,0.20)'], body: (app) => [mix(app.color, [255, 255, 255], 0.16, 0.95), mix(app.color, [0, 0, 0], 0.30, 0.95)], sheen: 0.10, rim: [W(0.55), W(0.2), W(0.1)], rimW: 3, disc: () => W(0.18), discHi: 0, discRing: W(0.55), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.45)', outline: ['#ffffff', 'rgba(255,255,255,0.9)'] },
+        tile: { layers: { contact: 0.45, grain: 0.04, glow: 0.22, vignette: 0.30, lip: 0.30, spec: 0.45 }, badge: { plate: 'frost', size: 156, depth: 7, ground: 0.35, bevel: 0.45, gloss: 0.26, halo: 0.14, glyphShadow: 0.4 }, rad: 64, shadow: ['rgba(0,0,0,0.45)', 18, 8, 'rgba(0,0,0,0.20)'], body: (app) => [mix(app.color, [255, 255, 255], 0.16, 0.95), mix(app.color, [0, 0, 0], 0.30, 0.95)], sheen: 0.10, rim: [W(0.55), W(0.2), W(0.1)], rimW: 3, disc: () => W(0.18), discHi: 0, discRing: W(0.55), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.45)', outline: ['#ffffff', 'rgba(255,255,255,0.9)'] },
         win: { rad: 40, body: ['rgba(38,50,84,0.93)', 'rgba(16,22,42,0.95)'], sheen: 0.08, rim: [W(0.5), W(0.2), W(0.12)], ink: '#f2f5fb', rule: 'rgba(242,245,251,0.2)', spot: ['rgba(120,150,255,0.18)', 'rgba(170,190,255,0.5)'], hot: ['rgba(255,200,90,0.30)', '#ffc85a'] } },
       // plain: flat and solid, square-ish, nothing see-through: the cheapest to draw and the highest contrast
       plain: { label: 'Plain',
@@ -3536,9 +3540,14 @@
       // colour is brought to one strength and lightness; a quiet neutral ground with more air round it; and gold means
       // one thing only: this is the one you are aiming at.
       studio: { label: 'Studio',
-        tile: { badge: { k: 1.55, glyphW: 7, glyph: (app) => tone(app.color, 0.62, 0.72), haloColour: (app) => tone(app.color, 0.62, 0.55), halo: 0.22, glyphShadow: 0.5 }, layout: 'big', inset: 30, rad: 58, shadow: ['rgba(0,0,0,0.42)', 18, 6, 'rgba(0,0,0,0.18)'], body: () => ['rgba(34,37,46,0.80)', 'rgba(20,22,29,0.86)'], sheen: 0.05, rim: [W(0.30), W(0.12), W(0.08)], rimW: 2,
+        tile: { layers: { wash: 0.16, contact: 0.40, grain: 0.03, glow: 0.14, vignette: 0.22, lip: 0.25, spec: 0.22 }, badge: { k: 1.55, glyphW: 7, glyph: (app) => tone(app.color, 0.62, 0.72), haloColour: (app) => tone(app.color, 0.62, 0.55), halo: 0.22, glyphShadow: 0.5 }, layout: 'big', inset: 30, rad: 58, shadow: ['rgba(0,0,0,0.42)', 18, 6, 'rgba(0,0,0,0.18)'], body: () => ['rgba(34,37,46,0.80)', 'rgba(20,22,29,0.86)'], sheen: 0.05, rim: [W(0.30), W(0.12), W(0.08)], rimW: 2,
           icon: (app) => tone(app.color, 0.62, 0.72), iconW: 7, iconSize: 1.55, nameSize: 62, nameWeight: 600, short: (name) => SHORT[name] || name.replace(/ VR$/, ''), text: '#eef0f4', textShadow: 'rgba(0,0,0,0.35)', glyph: '#ffffff', outline: ['#ffd88a', 'rgba(255,216,138,0.85)'] },
         win: { rad: 40, body: ['rgba(34,37,46,0.93)', 'rgba(18,20,26,0.95)'], sheen: 0.04, rim: [W(0.32), W(0.14), W(0.10)], ink: '#eef0f4', rule: W(0.14), spot: [W(0.07), W(0.26)], hot: ['rgba(255,216,138,0.22)', '#ffd88a'] } },
+      // water (2.66.0): each sign sealed in a small glass vial of water in the app's colour, which sloshes as the head
+      // turns and ripples when aimed at (28-water.js); the tiles are dark glass so the water is what catches the eye
+      water: { label: 'Water',
+        tile: { layers: { contact: 0.5, grain: 0.03, glow: 0.24, vignette: 0.3, lip: 0.3, spec: 0.6, wash: 0.22 }, badge: { vial: true, size: 156 }, rad: 70, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(30,52,82,0.55)', 'rgba(6,14,28,0.66)'], sheen: 0.14, rim: ['rgba(200,230,255,0.75)', 'rgba(200,230,255,0.25)', 'rgba(200,230,255,0.14)'], rimW: 4, disc: (app) => app.color, discHi: 0.3, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
+        win: { rad: 46, body: ['rgba(30,52,82,0.88)', 'rgba(6,14,28,0.92)'], sheen: 0.12, rim: ['rgba(200,230,255,0.62)', 'rgba(200,230,255,0.22)', 'rgba(200,230,255,0.14)'], ink: '#e9f3ff', rule: 'rgba(233,243,255,0.16)', spot: [W(0.10), 'rgba(233,243,255,0.35)'], hot: ['rgba(255,216,138,0.26)', '#ffd88a'] } },
     };
     VRE.styleNames = Object.keys(VRE.styles);
     const kept = store.get('vrStyle', 'glass');
@@ -4588,7 +4597,7 @@
     const val = (v, app) => (typeof v === 'function' ? v(app) : v);
     // the plate's colours, from the app's own colour brought to one strength and lightness (so a row sits together)
     const PLATES = {
-      app: (app) => ({ top: VRE.tone(app.color, 0.56, 0.62), bottom: VRE.tone(app.color, 0.62, 0.40), edge: VRE.tone(app.color, 0.55, 0.22) }),
+      app: (app) => ({ top: VRE.tone(app.color, 0.60, 0.68, 1, 14), mid: VRE.tone(app.color, 0.58, 0.52), bottom: VRE.tone(app.color, 0.64, 0.36, 1, -16), edge: VRE.tone(app.color, 0.55, 0.20, 1, -22) }), /* (2.65.0: three stops, the hue turned warmer at the top and cooler at the foot) */
       flat: (app) => ({ top: VRE.tone(app.color, 0.55, 0.45), bottom: VRE.tone(app.color, 0.55, 0.45), edge: VRE.tone(app.color, 0.55, 0.45) }),
       frost: () => ({ top: 'rgba(255,255,255,0.34)', bottom: 'rgba(255,255,255,0.14)', edge: 'rgba(0,0,0,0.26)' }),
       dark: () => ({ top: 'rgba(16,20,30,0.96)', bottom: 'rgba(4,6,10,0.96)', edge: 'rgba(0,0,0,0.9)' }),
@@ -4628,6 +4637,7 @@
     };
     const draw = (x, app, cx, cy, S, B) => {
       B = B || {};
+      if (B.vial && VRE.water) return VRE.water.drawVial(x, app, cx, cy, S, B); /* (2.66.0: the Water style's sealed vial: 28-water.js) */
       if (B.sketch) { const key = sketch(x, app, cx, cy, S, B); if (x.canvas) { x.canvas.badge = key; x.canvas.sketch = true; } return key; }
       const h = S / 2, a = cx - h, b = cy - h, R = S * (B.round != null ? B.round : 0.3), D = B.plate ? B.depth || 0 : 0, tint = VRE.styleTint(app);
       const P = B.plate ? PLATES[B.plate](app) : null;
@@ -4637,7 +4647,7 @@
         if (B.glow) { x.shadowColor = tint; x.shadowBlur = B.glow; } else if (B.ground) { x.shadowColor = 'rgba(0,0,0,' + B.ground + ')'; x.shadowBlur = S * 0.1; x.shadowOffsetY = S * 0.04; }
         rr(x, a, b + D, S, S, R); x.fillStyle = P.edge; x.fill(); x.restore();
         // 3: the face
-        const g = x.createLinearGradient(0, b, 0, b + S); g.addColorStop(0, P.top); g.addColorStop(1, P.bottom);
+        const g = x.createLinearGradient(a + S * 0.2, b, a + S * 0.8, b + S); g.addColorStop(0, P.top); if (P.mid) g.addColorStop(0.5, P.mid); g.addColorStop(1, P.bottom); /* (lit from above and a little to the left: the gradient runs on a slant) */
         rr(x, a, b, S, S, R); x.fillStyle = g; x.fill();
         x.save(); rr(x, a, b, S, S, R); x.clip();
         // 4: the bevel, light on the upper rim and shade on the lower
@@ -4663,6 +4673,149 @@
       return key;
     };
     VRE.badge = { draw, plates: Object.keys(PLATES) };
+  }
+  // ---------- tile layers: the ground of a tile, built up in layers ----------
+  // (2.65.0; the owner: "can we make the background tiles look more polished, add a few layers for it".) A tile was a
+  // shadow, a two-colour ground, a sheen and a rim. These layers go between them, each lit from above as the badge is:
+  //   contact   a second, tight shadow under the soft one     (held just off the room, not floating vaguely)
+  //   grain     a fine speckle, like paper or frosted glass    (a surface, not a flat colour)
+  //   glow      the app's colour, soft, behind the badge       (ties the tile to its app)
+  //   wash      the app's colour, pooling towards the foot   (blends the tile with its badge)
+  //   vignette  darker towards the edges                       (the tile reads as gently curved)
+  //   lip       a dark line along the inside of the bottom     (the tile has a thickness)
+  //   spec      a bright line where the top edge meets light   (drawn last, over the rim)
+  // A style says which it wants, and how strong, in VRE.styles[..].tile.layers; a layer it leaves out is not drawn,
+  // so Plain stays flat. Drawn once into the tile's picture: nothing is added to each frame.
+  //   VRE.tileLayers.contact(x, T, box)            first of all, before the soft shadow
+  //   VRE.tileLayers.under(x, app, T, box, badgeY)  after the ground and sheen, before the rim
+  //   VRE.tileLayers.over(x, T, box)               after the rim
+  //   box = { a, b, w, h, r, rr }   the tile's rectangle, its corner, and the function that traces a rounded box
+  {
+    const seeded = (name) => { let h = 2166136261; for (const ch of String(name)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
+    const L = (T) => T.layers || {};
+    VRE.tileLayers = {
+      contact(x, T, B) {
+        const c = L(T).contact; if (!c) return;
+        x.save(); x.shadowColor = 'rgba(0,0,0,' + c + ')'; x.shadowBlur = 5; x.shadowOffsetY = 3; B.rr(B.a + 6, B.b + 6, B.w - 12, B.h - 6, B.r); x.fillStyle = 'rgba(0,0,0,' + c * 0.5 + ')'; x.fill(); x.restore();
+        x.save(); x.globalCompositeOperation = 'destination-out'; B.rr(B.a, B.b, B.w, B.h, B.r); x.fillStyle = '#000'; x.fill(); x.restore(); /* (only what falls outside the tile is kept: a see-through tile stays as see-through as it was) */
+      },
+      under(x, app, T, B, badgeY) {
+        const Y = L(T); if (!Y.grain && !Y.glow && !Y.vignette && !Y.lip && !Y.wash) return;
+        x.save(); B.rr(B.a, B.b, B.w, B.h, B.r); x.clip();
+        if (Y.grain) { const rnd = seeded(app.name), n = Math.round(B.w * B.h * 0.012); for (let i = 0; i < n; i++) { const v = rnd() < 0.5; x.fillStyle = v ? 'rgba(255,255,255,' + Y.grain + ')' : 'rgba(0,0,0,' + Y.grain + ')'; x.fillRect(B.a + rnd() * B.w, B.b + rnd() * B.h, 2, 2); } }
+        if (Y.wash) { const ws = x.createLinearGradient(0, B.b + B.h * 0.25, 0, B.b + B.h); ws.addColorStop(0, VRE.tone(app.color, 0.55, 0.45, 0)); ws.addColorStop(1, VRE.tone(app.color, 0.55, 0.45, Y.wash, -12)); x.fillStyle = ws; x.fillRect(B.a, B.b, B.w, B.h); } /* (2.65.0: the app's colour pooling towards the foot of its tile, so tile and badge are one piece) */
+        if (Y.glow) { const cx = B.a + B.w / 2, gl = x.createRadialGradient(cx, badgeY, 10, cx, badgeY, B.w * 0.42); gl.addColorStop(0, VRE.styleTint(app, Y.glow)); gl.addColorStop(1, VRE.styleTint(app, 0)); x.fillStyle = gl; x.fillRect(B.a, B.b, B.w, B.h); }
+        if (Y.vignette) { const cx = B.a + B.w / 2, cy = B.b + B.h * 0.42, vg = x.createRadialGradient(cx, cy, B.h * 0.35, cx, cy, B.w * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + Y.vignette + ')'); x.fillStyle = vg; x.fillRect(B.a, B.b, B.w, B.h); }
+        if (Y.lip) { const lp = x.createLinearGradient(0, B.b + B.h - 22, 0, B.b + B.h); lp.addColorStop(0, 'rgba(0,0,0,0)'); lp.addColorStop(1, 'rgba(0,0,0,' + Y.lip + ')'); x.fillStyle = lp; x.fillRect(B.a, B.b + B.h - 22, B.w, 22); }
+        x.restore();
+      },
+      over(x, T, B) {
+        if (x.canvas) x.canvas.layers = Object.keys(L(T)).filter((k) => L(T)[k]).join(); /* (which layers the picture has: for the checks) */
+        const s = L(T).spec; if (!s) return;
+        x.save(); B.rr(B.a, B.b, B.w, B.h, B.r); x.clip();
+        const sp = x.createLinearGradient(B.a, 0, B.a + B.w, 0); sp.addColorStop(0, 'rgba(255,255,255,0)'); sp.addColorStop(0.3, 'rgba(255,255,255,' + s + ')'); sp.addColorStop(0.7, 'rgba(255,255,255,' + s + ')'); sp.addColorStop(1, 'rgba(255,255,255,0)');
+        x.beginPath(); x.moveTo(B.a + B.r, B.b + 5); x.lineTo(B.a + B.w - B.r, B.b + 5); x.lineWidth = 3; x.lineCap = 'round'; x.strokeStyle = sp; x.stroke(); x.restore();
+      },
+    };
+  }
+  // ---------- water: each tile's sign sealed in a glass vial of water that answers you ----------
+  // (2.66.0; the owner: "could we make a liquid water icon that has reactive water ... almost like the icons are sealed
+  // glass with water in them".) In the Water style each badge is a small sealed vial. The tile's picture holds what does
+  // not move: the vial's back glass and the sign on it (drawVial, called by 26-badge.js). Over it lies a small live
+  // layer, one flat square per tile drawn by a short shader, with what does move:
+  //   - the water, in the app's colour, deeper and darker towards the bottom, with light playing through it;
+  //   - its surface: a bright meniscus line, small waves that never stop, and a tilt;
+  //   - the glass in front: a glint down one side and a rim.
+  // It answers you: turn your head and the water lags behind and sloshes back, damped like real water in a small jar;
+  // look up or down and it bobs; rest the ring on a tile and its water rises a little and rings out in ripples.
+  // The squares are children of the tiles, so they follow every layout, lift and drag. They exist only in the Water
+  // style; in every other style there is nothing to draw and update() returns at once.
+  //   const water = VRE.water(home);  each frame: water.update(now, camera, tilesShown)
+  {
+    const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+    const FRAG = [
+      'precision mediump float;',
+      'uniform vec3 uCol; uniform float uTime, uTilt, uBob, uRip, uLevel, uPhase;',
+      'varying vec2 vUv;',
+      'float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }',
+      'void main() {',
+      '  vec2 p = vUv - 0.5;',
+      '  float d = box(p, vec2(0.40), 0.12);',
+      '  if (d > 0.0) discard;',
+      '  float t = uTime + uPhase;',
+      '  float ring = uRip * 0.022 * sin(length(p - vec2(0.0, 0.1)) * 38.0 - t * 9.0);',
+      '  float surf = uLevel - 0.5 + uBob + uTilt * p.x + 0.010 * sin(p.x * 17.0 + t * 2.1) + 0.006 * sin(p.x * 29.0 - t * 3.3) + ring;',
+      '  float below = surf - p.y;',
+      '  float inW = smoothstep(-0.008, 0.008, below);',
+      '  float depth = clamp(below / 0.75, 0.0, 1.0);',
+      '  vec3 top = mix(uCol, vec3(1.0), 0.38), deep = uCol * 0.62;',
+      '  vec3 col = mix(top, deep, depth);',
+      '  float c = sin(p.x * 23.0 + t * 1.3 + sin(p.y * 11.0 + t)) * sin(p.y * 19.0 - t * 1.7 + p.x * 7.0);',
+      '  col += 0.10 * smoothstep(0.55, 1.0, c) * (1.0 - depth);',
+      '  float a = 0.74 * inW;',
+      '  float men = smoothstep(0.018, 0.0, abs(below));',
+      '  col = mix(col, vec3(1.0), men * 0.75); a = max(a, men * 0.85);',
+      '  float glint = smoothstep(0.035, 0.0, abs(p.x + 0.26 + p.y * 0.18)) * smoothstep(-0.3, 0.3, p.y);',
+      '  float rim = smoothstep(-0.025, 0.0, d);',
+      '  col = mix(col, vec3(1.0), glint * 0.55 + rim * 0.35);',
+      '  a = max(a, glint * 0.45 + rim * 0.5);',
+      '  gl_FragColor = vec4(col, a);',
+      '}',
+    ].join('\n');
+    // the still part, in the tile's picture: the vial's back glass, the sign on it, and the vial's shadow on the tile
+    const drawVial = (x, app, cx, cy, S) => {
+      const h = S / 2, a = cx - h, b = cy - h, R = S * 0.24;
+      const rr = (a2, b2, w, hh, r) => { x.beginPath(); x.moveTo(a2 + r, b2); x.arcTo(a2 + w, b2, a2 + w, b2 + hh, r); x.arcTo(a2 + w, b2 + hh, a2, b2 + hh, r); x.arcTo(a2, b2 + hh, a2, b2, r); x.arcTo(a2, b2, a2 + w, b2, r); x.closePath(); };
+      x.save(); x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = S * 0.1; x.shadowOffsetY = S * 0.05; rr(a, b, S, S, R); x.fillStyle = 'rgba(8,14,26,0.70)'; x.fill(); x.restore();
+      const g = x.createLinearGradient(0, b, 0, b + S); g.addColorStop(0, 'rgba(255,255,255,0.16)'); g.addColorStop(1, 'rgba(255,255,255,0.03)'); rr(a, b, S, S, R); x.fillStyle = g; x.fill();
+      x.lineWidth = Math.max(2, S * 0.025); x.strokeStyle = 'rgba(220,235,255,0.55)'; x.stroke();
+      const key = VRE.icons ? VRE.icons.keyOf(app) : '';
+      x.save(); x.shadowColor = 'rgba(0,0,0,0.5)'; x.shadowBlur = S * 0.03; x.shadowOffsetY = S * 0.02;
+      if (key) VRE.icons.draw(x, key, cx, cy, (S / 100) * 0.6, '#ffffff', 9); else { x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = Math.round(S * 0.5) + 'px system-ui, sans-serif'; x.fillText(app.icon, cx, cy + S * 0.04); }
+      x.restore();
+      if (x.canvas) { x.canvas.badge = key; x.canvas.vial = true; }
+      return key;
+    };
+    VRE.water = function (home) {
+      const W = { on: false, tilt: 0, tv: 0, bob: 0, bv: 0, yaw: null, pitch: null, t0: 0, last: 0, items: [], made: false };
+      const dir = new THREE.Vector3();
+      const make = () => {
+        const B = VRE.styles.water.tile.badge, S = B.size || 156, TW = home.kit.TW, TH = home.kit.TH;
+        const geo = new THREE.PlaneGeometry((S / 600) * TW, (S / 420) * TH);
+        home.icons.forEach((ic, i) => {
+          const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false,
+            uniforms: { uCol: { value: new THREE.Color().setStyle(VRE.tone(ic.app.color, 0.78, 0.55).replace(/hsla\((.*),[^,]*\)$/, 'hsl($1)')) } /* (the app's hue, made clear and bright: deep water in a dark colour reads as ink) */, uTime: { value: 0 }, uTilt: { value: 0 }, uBob: { value: 0 }, uRip: { value: 0 }, uLevel: { value: 0.58 }, uPhase: { value: i * 1.7 } } });
+          const m = new THREE.Mesh(geo, mat); m.renderOrder = 25.5; m.position.set(0, ((210 - 108) / 420) * TH, 0.001); m.visible = false; m.userData.water = true;
+          ic.mesh.add(m); W.items.push({ ic, m, rip: 0, lvl: 0.58 });
+        });
+        W.made = true;
+      };
+      const show = (on) => { W.on = on; W.items.forEach((it) => { it.m.visible = on; }); };
+      W.update = (now, camera, shown) => {
+        const want = VRE.styleName === 'water' && shown !== false;
+        if (!want) { if (W.on) show(false); W.yaw = null; return; }
+        if (!W.made) make();
+        if (!W.on) show(true);
+        const dt = Math.min(0.05, W.last ? (now - W.last) / 1000 : 0.016); W.last = now;
+        camera.getWorldDirection(dir);
+        const yaw = Math.atan2(dir.x, -dir.z), pitch = Math.asin(Math.max(-1, Math.min(1, dir.y)));
+        let wy = 0, wp = 0;
+        if (W.yaw != null && dt > 0) { let dy = yaw - W.yaw; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI; wy = dy / dt; wp = (pitch - W.pitch) / dt; }
+        W.yaw = yaw; W.pitch = pitch;
+        // a damped spring: the head's turn pushes the water one way, and it settles back (about a second and a half)
+        W.tv += (-38 * W.tilt - 3.2 * W.tv - 2.2 * Math.max(-3, Math.min(3, wy))) * dt; W.tilt = Math.max(-0.45, Math.min(0.45, W.tilt + W.tv * dt));
+        W.bv += (-30 * W.bob - 3.0 * W.bv + 0.12 * Math.max(-3, Math.min(3, wp))) * dt; W.bob = Math.max(-0.06, Math.min(0.06, W.bob + W.bv * dt));
+        const time = (now - (W.t0 || (W.t0 = now))) / 1000;
+        W.items.forEach((it) => {
+          const aimed = !!(it.ic.rim && it.ic.rim.visible), u = it.m.material.uniforms;
+          it.rip += ((aimed ? 1 : 0) - it.rip) * Math.min(1, dt * (aimed ? 6 : 1.5)); it.lvl += ((aimed ? 0.66 : 0.58) - it.lvl) * Math.min(1, dt * 4);
+          u.uTime.value = time; u.uTilt.value = W.tilt; u.uBob.value = W.bob; u.uRip.value = it.rip; u.uLevel.value = it.lvl;
+        });
+      };
+      Object.defineProperty(W, 'shown', { get: () => W.on });
+      return W;
+    };
+    VRE.water.drawVial = drawVial;
   }
 
   window.VRE = VRE;

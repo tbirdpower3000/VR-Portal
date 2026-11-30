@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.64.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.66.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -449,6 +449,7 @@
       if (phase === 'end') { if (t.kind === 'video') VRE.store.set('vrHomeVideoSize2', VID.half); else if (wins.list.indexOf(t.w) >= 0) wins.save(); TWOH.t = null; }
     } };
   /* the wall of panels: the other way of setting the tiles out (a thing to try, in Settings). It also keeps what was opened last, for its Continue panel. */
+  let WATER = null; /* (2.66.0: the Water style's live water, made once the tiles are) */
   const LAYOUT = { wall: VRE.store.get('vrHomeLayout', 'rows') === 'wall', wheel: VRE.store.get('vrHomeLayout', 'rows') === 'wheel', wh: null, /* (wh: the wheel, 2.60.0) */ w: null, recent: VRE.store.get('vrHomeRecent', ''), apply() { const wheel = LAYOUT.wheel && !LAYOUT.wall && !!LAYOUT.wh; if (LAYOUT.wh && !wheel) LAYOUT.wh.set(false); if (LAYOUT.w && (LAYOUT.w.on || LAYOUT.wall)) LAYOUT.w.set(LAYOUT.wall); else if (LAYOUT.w && !wheel) LAYOUT.w.set(false); if (wheel) LAYOUT.wh.set(true); }, /* (one at a time: whichever is up comes down before the other goes up) */ opened(app) { LAYOUT.recent = app.name; VRE.store.set('vrHomeRecent', app.name); if (LAYOUT.w) LAYOUT.w.setRecent(app.name); } };
   /* the 3D viewer: one viewer, made when first asked for */
   /* the block table: one, made when first asked for */
@@ -527,6 +528,7 @@
           if (now - (HANDM.kept || 0) > 15000 && HANDM.tr.looks !== HANDM.keptAt) { HANDM.kept = now; HANDM.keptAt = HANDM.tr.looks; VRE.store.set(HANDM.key, HANDM.tr.learned()); } /* (a front camera is a mirror: every clue is read the other way round) */
           if (show && H.allAt !== HANDM.at) { HANDM.at = H.allAt; const T = HANDM.tr.feed(H.all, H.allAt, H.handed), P = HANDM.pair, W = HANDM.worlds; [T.L, T.R].forEach((c, n) => { P[n] = c.ok ? H.all[c.i] : null; W[n] = c.ok ? (H.worlds || [])[c.i] : null; if (c.ok) HANDM.sure[n] += (c.sure - HANDM.sure[n]) * 0.05; }); }
           HANDM.m.update(show ? HANDM.pair : null, pass.view, v.videoWidth ? v.videoHeight / v.videoWidth : 0.75, now, HANDM.worlds); if (!show && HANDM.m.shown) { HANDM.m.hide(); HANDM.pair[0] = HANDM.pair[1] = null; } } /* (the drawn hand: only with the tiles up, never over a game or a window's work) */
+        if (WATER) WATER.update(now, sh.camera, !!(home && home.shown) && !sh.S.game); /* (2.66.0: the Water style's vials: nothing is done in any other style) */
         if (LAYOUT.wh && LAYOUT.wh.on) { sh.camera.getWorldDirection(thingF); const dtW = Math.min(0.1, (now - (LAYOUT.t || now)) / 1000); LAYOUT.t = now; LAYOUT.wh.update(now, dtW, Math.asin(Math.max(-1, Math.min(1, thingF.y))), !!(home && home.shown) && !sh.S.game && wins.list.length === 0 && Math.abs(Math.atan2(thingF.x, -thingF.z)) < 1.1); } /* (the wheel is rolled by looking at the row above or below, and only while the tiles are what is in front) */
         if (floor) floor.show(FLOOR.on && !pass.isDark); /* (no floor in the black surrounding: nothing there but the screen) */
         // the camera's story, for the report: every change in its state, with what was going on at the time (a game in front, the video screen open or just closed)
@@ -604,10 +606,11 @@
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
     DEPTH.apply();
+    if (VRE.water) WATER = VRE.water(home); /* (2.66.0) */
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS, TUNING, HANDM };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS, TUNING, HANDM, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

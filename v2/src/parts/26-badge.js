@@ -21,7 +21,7 @@
     const val = (v, app) => (typeof v === 'function' ? v(app) : v);
     // the plate's colours, from the app's own colour brought to one strength and lightness (so a row sits together)
     const PLATES = {
-      app: (app) => ({ top: VRE.tone(app.color, 0.56, 0.62), bottom: VRE.tone(app.color, 0.62, 0.40), edge: VRE.tone(app.color, 0.55, 0.22) }),
+      app: (app) => ({ top: VRE.tone(app.color, 0.60, 0.68, 1, 14), mid: VRE.tone(app.color, 0.58, 0.52), bottom: VRE.tone(app.color, 0.64, 0.36, 1, -16), edge: VRE.tone(app.color, 0.55, 0.20, 1, -22) }), /* (2.65.0: three stops, the hue turned warmer at the top and cooler at the foot) */
       flat: (app) => ({ top: VRE.tone(app.color, 0.55, 0.45), bottom: VRE.tone(app.color, 0.55, 0.45), edge: VRE.tone(app.color, 0.55, 0.45) }),
       frost: () => ({ top: 'rgba(255,255,255,0.34)', bottom: 'rgba(255,255,255,0.14)', edge: 'rgba(0,0,0,0.26)' }),
       dark: () => ({ top: 'rgba(16,20,30,0.96)', bottom: 'rgba(4,6,10,0.96)', edge: 'rgba(0,0,0,0.9)' }),
@@ -61,6 +61,7 @@
     };
     const draw = (x, app, cx, cy, S, B) => {
       B = B || {};
+      if (B.vial && VRE.water) return VRE.water.drawVial(x, app, cx, cy, S, B); /* (2.66.0: the Water style's sealed vial: 28-water.js) */
       if (B.sketch) { const key = sketch(x, app, cx, cy, S, B); if (x.canvas) { x.canvas.badge = key; x.canvas.sketch = true; } return key; }
       const h = S / 2, a = cx - h, b = cy - h, R = S * (B.round != null ? B.round : 0.3), D = B.plate ? B.depth || 0 : 0, tint = VRE.styleTint(app);
       const P = B.plate ? PLATES[B.plate](app) : null;
@@ -70,7 +71,7 @@
         if (B.glow) { x.shadowColor = tint; x.shadowBlur = B.glow; } else if (B.ground) { x.shadowColor = 'rgba(0,0,0,' + B.ground + ')'; x.shadowBlur = S * 0.1; x.shadowOffsetY = S * 0.04; }
         rr(x, a, b + D, S, S, R); x.fillStyle = P.edge; x.fill(); x.restore();
         // 3: the face
-        const g = x.createLinearGradient(0, b, 0, b + S); g.addColorStop(0, P.top); g.addColorStop(1, P.bottom);
+        const g = x.createLinearGradient(a + S * 0.2, b, a + S * 0.8, b + S); g.addColorStop(0, P.top); if (P.mid) g.addColorStop(0.5, P.mid); g.addColorStop(1, P.bottom); /* (lit from above and a little to the left: the gradient runs on a slant) */
         rr(x, a, b, S, S, R); x.fillStyle = g; x.fill();
         x.save(); rr(x, a, b, S, S, R); x.clip();
         // 4: the bevel, light on the upper rim and shade on the lower

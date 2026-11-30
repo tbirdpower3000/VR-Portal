@@ -210,7 +210,7 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   const sw = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
     K.sh.head.test.look(0, 0);
-    const st0 = VRE.styleName; out.styles = []; out.badges = []; for (const n of VRE.styleNames) { VRE.setStyle(n); K.home.restyle(); await wait(120); out.styles.push(VRE.styleName); out.badges.push(n + ':' + K.home.icons.filter((i) => !i.mesh.material.map.image.badge).map((i) => i.app.name).join('+')); out.sketched = (out.sketched || []).concat(n + '=' + K.home.icons.filter((i) => i.mesh.material.map.image.sketch).length); } VRE.setStyle(st0); K.home.restyle();
+    const st0 = VRE.styleName; out.styles = []; out.badges = []; for (const n of VRE.styleNames) { VRE.setStyle(n); K.home.restyle(); await wait(120); out.styles.push(VRE.styleName); out.badges.push(n + ':' + K.home.icons.filter((i) => !i.mesh.material.map.image.badge).map((i) => i.app.name).join('+')); out.sketched = (out.sketched || []).concat(n + '=' + K.home.icons.filter((i) => i.mesh.material.map.image.sketch).length); out.layered = (out.layered || []).concat(n + '=' + (K.home.icons[0].mesh.material.map.image.layers || '')); } VRE.setStyle(st0); K.home.restyle();
     // (2.54.0) the scene behind is drawn after anything solid and over it: with Paint open in each scene, nothing shown may be solid (the paint sheet was, and in every scene Paint seemed not to open)
     const shownIn = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
     const solid = () => { let n = 0; K.sh.scene.traverse((m) => { if ((m.isMesh || m.isLine || m.isPoints) && m !== K.pass.sky && shownIn(m) && [].concat(m.material).some((x) => x && x.visible !== false && !x.transparent)) n++; }); return n; };
@@ -223,6 +223,17 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   });
   ok('every look can be put on and taken off: ' + sw.styles.join(', '), sw.styles.length >= 3 && new Set(sw.styles).size === sw.styles.length);
   ok('(2.62.0) in every look, every tile\'s sign is a badge in layers made from one of our own drawings (no emoji left over)', sw.badges.length === sw.styles.length && sw.badges.every((b) => /:$/.test(b)), sw.badges.join(' '));
+  ok('(2.65.0) every look but Plain draws its tiles\' ground in layers (Glass all seven), and Plain none', sw.layered.every((t) => (t.startsWith('plain=') ? t === 'plain=' : t.length > t.indexOf('=') + 1)) && ['wash', 'contact', 'grain', 'glow', 'vignette', 'lip', 'spec'].every((k) => (sw.layered.find((t) => t.startsWith('glass=')) || '').slice(6).split(',').includes(k)), sw.layered.join(' '));
+  // (2.66.0) the Water style: a vial of live water on every tile, only in that style; a turn of the head sloshes it and it settles
+  const wa = await pg.evaluate(async () => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), st0 = VRE.styleName, live = () => K.home.icons.filter((i) => i.mesh.children.some((c) => c.userData.water && c.visible)).length, out = {};
+    VRE.setStyle('glass'); K.home.restyle(); await wait(200); out.glass = live();
+    VRE.setStyle('water'); K.home.restyle(); await wait(300); out.water = live(); out.vials = K.home.icons.filter((i) => i.mesh.material.map.image.vial).length; out.still = Math.abs(K.WATER.tilt);
+    for (let a = 0; a <= 30; a += 3) { K.sh.head.test.look(a, 0); await wait(16); } await wait(60); out.slosh = Math.abs(K.WATER.tilt);
+    await wait(3500); out.settled = Math.abs(K.WATER.tilt); K.sh.head.test.look(0, 0);
+    VRE.setStyle(st0); K.home.restyle(); await wait(200); out.after = live(); return out;
+  });
+  ok('(2.66.0) Water: every tile is a vial of live water, in that style only; a turn of the head sloshes it and it settles again', wa.glass === 0 && wa.water === apps.length && wa.vials === apps.length && wa.still < 0.02 && wa.slosh > 0.05 && wa.settled < 0.02 && wa.after === 0, JSON.stringify(wa));
   ok('(2.63.0) on Paper every tile\'s badge is drawn by hand, and in no other look', sw.sketched.every((t) => (t.startsWith('paper=') ? +t.split('=')[1] === apps.length : t.endsWith('=0'))), sw.sketched.join(' '));
   ok('every scene can be chosen, round to the first again: ' + sw.scenes.join(', '), sw.scenes.length >= 4 && sw.sceneBack && /hangar:ShaderMaterial/.test(sw.scenes.join()), JSON.stringify(sw.scenes));
   ok('in every scene Paint opens and is seen: nothing shown is solid, so the scene behind is not drawn over it', sw.solid.length >= 4 && sw.solid.every((x) => /:0$/.test(x)), JSON.stringify(sw.solid));

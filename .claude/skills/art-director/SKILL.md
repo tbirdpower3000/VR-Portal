@@ -74,8 +74,16 @@ A tile is 15 by 10.5 degrees and its picture 600 by 420, so 40 pixels of the pic
 | Colour | frosted white plate on the coloured tile |
 | Plain | flat plate, no shadow, no gloss: the cheapest and the highest contrast |
 | Studio | no plate; the large sign with a tinted halo and its own shadow |
+| Water | a sealed glass vial; live water in the app's colour (28-water.js), sloshing with the head |
 
-A new style says what its badge is in `VRE.styles[..].tile.badge`.
+A new style says what its badge is in `VRE.styles[..].tile.badge`, and which ground layers it takes in
+`VRE.styles[..].tile.layers` (27-tile.js: contact, grain, glow, wash, vignette, lip, spec). A see-through style must
+stay see-through: the middle of a Glass tile is checked at no more than 215 of 255.
+
+Colour runs through, not side by side: the app's hue pools at the foot of its tile and glows behind its badge, and a
+plate's gradient turns its hue a little (warmer at the top, cooler at the foot: `VRE.tone(c, s, l, a, shift)`).
+
+Something that moves (Water) is a small shader square over a still picture, made only while its style is on.
 
 ## 7. What makes a game look indie or AAA on this phone
 
