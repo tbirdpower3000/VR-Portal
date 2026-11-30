@@ -7,6 +7,7 @@
   // const wins = VRE.windows({ scene, camera, pointer, sound, key: 'myLayout' });
   //   const w = wins.open({ id, title, w, h, draw(ctx, W, H, win), spots: [{ id, x, y, w, h, label, select(win), slide(frac, win) }] })
   //   w.redraw()  w.close()   wins.list   wins.layout()
+  //   wins.onDrop = (w) => {}   wins.onOpen = (w) => {}   told when a window is let go by its bar, and when one opens (the second screen uses both)
   VRE.windows = function (o) {
     const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer; let NEAR = o.near || R; /* (near: the distance windows float at. They are drawn for R; nearer, they are made smaller in step, so they fill the same angle and only their depth changes) */
     const list = [], saved = store.get(key, {});
@@ -145,7 +146,7 @@
         // the patches that can be picked are larger than what is drawn, so each covers 3 degrees or more
         w.targets.push(pointer.add({ object: bar, hw: 0.23, hh: 0.055, kind: 'bar', pri: 2, win: w, on: {
           hover: lit(bar, ['Move', 'pinch, move your hand, let go']), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
-          drag(d) { w.yaw = y0 + d.dyaw; w.pitch = Math.max(-50 * D, Math.min(50 * D, p0 + d.dpitch)); place(w); }, dragEnd: save } }));
+          drag(d) { w.yaw = y0 + d.dyaw; w.pitch = Math.max(-50 * D, Math.min(50 * D, p0 + d.dpitch)); place(w); }, dragEnd() { if (api.onDrop) api.onDrop(w); save(); } } })); /* (onDrop, 2.56.0: the second screen takes a window let go on it) */
         w.targets.push(pointer.add({ object: dotM, hw: 0.06, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM, ['Close', 'pinch']), select() { close(w); } } }));
         w.targets.push(pointer.add({ object: corner, hw: 0.065, hh: 0.065, kind: 'size', pri: 2, win: w, on: {
           hover: lit(corner, ['Size', 'pinch; right or down to grow']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
@@ -156,6 +157,7 @@
           select(hit) { const sp = spotAt(w, hit); w.used = performance.now(); if (!sp) return; if (sp.slide) sp.slide(frac(w, sp, hit), w); else if (sp.select) sp.select(w); paint(w); },
         } }));
         list.push(w);
+        if (api.onOpen) api.onOpen(w); /* (2.56.0: the second screen, when it is up, gives a new window a place on it) */
         scene.add(g);
         place(w);
         paint(w);

@@ -106,6 +106,7 @@
       "group": "tools"
     },
     { "name": "Bird tracker", "icon": "🐦", "kind": "window", "app": "birds", "color": "#2b6a5a", "about": "Boxes a bird and shows where it is heading.", "group": "tools" },
+    { "name": "Second screen", "icon": "🖥", "kind": "window", "app": "screen", "color": "#34507a", "about": "A wide panel beside the tiles to put windows on, side by side.", "group": "home" },
     {
       "name": "Settings",
       "icon": "⚙",

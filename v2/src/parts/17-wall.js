@@ -4,7 +4,7 @@
   //   CONTINUE   the thing you last opened, ready to open again, with the time and the date beneath it
   //   GAMES      the games, two across and two down
   //   TOOLS      the tools, likewise
-  //   the bar    the home's own three (surroundings, straight ahead, settings), side by side under the middle
+  //   the bar    the home's own (surroundings, straight ahead, second screen, settings: four since 2.56.0), side by side under the middle
   // The rows stand either side of level, so the ring begins in the gap between them, on nothing.
   // The same tiles are used: the wall only moves them, makes them a little smaller, and adds the slabs, the headings,
   // the Continue tile and the clock. Switching it off puts every tile back where the rows had it.
@@ -15,7 +15,7 @@
     const at = (yaw, pitch, r) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, -Math.cos(yaw) * Math.cos(pitch) * r);
     // the columns, the whole wall centred on straight ahead: Continue | Games Games | Tools Tools; and the bar's three under the middle
     const LEFT = -(5 * STEP + 2 * GAP) / 2, C = { cont: LEFT + STEP / 2 };
-    C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-STEP, 0, STEP];
+    C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-1.5 * STEP, -0.5 * STEP, 0.5 * STEP, 1.5 * STEP]; /* (2.56.0: four, the Second screen among them; centred, so the middle of the bar is between two) */
     // rows: two, or three when a panel has a fifth or sixth tile (then the wall is taller, and still centred on level)
     const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = most > 4 ? 3 : 2;
     const TOPW = TOP + (NR === 3 ? ROW / 2 : 0); /* (three rows are set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
@@ -27,7 +27,7 @@
       const seen = { games: 0, tools: 0, home: 0 }, order = home.icons.slice().sort((a, b) => a.slot - b.slot);
       W.places = order.map((ic) => {
         const g = home.groupOf(ic.app), n = seen[g]++;
-        if (g === 'home') return n < 3 ? { ic, yaw: C.bar[n], pitch: BAR_Y, s: S } : { ic, hide: true };
+        if (g === 'home') return n < C.bar.length ? { ic, yaw: C.bar[n], pitch: BAR_Y, s: S } : { ic, hide: true };
         if (!C[g] || n >= NR * 2) return { ic, hide: true };
         return { ic, yaw: C[g][n % 2], pitch: rowsY[Math.floor(n / 2)], s: S };
       });
@@ -47,7 +47,7 @@
       const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(255,255,255,0.045)'); g.addColorStop(1, 'rgba(255,255,255,0.03)'); x.fillStyle = 'rgba(8,12,22,0.34)'; x.fill(); x.fillStyle = g; x.fill();
       const rim = x.createLinearGradient(0, 0, 0, h); rim.addColorStop(0, T.rim[0]); rim.addColorStop(0.5, T.rim[1]); rim.addColorStop(1, T.rim[2]); x.lineWidth = 2; x.strokeStyle = rim; x.globalAlpha = 0.6; x.stroke(); x.globalAlpha = 1; m.material.map.needsUpdate = true; };
     const paintHead = (h) => { const u = h.userData, x = u.x; x.clearRect(0, 0, u.c.width, u.c.height); const F = (px) => (VRE.type ? VRE.type.font(600, px) : '600 ' + px + 'px system-ui, sans-serif'), words = u.label.toUpperCase(); if (VRE.type) VRE.type.track(x, 0.1); x.font = F(60); const ww = x.measureText(words).width, room = u.c.width - 44; if (ww > room) x.font = F(Math.max(42, Math.floor((60 * room) / ww))); /* (a heading too long for its panel is set smaller, never cut off) */ x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = VRE.style.win.ink; x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 6; x.fillText(words, 22, u.c.height / 2 + 2); x.shadowColor = 'transparent'; if (VRE.type) VRE.type.track(x, 0); u.tex.needsUpdate = true; };
-    const slabs = [slab(C.cont, C.cont, 'Continue'), slab(C.games[0], C.games[1], 'Games'), slab(C.tools[0], C.tools[1], 'Tools'), slab(C.bar[0], C.bar[2], '', true)];
+    const slabs = [slab(C.cont, C.cont, 'Continue'), slab(C.games[0], C.games[1], 'Games'), slab(C.tools[0], C.tools[1], 'Tools'), slab(C.bar[0], C.bar[C.bar.length - 1], '', true)];
     // the Continue tile: a tile of its own that shows, and opens, whatever was opened last
     const cont = { app: null, holder: new THREE.Group() };
     cont.mesh = new THREE.Mesh(new THREE.PlaneGeometry(K.TW, K.TH), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false })); cont.mesh.renderOrder = 25;

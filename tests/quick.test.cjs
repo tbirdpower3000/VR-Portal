@@ -110,14 +110,45 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     ok('by hand, with the head still: the window\'s bar pinched and the hand moved across moves the window across, and its corner pinched and the hand moved out makes it larger; it stays open', !!w0 && !!w1 && w2.open && deg(w1.yaw - w0.yaw) > 3 && Math.abs(deg(w1.pitch - w0.pitch)) < 3 && w2.s > w1.s * 1.2, JSON.stringify({ w0, w1, w2 }));
   }
 
+  // (2.56.0) the second screen: a wide panel beside the tiles; windows open onto it, side by side, and the tiles stay
+  {
+    const sc = await pg.evaluate(async () => {
+      const K = window.__home, S = K.SCREEN, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, tile = (a) => K.home.icons.find((i) => i.app.app === a);
+      window.__fake.on = false; await wait(300); K.wins.closeAll(); K.sh.head.test.look(0, 0); await wait(200);
+      out.tile = !!tile('screen') && K.home.groupOf(tile('screen').app) === 'home';
+      tile('screen').target.on.select(); await wait(400);
+      out.up = { on: S.on, tiles: K.home.shown, right: +(S.state.yaw * 57.29578).toFixed(0), clear: S.state.yaw - 52 * Math.PI / 180 > Math.max(...K.home.icons.map((i) => i.yaw)) };
+      tile('things').target.on.select(); await wait(400); tile('surroundings').target.on.select(); await wait(400);
+      const slots = () => K.wins.list.map((w) => S.slotOf(w));
+      out.opened = { wins: K.wins.list.map((w) => w.id).join(), slots: slots().join(), tiles: K.home.shown, dock: K.dock.shown };
+      // a window carried off the screen and Gather here brings it back; one let go near a place goes into it
+      const w = K.wins.get('things'); w.yaw -= 2.6; K.wins.place(w); /* (well off the screen, to the left of the tiles) */ await wait(100); out.off = S.slotOf(w);
+      S.gather(); await wait(100); out.gathered = slots().join();
+      const sw = K.wins.get('surroundings'), free = S.free(sw); sw.yaw = S.slots[free].yaw + 0.08; sw.pitch = S.slots[free].pitch - 0.05; K.wins.onDrop(sw); out.dropped = [S.slotOf(sw), free, +Math.abs(sw.yaw - S.slots[free].yaw).toFixed(3)];
+      // moved by its button: the screen turns and its windows go with it
+      const gt = K.sh.pointer.state.targets.find((t) => t.kind === 'gather'), y0 = S.state.yaw, wy = K.wins.list.map((q) => q.yaw);
+      gt.on.dragStart(); gt.on.drag({ dyaw: -0.3, dpitch: 0 }); gt.on.dragEnd(); await wait(100);
+      out.moved = { by: +(S.state.yaw - y0).toFixed(3), wins: K.wins.list.map((q, k) => +(q.yaw - wy[k]).toFixed(3)).join(), still: slots().join(), kept: (VRE.store.get('vrSecondScreen', {}) || {}).yaw };
+      // nothing on it is solid (the scene behind would be drawn over it)
+      let solid = 0; S.group.traverse((m) => { if (m.isMesh && [].concat(m.material).some((x) => !x.transparent)) solid++; }); out.solid = solid;
+      tile('screen').target.on.select(); await wait(300);
+      out.down = { on: S.on, wins: K.wins.list.length, tiles: K.home.shown };
+      K.dock.icons[0].target.on.select(); VRE.store.set('vrSecondScreen', {}); await wait(300); out.end = { tiles: K.home.shown, wins: K.wins.list.length };
+      window.__fake.on = true; return out;
+    });
+    ok('Second screen (a tile in the Home group) puts up a wide panel to the right of the tiles, clear of them, and the tiles stay: windows opened then go onto it, each in a place of its own, and the tiles still stay', sc.tile && sc.up.on && sc.up.tiles && sc.up.clear && sc.opened.wins === 'things,surroundings' && sc.opened.slots === '0,1' && sc.opened.tiles === true, JSON.stringify([sc.tile, sc.up, sc.opened]));
+    ok('a window carried off the screen comes back with Gather here; one let go near a free place goes into it; pinching its button and moving turns the screen and carries its windows; it is drawn see-through', sc.off === -1 && sc.gathered.split(',').every((x) => +x >= 0) && new Set(sc.gathered.split(',')).size === 2 && sc.dropped[0] === sc.dropped[1] && sc.dropped[2] < 0.001 && sc.moved.by === -0.3 && sc.moved.wins === '-0.3,-0.3' && sc.moved.still.split(',').every((x) => +x >= 0) && typeof sc.moved.kept === 'number' && sc.solid === 0, JSON.stringify(sc));
+    ok('put away, the windows stay where they are and the tiles step aside for them as before', sc.down.on === false && sc.down.wins === 2 && sc.down.tiles === false && sc.end.tiles === true && sc.end.wins === 0, JSON.stringify([sc.down, sc.end]));
+  }
+
   // every tile that opens a window: it comes up, and goes away, with no error
   const each = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = [];
     window.__fake.on = false; await wait(300); K.sh.head.test.look(0, 0);
     for (const ic of K.home.icons.filter((i) => i.app.kind === 'window' && i.app.app !== 'recenter')) {
       let err = ''; try { ic.target.on.select(); } catch (e) { err = e.message; } await wait(450);
-      const up = K.wins.list.length > 0 || K.paint.on || !!(window.__vid && window.__vid.VID.on);
-      try { K.wins.closeAll(); K.paint.close(); if (window.__vid && window.__vid.VID.on && window.__vid.VID.close) window.__vid.VID.close(); K.dock.icons[0].target.on.select(); } catch (e) { err += ' closing: ' + e.message; } await wait(300);
+      const up = K.wins.list.length > 0 || K.paint.on || !!(window.__vid && window.__vid.VID.on) || !!(K.SCREEN && K.SCREEN.on); /* (the Second screen tile puts up a screen, not a window) */
+      try { if (K.SCREEN) K.SCREEN.show(false); K.wins.closeAll(); K.paint.close(); if (window.__vid && window.__vid.VID.on && window.__vid.VID.close) window.__vid.VID.close(); K.dock.icons[0].target.on.select(); } catch (e) { err += ' closing: ' + e.message; } await wait(300);
       out.push([ic.app.name, up, K.wins.list.length === 0 && !K.paint.on && K.home.shown, err]);
     }
     return out;

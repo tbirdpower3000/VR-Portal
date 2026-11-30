@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.54.0, v1 engine 1.17.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.56.0, v1 engine 1.17.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -50,6 +50,7 @@ On an iPhone, switch Low Power Mode off first: with it on, the picture runs at h
 | | Bird tracker | Finds a bird (or another animal) in the camera's view, boxes it, and draws a line to where it should be next. |
 | Home | Surroundings | Your room, your room dimmed, or a scene: Sky, Waves or Hangar. |
 | | Recenter | Brings everything back in front of you. |
+| | Second screen | A wide panel beside the tiles to put windows on, side by side. |
 | | Settings | Hand control, layout, visual style, tuning and features still being tried. |
 
 ## Privacy
@@ -65,11 +66,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.56.0** (30 Nov 2026): a Second screen beside the tiles, to put windows on side by side.
+- **2.55.0** (30 Nov 2026): Objects labels sit where things are seen; the Tuning window's advice at the usual size.
 - **2.54.0** (30 Nov 2026): move and size windows, and turn models, by moving the hand; Paint shows in every scene; a switch to turn off resting to pick.
 - **2.53.0** (30 Nov 2026): a slow turn onto a tile counts; Objects and the Bird tracker share one recogniser; the 3D viewer can no longer get stuck.
 - **2.52.0** (30 Nov 2026): a Tuning window to set the feel on the phone; faults found by an independent review put right.
-- **2.51.4** (30 Nov 2026): the microscope's rail block the way round the owner chose, with the rail's carriage in its pocket.
-- **2.51.3** (30 Nov 2026): the assembled microscope in two levels, as the owner's photograph of the intended look shows.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

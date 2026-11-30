@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.54.0, v1 engine 1.17.0. Fourteen tiles: five games, six tools, three of the home's own.
+- Home and v2 engine 2.56.0, v1 engine 1.17.0. Fifteen tiles: five games, six tools, four of the home's own.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
 - Before a push: grade (85%), commit, `node .claude/skills/ship-gate/prepush.cjs`, push alone, read GitHub.
 - Other agents push to this repository. Fetch first.
@@ -33,6 +33,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Sky viewer 0.4.0 | Sky tile | constellations only where you look | 2026-11-30 | waiting | |
 | XR and LiDAR probe | xr.html in an XR browser | what the browser offers; paste its report | 2026-11-30 | waiting | |
 | Microscope, assembled | 3D viewer > Model (the sixth) | is each piece where it belongs; which unplaced pieces go where | 2026-11-30 | waiting |  |
+| Second screen (2.56.0) | Second screen tile (Home group) | is it too far to the right; can windows be read on it; does Gather here and moving it by its button make sense | 2026-11-30 | waiting |  |
 | Moving by hand (2.54.0) | any window's bar or corner; a model in the 3D viewer | pinch, move the hand low: does the window follow; does the corner size it; is Hand move (Tuning) too much or too little | 2026-11-30 | waiting |  |
 | Rest to pick switch (2.54.0) | Settings > Rest to pick | with it off, does nothing open by itself; is a pinch or the button enough | 2026-11-30 | waiting |  |
 | Paint in a scene (2.54.0) | Surroundings > a scene, then Paint | the sheet shows | 2026-11-30 | waiting |  |
@@ -43,8 +44,6 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 - The second hand drops out when the hands are far apart (an idea, looking at alternate halves of the picture, is not built).
 - On the wall layout a tile's name is 1.4 to 1.9 degrees tall, under the 2.3 the rows keep to.
-- The Tuning window's line of advice is 48 where the rest of the home uses 60.
-- The Objects tile's labels do not allow for the camera's picture being enlarged (the tracker's box now does): they sit a little too near the middle.
 - The microscope kit's pieces are named by shape ("Plate 1"); their real names, materials and how they go together wait on the owner.
 - The site deploys whether or not the checks pass. Changing that wants the owner's word.
 - The v1 engine and the windows in home.html are not yet split into modules.
@@ -76,3 +75,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.52.0: Tuning window (builder bot) and nine faults from an independent review (QC bot) put right; both merged and checked together
 - 2026-11-30: 2.53.0 / v1 1.17.0: three faults from an independent review: slow turn onto a tile counts (sway still not), Objects and Bird tracker share one recogniser, 3D viewer cannot get stuck opening
 - 2026-11-30: 2.54.0: a pinch held on a window, its corner, a tile or a model now moves with the hand (Hand move in Tuning); Paint's sheet drawn after the scene, so it shows in Sky, Waves and Hangar; a Rest to pick switch in Settings
+- 2026-11-30: 2.55.0: Objects labels allow for the enlarged camera picture; the Tuning advice at 60, window taller
+- 2026-11-30: 2.56.0: a Second screen tile: a wide panel to the right of the tiles with four places for windows; the tiles stay while it is up

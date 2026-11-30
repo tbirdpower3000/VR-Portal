@@ -1373,3 +1373,21 @@ Not tried on the phone. To look for: does a plain pinch on a tile still open it 
 Checks: v1 54 of 54, quick 31 of 31, full 249 of 249 (desktop browser, stand-in camera and hand). Four new checks (Paint seen in every scene, the window moved and sized by hand, dragging by hand in the pointer rig, the Rest to pick switch); three older ones changed honestly (the bar's words now say "move your hand"; Settings has nine switches; the Paint reach slider is found by name, not by place, now that Hand move sits before it).
 
 Grade: 90% (asked 20; safe 18: the pointer's drag is felt only on the phone; smooth 14: one sheet drawn see-through; body 5: half, phone only; owner 9: one slider and one switch more; clear 9; rules 5: the hand gives orders and holds nothing of the view; house 10).
+
+## 2.55.0 (30 Nov 2026): two known faults from STATE.md
+
+- Objects labels: the camera's picture is shown enlarged (pass.view.zoom, 1.34 here) so a thing off the middle is seen farther off. The tracker allowed for it; Objects did not. Objects now gives VRE.things the angle the enlarged picture seems to cover (2·atan(zoom·tan(across/2)): 116 degrees, not 100), the same sum as the tracker's. A thing a quarter of the picture right of the middle: 38.7 degrees off, as seen; it was put at 30.8.
+- Tuning advice at 60 (it was 48). Four lines at 60 end at 923, so Back to normal moved to 950 and the window to 1.14 m. A new check wraps every line of advice as the window does and finds where it ends.
+- Taken out and seen to fail: home.html as it was: the Objects check (30.8 against 38.7) and the advice check (ends below the button).
+
+Grade: 90% (asked 20; safe 20; smooth 15; body 5: phone only; owner 10; clear 5: where a label sits and the advice's size are for the phone to judge; rules 5; house 10).
+
+## 2.56.0 (30 Nov 2026): a second screen for the windows
+
+The owner asked for "a tile that can work as a second screen for windows", and chose, from two readings, a second wall for the home's own windows (not the PC's screen). The home's rule had been one window at a time in practice: a window opening sends the tiles aside, and Home closes every window. The second screen is a band of a cylinder (R 1.65 m, 104 degrees wide, 20 up to 44 down) to the right of the tiles: its middle 60 degrees past the right-hand column (about 100 degrees right) the first time, so it is clear of them; it can be moved by pinching Gather here and moving (its windows move with it), and where it is left is kept. Four places in two rows of two. While it is up the tiles stay (tidy counts only windows not on it); a window that opens goes to a free place; one let go on it goes to the nearest free place; Gather here brings every window. Windows are fitted to their place, at least 0.6: the tall ones (Settings, 1.07 high) come out at 0.6 and their words below the 2.3-degree floor. Taking it down leaves the windows; the tiles then step aside for them as before.
+
+Built: 23-screen.js (VRE.secondScreen); two hooks in 04-windows.js (wins.onDrop, wins.onOpen); the tile (Home group), an icon in the line family (two screens), the wall layout's bar made four wide, the report's line. Checks: three new in the quick set (up beside the tiles with the tiles staying and windows going to places of their own; Gather, drop, moving it with its windows, nothing solid; put away), five older ones changed for the fifteenth tile (counts, the Home row's places, the wall's bar of four, the Studio icons). Seen to fail with the two hooks taken out (windows ignore the screen). Screenshots in the test browser: the screen to the right of the tiles, three windows in their places, the tiles clear of it.
+
+v1 54 of 54, quick 34 of 34, full 250 of 250. Not tried on the phone. To look for: is it too far to turn to; are the words on it readable; do Gather here and moving it make sense.
+
+Grade: 87% (asked 20; safe 18: a new way for windows to be placed; smooth 14: a wide see-through sheet is drawn over a large part of the view; body 5: half, and it is a turn of about 100 degrees; owner 8: a new idea to learn; clear 7: tall windows on it are small; rules 5; house 10).

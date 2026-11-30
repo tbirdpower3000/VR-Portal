@@ -57,14 +57,14 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.54.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.56.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
   if (!window.THREE || !window.VRE) { $('status').textContent = 'The page could not load its parts. Check the connection and reload.'; return; }
   $('ver').textContent = 'engine ' + VRE.version;
-  let sh = null, wins = null, pass = null, home = null, lastTick = 0, fps = 60, lastNow = 0;
+  let sh = null, wins = null, pass = null, home = null, lastTick = 0, fps = 60, lastNow = 0, SCREEN = null; /* (SCREEN: the second screen, 2.56.0) */
   // what went wrong and what was done, kept for the report
   const LOG = { errors: [], games: [], picks: 0, misses: 0, slow: 0, frames: 0, t0: 0, worstMs: 0, sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '' };
   addEventListener('error', (e) => LOG.errors.push(String(e.message).slice(0, 140)));
@@ -102,6 +102,7 @@
       'Objects: ' + (THINGS.looks || THINGS.map.length ? THINGS_LOG.scans + ' scans, ' + THINGS.looks + ' looks, the last took ' + Math.round(THINGS.ms) + ' ms; remembered: ' + (THINGS.all().map((m) => m.name + ' x' + m.n).join(', ') || 'nothing') : THINGS.err ? 'could not start: ' + THINGS.err : 'not used'),
       'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
       'Rest to pick: ' + (sh && sh.pointer.dwell() ? 'on' : 'off'),
+      'Second screen: ' + (SCREEN && SCREEN.on ? 'up, ' + wins.list.filter((w) => SCREEN.slotOf(w) >= 0).length + ' window(s) on it' : 'down') + (SCREEN ? '; gathered ' + SCREEN.state.gathered + ', dropped on ' + SCREEN.state.dropped + ', opened on ' + SCREEN.state.opened + ', moved ' + (SCREEN.state.moved || 0) : ''),
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
       'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
@@ -172,6 +173,8 @@
     } }),
     about: () => wins.open({ id: 'about', title: 'About', w: 1.25, h: 0.86, draw: (x, W) => wins.text(x, W, ['Your head aims. Your hand picks, held low.', 'Windows stay put as your head turns.', 'It cannot follow your eyes, or where you walk.', 'Engine ' + VRE.version + '. Built with Claude by tbirdpower3000 and contributors.'], { gap: 8, px: 54 }) }),
     recenter: () => { sh.head.recenter(); sh.note('Straight ahead set', 1200); },
+    // ---- Second screen (2.56.0): a wide panel beside the tiles for the windows, side by side (the engine's VRE.secondScreen) ----
+    screen: () => { const on = SCREEN.show(!SCREEN.on); sh.note(on ? ['Second screen', 'To the right of the tiles: windows open on it'] : ['Second screen put away', 'The windows stay where they are'], 2600); },
     hands: () => { const on = !sh.handControl(); sh.handControl(on, 'vrHomeHands'); sh.note(!sh.S.hands ? ['No hand finder', 'The camera is off'] : on ? ['Hand control on', 'Hold a hand out and pinch'] : ['Hand control off', 'Press the button, or rest the ring'], 1800); },
     // ---- Settings: the switches that were tiles of their own (hand control, dev view, front camera) and the two windows of facts ----
     // Kept off the wall of tiles so that the wall is things to do; each button here does exactly what its tile did.
@@ -210,9 +213,9 @@
       if (wins.get('tuning')) return wins.get('tuning');
       const T = VRE.tune, one = (key) => T.list().find((d) => d.key === key);
       const S = (d, k) => ({ id: 'tune-' + d.key, key: d.key, x: 40, y: 70 + 110 * k, w: 1020, h: 80, label: () => T.words(one(d.key)), value: () => (T.get(d.key) - d.min) / (d.max - d.min), slide(f) { T.set(d.key, d.min + f * (d.max - d.min)); TUNING.last = d.key; TUNING.moves++; } });
-      return wins.open({ id: 'tuning', title: 'Tuning', w: 1.1, h: 0.99, onClose() { setTimeout(tidy, 0); },
-        draw(x, W) { const d = TUNING.last ? one(TUNING.last) : null; wins.text(x, W, d ? [d.feel + ' Normal: ' + d.def + (d.unit ? ' ' + d.unit : '') + '.'] : ['Aim at a place on a line and pick it. What you set is kept on this phone.'], { px: 48, y: 630, x: 40, w: W - 80 }); },
-        spots: T.list().map(S).concat([{ id: 'tune-normal', x: 40, y: 790, w: 500, h: 96, label: 'Back to normal', select() { T.reset(); TUNING.last = ''; } }]) }); },
+      return wins.open({ id: 'tuning', title: 'Tuning', w: 1.1, h: 1.14, /* (2.55.0: taller, so its line of advice is in the home's own size, 60, not 48) */ onClose() { setTimeout(tidy, 0); },
+        draw(x, W) { const d = TUNING.last ? one(TUNING.last) : null; wins.text(x, W, d ? [d.feel + ' Normal: ' + d.def + (d.unit ? ' ' + d.unit : '') + '.'] : ['Aim at a place on a line and pick it. What you set is kept on this phone.'], { px: 60, y: 630, x: 40, w: W - 80 }); },
+        spots: T.list().map(S).concat([{ id: 'tune-normal', x: 40, y: 950, w: 500, h: 96, label: 'Back to normal', select() { T.reset(); TUNING.last = ''; } }]) }); },
 
     // ---- Objects: what is where in the room ----
     // The phone's own recogniser (VRE.things) names the everyday things the camera can see and where each is. It is
@@ -404,6 +407,10 @@
   const DEPTH = { on: VRE.store.get('vrHomeDepth', false), apply() { if (wins) wins.near(DEPTH.on ? 1.25 : 0); if (home) home.setLift(DEPTH.on ? 0.07 : 0); } };
   /* objects: the recogniser and its map of the room (VRE.things); looks only while a scan is on */
   const THINGS_LOG = { scans: 0 }, THINGS = VRE.things({ detMin: 0.3, onDone(T) { if (T.sync) T.sync(); if (sh) sh.note(['Scan finished', T.map.length + ' thing' + (T.map.length === 1 ? '' : 's') + ' found'], 2200); } }), thingF = new THREE.Vector3(); let thingAt = 0;
+  /* (2.54.0) the camera's picture is enlarged to fill the view (pass.view.zoom, 1.34 for a 16:9 camera), so a thing off the middle of
+     the picture is seen that much farther off the middle: its label goes where it is seen. The same as the tracker's box (21-tracker.js),
+     given to VRE.things as the view the picture seems to cover: twice the angle whose tangent is zoom times that of half of across. */
+  THINGS.seenAcross = (pv) => (2 * Math.atan((pv.zoom > 0 ? pv.zoom : 1) * Math.tan(((pv.across || 68) * Math.PI) / 360)) * 180) / Math.PI;
   /* hand shapes as orders, a thing to try (a button in Settings). A shape held for six tenths of a second:
      thumbs up picks what the ring is on; an open palm pauses or plays the video, or with no video goes home;
      thumbs down closes the video or the window last used; two fingers (victory) sets straight ahead. */
@@ -508,7 +515,7 @@
       twoHands: () => TWOH.on && !sh.cameraFace() && !(paint.on && paint.S.mode === 'both'), /* (not while each hand is a brush in Paint: a left pinch there is a line, not "back") */ onSecond() { TWOH.back(); }, onStretch(ratio, phase) { TWOH.stretch(ratio, phase); },
       onPick(t) { if (t) LOG.picks++; else { LOG.misses++; if (ROOM.on && ROOM.mark) ROOM.mark(); } }, // (a pinch on nothing, while the room is being measured, marks a corner where the ring is)
       onFrame(now) {
-        if (THINGS.on) { sh.camera.getWorldDirection(thingF); const pv = pass.view, n0 = THINGS.looks; THINGS.look(sh.vid, now, { yaw: Math.atan2(thingF.x, -thingF.z), pitch: Math.asin(Math.max(-1, Math.min(1, thingF.y))), across: pv.across, turn: pv.turn }); if ((THINGS.looks !== n0 || now > thingAt) && THINGS.sync) { thingAt = now + 1000; THINGS.sync(); } } /* (a look only when one is due; the labels and the countdown are brought up to date) */
+        if (THINGS.on) { sh.camera.getWorldDirection(thingF); const pv = pass.view, n0 = THINGS.looks; THINGS.look(sh.vid, now, { yaw: Math.atan2(thingF.x, -thingF.z), pitch: Math.asin(Math.max(-1, Math.min(1, thingF.y))), across: THINGS.seenAcross(pv), turn: pv.turn }); if ((THINGS.looks !== n0 || now > thingAt) && THINGS.sync) { thingAt = now + 1000; THINGS.sync(); } } /* (a look only when one is due; the labels and the countdown are brought up to date) */
         if (!LOG.scr && now - LOG.t0 > 5000) LOG.scr = VRE.pageSize(true).slice(); /* (the page's size as measured five seconds in, with the phone in the viewer: at the end, when the report is made, the phone has usually been taken out and turned) */
         if (GEST.on && !GEST.tried && sh.S.hands) { GEST.tried = true; GEST.apply(); } /* (kept on from last time: asked for once the hand finder is there) */
         if (floor) floor.show(FLOOR.on && !pass.isDark); /* (no floor in the black surrounding: nothing there but the screen) */
@@ -548,13 +555,16 @@
     SCENE.apply(); /* (the scene chosen last time; Sky changes nothing) */
     // The icons and the windows take turns: while a window is open the icons step aside, so nothing lies behind a
     // window to be picked by mistake, and a single Home icon, low down, closes the windows and brings the icons back.
-    tidy = () => { const any = wins.list.length > 0 || paint.on; home.show(!any); dock.show(any); }; // (the tiles step aside for a window or the paint sheet)
+    tidy = () => { const any = wins.list.some((w) => !SCREEN || !SCREEN.on || SCREEN.slotOf(w) < 0) || paint.on; home.show(!any); dock.show(any); }; /* (2.56.0: windows on the second screen are beside the tiles, not in front of them, so the tiles stay) */ // (the tiles step aside for a window or the paint sheet)
     const openApp = (a) => { if (!APPS[a.app]) return sh.note('That app is not here yet', 1500); const w = APPS[a.app](); if (w && w.spec && !w.spec.onClose) w.spec.onClose = () => setTimeout(tidy, 0); tidy(); };
-    const dock = VRE.home({ scene: sh.scene, pointer: sh.pointer, pitch: -33, apps: VRE.readApps([{ name: 'Home', icon: '⌂', kind: 'window', app: 'home', color: '#7a5c1e' }]).apps, onWindow() { wins.closeAll(); paint.close(); tidy(); } });
+    const dock = VRE.home({ scene: sh.scene, pointer: sh.pointer, pitch: -33, apps: VRE.readApps([{ name: 'Home', icon: '⌂', kind: 'window', app: 'home', color: '#7a5c1e' }]).apps, onWindow() { if (SCREEN && SCREEN.on) wins.list.slice().forEach((w) => { if (SCREEN.slotOf(w) < 0) w.close(); }); else wins.closeAll(); paint.close(); tidy(); } }); /* (2.56.0: Home leaves the windows on the second screen) */
     dock.show(false);
     dockFade = (shown) => dock.show(shown && wins.list.length > 0);
     home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', groupRow: 6, /* (six to a row: the tools are six) */ pitch: -5.8, /* (set so that level, where the ring begins, falls on the heading between the games and the tools: 2.3 degrees clear above and below, whatever the number of tiles in a row) */ onOpen: (app) => { if (app.app !== 'settings' && app.app !== 'recenter') LAYOUT.opened(app); }, groups: [{ id: 'games', label: 'Games' }, { id: 'tools', label: 'Tools' }, { id: 'home', label: 'Home' }], /* (like tiles together, each set under its own heading) */ onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
       onMoved(ic, other) { LOG.moves = (LOG.moves || 0) + 1; sh.note(other ? [ic.app.name, 'swapped with ' + other.app.name] : [ic.app.name, 'put back'], 1100); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 660, 880, 0.08, 0.12, { x: ic.holder.position.x, y: ic.holder.position.y, z: ic.holder.position.z }); } });
+    // the second screen: to the right of the tiles the first time it goes up (their right-hand column, and a screen's half and a little more)
+    SCREEN = VRE.secondScreen({ scene: sh.scene, pointer: sh.pointer, wins, at: () => (home.icons.length ? Math.max(...home.icons.map((i) => i.yaw)) : 0) + (60 * Math.PI) / 180, onChange: () => setTimeout(tidy, 0) });
+    if ((VRE.store.get('vrSecondScreen', {}) || {}).on) SCREEN.show(true);
     if (list.failed || !list.apps.length) $('status').textContent = 'The list of apps could not be read.';
     // Getting the newest version. A phone keeps its own copy of this page and its parts, and a page saved to the home
     // screen has no reload button, so an update can sit unseen. newest() asks the site what it has now, going round
@@ -586,7 +596,7 @@
     DEPTH.apply();
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); LAYOUT.apply(); } /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS, TUNING };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS, TUNING };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

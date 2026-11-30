@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.54.0', v2: true };
+  const VRE = { version: '2.56.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1695,6 +1695,7 @@
   // const wins = VRE.windows({ scene, camera, pointer, sound, key: 'myLayout' });
   //   const w = wins.open({ id, title, w, h, draw(ctx, W, H, win), spots: [{ id, x, y, w, h, label, select(win), slide(frac, win) }] })
   //   w.redraw()  w.close()   wins.list   wins.layout()
+  //   wins.onDrop = (w) => {}   wins.onOpen = (w) => {}   told when a window is let go by its bar, and when one opens (the second screen uses both)
   VRE.windows = function (o) {
     const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer; let NEAR = o.near || R; /* (near: the distance windows float at. They are drawn for R; nearer, they are made smaller in step, so they fill the same angle and only their depth changes) */
     const list = [], saved = store.get(key, {});
@@ -1833,7 +1834,7 @@
         // the patches that can be picked are larger than what is drawn, so each covers 3 degrees or more
         w.targets.push(pointer.add({ object: bar, hw: 0.23, hh: 0.055, kind: 'bar', pri: 2, win: w, on: {
           hover: lit(bar, ['Move', 'pinch, move your hand, let go']), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
-          drag(d) { w.yaw = y0 + d.dyaw; w.pitch = Math.max(-50 * D, Math.min(50 * D, p0 + d.dpitch)); place(w); }, dragEnd: save } }));
+          drag(d) { w.yaw = y0 + d.dyaw; w.pitch = Math.max(-50 * D, Math.min(50 * D, p0 + d.dpitch)); place(w); }, dragEnd() { if (api.onDrop) api.onDrop(w); save(); } } })); /* (onDrop, 2.56.0: the second screen takes a window let go on it) */
         w.targets.push(pointer.add({ object: dotM, hw: 0.06, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM, ['Close', 'pinch']), select() { close(w); } } }));
         w.targets.push(pointer.add({ object: corner, hw: 0.065, hh: 0.065, kind: 'size', pri: 2, win: w, on: {
           hover: lit(corner, ['Size', 'pinch; right or down to grow']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
@@ -1844,6 +1845,7 @@
           select(hit) { const sp = spotAt(w, hit); w.used = performance.now(); if (!sp) return; if (sp.slide) sp.slide(frac(w, sp, hit), w); else if (sp.select) sp.select(w); paint(w); },
         } }));
         list.push(w);
+        if (api.onOpen) api.onOpen(w); /* (2.56.0: the second screen, when it is up, gives a new window a place on it) */
         scene.add(g);
         place(w);
         paint(w);
@@ -3382,9 +3384,10 @@
       bird(x) { L(x, [[-42, -4], [-18, -24], [0, -2], [18, -24], [42, -4]]); L(x, [[0, -2], [0, 14]]); C(x, 26, 26, 8); L(x, [[4, 16], [20, 24]]); },
       cube(x) { L(x, [[0, -42], [36, -22], [36, 20], [0, 42], [-36, 20], [-36, -22]], true); L(x, [[-36, -22], [0, -2], [36, -22]]); L(x, [[0, -2], [0, 42]]); },
       gear(x) { C(x, 0, 0, 13); C(x, 0, 0, 29); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8, c = Math.cos(a), s = Math.sin(a); L(x, [[c * 31, s * 31], [c * 43, s * 43]]); } },
+      screens(x) { const box = (a, b, w, h) => L(x, [[a, b], [a + w, b], [a + w, b + h], [a, b + h]], true); box(-44, -26, 50, 36); box(-2, -14, 46, 34); L(x, [[18, 20], [18, 32]]); L(x, [[4, 34], [32, 34]]); }, /* (2.56.0: two screens, one before the other: the Second screen) */
       home(x) { L(x, [[-40, 0], [0, -38], [40, 0]]); L(x, [[-28, -8], [-28, 38], [28, 38], [28, -8]]); L(x, [[-9, 38], [-9, 12], [9, 12], [9, 38]]); },
     };
-    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', blocks: 'bricks', birds: 'bird', settings: 'gear', home: 'home' };
+    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', blocks: 'bricks', birds: 'bird', settings: 'gear', home: 'home', screen: 'screens' };
     const BY_NAME = [[/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler']];
     VRE.icons = {
       names: Object.keys(DRAW),
@@ -3513,7 +3516,7 @@
   //   CONTINUE   the thing you last opened, ready to open again, with the time and the date beneath it
   //   GAMES      the games, two across and two down
   //   TOOLS      the tools, likewise
-  //   the bar    the home's own three (surroundings, straight ahead, settings), side by side under the middle
+  //   the bar    the home's own (surroundings, straight ahead, second screen, settings: four since 2.56.0), side by side under the middle
   // The rows stand either side of level, so the ring begins in the gap between them, on nothing.
   // The same tiles are used: the wall only moves them, makes them a little smaller, and adds the slabs, the headings,
   // the Continue tile and the clock. Switching it off puts every tile back where the rows had it.
@@ -3524,7 +3527,7 @@
     const at = (yaw, pitch, r) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, -Math.cos(yaw) * Math.cos(pitch) * r);
     // the columns, the whole wall centred on straight ahead: Continue | Games Games | Tools Tools; and the bar's three under the middle
     const LEFT = -(5 * STEP + 2 * GAP) / 2, C = { cont: LEFT + STEP / 2 };
-    C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-STEP, 0, STEP];
+    C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-1.5 * STEP, -0.5 * STEP, 0.5 * STEP, 1.5 * STEP]; /* (2.56.0: four, the Second screen among them; centred, so the middle of the bar is between two) */
     // rows: two, or three when a panel has a fifth or sixth tile (then the wall is taller, and still centred on level)
     const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = most > 4 ? 3 : 2;
     const TOPW = TOP + (NR === 3 ? ROW / 2 : 0); /* (three rows are set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
@@ -3536,7 +3539,7 @@
       const seen = { games: 0, tools: 0, home: 0 }, order = home.icons.slice().sort((a, b) => a.slot - b.slot);
       W.places = order.map((ic) => {
         const g = home.groupOf(ic.app), n = seen[g]++;
-        if (g === 'home') return n < 3 ? { ic, yaw: C.bar[n], pitch: BAR_Y, s: S } : { ic, hide: true };
+        if (g === 'home') return n < C.bar.length ? { ic, yaw: C.bar[n], pitch: BAR_Y, s: S } : { ic, hide: true };
         if (!C[g] || n >= NR * 2) return { ic, hide: true };
         return { ic, yaw: C[g][n % 2], pitch: rowsY[Math.floor(n / 2)], s: S };
       });
@@ -3556,7 +3559,7 @@
       const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.5, 'rgba(255,255,255,0.045)'); g.addColorStop(1, 'rgba(255,255,255,0.03)'); x.fillStyle = 'rgba(8,12,22,0.34)'; x.fill(); x.fillStyle = g; x.fill();
       const rim = x.createLinearGradient(0, 0, 0, h); rim.addColorStop(0, T.rim[0]); rim.addColorStop(0.5, T.rim[1]); rim.addColorStop(1, T.rim[2]); x.lineWidth = 2; x.strokeStyle = rim; x.globalAlpha = 0.6; x.stroke(); x.globalAlpha = 1; m.material.map.needsUpdate = true; };
     const paintHead = (h) => { const u = h.userData, x = u.x; x.clearRect(0, 0, u.c.width, u.c.height); const F = (px) => (VRE.type ? VRE.type.font(600, px) : '600 ' + px + 'px system-ui, sans-serif'), words = u.label.toUpperCase(); if (VRE.type) VRE.type.track(x, 0.1); x.font = F(60); const ww = x.measureText(words).width, room = u.c.width - 44; if (ww > room) x.font = F(Math.max(42, Math.floor((60 * room) / ww))); /* (a heading too long for its panel is set smaller, never cut off) */ x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = VRE.style.win.ink; x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 6; x.fillText(words, 22, u.c.height / 2 + 2); x.shadowColor = 'transparent'; if (VRE.type) VRE.type.track(x, 0); u.tex.needsUpdate = true; };
-    const slabs = [slab(C.cont, C.cont, 'Continue'), slab(C.games[0], C.games[1], 'Games'), slab(C.tools[0], C.tools[1], 'Tools'), slab(C.bar[0], C.bar[2], '', true)];
+    const slabs = [slab(C.cont, C.cont, 'Continue'), slab(C.games[0], C.games[1], 'Games'), slab(C.tools[0], C.tools[1], 'Tools'), slab(C.bar[0], C.bar[C.bar.length - 1], '', true)];
     // the Continue tile: a tile of its own that shows, and opens, whatever was opened last
     const cont = { app: null, holder: new THREE.Group() };
     cont.mesh = new THREE.Mesh(new THREE.PlaneGeometry(K.TW, K.TH), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false })); cont.mesh.renderOrder = 25;
@@ -4150,6 +4153,100 @@
     };
     return T;
   })();
+  // ---------- a second screen: one wide panel beside the tiles, to put the windows on side by side ----------
+  // (2.56.0; the owner: "can we make a tile that can work as a second screen for windows", meaning a second wall for the
+  // home's own windows.) Until now a window opened in front of you and the tiles stepped aside for it, so in practice one
+  // window was open at a time. The second screen is a wide, gently curved sheet of glass beside the tiles (to the right of
+  // them, as a second monitor sits beside the first), with four places on it in two rows of two (the home keeps at most
+  // four windows open). While it is up the tiles stay where they are: open a tile in front, and its window goes to a free
+  // place on the screen; let a window go on it by its bar, and it goes to the nearest free place there; Gather here
+  // brings every open window onto it. A window is sized to fit its place (never below the smallest a window can be).
+  // Pinch its Gather here button and move the hand (or turn the head) to move the screen round you, its windows with it.
+  // Taking the screen down leaves the windows where they are. Whether it is up, and where it was left, is kept on the phone.
+  // It is a curved band, not a flat board, so every part of it is the same distance off and faces you; it is a little
+  // farther off than the windows, so they sit in front of it; and it is drawn see-through, so it is drawn after the scene
+  // behind (a solid thing is drawn over by the Sky, Waves and Hangar: the lesson of 2.54.0).
+  //   const scr = VRE.secondScreen({ scene, pointer, wins, at: () => yaw })    at: where its middle goes up the first time
+  //   scr.show(on)   scr.on   scr.gather()   scr.slots: [{ yaw, pitch }]   scr.slotOf(w) -> index or -1
+  VRE.secondScreen = function (o) {
+    const wins = o.wins, pointer = o.pointer, key = o.key || 'vrSecondScreen', WR = wins.R || 1.5;
+    const R = WR + 0.15, SPAN = 104 * D, TOP = 20 * D, BOT = -44 * D, COLS = 2, ROWS = 2, GAP = 4 * D, BAR = 0.2;
+    const SW = SPAN / COLS, SH = (TOP - BOT) / ROWS; // (each place: its share of the sheet; the gap is kept clear round a window)
+    const turn = (a) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI, changed = () => { if (o.onChange) o.onChange(); }; /* (onChange: windows came onto it or left it: the home tidies its tiles) */
+    const S = { on: false, yaw: 0, slots: [], gathered: 0, dropped: 0, opened: 0 };
+    const g = new THREE.Group(); g.visible = false; o.scene.add(g);
+    const yTop = R * Math.tan(TOP), yBot = R * Math.tan(BOT);
+    const sheet = new THREE.Mesh(new THREE.CylinderGeometry(R, R, yTop - yBot, 48, 1, true, Math.PI - SPAN / 2, SPAN),
+      new THREE.MeshBasicMaterial({ color: 0x0d1626, transparent: true, opacity: 0.34, side: THREE.BackSide, depthTest: false, depthWrite: false }));
+    sheet.position.y = (yTop + yBot) / 2; sheet.renderOrder = 18; g.add(sheet);
+    // each place marked by a faint outline, so the screen shows where a window will go
+    const outline = (wA, hA) => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = Math.max(64, Math.round((512 * Math.tan(hA / 2)) / Math.tan(wA / 2)));
+      const x = c.getContext('2d'); x.strokeStyle = 'rgba(233,238,245,0.34)'; x.lineWidth = 6; x.setLineDash([26, 18]);
+      const r = 28, W = c.width - 8, H = c.height - 8; x.beginPath(); x.moveTo(4 + r, 4); x.arcTo(4 + W, 4, 4 + W, 4 + H, r); x.arcTo(4 + W, 4 + H, 4, 4 + H, r); x.arcTo(4, 4 + H, 4, 4, r); x.arcTo(4, 4, 4 + W, 4, r); x.closePath(); x.stroke();
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * (R - 0.02) * Math.tan(wA / 2), 2 * (R - 0.02) * Math.tan(hA / 2)), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false }));
+      m.renderOrder = 19; return m;
+    };
+    const marks = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const s = { dyaw: (c - (COLS - 1) / 2) * SW, pitch: TOP - SH * (r + 0.5), yaw: 0 };
+      const m = outline(SW - GAP, SH - GAP), Rm = R - 0.02;
+      m.position.set(Math.sin(s.dyaw) * Math.cos(s.pitch) * Rm, Math.sin(s.pitch) * Rm, -Math.cos(s.dyaw) * Math.cos(s.pitch) * Rm); m.lookAt(0, 0, 0); g.add(m); marks.push(m);
+      S.slots.push(s);
+    }
+    // Gather here: a button above the middle of the screen
+    const btn = VRE.textPlane(0.56, 0.13, 560, 130); const pB = TOP + 4.5 * D;
+    btn.position.set(0, Math.sin(pB) * R, -Math.cos(pB) * R); btn.lookAt(0, 0, 0); btn.renderOrder = 32; g.add(btn);
+    const drawBtn = (lit) => VRE.drawText(btn, [lit ? 'Pinch: gather. Move: carry' : 'Gather here']);
+    drawBtn(false);
+    let target = null;
+    // how large a window may be to fit a place: as large as its place allows, never below 0.6 (a window's least) or above 1.8
+    const fitScale = (w) => { const sw = (2 * WR * Math.tan((SW - GAP) / 2)) / w.w, sh = (2 * WR * Math.tan((SH - GAP) / 2)) / (w.h + BAR); return Math.max(0.6, Math.min(1.8, sw, sh)); };
+    const near = (w, s) => Math.abs(turn(w.yaw - s.yaw)) < SW / 2 && Math.abs(w.pitch - s.pitch) < SH / 2;
+    const api = {
+      state: S, group: g, get on() { return S.on; }, get slots() { return S.slots; },
+      // which place a window is in (its middle within the place), or -1
+      slotOf(w) { return S.slots.findIndex((s) => near(w, s)); },
+      // whether a direction is on the screen
+      covers(yaw, pitch) { return S.on && Math.abs(turn(yaw - S.yaw)) < SPAN / 2 && pitch < TOP && pitch > BOT; },
+      // put a window in a place: in the middle of it (a little high, as its bar hangs below), as large as the place allows
+      fit(w, i) { const s = S.slots[i]; if (!s) return false; w.yaw = s.yaw; w.pitch = s.pitch + 1.5 * D; w.s = fitScale(w); return true; },
+      // a free place: the first with no other window in it (nearest to a direction, when one is given)
+      free(except, yaw, pitch) {
+        const taken = (i) => wins.list.some((q) => q !== except && near(q, S.slots[i]));
+        const idx = S.slots.map((s, i) => i).filter((i) => !taken(i));
+        if (yaw == null) return idx.length ? idx[0] : -1;
+        idx.sort((a, b) => Math.hypot(turn(S.slots[a].yaw - yaw), S.slots[a].pitch - pitch) - Math.hypot(turn(S.slots[b].yaw - yaw), S.slots[b].pitch - pitch));
+        return idx.length ? idx[0] : -1;
+      },
+      // turn the screen to face a direction (its windows go with it when moved by its button)
+      aim(yaw) { S.yaw = turn(yaw); g.rotation.y = -S.yaw; g.updateMatrixWorld(true); S.slots.forEach((s) => { s.yaw = turn(S.yaw + s.dyaw); }); return S.yaw; },
+      show(on) {
+        on = !!on; if (on === S.on) return S.on;
+        S.on = on; g.visible = on; const kept = store.get(key, {}) || {}; store.set(key, { on, yaw: kept.yaw });
+        if (on) {
+          api.aim(typeof kept.yaw === 'number' ? kept.yaw * D : o.at ? o.at() : 0);
+          let y0 = 0, held = [];
+          target = pointer.add({ object: btn, hw: 0.28, hh: 0.065, kind: 'gather', pri: 2, on: { hover: drawBtn, select() { api.gather(); },
+            dragStart() { y0 = S.yaw; held = wins.list.map((w) => [w, api.slotOf(w), turn(w.yaw - S.yaw)]).filter((h) => h[1] >= 0); },
+            drag(d) { api.aim(y0 + d.dyaw); held.forEach((h) => { h[0].yaw = turn(S.yaw + h[2]); wins.place(h[0]); }); },
+            dragEnd() { wins.save(); store.set(key, { on: S.on, yaw: +(S.yaw / D).toFixed(1) }); S.moved = (S.moved || 0) + 1; } } });
+        } else if (target) { pointer.remove(target); target = null; }
+        changed(); return S.on;
+      },
+      // every open window onto the screen, the one used last first, each in a place of its own
+      gather() {
+        if (!S.on) return 0;
+        let n = 0; wins.list.slice().sort((a, b) => b.used - a.used).forEach((w, k) => { if (k < S.slots.length && api.fit(w, k)) { wins.place(w); n++; } });
+        wins.save(); S.gathered++; changed(); return n;
+      },
+    };
+    // a window let go on the screen goes to the nearest free place there (or the nearest place, when all are taken)
+    wins.onDrop = (w) => { if (!api.covers(w.yaw, w.pitch)) return; let i = api.free(w, w.yaw, w.pitch); if (i < 0) i = S.slots.map((s, k) => k).sort((a, b) => Math.hypot(turn(S.slots[a].yaw - w.yaw), S.slots[a].pitch - w.pitch) - Math.hypot(turn(S.slots[b].yaw - w.yaw), S.slots[b].pitch - w.pitch))[0]; api.fit(w, i); wins.place(w); S.dropped++; changed(); };
+    // a window that opens while the screen is up goes to a free place on it
+    wins.onOpen = (w) => { if (!S.on) return; const i = api.free(w); if (i >= 0) { api.fit(w, i); S.opened++; } };
+    return api;
+  };
 
   window.VRE = VRE;
 })();
