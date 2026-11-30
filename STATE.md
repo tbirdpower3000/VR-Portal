@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.51.0, v1 engine 1.16.2. Fourteen tiles: five games, six tools, three of the home's own.
+- Home and v2 engine 2.51.1, v1 engine 1.16.2. Fourteen tiles: five games, six tools, three of the home's own.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
 - Before a push: grade (85%), commit, `node .claude/skills/ship-gate/prepush.cjs`, push alone, read GitHub.
 - Other agents push to this repository. Fetch first.
@@ -32,6 +32,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Bird tracker | Bird tracker tile | does it find a real bird; stutter; is the ring believable | 2026-11-30 | unclear | "I tried it"; what it did was not said; asked for animals (2026-11-30) |
 | Sky viewer 0.4.0 | Sky tile | constellations only where you look | 2026-11-30 | waiting | |
 | XR and LiDAR probe | xr.html in an XR browser | what the browser offers; paste its report | 2026-11-30 | waiting | |
+| Microscope, assembled | 3D viewer > Model (the sixth) | is each piece where it belongs; which unplaced pieces go where | 2026-11-30 | waiting |  |
 
 ## Known and open
 
@@ -60,4 +61,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 ## Session log
 
 - 2026-11-30: 2.47.0 to 2.51.0: 3D viewer for any project's model, Hangar, quick set of checks, public text made professional, Blocks, viewer measures and views, Bird tracker and its animals, kits and the robotic microscope; five working skills added (project-state, soak-tester, phone-report, ship-gate, feel-tuner).
+- 2026-11-30: 2.51.1: the microscope put together by eye from the owner's photographs; the arm turned over at their word
 

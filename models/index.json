@@ -18,5 +18,10 @@
     "id": "robotic-microscope-arm",
     "title": "Robotic microscope: arm",
     "url": "robotic-microscope-arm/model.json"
+  },
+  {
+    "id": "robotic-microscope-assembled",
+    "title": "Microscope, assembled (approx.)",
+    "url": "robotic-microscope-assembled/model.json"
   }
 ]

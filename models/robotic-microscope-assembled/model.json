@@ -1,0 +1,177 @@
+{
+ "title": "Microscope, assembled (approx.)",
+ "unit": "mm",
+ "size": 0.55,
+ "parts": [
+  {
+   "id": "base",
+   "name": "Forked foot",
+   "colour": "#5f7fa3",
+   "move": [
+    0,
+    -70,
+    0
+   ],
+   "about": "Stands on the desk. Its two legs reach forward either side of the sample; a tube stands on each of its two bosses.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "base.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "column-left",
+   "name": "Column, left (343 mm)",
+   "colour": "#8a939e",
+   "move": [
+    -70,
+    0,
+    0
+   ],
+   "about": "A tube of 33 mm bore that stands over the foot's boss.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "column-left.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "column-right",
+   "name": "Column, right (343 mm)",
+   "colour": "#8a939e",
+   "move": [
+    70,
+    0,
+    0
+   ],
+   "about": "The second column. The carriage rides between the two.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "column-right.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "top",
+   "name": "Forked top plate",
+   "colour": "#5f7fa3",
+   "move": [
+    0,
+    110,
+    0
+   ],
+   "about": "Turned over, its bosses go down into the tops of the columns and hold them the right distance apart.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "top.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "carriage",
+   "name": "Carriage block",
+   "colour": "#c2703a",
+   "move": [
+    0,
+    0,
+    -100
+   ],
+   "about": "Rides up and down between the columns and carries the arm. Its height here is a guess: it is the part that moves.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "carriage.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "arm",
+   "name": "Arm link, 209 mm",
+   "colour": "#c2703a",
+   "move": [
+    0,
+    30,
+    130
+   ],
+   "about": "Reaches forward from the carriage. The microscope sits in the square hole at its tip.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "arm.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scope",
+   "name": "Digital microscope (bought part)",
+   "colour": "#333a44",
+   "move": [
+    0,
+    -30,
+    240
+   ],
+   "about": "A stand-in shape, not a print: the USB microscope the arm holds, looking down at the sample.",
+   "spec": "not printed",
+   "shapes": [
+    {
+     "cylinder": [
+      16,
+      115
+     ],
+     "at": [
+      0,
+      145,
+      194.0030975341797
+     ]
+    },
+    {
+     "cylinder": [
+      19,
+      22
+     ],
+     "at": [
+      0,
+      80,
+      194.0030975341797
+     ],
+     "colour": "#9fb4cc",
+     "opacity": 0.55
+    }
+   ]
+  }
+ ]
+}

@@ -1278,3 +1278,15 @@ Tried: state.cjs through add, judge, three strikes (STOP, exit 1), list and clea
 Not built, said in the skills: a Tuning window on the phone fed by tunables.json; the site deploying only when the checks are green.
 
 Grade: 90% (asked 20; safe 20; owner 9 of 10: one more file to keep true; clear 9 of 10; house 9 of 10; the lines about the picture, the body and the control rules do not apply).
+
+## 2.51.1 (30 Nov 2026): the microscope put together, by eye
+
+The owner sent three frames of a film of the built stand and asked for the microscope assembled from them. A sheet of all 24 pieces from three sides showed what they are: three claw plates (two forked legs, two bosses), two straight forked feet, two link plates, an A-brace, a plate with a square post, a coupler, a sleeve, eleven tubes; the arm (a flat bar with a square hole at one end and a sloped thick end) and a block with square channels. Measured: bosses 32 mm across, 82.6 mm centre to centre; tubes 36 outside, 33 bore: a tube stands over a boss.
+
+models/robotic-microscope-assembled/build.cjs places six pieces (each one line: read, move, write) and model.json adds a stand-in cylinder for the bought microscope. Foot K2 at the desk, columns K12 and K13 over its bosses, K3 turned over on top, the block upright between the columns at 180 mm, the arm from it forward at 150 mm. The owner, seeing it: "the arm is rotated the other way"; asked which of four ways: upside down. Turned over (slope beneath). Then: "that picture is the microscope".
+
+Guesses, said in the changelog and in each part's words: which claw plate is foot and which top, the carriage's height, how the arm meets the block. Sixteen pieces are not placed.
+
+Checks: full set 232 of 232 (one new: what stands on what, by the pieces' boxes), quick 28 of 28. The new check reads a model that did not exist before it; with the model's line out of the list the check before it (the list of six) fails.
+
+Grade: 86% (asked 17 of 20: put together and corrected once by the owner; sixteen pieces unplaced and the joints not from CAD; safe 20; smooth unchanged; owner 10; clear 8 of 10; rules 5; house 10; phone lines at half).
