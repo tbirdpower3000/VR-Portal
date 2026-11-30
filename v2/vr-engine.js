@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.50.1', v2: true };
+  const VRE = { version: '2.51.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -3542,6 +3542,7 @@
   // ANY project can have its model shown, without a line of code: a model may be written down as plain data (JSON)
   // and read with VRE.viewer.read(description, itsAddress):
   //   { "title": "...", "size": 0.42, "parts": [
+  //   ("kit": true beside the title marks loose pieces on a tray, not one thing put together: a picked piece is then shown by itself, large)
   //       { "id": "base", "name": "Base", "colour": "#8fa3b8", "move": [0, -40, 0], "about": "...", "spec": "PETG",
   //         "shapes": [ { "box": [120, 6, 80], "at": [0, 0, 0] },
   //                     { "cylinder": [10, 30], "at": [0, 18, 0], "turn": [0, 0, 0], "colour": "#333333", "opacity": 0.6 },
@@ -3636,7 +3637,7 @@
       if (!spec || !Array.isArray(spec.parts) || !spec.parts.length) throw new Error('a model needs a list of parts');
       const here = base || location.href;
       const parts = spec.parts.slice(0, 40).map((p, i) => ({ id: String(p.id || 'part' + (i + 1)), name: String(p.name || p.id || 'Part ' + (i + 1)).slice(0, 40), col: hexOf(p.colour || p.color, PALETTE[i % PALETTE.length]), ex: Array.isArray(p.move) ? n3(p.move) : null, desc: String(p.about || p.desc || '').slice(0, 200), spec: String(p.spec || '').slice(0, 80), shapes: Array.isArray(p.shapes) ? p.shapes.slice(0, 200) : [] }));
-      return { id: String(spec.id || ''), unit: ['mm', 'cm', 'm', 'in'].indexOf(spec.unit) >= 0 ? spec.unit : 'mm', title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? +spec.scale : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
+      return { id: String(spec.id || ''), kit: !!spec.kit, unit: ['mm', 'cm', 'm', 'in'].indexOf(spec.unit) >= 0 ? spec.unit : 'mm', title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? +spec.scale : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
         async build(add) { for (const p of parts) for (const sh of p.shapes) { const g = await shapeOf(sh, here); if (!g) continue; const at = n3(sh.at), tn = sh.turn ? n3(sh.turn).map((d) => (d * Math.PI) / 180) : null; add(p.id, g, at[0], at[1], at[2], { rot: tn, color: sh.colour || sh.color ? hexOf(sh.colour || sh.color, p.col) : undefined, opacity: isFinite(+sh.opacity) && sh.opacity !== null && sh.opacity !== undefined ? Math.max(0.05, Math.min(1, +sh.opacity)) : undefined }); } } };
     };
     const fetchModel = async (url) => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' could not be fetched (' + r.status + ')'); return readModel(await r.json(), new URL(url, location.href).href); };
@@ -3678,7 +3679,7 @@
         const box = new THREE.Box3().setFromObject(inner), dim = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()), big = Math.max(dim.x, dim.y, dim.z) || 1;
         // its measures, in the model's own units (millimetres unless it says): the whole, and each part
         const r1 = (n) => Math.round(n * 10) / 10; V.unit = UNITS[model.unit] ? model.unit : 'mm'; V.dims = { all: [r1(dim.x), r1(dim.y), r1(dim.z)], parts: {} };
-        model.parts.forEach((p) => { const b = new THREE.Box3().setFromObject(V.groups[p.id]); const d = b.isEmpty() ? new THREE.Vector3() : b.getSize(new THREE.Vector3()); V.dims.parts[p.id] = [r1(d.x), r1(d.y), r1(d.z)]; });
+        V.boxes = {}; model.parts.forEach((p) => { const b = new THREE.Box3().setFromObject(V.groups[p.id]); const d = b.isEmpty() ? new THREE.Vector3() : b.getSize(new THREE.Vector3()); V.dims.parts[p.id] = [r1(d.x), r1(d.y), r1(d.z)]; V.boxes[p.id] = { mid: b.isEmpty() ? mid.clone() : b.getCenter(new THREE.Vector3()), span: Math.max(d.x, d.y, d.z) || 1 }; });
         V.inner = inner; V.mid = model.scale ? null : mid.clone(); V.lifeOn = false;
         V.span = big; V.scale = V.scale0 = model.scale || (model.size || 0.42) / big; inner.scale.setScalar(V.scale);
         if (!model.scale) inner.position.copy(mid).multiplyScalar(-V.scale); /* (a fitted model is also centred) */
@@ -3698,8 +3699,14 @@
       };
       V.close = () => { if (!V.on) return; V.on = false; o.pointer.remove(V.target); o.scene.remove(V.root); o.scene.remove(V.lights); o.scene.remove(V.grab);
         V.root.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material !== edge && m.material.dispose) m.material.dispose(); }); V.root = null; V.groups = {}; V.target = null; };
-      V.pull = (t) => { V.t = Math.max(0, Math.min(1, +t || 0)); if (V.on) layout(); return V.t; };
-      V.pick = (i) => { const n = V.model ? V.model.parts.length : 0; V.sel = i == null || i < 0 || i >= n ? -1 : i; if (V.on) shade(); return V.sel; };
+      V.pull = (t) => { V.t = Math.max(0, Math.min(1, +t || 0)); if (V.on) { layout(); if (V.alone) refit(); } return V.t; };
+      // A kit (a model marked "kit": loose pieces set out on a tray, not one thing put together) shows a picked piece by
+      // itself: the others are put away and the piece is brought to the middle and shown as large as the whole kit was.
+      const refit = () => { if (!V.on || !V.inner) return; const alone = !!V.model.kit && V.sel >= 0, p = alone ? V.model.parts[V.sel] : null, bx = p ? V.boxes[p.id] : null;
+        const sc = V.lifeOn ? UNITS[V.unit] : bx ? (V.model.size || 0.42) / bx.span : V.scale0; V.scale = sc; V.inner.scale.setScalar(sc);
+        if (bx) V.inner.position.copy(bx.mid).add(V.groups[p.id].position).multiplyScalar(-sc); else if (V.mid) V.inner.position.copy(V.mid).multiplyScalar(-sc); else V.inner.position.set(0, 0, 0);
+        V.model.parts.forEach((q, i) => { V.groups[q.id].visible = !alone || i === V.sel; }); V.alone = alone; V.root.updateMatrixWorld(true); };
+      V.pick = (i) => { const n = V.model ? V.model.parts.length : 0; V.sel = i == null || i < 0 || i >= n ? -1 : i; if (V.on) { shade(); refit(); } return V.sel; };
       V.step = (by) => { const n = V.model.parts.length; return V.pick(V.sel < 0 ? (by > 0 ? 0 : n - 1) : V.sel + by >= n || V.sel + by < 0 ? -1 : V.sel + by); }; // (on from the last part is "all of them" again)
       V.turning = (on) => { V.turn = on == null ? !V.turn : !!on; if (V.turn) V.viewNow = ''; return V.turn; };
       // each picture: it turns slowly by itself (ten degrees a second, by the clock) unless held or told not to
@@ -3711,7 +3718,7 @@
       // how many times life size it is shown (1 is life size)
       V.times = () => V.scale / UNITS[V.unit || 'mm'];
       // life size on or off; refused (false) for a thing more than a metre across, which would not fit in front of you
-      V.life = (on) => { if (!V.on) return false; on = on == null ? !V.lifeOn : !!on; const sc = on ? UNITS[V.unit] : V.scale0; if (on && V.span * sc > 1) return false; V.scale = sc; V.inner.scale.setScalar(sc); if (V.mid) V.inner.position.copy(V.mid).multiplyScalar(-sc); V.lifeOn = on; V.root.updateMatrixWorld(true); return true; };
+      V.life = (on) => { if (!V.on) return false; on = on == null ? !V.lifeOn : !!on; const what = V.alone ? V.boxes[V.model.parts[V.sel].id].span : V.span; if (on && what * UNITS[V.unit] > 1) return false; V.lifeOn = on; refit(); return true; };
       // a square-on view, as on a drawing: 'front', 'top', 'side' (its right side), or 'corner'; it stops turning so the view holds
       V.view = (name) => { if (!V.on) return ''; const f = -V.place.yaw, to = { front: [f, 0], top: [f, Math.PI / 2], side: [f - Math.PI / 2, 0], corner: [f - 0.62, 0.3] }[name]; if (!to) return ''; V.turn = false; V.yaw = to[0]; V.pitch = to[1]; V.viewNow = name; pose(); return name; };
       return V;

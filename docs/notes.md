@@ -1245,3 +1245,18 @@ The owner tried 2.50.0 and asked "is there a library for animals?", then chose t
 
 Checks: full set run here (its checks changed), quick set. Grade: 90% (asked 20; safe 20; smooth unchanged; owner 10; clear 9 of 10; rules 5; house 10; phone lines at half).
 Taken out and seen to fail: the animals rule made the same as birds, the Follow check red; put back, sums the same.
+
+## 2.51.0 (30 Nov 2026): kits in the 3D viewer; the robotic microscope's base and arm
+
+The owner sent two print files from their robotic microscope project ("micrscope_base-for_VR.stl", then "micro_scope_arm-claude.stl") and asked for them in the 3D viewer, to "do this cleanly" and to "separate out the objects".
+
+The base file is not one thing: 55 342 triangles in 22 bodies laid flat over 1075 by 915 mm (found by joining triangles that share a corner). Shown whole it was specks. So: scripts/split-stl.cjs writes one STL a body, sets them out as a tray (like with like, rows of about 600, 18 apart, all on one level), names them by their measures (post: two equal short sides; plate: thin; else piece) and writes model.json marked "kit": true. In the viewer a kit's picked piece is shown alone, centred, as large as the tray was (refit(): scale, centre and which groups are in view; Life size and the measures follow the piece). The arm file is two bodies already in place (209 and 108 mm): split with --keep, not a kit, so Pull apart moves them.
+
+The files were read by our own short reader, not run; 2.7 MB and 0.3 MB added under models/.
+
+Known and left: the names are guesses ("Plate 1"); what each piece is, what it is made of and how base and arm go together are not in the files. Asked of the owner. The pale default colours wash out a little under the viewer's light.
+
+Checks: full set (two new: the kit, the piece alone; the arm inside the first), quick set. Not tried on the phone: 55 000 triangles drawn for each eye may slow the tray view; a single piece is far lighter.
+Full set 231 of 231 here, quick 28 of 28. Taken out and seen to fail: a kit's picked piece no longer shown alone, the piece-alone check red; put back, sums the same.
+
+Grade: 88% (asked 18 of 20: both files are in and the pieces are separated; the names and the put-together view wait on the owner; safe 20; smooth 10 of 15: a 55 000 triangle tray, not measured on the phone; body 10; owner 10; clear 8 of 10; rules 5; house 10).

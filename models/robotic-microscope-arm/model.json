@@ -1,0 +1,41 @@
+{
+ "title": "Robotic microscope: arm",
+ "unit": "mm",
+ "size": 0.45,
+ "parts": [
+  {
+   "id": "p1",
+   "name": "Arm link, 209 mm",
+   "colour": "#5f7fa3",
+   "about": "The longer of the arm's two links.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-01.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Arm link, 108 mm",
+   "colour": "#c2703a",
+   "about": "The shorter of the arm's two links.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-02.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}

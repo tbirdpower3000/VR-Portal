@@ -1,4 +1,22 @@
 [
-  { "id": "stand", "title": "Phone stand", "url": "stand/model.json" },
-  { "id": "bracket", "title": "Shelf bracket (print file)", "url": "bracket/model.json" }
+  {
+    "id": "stand",
+    "title": "Phone stand",
+    "url": "stand/model.json"
+  },
+  {
+    "id": "bracket",
+    "title": "Shelf bracket (print file)",
+    "url": "bracket/model.json"
+  },
+  {
+    "id": "robotic-microscope",
+    "title": "Robotic microscope: base kit",
+    "url": "robotic-microscope/model.json"
+  },
+  {
+    "id": "robotic-microscope-arm",
+    "title": "Robotic microscope: arm",
+    "url": "robotic-microscope-arm/model.json"
+  }
 ]

@@ -12,6 +12,19 @@ The home's *3D viewer* tile shows the model built into the engine, then every mo
 The `url` may also point at another project on the same site, for example `"../../Other-Project/model.json"`, so a
 project can keep its model beside its own code. A file on a different site must allow being fetched from this one.
 
+## A print file with several pieces in it
+
+A file exported as a whole plate of loose pieces is split into its pieces by a tool:
+
+```bash
+node scripts/split-stl.cjs my-plate.stl models/my-kit "My kit"
+```
+
+It writes one print file a piece into the folder, sets the pieces out as a tidy tray, and writes `model.json` with a
+first guess at each piece's name (edit the names, `about` and `spec` afterwards; add `--up y` if the file's up is y,
+`--unit cm` and so on if it is not in millimetres). The model is marked `"kit": true`: the viewer then shows a picked
+piece by itself, large, with its own measurements. Add the line to `index.json` as for any model.
+
 ## What a model.json says
 
 ```json

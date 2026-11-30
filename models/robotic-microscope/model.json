@@ -1,0 +1,382 @@
+{
+ "title": "Robotic microscope: base kit",
+ "unit": "mm",
+ "kit": true,
+ "size": 0.55,
+ "parts": [
+  {
+   "id": "p1",
+   "name": "Plate 1",
+   "colour": "#5f7fa3",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-01.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Plate 2",
+   "colour": "#5f7fa3",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-02.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "Plate 3",
+   "colour": "#5f7fa3",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-03.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "Plate 4",
+   "colour": "#5f7fa3",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-04.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p5",
+   "name": "Plate 5",
+   "colour": "#5f7fa3",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-05.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p6",
+   "name": "Plate 6",
+   "colour": "#5f7fa3",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-06.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p7",
+   "name": "Plate 7",
+   "colour": "#5f7fa3",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-07.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p8",
+   "name": "Piece 1",
+   "colour": "#c2703a",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-08.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p9",
+   "name": "Piece 2",
+   "colour": "#c2703a",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-09.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p10",
+   "name": "Piece 3",
+   "colour": "#c2703a",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-10.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p11",
+   "name": "Piece 4",
+   "colour": "#c2703a",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-11.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p12",
+   "name": "Post, 343 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-12.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p13",
+   "name": "Post, 343 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-13.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p14",
+   "name": "Post, 243 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-14.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p15",
+   "name": "Post, 243 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-15.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p16",
+   "name": "Post, 157 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-16.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p17",
+   "name": "Post, 150 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-17.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p18",
+   "name": "Post, 150 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-18.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p19",
+   "name": "Post, 100 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-19.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p20",
+   "name": "Post, 100 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-20.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p21",
+   "name": "Post, 100 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-21.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p22",
+   "name": "Post, 100 mm",
+   "colour": "#8a939e",
+   "about": "",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "part-22.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ]
+}
