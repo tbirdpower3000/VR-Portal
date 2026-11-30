@@ -1260,3 +1260,21 @@ Checks: full set (two new: the kit, the piece alone; the arm inside the first), 
 Full set 231 of 231 here, quick 28 of 28. Taken out and seen to fail: a kit's picked piece no longer shown alone, the piece-alone check red; put back, sums the same.
 
 Grade: 88% (asked 18 of 20: both files are in and the pieces are separated; the names and the put-together view wait on the owner; safe 20; smooth 10 of 15: a 55 000 triangle tray, not measured on the phone; body 10; owner 10; clear 8 of 10; rules 5; house 10).
+
+## 30 Nov 2026: five skills of our own, each with a working tool (no engine change)
+
+The owner installed another maker's pack of skills (for a different kind of project), asked how it could improve this workflow, and then: "make our own skills with that". Its habits were taken, not its text or tools: a state file read first, a count of failed fixes that stops guessing at three, repeated runs with a verdict each, comparing two runs, and a guard before shipping.
+
+- project-state: STATE.md (new, at the top) and state.cjs: show, wait add / judge, strike (the third exits 1 with STOP), log. STATE.md was filled from this project as it stands: eighteen things waiting to be tried on the phone, seven known and open, six lessons.
+- soak-tester: soak.cjs runs a test file N times, gives each run PASS, FAIL, CRASH or HANG and each check steady, broken or flaky; compare says fixed, still failing, new.
+- phone-report: report-diff.cjs reads a pasted report and compares two, ranking the lines it knows the good direction of.
+- ship-gate: prepush.cjs: parses, v2 against its sources, the version the same in five places, a grade in the notes, nothing private (any e-mail address not on a short list, keys, upload paths), nothing uncommitted, main not moved, the quick set. PASS or REFUSED.
+- feel-tuner: tunables.json lists ten numbers that set the feel, each found in the source by a pattern; tunables.cjs prints them as they stand and sets one within its range.
+
+CLAUDE.md: read STATE.md first; three strikes; the gate before a push. The dispatcher's table and chains name the five.
+
+Tried: state.cjs through add, judge, three strikes (STOP, exit 1), list and clear, then STATE.md put back; report-diff on two made-up reports (one ranking was wrong, pictures a second not seen as better, and was put right); soak on the quick set twice (28 steady); tunables lists all ten; the gate on this very commit.
+
+Not built, said in the skills: a Tuning window on the phone fed by tunables.json; the site deploying only when the checks are green.
+
+Grade: 90% (asked 20; safe 20; owner 9 of 10: one more file to keep true; clear 9 of 10; house 9 of 10; the lines about the picture, the body and the control rules do not apply).

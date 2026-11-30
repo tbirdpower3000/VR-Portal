@@ -1,0 +1,12 @@
+[
+  { "name": "Rest to pick", "file": "v2/src/parts/03-pointer.js", "find": "DWELL_MS = (\\d+)", "unit": "ms", "range": [600, 2000], "feel": "How long the ring must rest on a thing before it is picked, with no hand in sight. Lower is quicker and more accidental." },
+  { "name": "Hold to carry", "file": "v2/src/parts/03-pointer.js", "find": "HOLD_MS = (\\d+)", "unit": "ms", "range": [400, 1500], "feel": "How long a pinch is held before it becomes a hold (carrying a tile)." },
+  { "name": "No hand, then rest picks", "file": "v2/src/parts/03-pointer.js", "find": "NO_HAND_MS = (\\d+)", "unit": "ms", "range": [1000, 6000], "feel": "How long after the hand was last seen before resting the ring starts to pick." },
+  { "name": "Brought, not swayed", "file": "v2/src/parts/03-pointer.js", "find": "APPROACH_DEG = ([\\d.]+)", "unit": "degrees", "range": [1.5, 4], "feel": "How far the ring must have come in 0.9 s to count as brought to a thing. Lower lets sway open things; higher makes a careful approach fail." },
+  { "name": "Drag starts", "file": "v2/src/parts/03-pointer.js", "find": "DRAG_DEG = ([\\d.]+)", "unit": "degrees", "range": [1, 5], "feel": "How far the head turns with a pinch held before it is a drag and not a pick." },
+  { "name": "Paint reach", "file": "v2/src/parts/11-paint.js", "find": "SPAN = o\\.span \\|\\| ([\\d.]+)", "unit": "part of the picture", "range": [0.5, 1], "feel": "How much of the camera's picture the hand must cross to cross the sheet. Lower is less arm, more jitter." },
+  { "name": "Model turn", "file": "v2/src/parts/18-viewer.js", "find": "dt \\* ([\\d.]+)", "unit": "radians a second", "range": [0, 0.5], "feel": "How fast a model turns by itself in the 3D viewer." },
+  { "name": "Tracker looks", "file": "home.html", "find": "key: 'vrTrackScratch', every: (\\d+)", "unit": "ms between looks", "range": [120, 500], "feel": "How often the bird tracker looks. Lower follows better and stutters more." },
+  { "name": "Tracker coast", "file": "v2/src/parts/21-tracker.js", "find": "COAST = ([\\d.]+)", "unit": "seconds", "range": [0.5, 3], "feel": "How long the tracker follows a lost bird's course before giving up." },
+  { "name": "Tracker gate", "file": "v2/src/parts/21-tracker.js", "find": "GATE = ([\\d.]+) \\* D", "unit": "degrees", "range": [6, 30], "feel": "How far from where it was expected a sighting may be and still be the same bird." }
+]

@@ -1,0 +1,63 @@
+# VR Portal: where things stand
+
+Read this first, every session. It is the short memory; `docs/notes.md` is the full notebook and `CHANGELOG.md`
+the history. Kept true with `node .claude/skills/project-state/state.cjs` (see that skill).
+
+## Now
+
+- Home and v2 engine 2.51.0, v1 engine 1.16.2. Fourteen tiles: five games, six tools, three of the home's own.
+- The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
+- Before a push: grade (85%), commit, `node .claude/skills/ship-gate/prepush.cjs`, push alone, read GitHub.
+- Other agents push to this repository. Fetch first.
+
+## Waiting to be tried on the phone
+
+| Thing | How to turn it on | What to look for | Since | Verdict | What the owner said |
+|---|---|---|---|---|---|
+| Glass look and the other styles | Settings > Style | which styles to keep; is Studio readable | 2026-11-29 | waiting | |
+| Tiles in groups, Settings as switches | on by default | is anything hard to find or to read | 2026-11-30 | waiting | |
+| Wall layout | Settings > Layout | are the tile names big enough on the wall | 2026-11-30 | waiting | |
+| Waves scene | Surroundings > Scene | calm or distracting; any stutter | 2026-11-30 | waiting | |
+| Hangar scene | Surroundings > Scene | bright enough; do far lines stay calm when the head turns | 2026-11-30 | waiting | |
+| Floor lines | Settings > Floor lines | do they help judge distance | 2026-11-29 | waiting | |
+| Depth | Settings > Depth | does it feel more like a room | 2026-11-29 | waiting | |
+| Gestures | Settings > Gestures | are hand shapes read rightly, lights on | 2026-11-29 | waiting | |
+| Two hands | Settings > Two hands | does the second hand stay found | 2026-11-29 | tune | both hands paint; the second kept dropping out; drawing too jumpy or too big (2026-11-29) |
+| Finger brush | Settings > Finger brush | steadier than the hand brush? | 2026-11-29 | waiting | |
+| Window handles | any window | can a window be moved and sized by pinch | 2026-11-29 | unclear | "I haven't figured how to use the pinch controls" (2026-11-29) |
+| Objects | Objects tile | does it name things in the room | 2026-11-29 | waiting | |
+| 3D viewer | 3D viewer tile | easy to turn; words big enough; Front really front | 2026-11-30 | waiting | |
+| Robotic microscope models | 3D viewer > Model | is each piece right; does the tray of 22 slow the picture | 2026-11-30 | waiting | |
+| Blocks | Blocks tile | placing exact at the far side; neck comfortable | 2026-11-30 | waiting | |
+| Bird tracker | Bird tracker tile | does it find a real bird; stutter; is the ring believable | 2026-11-30 | unclear | "I tried it"; what it did was not said; asked for animals (2026-11-30) |
+| Sky viewer 0.4.0 | Sky tile | constellations only where you look | 2026-11-30 | waiting | |
+| XR and LiDAR probe | xr.html in an XR browser | what the browser offers; paste its report | 2026-11-30 | waiting | |
+
+## Known and open
+
+- The second hand drops out when the hands are far apart (an idea, looking at alternate halves of the picture, is not built).
+- On the wall layout a tile's name is 1.4 to 1.9 degrees tall, under the 2.3 the rows keep to.
+- The 3D viewer's words are 52 where the rest of the home uses 60.
+- The microscope kit's pieces are named by shape ("Plate 1"); their real names, materials and how they go together wait on the owner.
+- The site deploys whether or not the checks pass. Changing that wants the owner's word.
+- The v1 engine and the windows in home.html are not yet split into modules.
+- Timing in three older checks failed on GitHub and passed when run again (2.47.0, 2.49.0); two were made to wait properly, one ("the hand is looked for at most 30 times a second") is known to fail about one run in ten.
+
+## Strikes
+
+| Problem | Strikes | What was tried | Last |
+|---|---|---|---|
+
+## Dead ends and lessons
+
+- A line in three.js r128 is one dot wide whatever is asked: draw strokes as thin flat strips.
+- The scene behind (sky, Waves, Hangar) is drawn late and over anything solid: things in the room must be marked see-through to be drawn after it.
+- This three.js does not colour each instance of an instanced mesh: one mesh a colour.
+- Fitting a moving thing's direction number by number bends a straight course: lay the sightings flat about the latest one first.
+- A check that waits a fixed time for something drawn picture by picture is flaky on another machine: wait for the thing.
+- Opening a window from a check without the tiles stepping aside leaves a tile behind the window that takes the ring.
+
+## Session log
+
+- 2026-11-30: 2.47.0 to 2.51.0: 3D viewer for any project's model, Hangar, quick set of checks, public text made professional, Blocks, viewer measures and views, Bird tracker and its animals, kits and the robotic microscope; five working skills added (project-state, soak-tester, phone-report, ship-gate, feel-tuner).
+

@@ -1,5 +1,8 @@
 # Working in tbirdpower3000's VR projects
 
+**Read `STATE.md` first, every session**: it is the short memory (what is live, what waits to be tried on the phone, what is
+known to be wrong, strikes, dead ends). Keep it true with the `project-state` skill.
+
 At the start of any task that is more than a one-line change, load the `dispatcher` skill
 (`.claude/skills/dispatcher/SKILL.md`) and follow it: it says which bots to call without being asked (QC, efficiency,
 game design, hand-control research, builder, fractal-symmetry, product engineer) and how to hand out work.
@@ -13,6 +16,8 @@ Standing rules:
 - **The 85% rule (28 Nov 2026).** Before every push, grade the change with the `grader` skill (`.claude/skills/grader/SKILL.md`). 85% or more with no hard stop: push without asking, the atlas included. Less: it waits on a branch and the owner is told what is missing.
 - **Build in modules (29 Nov 2026, the owner: "so it can be simple to fix").** A new part of v2 is a new file in `v2/src/parts/` with the next number, not more lines in an existing one; a part that has grown two jobs is split. A new part of v1 is its own headed section with its own checks. The build names the file that does not read as whole statements.
 - Never claim something was tested on a phone: the test rig is a desktop browser with a stand-in hand.
+- **Three strikes (30 Nov 2026).** A fix that did not fix it is a strike against that problem, recorded in `STATE.md`. At the third, stop guessing: fresh eyes (the QC bot), a measurement, or one plain question to the owner.
+- **The gate (30 Nov 2026).** After the grade and the commit, `node .claude/skills/ship-gate/prepush.cjs` must say PASS before a push. It runs the quick set and the checks below that can be made by a machine.
 
 ## Not breaking what works
 

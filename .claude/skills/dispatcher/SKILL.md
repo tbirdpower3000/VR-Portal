@@ -22,10 +22,17 @@ what each found. Calling the right one unasked is the job; asking "shall I use t
 | The camera: opening, lending, sharing, stopping; a game asking for it again; black or frozen picture; hand lost after a switch | **camera-handoff-bot** | Before any change that touches a camera, and before adding a game to the home screen |
 | What to build next; is it worth it; planning a feature from an idea; what is waiting to be tried; a report back from the phone | **product-engineer-bot** | Before a new feature is started, and every time a report comes back |
 | Running or screenshotting a game | **run-skeet-game**, **run-vr-fruitslicer** | Every game change, before pushing |
+| Where things stand; what is waiting; a fix that failed again | **project-state** | First thing every session; each time something ships behind a button; each failed fix (three strikes) |
+| A report pasted from the phone, or "I tried it" | **phone-report**, then **product-engineer-bot** | Before proposing anything from it |
+| It feels too slow, quick, twitchy, jumpy or tiring; things set off by accident | **feel-tuner** | Before changing a feel number by guesswork |
+| A check that is red on GitHub and green when run again; "is this check reliable"; before a risky change | **soak-tester** | After any such red; before changing the pointer, the shell or the windows |
+| About to push | **grader**, then **ship-gate** | Every push |
 
 More than one row usually applies. Typical chains:
 - **Bug in VR:** reproduce → fix → qc-bot → tests → ship.
 - **"It feels bad":** efficiency-bot (is it frame time?) → hand-control-research-bot or game-design-bot (is it the input or the design?) → fix → qc-bot.
+- **Every session:** project-state (read STATE.md) first.
+- **A push:** grader → commit → ship-gate → push alone → read GitHub.
 - **A new idea:** product-engineer-bot (smallest version, how we will know) → builder-dev-bot → qc-bot → ship behind a button → the phone's report → product-engineer-bot (keep, tune or remove).
 - **New shared piece:** builder-dev-bot (spec, tests) → fractal-symmetry-design-bot (where it lives) → qc-bot.
 
@@ -49,7 +56,9 @@ QC bot once did not), say so, do the job the plain way, and offer to create it. 
 ## 4. Keep this list true
 
 When a bot is added, renamed or retired, update the table. Bots that live in this repo (`.claude/skills/`):
-game-design-bot, qc-bot, efficiency-bot, camera-handoff-bot, product-engineer-bot, grader, dispatcher. Bots on the user's account: builder-dev-bot,
+game-design-bot, qc-bot, efficiency-bot, camera-handoff-bot, product-engineer-bot, grader, dispatcher, project-state, soak-tester,
+phone-report, ship-gate, feel-tuner (the last five each have a working tool beside their page; made on 30 Nov 2026 after reading how
+another pack of skills keeps its state, counts its failed fixes, repeats its runs and guards what it ships). Bots on the user's account: builder-dev-bot,
 fractal-symmetry-design-bot, hand-control-research-bot, planetary-maps-bot.
 
 ## Rules

@@ -67,6 +67,9 @@ A new check must fail without the new code. Take the code out, see it fail, put 
 
 ## Before every push, in this order
 
+The short way: `node .claude/skills/ship-gate/prepush.cjs` does steps 1 and 2 and more (versions agree, nothing private,
+nothing uncommitted, main has not moved) and answers PASS or REFUSED. Read `STATE.md` first for where things stand.
+
 1. Parse the page's script. One stray `//` comment inside a one-line statement has broken the live home before; use
    `/* */` inside single-line code.
 
