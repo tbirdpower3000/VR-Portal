@@ -26,6 +26,7 @@ player on their next load. Before pushing:
 
 0. **v2/vr-engine.js is built, not written.** The parts both engines share live in `v1/vr-engine.js` only; the parts only v2 has live one to a file in `v2/src/parts/` (`01-sizes.js` … `22-tuning.js`; `v2/src/spatial.js` is their heading, and its first line carries v2's version). After changing any, run `node scripts/build-v2.cjs` and commit the result with the sources. Never edit `v2/vr-engine.js` by hand: the check `node scripts/build-v2.cjs --check` fails the run on GitHub if it is not what its sources make. Where v2 must differ inside a shared part, v1's text asks `VRE.v2`.
 1. **v1 only grows.** Add to it; never change what an existing part does or returns. A change that would is a new folder.
+   Approved exceptions (the owner, 30 Nov 2026: "I approve the changes"): 1.16.0, the host's hands part gives the two-hand finder when a page asks for two hands; 1.16.2, setGestures remembers a request made while busy and does it after, instead of dropping it. Both stay as they are; this approval covers those two only.
 2. **Run the quick set; GitHub runs the rest (30 Nov 2026, the owner: "reduce the number of checks to the most important").**
    Before a push: `node tests/quick.test.cjs` (about thirty checks in under a minute: the files parse, v2 is what its
    sources make, the home starts, tiles open and close by hand and by resting, nothing opens by itself, every window
