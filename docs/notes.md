@@ -1142,3 +1142,21 @@ Checks (eleven, the helper's): Sky to begin with and nothing changed; the button
 Cost on the phone: not known. It is one more full-screen pass for each eye while it shows, in place of the Sky's texture lookup. The report says which scene is in use; pictures a second with and without is the measure.
 
 Grade: 87% (asked 18 of 20; safe 20; smooth 12 of 15: unmeasured on the phone, off unless chosen; body 10; owner 9; clear 10; rules 5; house 3 of 10).
+
+## 30 Nov 2026: 2.46.0, the wall of panels
+
+The owner's picture: an older headset's home as a wall of panels in a room (recent things, things to explore, a list at the side, a bar of sections beneath). "could we make it like this"; then "yes go ahead with the wall layout". Ours is our own arrangement of the same idea: panels of glass on a curve, a place for what you did last, the rest by kind, a bar below.
+
+Product engineer: a second way of setting out, beside the first, behind one button (Layout: Rows or Wall), Rows to begin with. The measure: the report's "Layout:" line and which one the owner leaves on.
+
+Built as its own part (17-wall.js), working on the home through a small kit the home now offers (put a tile, draw a tile's card, the outline, sizes, the pointer, open an app). The wall makes no tiles of its own but one: Continue. It moves the home's tiles to their places on the wall at nine tenths size, hides the rows' headings, shows its slabs and headings, and locks carrying; set(false) puts each tile back by the rows' own slot() and scale 1. Five columns centred on straight ahead (77.9 degrees wide in all: Continue; Games two; Tools two), two rows either side of level, and the bar 18.6 degrees down. A group with more than four tiles would have its extra ones out of sight on the wall: to be given a second page when that day comes.
+
+First try and what was wrong with it, seen in the rig's picture: four panels with the home's three as small tiles one above another at the right: the names were 1.4 degrees, the heading "CONTINUE" was cut off, and the wall was 90 degrees wide. Now a bar beneath, all tiles one size, and a heading too long for its panel is set smaller.
+
+Known and left: on the wall a tile's name is 1.4 degrees tall in Studio and 1.9 in Glass, under the 2.3 the rows keep to. Larger cards with larger names, and pictures on the games' cards, are the next step if the owner likes the wall.
+
+Continue: the home tells the wall of every app opened (onOpen), bar Settings and Recenter; kept as vrHomeRecent; with nothing kept, the first game. Its tile is a tile like the others (same card, same outline, same pick). The clock is read every twenty seconds while the wall is up and drawn only when the minute or the style has changed.
+
+Checks: rows to begin with; the button, the kept choice; all eleven tiles there at 0.9; games and tools two by two, the bar's three at -14.6, 0, 14.6 and well below; nothing under straight ahead; headings swapped; carrying locked; Continue shows a game, then Paint once Paint is opened, kept, and opens it; Recenter does not count; back to Rows every tile's place and size is as it was to the last figure. With the putting-back taken out, that check and three later ones fail. 203 of 203; v1 untouched.
+
+Grade: 87% (asked 19 of 20; safe 19; smooth 14 of 15; body 10; owner 9; clear 7 of 10: names small on the wall; rules 5; house 4 of 10).

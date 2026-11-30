@@ -110,7 +110,8 @@
       return { yaw: (k - (inRow - 1) / 2) * STEP, pitch: TOP - r * ROW + ((rows - 1) * ROW) / 2 };
     };
     const put = (ic, yaw, pitch) => { ic.yaw = yaw; ic.pitch = pitch; ic.holder.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R, -Math.cos(yaw) * Math.cos(pitch) * R); ic.holder.lookAt(0, 0, 0); ic.holder.updateMatrixWorld(true); };
-    const api = { moves: 0 };
+    const api = { moves: 0, locked: false };
+    const openOne = (app) => { if (o.onOpen) o.onOpen(app); if (app.kind === 'page') { if (o.onPage) o.onPage(VRE.fromHome(app.url), app); else location.assign(VRE.fromHome(app.url)); } else if (o.onWindow) o.onWindow(app); }; /* (onOpen: told of every app opened, whichever kind: for "Continue") */
     o.apps.forEach((app, i) => {
       const { yaw, pitch } = slot(i);
       const m = new THREE.Mesh(TILE ? new THREE.PlaneGeometry(TW, TH) : new THREE.CircleGeometry(ICON, 48), new THREE.MeshBasicMaterial({ map: TILE ? card(app) : disc(app), transparent: true, depthTest: false, depthWrite: false }));
@@ -128,7 +129,7 @@
       g.add(holder);
       const t = o.pointer.add({ object: m, hw: TILE ? TW / 2 : ICON * 1.08, hh: TILE ? TH / 2 : ICON * 1.08, round: !TILE, kind: 'icon', pri: 1, app, on: {
         hover(on) { m.scale.setScalar(on ? (TILE ? (LIFT ? 1 : 1.03) : 1.16) : 1); if (TILE && LIFT) { m.position.z = on ? LIFT : 0; m.updateMatrixWorld(true); } if (rimM) { rimM.visible = on; rimM.scale.setScalar(on && !LIFT ? 1.03 : 1); rimM.position.z = on ? LIFT : 0; } m.material.color.setScalar(on || !TILE ? 1 : 0.92); label.material.opacity = on ? 1 : 0.8; },
-        select() { if (app.kind === 'page') { if (o.onPage) o.onPage(VRE.fromHome(app.url), app); else location.assign(VRE.fromHome(app.url)); } else if (o.onWindow) o.onWindow(app); },
+        select() { openOne(app); },
       } });
       label.material.opacity = 0.8;
       if (TILE) m.material.color.setScalar(0.92);
@@ -136,9 +137,10 @@
       icons.push(ic);
       if (MOVE) {
         let y0 = 0, p0 = 0;
-        t.on.dragStart = () => { y0 = ic.yaw; p0 = ic.pitch; m.renderOrder = 27; holder.scale.setScalar(1.12); }; // lifted a little, and drawn over the others
-        t.on.drag = (d) => put(ic, y0 + d.dyaw, Math.max(-55 * D, Math.min(55 * D, p0 + d.dpitch)));
+        t.on.dragStart = () => { if (api.locked) return; y0 = ic.yaw; p0 = ic.pitch; m.renderOrder = 27; holder.scale.setScalar(1.12); }; // lifted a little, and drawn over the others
+        t.on.drag = (d) => !api.locked && put(ic, y0 + d.dyaw, Math.max(-55 * D, Math.min(55 * D, p0 + d.dpitch)));
         t.on.dragEnd = () => {
+          if (api.locked) return;
           m.renderOrder = 25; holder.scale.setScalar(1);
           // the nearest place on the grid; whoever is there swaps with this one
           let best = ic.slot, bd = Infinity;
@@ -160,6 +162,7 @@
     Object.assign(api, { setLift(v) { icons.forEach((ic) => { if (ic.target.on.hover) ic.target.on.hover(false); }); LIFT = v || 0; return LIFT; }, get lift() { return LIFT; } });
     // the style was changed: every tile's picture is drawn again in it, and the outline with them
     api.restyle = () => { const old = rimTex; rimTex = null; icons.forEach((ic) => { if (!TILE) { const lb = ic.holder.children.find((ch) => ch.userData && ch.userData.c); if (lb) { lb.userData.last = ''; VRE.drawText(lb, [ic.app.name], { bg: false }); } return; } /* (a round icon's name is a sign beneath it: written again, in the lettering now in use) */ const was = ic.mesh.material.map; ic.mesh.material.map = card(ic.app); ic.mesh.material.needsUpdate = true; if (was) was.dispose(); if (ic.rim) { ic.rim.material.map = outlineTex(); ic.rim.material.needsUpdate = true; } }); if (old) old.dispose(); heads.forEach((h) => headDraw(h.mesh, h.label)); };
+    api.kit = { put, card, outline: outlineTex, TW, TH, STEP, ROW, TH_DEG: 10.5 * D, pointer: o.pointer, open: openOne }; /* (what another way of setting the tiles out needs: see 17-wall.js) */
     Object.assign(api, { group: g, icons, R, slot, show(on) { g.visible = on; }, order: () => icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name) });
     Object.defineProperty(api, 'shown', { get: () => g.visible });
     return api;
