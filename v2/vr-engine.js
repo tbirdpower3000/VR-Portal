@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.60.0', v2: true };
+  const VRE = { version: '2.61.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -856,25 +856,53 @@
   //   ht.L, ht.R -> { id, ok, u, v, vu, vv, t, i, lean, sure }   as a cursor, with how sure it is of its name (-1 to 1)
   //   ht.at(ht.R, now, out) -> [u, v] now            ht.who(i) -> 'L' | 'R' | '' for hand i of the last look
   //   ht.reset()                                     ht.looks, ht.both, ht.swaps
+  // Grading itself (1.19.0; the owner: "can we have the aim bot grade itself to improve accuracy"). Asked for with
+  // { learn: true }; without it nothing here runs and the tracks behave exactly as in 1.18.0. Every look is also a
+  // test the tracker can mark for itself, because the next sighting is the answer:
+  //   where the hand would be   Before a track takes a new sighting it has already said where it expected the hand
+  //                             (carried forward at its full speed, at half, or not at all). The miss of each is
+  //                             kept as a running figure and the best of the three is the one used from then on:
+  //                             full speed for a hand that sweeps, none for a hand that only trembles.
+  //   which hand it is          Each clue is marked against the other two whenever they are plain. A clue that is
+  //                             right most of the time keeps its weight; one that is no better than a coin loses
+  //                             most of it; and if the hand finder's label is steadily the opposite of the arm and
+  //                             the side, its sense is turned round (some cameras and browsers give it mirrored).
+  //   ht.grade() -> { score (0 to 100), looks, miss (of the picture's width), carry (1, 0.5 or 0), clues: { lean,
+  //                   label, side } each the share of looks it was right, turned (the label's sense was turned) }
+  //   ht.learned() -> what it has learnt, to keep; VRE.handTracks({ learn: true, learned }) starts from it
   VRE.handTracks = function (o) {
     o = o || {};
     const PT = o.point == null ? 9 : o.point, LIVE = o.live || 400, CARRY = o.carry == null ? 0.08 : o.carry, GATE = o.gate || 0.28, SWAP_MS = o.swapMs || 500, FLIP = o.mirrored ? -1 : 1;
     const cl = (x, a, b) => Math.max(a, Math.min(b, x));
     const mk = (id) => ({ id, ok: false, u: 0.5, v: 0.5, vu: 0, vv: 0, t: -1e9, i: -1, lean: 0, says: 0, sure: 0, wrong: 0, fed: -1 });
     const T = { L: mk('L'), R: mk('R'), looks: 0, both: 0, swaps: 0 };
+    // what it has learnt by marking itself (only with { learn: true }): the three ways of carrying a track forward
+    // and the miss of each; each clue's share of looks it was right, and how many were marked; the label's sense
+    const LEARN = !!o.learn, BASE = { lean: 0.45, label: 0.35, side: 0.2 }, CARRIES = [1, 0.5, 0];
+    const G = { miss: [0.02, 0.02, 0.02], best: 0, n: 0, right: { lean: 0.75, label: 0.75, side: 0.75 }, seen: { lean: 0, label: 0, side: 0 }, turn: 1 };
+    if (LEARN && o.learned && typeof o.learned === 'object') { const L = o.learned; if (Array.isArray(L.miss) && L.miss.length === 3 && L.miss.every((x) => x >= 0 && x < 1)) { G.miss = L.miss.slice(); G.best = G.miss.indexOf(Math.min.apply(null, G.miss)); } ['lean', 'label', 'side'].forEach((k) => { if (L.right && L.right[k] >= 0 && L.right[k] <= 1) G.right[k] = L.right[k]; if (L.seen && L.seen[k] >= 0) G.seen[k] = Math.min(400, L.seen[k]); }); if (L.turn === -1) G.turn = -1; if (L.n >= 0) G.n = L.n; }
+    const weight = (k) => (!LEARN || G.seen[k] < 40 ? BASE[k] : BASE[k] * (0.25 + 0.75 * cl((G.right[k] - 0.5) * 2.5, 0, 1))); /* (not until forty looks have been marked; a clue right three looks in four or less has lost most of its say) */
+    const mark = (k, own, rest) => { if (Math.abs(rest) < 0.5 || Math.abs(own) < 0.2) return; G.right[k] += ((own * rest > 0 ? 1 : 0) - G.right[k]) * 0.04; G.seen[k]++; }; /* (marked only when the other clues are plain) */
     // how much a sighting looks like a right hand (1) or a left (-1): the clues there are, weighed
     const clue = (h, u, label) => {
-      let sum = 0.2 * cl((u - 0.5) / 0.25, -1, 1) * FLIP, w = 0.2;
-      if (h[0] && h[9]) { sum += 0.45 * cl((h[0].x - h[9].x) / 0.08, -1, 1) * FLIP; w += 0.45; }
-      const c = label && (label[0] || label), name = c && (c.categoryName || c.label);
-      if (name === 'Left' || name === 'Right') { sum += 0.35 * (name === 'Left' ? 1 : -1) * FLIP * cl(c.score == null ? 1 : c.score, 0, 1); w += 0.35; }
+      const side = cl((u - 0.5) / 0.25, -1, 1) * FLIP, lean = h[0] && h[9] ? cl((h[0].x - h[9].x) / 0.08, -1, 1) * FLIP : null;
+      const c = label && (label[0] || label), name = c && (c.categoryName || c.label), lab = name === 'Left' || name === 'Right' ? (name === 'Left' ? 1 : -1) * FLIP * cl(c.score == null ? 1 : c.score, 0, 1) : null;
+      if (LEARN) {
+        if (lean != null && lab != null) mark('side', side, (BASE.lean * lean + BASE.label * lab * G.turn) / (BASE.lean + BASE.label));
+        if (lab != null) mark('lean', lean == null ? 0 : lean, (BASE.label * lab * G.turn + BASE.side * side) / (BASE.label + BASE.side));
+        if (lab != null && lean != null) { mark('label', lab * G.turn, (BASE.lean * lean + BASE.side * side) / (BASE.lean + BASE.side)); if (G.seen.label >= 40 && G.right.label < 0.3) { G.turn = -G.turn; G.right.label = 1 - G.right.label; G.turned = (G.turned || 0) + 1; } } /* (steadily the opposite of the arm and the side together: its sense is turned round) */
+      }
+      let sum = weight('side') * side, w = weight('side');
+      if (lean != null) { sum += weight('lean') * lean; w += weight('lean'); }
+      if (lab != null) { sum += weight('label') * lab * (LEARN ? G.turn : 1); w += weight('label'); }
       return sum / w;
     };
     const spot = [0, 0];
-    T.at = (c, now, out) => { const a = Math.min(CARRY, Math.max(0, (now - c.t) / 1000)); out = out || [0, 0]; out[0] = cl(c.u + c.vu * a, 0, 1); out[1] = cl(c.v + c.vv * a, 0, 1); return out; };
+    T.at = (c, now, out) => { const a = Math.min(CARRY, Math.max(0, (now - c.t) / 1000)) * (LEARN ? CARRIES[G.best] : 1); out = out || [0, 0]; out[0] = cl(c.u + c.vu * a, 0, 1); out[1] = cl(c.v + c.vv * a, 0, 1); return out; };
     const far = (c, p, now) => { T.at(c, now, spot); return Math.hypot(spot[0] - p.u, spot[1] - p.v); };
     const put = (c, p, now) => {
       const ds = (now - c.t) / 1000, fresh = now - c.t >= LIVE;
+      if (LEARN && !fresh && ds > 0.005 && ds < 0.15) { for (let k = 0; k < 3; k++) { const e = Math.hypot(c.u + c.vu * ds * CARRIES[k] - p.u, c.v + c.vv * ds * CARRIES[k] - p.v); G.miss[k] += (e - G.miss[k]) * 0.05; } G.n++; let b = G.best; for (let k = 0; k < 3; k++) if (G.miss[k] < G.miss[b] * 0.92) b = k; G.best = b; } /* (the answer to the last guess: where the hand really was. Another way of carrying takes over only when it is clearly better.) */
       if (!fresh && ds > 0 && ds < 0.2) { c.vu += ((p.u - c.u) / ds - c.vu) * 0.5; c.vv += ((p.v - c.v) / ds - c.vv) * 0.5; } else c.vu = c.vv = 0;
       c.says = fresh ? p.e : c.says + (p.e - c.says) * 0.25; if (fresh) c.wrong = 0;
       c.ok = true; c.u = p.u; c.v = p.v; c.t = now; c.fed = now; c.i = p.i; c.lean = p.lean;
@@ -906,6 +934,9 @@
       return T;
     };
     T.who = (i) => (T.L.ok && T.L.i === i ? 'L' : T.R.ok && T.R.i === i ? 'R' : '');
+    T.grade = () => { const ks = ['lean', 'label', 'side'].filter((k) => G.seen[k] >= 10), share = ks.length ? ks.reduce((s, k) => s + Math.max(G.right[k], 0.5), 0) / ks.length : 0.75, miss = G.miss[G.best];
+      return { score: Math.round(100 * (0.5 * (1 - Math.min(1, miss / 0.04)) + 0.5 * cl((share - 0.5) * 2, 0, 1))), looks: G.n, miss: +miss.toFixed(4), carry: CARRIES[G.best], clues: { lean: +G.right.lean.toFixed(2), label: +G.right.label.toFixed(2), side: +G.right.side.toFixed(2) }, marked: Object.assign({}, G.seen), turned: G.turn < 0, learning: LEARN }; };
+    T.learned = () => ({ miss: G.miss.map((x) => +x.toFixed(5)), right: Object.assign({}, G.right), seen: Object.assign({}, G.seen), turn: G.turn, n: G.n });
     T.reset = () => { [T.L, T.R].forEach((c) => { c.ok = false; c.t = -1e9; c.vu = c.vv = 0; c.says = 0; c.wrong = 0; c.sure = 0; }); };
     return T;
   };
@@ -4425,7 +4456,7 @@
       W.front = ids[((Math.round(W.to) % n) + n) % n];
       cues.forEach((c) => { c.m.visible = n > 1 && !W.moving; }); if (!W.moving) cueDraw();
     };
-    W.roll = (by) => { if (!W.on) return W.to; W.to += by > 0 ? 1 : -1; W.rolls++; return W.to; };
+    W.roll = (by) => { if (!W.on) return W.to; W.to += by > 0 ? 1 : -1; W.rolls++; lay(); return W.to; }; /* (set out again at once, so picking is off from the instant it starts to roll, not from the next picture) */
     let at = 0, since = 0, next = 0;
     W.update = (now, dt, pitch, live) => {
       if (!W.on) return;

@@ -164,7 +164,7 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     const out = { has: !!W, start: W.on }; L.wall = false; L.wheel = true; L.apply(); await wait(300);
     out.up = Object.assign({ on: W.on, locked: H.locked }, state());
     await wait(900); out.still = W.rolls; /* (looking level: it does not roll by itself) */
-    K.sh.head.test.look(0, -(W.edge * deg + 4)); await wait(250); out.early = W.rolls; await wait(450); out.one = W.rolls; out.during = W.ids.map((id) => rowOf(id).filter((i) => !i.target.off).length).join(); /* (looking at the row below: after about half a second, one row) */
+    K.sh.head.test.look(0, -(W.edge * deg + 4)); await wait(250); out.early = W.rolls; for (let k = 0; k < 60 && W.rolls === 0; k++) await wait(16); out.one = W.rolls; out.during = W.ids.map((id) => rowOf(id).filter((i) => !i.target.off).length).join(); /* (read at the instant it starts to roll: a fast machine finishes the roll within a few pictures) */ /* (looking at the row below: after about half a second, one row) */
     K.sh.head.test.look(0, 0); await wait(900); out.down = state(); out.rollsDown = W.rolls;
     K.sh.head.test.look(0, W.edge * deg + 4); await wait(1700); out.twoUp = W.rolls - out.rollsDown; K.sh.head.test.look(0, 0); await wait(900); out.up2 = state(); /* (held on the row above: one row, and then another) */
     K.APPS.settings(); await wait(400); const r0 = W.rolls; K.sh.head.test.look(0, W.edge * deg + 4); await wait(900); out.behindWindow = W.rolls - r0; K.wins.closeAll(); K.sh.head.test.look(0, 0); await wait(300);

@@ -92,4 +92,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 1.18.0 and 2.59.0: VRE.handTracks (each hand followed and named left or right by arm lean, finder label and side); the home's drawn hand shows which. Zombie Siege to use it next (engine first)
 - 2026-11-30: Zombie Siege VR 1.2.3 pushed: one gun held by an arm, followed by VRE.handTracks; GitHub green
 - 2026-11-30: 2.60.0: the tile wheel (VRE.wheel, part 25), one section of larger tiles at a time, rolled by looking
+- 2026-11-30: 1.19.0 and 2.61.0: hand tracks grade themselves (learn: carry, clue weights, label sense), kept as vrHandLearn
 

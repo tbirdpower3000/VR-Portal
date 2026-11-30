@@ -39,7 +39,7 @@
       W.front = ids[((Math.round(W.to) % n) + n) % n];
       cues.forEach((c) => { c.m.visible = n > 1 && !W.moving; }); if (!W.moving) cueDraw();
     };
-    W.roll = (by) => { if (!W.on) return W.to; W.to += by > 0 ? 1 : -1; W.rolls++; return W.to; };
+    W.roll = (by) => { if (!W.on) return W.to; W.to += by > 0 ? 1 : -1; W.rolls++; lay(); return W.to; }; /* (set out again at once, so picking is off from the instant it starts to roll, not from the next picture) */
     let at = 0, since = 0, next = 0;
     W.update = (now, dt, pitch, live) => {
       if (!W.on) return;

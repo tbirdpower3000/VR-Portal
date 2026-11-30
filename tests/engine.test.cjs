@@ -103,6 +103,26 @@ const server = http.createServer((req, res) => {
       const T6 = VRE.handTracks({ mirrored: true }); T6.feed([hand(0.3, 0.5, 0.1)], 0, [[{ categoryName: 'Left', score: 0.9 }]]);
       ok('hand tracks: through a front camera (a mirror) every clue is read the other way round', T6.L.ok && !T6.R.ok, JSON.stringify([T6.L.ok, T6.R.ok]));
     }
+    { // hand tracks grading themselves (1.19.0): only when asked, and they get better by it
+      const hand = (u, v, lean) => { const h = Array.from({ length: 21 }, () => ({ x: u, y: v })); h[9] = { x: u, y: v }; h[0] = { x: u + (lean || 0), y: v + 0.15 }; return h; };
+      const lab = (n) => [{ categoryName: n, score: 0.95 }];
+      // a camera that gives the labels the other way round from what is assumed: the right hand (on the right, its wrist to the right) is called "Right"
+      const A = VRE.handTracks({ learn: true }), B = VRE.handTracks(); let t = 0;
+      for (let k = 0; k < 120; k++) { t += 33; const two = [hand(0.3, 0.5, -0.1), hand(0.7, 0.5, 0.1)], names = [lab('Left'), lab('Right')]; A.feed(two, t, names); B.feed(two, t, names); }
+      const gA = A.grade(), A2 = VRE.handTracks({ learn: true, learned: A.learned() }), B2 = VRE.handTracks();
+      A2.feed([hand(0.5, 0.5, 0)], 0, [lab('Right')]); B2.feed([hand(0.5, 0.5, 0)], 0, [lab('Right')]); /* (afterwards, a hand with nothing to go on but its label) */
+      ok('hand tracks, grading themselves: where the hand finder\'s label is steadily the opposite of the arm and the side, its sense is turned round, and a hand then known only by its label is named rightly; what was learnt can be kept and started from; without learning, it is named as before', gA.turned === true && gA.clues.label > 0.7 && A.swaps === 0 && A2.R.ok && !A2.L.ok && A2.grade().turned === true && B2.L.ok && !B2.R.ok && B.grade().turned === false && B.grade().learning === false, JSON.stringify([gA, A2.R.ok, B2.L.ok]));
+      // carrying forward: a hand that sweeps is best carried at its full speed; a hand that only trembles is best not carried at all
+      const S = VRE.handTracks({ learn: true }); let q = 0; for (let k = 0; k < 80; k++) { q += 33; S.feed([hand(0.1 + 0.008 * k, 0.5, 0.1)], q); }
+      const J = VRE.handTracks({ learn: true }); q = 0; for (let k = 0; k < 80; k++) { q += 33; J.feed([hand(0.6 + (k % 2 ? 0.006 : -0.006), 0.5, 0.1)], q); }
+      const gs = S.grade(), gj = J.grade(), stillAt = J.at(J.R, q + 40, [0, 0])[0], N = VRE.handTracks(); q = 0; for (let k = 0; k < 80; k++) { q += 33; N.feed([hand(0.6 + (k % 2 ? 0.006 : -0.006), 0.5, 0.1)], q); } const carried = Math.abs(N.at(N.R, q + 40, [0, 0])[0] - N.R.u);
+      ok('hand tracks, grading themselves: each look marks the last guess of where the hand would be; a sweeping hand is found to be best carried at full speed, a trembling one not at all (so its place holds still, where without learning it is thrown about), and the grade says how far off the guesses are', gs.carry === 1 && gs.miss < 0.004 && gj.carry === 0 && Math.abs(stillAt - J.R.u) < 1e-9 && carried > 0.004 && gs.score > gj.score && gs.looks >= 70, JSON.stringify([gs, gj, stillAt, carried]));
+      // a clue that is no better than a coin loses its say: the label here is right or wrong at random, the arm is plain
+      const R2 = VRE.handTracks({ learn: true }); let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); q = 0;
+      for (let k = 0; k < 300; k++) { q += 33; R2.feed([hand(0.3, 0.5, -0.1), hand(0.7, 0.5, 0.1)], q, [lab(rnd() < 0.5 ? 'Left' : 'Right'), lab(rnd() < 0.5 ? 'Left' : 'Right')]); }
+      const gr = R2.grade(); const R3 = VRE.handTracks({ learn: true, learned: R2.learned() }); R3.feed([hand(0.45, 0.5, 0.05)], 0, [lab('Right')]); const U = VRE.handTracks(); U.feed([hand(0.45, 0.5, 0.05)], 0, [lab('Right')]);
+      ok('hand tracks, grading themselves: a clue found to be right no more often than a coin (here the label) loses most of its say, so a hand whose arm leans a little to the right is named the right hand against a wrong label, where without learning the label wins; the two hands were never swapped meanwhile', gr.clues.label < 0.65 && gr.clues.lean > 0.5 && R2.swaps === 0 && R3.R.ok && U.L.ok, JSON.stringify([gr, R3.R.ok, U.L.ok]));
+    }
     { // a hand shape, held (1.13.0)
       const got = [], H = VRE.gestureHold({ ms: 600, onGesture: (n) => got.push(n) });
       const r = [H.feed('Thumb_Up', 0.9, 0), H.feed('Thumb_Up', 0.9, 300), H.feed('Thumb_Up', 0.9, 590)], first = got.length;
