@@ -1290,3 +1290,13 @@ Guesses, said in the changelog and in each part's words: which claw plate is foo
 Checks: full set 232 of 232 (one new: what stands on what, by the pieces' boxes), quick 28 of 28. The new check reads a model that did not exist before it; with the model's line out of the list the check before it (the list of six) fails.
 
 Grade: 86% (asked 17 of 20: put together and corrected once by the owner; sixteen pieces unplaced and the joints not from CAD; safe 20; smooth unchanged; owner 10; clear 8 of 10; rules 5; house 10; phone lines at half).
+
+## 2.51.2 (30 Nov 2026): the assembled microscope corrected from a second photograph
+
+The owner sent a view down the columns "to fix the vr view" and said the rail is 343 mm; also two photographs of the bought microscope (a 4.3 inch LCD unit marked DM2) and one, too dark to read, of a motor. Read from the new view: the top plate is K9 (rectangular, bosses both sides, a square post with two holes), turned over so the post hangs down; a steel rail runs from the post down between the columns; the arm is low, on a block at the rail's foot, flat face up (the round recess shows on top, which agrees with the owner's "upside down").
+
+build.cjs: top is now part-09 flipped (its upper bosses in the tube tops, 346 to 354; plate 354 to 366; bosses showing to 374; post down to 302). A rail part (a box 12 by 343 by 8, said to be a stand-in). ARM_Z 90, the carriage at 112. The microscope stand-in is a screen block on the arm, a barrel through the hole, a silver ring and a clear tip, 20 mm clear of the desk.
+
+Online: no listing found under "DM2"; four equivalent 4.3 inch units given with links. The motor's label could not be read: a NEMA 17 by its shape only; asked for a clearer picture.
+
+Checks: full set, quick set. Grade: 87% (asked 18 of 20: three things put right from the photograph; fifteen pieces unplaced; safe 20; owner 10; clear 8 of 10; rules 5; house 10; phone lines at half).

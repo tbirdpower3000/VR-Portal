@@ -71,14 +71,14 @@
   },
   {
    "id": "top",
-   "name": "Forked top plate",
+   "name": "Top plate with rail post",
    "colour": "#5f7fa3",
    "move": [
     0,
     110,
     0
    ],
-   "about": "Turned over, its bosses go down into the tops of the columns and hold them the right distance apart.",
+   "about": "Its bosses go down into the tops of the columns and hold them the right distance apart. The square post hanging from it carries the rail.",
    "spec": "",
    "shapes": [
     {
@@ -92,15 +92,41 @@
    ]
   },
   {
+   "id": "rail",
+   "name": "Linear rail, 343 mm (bought part)",
+   "colour": "#b8bec6",
+   "move": [
+    0,
+    40,
+    -110
+   ],
+   "about": "A stand-in shape, not a print: the steel rail the carriage slides on, from the top plate's post down between the columns.",
+   "spec": "not printed; 343 mm long",
+   "shapes": [
+    {
+     "box": [
+      12,
+      343,
+      8
+     ],
+     "at": [
+      0,
+      182.5,
+      11.5
+     ]
+    }
+   ]
+  },
+  {
    "id": "carriage",
    "name": "Carriage block",
    "colour": "#c2703a",
    "move": [
     0,
     0,
-    -100
+    90
    ],
-   "about": "Rides up and down between the columns and carries the arm. Its height here is a guess: it is the part that moves.",
+   "about": "Rides up and down the rail between the columns and carries the arm. Shown low, as in the owner's photograph: it is the part that moves.",
    "spec": "",
    "shapes": [
     {
@@ -119,10 +145,10 @@
    "colour": "#c2703a",
    "move": [
     0,
-    30,
-    130
+    0,
+    200
    ],
-   "about": "Reaches forward from the carriage. The microscope sits in the square hole at its tip.",
+   "about": "Reaches forward from the carriage, flat face up. The microscope sits in the square hole at its tip.",
    "spec": "",
    "shapes": [
     {
@@ -138,38 +164,75 @@
   {
    "id": "scope",
    "name": "Digital microscope (bought part)",
-   "colour": "#333a44",
+   "colour": "#22262c",
    "move": [
     0,
-    -30,
-    240
+    60,
+    300
    ],
-   "about": "A stand-in shape, not a print: the USB microscope the arm holds, looking down at the sample.",
+   "about": "A stand-in shape, not a print: the 4.3 inch LCD microscope the arm holds. Its screen sits on the arm, its barrel goes down through the square hole to look at the sample.",
    "spec": "not printed",
    "shapes": [
     {
-     "cylinder": [
-      16,
-      115
+     "box": [
+      105,
+      20,
+      78
      ],
      "at": [
       0,
       145,
-      194.0030975341797
+      216.5030975341797
+     ]
+    },
+    {
+     "box": [
+      88,
+      1,
+      52
+     ],
+     "at": [
+      0,
+      155.5,
+      210.5030975341797
+     ],
+     "colour": "#0b0d10"
+    },
+    {
+     "cylinder": [
+      16,
+      95
+     ],
+     "at": [
+      0,
+      87.5,
+      216.5030975341797
      ]
     },
     {
      "cylinder": [
-      19,
+      17.5,
       22
      ],
      "at": [
       0,
-      80,
-      194.0030975341797
+      77,
+      216.5030975341797
      ],
-     "colour": "#9fb4cc",
-     "opacity": 0.55
+     "colour": "#b8bec6"
+    },
+    {
+     "cylinder": [
+      15,
+      20
+     ],
+     "at": [
+      0,
+      30,
+      216.5030975341797
+     ],
+     "colour": "#cfe3f5",
+     "opacity": 0.5
     }
    ]
   }
