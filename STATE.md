@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.53.0, v1 engine 1.17.0. Fourteen tiles: five games, six tools, three of the home's own.
+- Home and v2 engine 2.54.0, v1 engine 1.17.0. Fourteen tiles: five games, six tools, three of the home's own.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
 - Before a push: grade (85%), commit, `node .claude/skills/ship-gate/prepush.cjs`, push alone, read GitHub.
 - Other agents push to this repository. Fetch first.
@@ -24,7 +24,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Gestures | Settings > Gestures | are hand shapes read rightly, lights on | 2026-11-29 | waiting | |
 | Two hands | Settings > Two hands | does the second hand stay found | 2026-11-29 | tune | both hands paint; the second kept dropping out; drawing too jumpy or too big (2026-11-29) |
 | Finger brush | Settings > Finger brush | steadier than the hand brush? | 2026-11-29 | waiting | |
-| Window handles | any window | can a window be moved and sized by pinch | 2026-11-29 | unclear | "I haven't figured how to use the pinch controls" (2026-11-29) |
+| Window handles | any window | can a window be moved and sized by pinch (2.54.0: now by moving the hand too) | 2026-11-29 | unclear | "I haven't figured how to use the pinch controls" (2026-11-29) |
 | Objects | Objects tile | does it name things in the room | 2026-11-29 | waiting | |
 | 3D viewer | 3D viewer tile | easy to turn; words big enough; Front really front | 2026-11-30 | waiting | |
 | Robotic microscope models | 3D viewer > Model | is each piece right; does the tray of 22 slow the picture | 2026-11-30 | waiting | |
@@ -33,6 +33,9 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Sky viewer 0.4.0 | Sky tile | constellations only where you look | 2026-11-30 | waiting | |
 | XR and LiDAR probe | xr.html in an XR browser | what the browser offers; paste its report | 2026-11-30 | waiting | |
 | Microscope, assembled | 3D viewer > Model (the sixth) | is each piece where it belongs; which unplaced pieces go where | 2026-11-30 | waiting |  |
+| Moving by hand (2.54.0) | any window's bar or corner; a model in the 3D viewer | pinch, move the hand low: does the window follow; does the corner size it; is Hand move (Tuning) too much or too little | 2026-11-30 | waiting |  |
+| Rest to pick switch (2.54.0) | Settings > Rest to pick | with it off, does nothing open by itself; is a pinch or the button enough | 2026-11-30 | waiting |  |
+| Paint in a scene (2.54.0) | Surroundings > a scene, then Paint | the sheet shows | 2026-11-30 | waiting |  |
 | Slow turn onto a tile (2.53.0) | no hand in view; turn slowly onto a tile and rest | does a slow turn open it; does a still head open nothing by itself | 2026-11-30 | waiting |  |
 | Tuning window | Settings > Tuning | can a slider be set by head; which values feel right (they show in the report) | 2026-11-30 | waiting |  |
 
@@ -72,3 +75,4 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.51.5: rail and its carriage in the block's stepped slot, as the owner said
 - 2026-11-30: 2.52.0: Tuning window (builder bot) and nine faults from an independent review (QC bot) put right; both merged and checked together
 - 2026-11-30: 2.53.0 / v1 1.17.0: three faults from an independent review: slow turn onto a tile counts (sway still not), Objects and Bird tracker share one recogniser, 3D viewer cannot get stuck opening
+- 2026-11-30: 2.54.0: a pinch held on a window, its corner, a tile or a model now moves with the hand (Hand move in Tuning); Paint's sheet drawn after the scene, so it shows in Sky, Waves and Hangar; a Rest to pick switch in Settings

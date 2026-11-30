@@ -231,7 +231,7 @@
       if (S.hands && !S.handsOff) { lookForHand(now); if (hand.seen && now - hand.t > 500) { hand.seen = false; hand.pinch = pinch.feed(null); } }
       else if (hand.seen || hand.pinch) { hand.seen = false; hand.pinch = pinch.feed(null); }
       if (S.counting) VRE.drawText(noteM, ['Put the phone in the viewer', 'Starting in ' + Math.max(1, Math.ceil((S.count - now) / 1000))]);
-      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch && !two.hold, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
+      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch && !two.hold, seen: hand.seen, at: hand.at }); /* (at: so a thing held by a pinch can be moved by the hand: 2.54.0) */ if (noteM.visible && now > noteUntil) noteM.visible = false; }
       if (sound.listen) sound.listen();
       if (o.onFrame) o.onFrame(now, Math.min(0.1, gap / 1000), sh);
       const w = S.w, h = S.h;

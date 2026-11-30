@@ -1,6 +1,6 @@
   // ---------- floating windows ----------
   // A window is a flat panel of frosted glass about a metre and a half away, drawn from a canvas. Under it is a bar:
-  // pinch the bar and turn your head, and the window goes with you, keeping its distance and turning to face you.
+  // pinch the bar and move your hand (or turn your head), and the window goes with it, keeping its distance and turning to face you.
   // Beside the bar, a dot closes it and a corner makes it larger or smaller. Windows stay where they are put while your
   // head turns; they are never fixed to your head. (They cannot stay behind as you walk: the phone cannot tell.)
   // At most four are open; opening a fifth closes the one used longest ago. Where each was left is remembered.
@@ -144,11 +144,11 @@
         let y0 = 0, p0 = 0, s0 = 1;
         // the patches that can be picked are larger than what is drawn, so each covers 3 degrees or more
         w.targets.push(pointer.add({ object: bar, hw: 0.23, hh: 0.055, kind: 'bar', pri: 2, win: w, on: {
-          hover: lit(bar, ['Move', 'pinch, turn your head, let go']), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
+          hover: lit(bar, ['Move', 'pinch, move your hand, let go']), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
           drag(d) { w.yaw = y0 + d.dyaw; w.pitch = Math.max(-50 * D, Math.min(50 * D, p0 + d.dpitch)); place(w); }, dragEnd: save } }));
         w.targets.push(pointer.add({ object: dotM, hw: 0.06, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM, ['Close', 'pinch']), select() { close(w); } } }));
         w.targets.push(pointer.add({ object: corner, hw: 0.065, hh: 0.065, kind: 'size', pri: 2, win: w, on: {
-          hover: lit(corner, ['Size', 'pinch, turn your head, let go']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
+          hover: lit(corner, ['Size', 'pinch; right or down to grow']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
         w.targets.push(pointer.add({ object: panel, hw: ww / 2, hh: hh / 2, kind: 'panel', win: w, dwell: true, on: {
           zone(hit) { const sp = spotAt(w, hit); return sp ? 's' + (w.spec.spots || []).indexOf(sp) : ''; }, /* (each switch or button is its own place to rest the ring on) */
           hover(on) { if (!on && w.hot) { w.hot = null; paint(w); } },

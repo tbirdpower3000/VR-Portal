@@ -49,7 +49,7 @@
     <li><b>Pick</b> in any of three ways: press the viewer's button; or rest the ring on a thing for a second; or pinch thumb to index finger with your hand held out where the rear camera can see it (the ring turns blue when it does). A hand down by your waist is out of the camera's sight.</li>
     <li><b>Hands on/off</b> (a tile in the room) switches hand control off here at home, which makes the picture smoother; the button and resting the ring still pick. The games keep their hand control either way.</li>
     <li><b>Move the tiles about:</b> pinch a tile, turn your head to carry it, and let go; it swaps places with the tile it is dropped on. The order is remembered. (This needs the pinch, so your hand held out where the camera sees it.)</li>
-    <li><b>Pinch a window's bar and turn your head</b> to move it. The dot closes it; the corner sizes it. While a window is open the icons step aside; the <b>Home</b> icon, low down, brings them back.</li>
+    <li><b>Pinch a window's bar and move your hand</b> (or turn your head) to move it. The dot closes it; the corner sizes it. While a window is open the icons step aside; the <b>Home</b> icon, low down, brings them back.</li>
     <li><b>Pinch and hold on empty space</b> for a second (or pick Recenter) to bring everything back to the front.</li>
     <li><b>Surroundings</b> has the dial: your room, your room dimmed, or a sky.</li>
   </ul>
@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.53.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.54.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -101,6 +101,7 @@
       'Room measure: ' + (ROOM.pts.length ? ROOM.pts.length + ' corners at ' + ROOM.pts.map((q) => q.d.toFixed(1)).join(', ') + ' m, eye height ' + ROOM.h.toFixed(2) + ' m' : 'no corners marked'),
       'Objects: ' + (THINGS.looks || THINGS.map.length ? THINGS_LOG.scans + ' scans, ' + THINGS.looks + ' looks, the last took ' + Math.round(THINGS.ms) + ' ms; remembered: ' + (THINGS.all().map((m) => m.name + ' x' + m.n).join(', ') || 'nothing') : THINGS.err ? 'could not start: ' + THINGS.err : 'not used'),
       'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
+      'Rest to pick: ' + (sh && sh.pointer.dwell() ? 'on' : 'off'),
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
       'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
@@ -189,6 +190,7 @@
         status: BT('set11', 1, 4, 'Status', () => APPS.status()),
         about: BT('set02', 0, 5, 'About', () => APPS.about()),
         layout: BT('set15', 1, 5, () => 'Layout: ' + (LAYOUT.wall ? 'Wall' : 'Rows'), () => { LAYOUT.wall = !LAYOUT.wall; VRE.store.set('vrHomeLayout', LAYOUT.wall ? 'wall' : 'rows'); LAYOUT.apply(); }), /* (the tiles in rows by group, or as a wall of panels; a thing to try) */
+        rest: SW('set17', 1, 6, 'Rest to pick', () => sh.pointer.dwell(), () => { const on = !sh.pointer.dwell(); sh.pointer.dwell(on); VRE.store.set('vrHomeRest', on); sh.note(on ? ['Rest to pick on', 'With no hand in view, rest the ring to pick'] : ['Rest to pick off', 'Pinch, or press the viewer button'], 2200); }), /* (2.54.0, the owner: "a button to turn off auto clicking"; beside Tuning, where its time is set) */
         tuning: BT('set16', 0, 6, 'Tuning', () => APPS.tuning()), /* (the numbers that set the feel, each on a slider: a window of its own) */
         floor: SW('set12', 0, 2, 'Floor lines', () => FLOOR.on, () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
         gest: SW('set13', 0, 1, 'Gestures', () => GEST.on, () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(again); }),
@@ -199,7 +201,7 @@
       };
       return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 1.07, /* (0.96 until the Tuning button: one more row) */ sections: ['Controls', 'Things to try', 'Look and about'],
         draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.7; x.font = VRE.type.font(600, 60); VRE.type.track(x, 0.08); x.textAlign = 'left'; x.textBaseline = 'middle'; ['Controls', 'Things to try', 'Look and about'].forEach((s, k) => x.fillText(s.toUpperCase(), 34, HEADY[k])); VRE.type.track(x, 0); x.globalAlpha = 1; /* (60 points: 2.3 degrees, the least that reads through the lenses) */ },
-        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning] }); },
+        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning, sp.rest] }); },
     // ---- Tuning: the numbers that set how the home feels, each on a slider ----
     // How long a rest takes to pick, how far the head must turn to count, how long a pinch is held before it carries,
     // how much arm the brush needs: the owner finds each by feel here, in one sitting, and the report says what they
@@ -207,9 +209,9 @@
     tuning: () => {
       if (wins.get('tuning')) return wins.get('tuning');
       const T = VRE.tune, one = (key) => T.list().find((d) => d.key === key);
-      const S = (d, k) => ({ id: 'tune-' + d.key, key: d.key, x: 40, y: 70 + 145 * k, w: 1020, h: 80, label: () => T.words(one(d.key)), value: () => (T.get(d.key) - d.min) / (d.max - d.min), slide(f) { T.set(d.key, d.min + f * (d.max - d.min)); TUNING.last = d.key; TUNING.moves++; } });
+      const S = (d, k) => ({ id: 'tune-' + d.key, key: d.key, x: 40, y: 70 + 110 * k, w: 1020, h: 80, label: () => T.words(one(d.key)), value: () => (T.get(d.key) - d.min) / (d.max - d.min), slide(f) { T.set(d.key, d.min + f * (d.max - d.min)); TUNING.last = d.key; TUNING.moves++; } });
       return wins.open({ id: 'tuning', title: 'Tuning', w: 1.1, h: 0.99, onClose() { setTimeout(tidy, 0); },
-        draw(x, W) { const d = TUNING.last ? one(TUNING.last) : null; wins.text(x, W, d ? [d.feel + ' Normal: ' + d.def + (d.unit ? ' ' + d.unit : '') + '.'] : ['Aim at a place on a line and pick it. What you set is kept on this phone.'], { px: 48, y: 600, x: 40, w: W - 80 }); },
+        draw(x, W) { const d = TUNING.last ? one(TUNING.last) : null; wins.text(x, W, d ? [d.feel + ' Normal: ' + d.def + (d.unit ? ' ' + d.unit : '') + '.'] : ['Aim at a place on a line and pick it. What you set is kept on this phone.'], { px: 48, y: 630, x: 40, w: W - 80 }); },
         spots: T.list().map(S).concat([{ id: 'tune-normal', x: 40, y: 790, w: 500, h: 96, label: 'Back to normal', select() { T.reset(); TUNING.last = ''; } }]) }); },
 
     // ---- Objects: what is where in the room ----
@@ -329,7 +331,7 @@
       return win; },
     // ---- 3D viewer: a model to look at in the round (the engine's VRE.viewer) ----
     // The model floats a little over a metre ahead; this window, below it, pulls it apart, steps through its parts
-    // and says what each is. Pinch on the model and turn your head to turn it.
+    // and says what each is. Pinch on the model and move your hand (or turn your head) to turn it.
     models: () => {
       if (wins.get('models')) return wins.get('models');
       if (!MODELS.v) MODELS.v = VRE.viewer({ scene: sh.scene, camera: sh.camera, pointer: sh.pointer });
@@ -536,6 +538,8 @@
       } });
     // the camera's view across: about 100 degrees for the widest lens, about 68 for the ordinary one
     pass = VRE.passthrough({ camera: sh.camera, scene: sh.scene, vid: sh.vid, across: 100, value: VRE.store.get('vrHomeSurround', 0.5) });
+    sh.pointer.handView = () => pass.view;
+    sh.pointer.dwell(VRE.store.get('vrHomeRest', true) !== false); /* (rest to pick: as it was left on this phone; on unless switched off) */ /* (2.54.0: what the camera's picture covers, so a move of the hand can move what a pinch holds) */
     wins = VRE.windows({ scene: sh.scene, camera: sh.camera, pointer: sh.pointer, sound: sh.sound, key: 'vrHomeWindows' });
     floor = VRE.floor({ scene: sh.scene }); floor.set(ROOM.h, ROOM.pts); /* (the floor's lines: your room if it has been measured, rings round you if not) */
     video.attach(sh, wins);

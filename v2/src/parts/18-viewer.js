@@ -165,7 +165,7 @@
         // its own light (only this has surfaces that take light), gone again when it closes
         V.lights = new THREE.Group(); V.lights.add(new THREE.HemisphereLight(0xffffff, 0x4a5868, 0.52)); const sun = new THREE.DirectionalLight(0xffffff, 0.42); /* (soft: brighter, and every colour washes out to white) */ sun.position.set(2, 4, 3); V.lights.add(sun);
         o.scene.add(V.lights); o.scene.add(root);
-        // a patch to take hold of: pinch on the model and turn your head, and it turns with you
+        // a patch to take hold of: pinch on the model and move your hand (or turn your head), and it turns with it
         const grab = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.5), new THREE.MeshBasicMaterial({ visible: false })); grab.position.copy(root.position); grab.lookAt(0, 0, 0); o.scene.add(grab); V.grab = grab;
         V.target = o.pointer.add({ object: grab, hw: 0.31, hh: 0.25, kind: 'model', pri: 0, dwell: false, on: {
           dragStart() { y0 = V.yaw; p0 = V.pitch; V.held = true; V.viewNow = ''; }, drag(d) { V.yaw = y0 + d.dyaw * 2.2; V.pitch = Math.max(-1.2, Math.min(1.2, p0 - d.dpitch * 2.2)); pose(); }, dragEnd() { V.held = false; V.turned++; } } });

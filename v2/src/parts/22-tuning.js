@@ -11,6 +11,7 @@
   //   VRE.tune.changed()       only those that are not at their normal value
   //   VRE.tune.line()          the same as a line of words for the report
   // Nothing kept means every number is its normal value, and the home behaves exactly as it did before this part.
+  // (2.54.0: and Hand move, how far a thing held by a pinch goes for a move of the hand.)
   // The normal values here are the constants in the parts that use them (03-pointer.js, 11-paint.js): a check holds
   // the two together. Kept under one name in the phone's storage, 'vrTune': { rest: 800, ... }, only what was changed.
   VRE.tune = (function () {
@@ -19,6 +20,7 @@
       { key: 'rest', name: 'Rest to pick', unit: 'ms', def: 1000, min: 600, max: 2000, step: 100, feel: 'Lower: a rest picks sooner, and more by accident. Higher: safer, and slower.' },
       { key: 'brought', name: 'Brought, not swayed', unit: 'degrees', def: 2.5, min: 1.5, max: 4, step: 0.25, feel: 'Lower: a small sway can open things. Higher: a slow, careful turn may not count.' },
       { key: 'hold', name: 'Hold to carry', unit: 'ms', def: 800, min: 400, max: 1500, step: 100, feel: 'Lower: a pinch becomes a hold sooner. Higher: a slow pinch is still a pick.' },
+      { key: 'move', name: 'Hand move', unit: 'times', def: 1.5, min: 0.5, max: 3, step: 0.25, feel: 'Lower: steadier and more exact. Higher: a small move of the hand goes further.' },
       { key: 'reach', name: 'Paint reach', unit: '', def: 0.85, min: 0.5, max: 1, step: 0.05, feel: 'Lower: less arm crosses the sheet, with more jitter. Higher: more arm, a steadier line.' },
     ];
     const by = {}; DEFS.forEach((d) => { by[d.key] = d; });

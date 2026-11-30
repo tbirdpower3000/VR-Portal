@@ -18,7 +18,7 @@
     const S = { on: false, mode: ['hand', 'both'].indexOf(store.get('vrPaintMode', 'head')) >= 0 ? store.get('vrPaintMode', 'head') : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0, aim: store.get('vrPaintAim', 'spread') === 'finger' ? 'finger' : 'spread' };
     const c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const x = c.getContext('2d'), tex = VRE.sharp(new THREE.CanvasTexture(c));
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: tex, transparent: false, depthTest: false, depthWrite: false }));
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })); /* (2.54.0: marked see-through, though it is not, so it is drawn after the scene behind: as solid, the Sky, Waves and Hangar were drawn over it and Paint seemed not to open) */
     mesh.renderOrder = 28;
     const dot = new THREE.Mesh(new THREE.RingGeometry(0.008, 0.013, 24), new THREE.MeshBasicMaterial({ color: 0xffb000, depthTest: false, depthWrite: false, transparent: true }));
     dot.renderOrder = 29; dot.visible = false;

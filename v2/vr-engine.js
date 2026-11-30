@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.53.0', v2: true };
+  const VRE = { version: '2.54.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1469,20 +1469,42 @@
   //   - A target is a flat patch on an object: half-width hw and half-height hh in the object's own units, or round.
   //   - The target is LOCKED when the pinch begins: the pick goes to what was lit at that moment, wherever the head has
   //     drifted to by the time the fingers open (pinching nudges the head; the training page showed what that costs).
-  //   - Pinch and let go: pick. Pinch and turn the head: drag (for targets that can be moved). Pinch and hold still:
+  //   - Pinch and let go: pick. Pinch and move the hand, or turn the head (or both): drag (for targets that can be
+  //     moved: a window's bar or corner, a tile, a model). Pinch and hold still:
   //     "more" for the target, or, on empty space for a second, straight ahead is set again.
   //   - No hand seen for three seconds: resting the ring on a target for a second picks it instead (the ring fills).
   //     A thing that can only be dragged is picked up that way and put down by holding the head still.
   //   - press() is the viewer's button or a tap on the screen: it picks what is lit.
   // const pointer = VRE.pointer({ camera, sound, onRecenter, onPick });
   //   const t = pointer.add({ object, hw, hh, round, on: { hover(bool), select(hit), hold(), dragStart(), drag(d), dragEnd() } })
-  //   pointer.update(now, { pinch, seen })   every picture, after the head has been applied
+  //   pointer.update(now, { pinch, seen, at })   every picture, after the head has been applied; at: where the hand
+  //                                            is in the camera's picture ({ x, y }, 0 to 1), for dragging by hand
+  //   pointer.handView = () => ({ across, w, h, turn })   what the camera's picture covers (the home sets it)
   VRE.pointer = function (o) {
     const camera = o.camera;
     const HOLD_MS = 800, EMPTY_HOLD_MS = 1000, DRAG_DEG = 2.5, NO_HAND_MS = 3000, DWELL_MS = 1000, STICK = 1.15;
-    // Three of these can be changed on the phone (the home's Tuning window, VRE.tune, a later part): each is asked for
+    // Four of these can be changed on the phone (the home's Tuning window, VRE.tune, a later part): each is asked for
     // at the moment it is used, and is the number written here when nothing was changed or that part is not there.
-    const tuned = (key, normal) => (VRE.tune ? VRE.tune.get(key) : normal), holdMs = () => tuned('hold', HOLD_MS), dwellMs = () => tuned('rest', DWELL_MS), approachDeg = () => tuned('brought', APPROACH_DEG);
+    const tuned = (key, normal) => (VRE.tune ? VRE.tune.get(key) : normal), holdMs = () => tuned('hold', HOLD_MS), dwellMs = () => tuned('rest', DWELL_MS), approachDeg = () => tuned('brought', APPROACH_DEG), handGain = () => tuned('move', HAND_GAIN);
+    // Dragging by hand (2.54.0; the owner: "I want hand tracking to work better for moving and enlarging windows").
+    // While a pinch holds a thing, the hand's move since the pinch began is added to the head's turn: a window's bar
+    // moves the window, its corner sizes it, a tile is carried, a model is turned. It is the hand's move, not where it
+    // is, so it works wherever the camera sees the hand, low at the waist included, and the arm never has to be raised.
+    // The move is measured at the knuckle of the middle finger, which closing the fingers hardly shifts, eased (the
+    // finder's places tremble), and turned into degrees of the camera's view; HAND_GAIN times that is how far the thing
+    // goes (a hand moved across a tenth of a 100-degree picture, a few centimetres, moves a window 15 degrees).
+    // A move of HAND_DRAG_DEG of the camera's view (about 5 cm at arm's length) starts a drag, as DRAG_DEG of the head's
+    // turn does: well over what the knuckle shifts as the fingers close, so a pinch meant to open a tile does not carry it.
+    // A drag the hand starts then goes from where the hand is, so nothing jumps by the move it took to start it.
+    // A sighting that jumps HAND_JUMP of the picture in one go (the finder took the other hand) moves nothing: the start is moved with it.
+    const HAND_GAIN = 1.5, HAND_DRAG_DEG = 5, HAND_JUMP = 0.15, hs = { x: 0, y: 0, ok: false }, h0 = { x: 0, y: 0, ok: false };
+    const handDeg = () => {
+      if (!h0.ok || !hs.ok) return [0, 0];
+      const V = (api.handView && api.handView()) || {}, across = V.across || 68, asp = V.w > 0 && V.h > 0 ? V.h / V.w : 0.75;
+      let dx = (hs.x - h0.x) * across, dy = -(hs.y - h0.y) * across * asp; /* (down the picture is down the view) */
+      if (V.turn) { const t = V.turn * D, c = Math.cos(t), s2 = Math.sin(t), ox = dx; dx = ox * c - dy * s2; dy = ox * s2 + dy * c; } /* (a picture taken a quarter-turned, as with rotation lock: the same turn the paint brush makes) */
+      return [dx, dy];
+    };
     const P = {
       targets: [], hover: null, hit: null, lock: null, lockHit: null, down: false, drag: false, held: false, t0: 0,
       mode: 'pinch', lastSeen: -1e9, dwellOn: null, dwellT: 0, spent: null, cool: 0, carry: null, fill: 0, seen: false,
@@ -1566,8 +1588,8 @@
       if (t) { P.picks++; tick(1320); if (t.on.select) t.on.select(hit || P.hit); } else P.misses++;
       if (o.onPick) o.onPick(t, hit);
     }
-    const dragInfo = () => ({ dyaw: ((yawOf(fwd) - yaw0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI, dpitch: pitchOf(fwd) - pitch0, yaw: yawOf(fwd), pitch: pitchOf(fwd) });
-    function begin() { f0.copy(fwd); yaw0 = yawOf(fwd); pitch0 = pitchOf(fwd); }
+    const dragInfo = () => { const hd = P.down ? handDeg() : [0, 0], g = handGain() * D; return { dyaw: ((yawOf(fwd) - yaw0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI + hd[0] * g, dpitch: pitchOf(fwd) - pitch0 + hd[1] * g, yaw: yawOf(fwd), pitch: pitchOf(fwd), hand: hd }; }; /* (hand: the hand's own move, in degrees of the camera's view) */
+    function begin() { f0.copy(fwd); yaw0 = yawOf(fwd); pitch0 = pitchOf(fwd); h0.x = hs.x; h0.y = hs.y; h0.ok = hs.ok; }
 
     const api = {
       state: P, ring,
@@ -1578,10 +1600,14 @@
       // how many degrees of the view a target covers (its smaller side), from where the camera is
       degOf(t) { t.object.getWorldPosition(a); camera.getWorldPosition(b); const s = new THREE.Vector3().setFromMatrixScale(t.object.matrixWorld).x; return VRE.angle(2 * Math.min(t.hw, t.hh) * s, a.distanceTo(b)); },
       press() { cast(); pick(P.hover, P.hit); },
+      // resting the ring to pick, with no hand in view: on or off, at any time (2.54.0: a switch in the home's Settings). Off,
+      // only a pinch or the viewer's button picks; a rest that was filling stops at once.
+      dwell(on) { if (on != null) { o.allowDwell = !!on; if (!on) { P.dwellOn = null; P.fill = 0; } } return o.allowDwell !== false; },
       // let go of whatever a pinch had hold of, without picking it (the two-hand stretch takes the pinch over)
       cancel() { if (!P.down) return; P.down = false; if (P.drag && P.lock && P.lock.on.dragEnd) P.lock.on.dragEnd(); P.lock = null; P.drag = false; P.held = false; P.fill = 0; },
       update(now, inp) {
-        const pinch = !!(inp && inp.pinch), seen = !!(inp && inp.seen);
+        const pinch = !!(inp && inp.pinch), seen = !!(inp && inp.seen), at = inp && inp.at;
+        if (seen && at && isFinite(at.x) && isFinite(at.y)) { if (!hs.ok) { hs.x = at.x; hs.y = at.y; hs.ok = true; } else if (Math.hypot(at.x - hs.x, at.y - hs.y) > HAND_JUMP) { h0.x += at.x - hs.x; h0.y += at.y - hs.y; hs.x = at.x; hs.y = at.y; } else { hs.x += (at.x - hs.x) * 0.5; hs.y += (at.y - hs.y) * 0.5; } } else if (!seen) hs.ok = false; /* (where the hand is, eased) */
         if (seen) P.lastSeen = now;
         P.seen = seen;
         P.mode = o.allowDwell !== false && now - P.lastSeen > NO_HAND_MS ? 'dwell' : 'pinch';
@@ -1617,10 +1643,11 @@
           P.down = true; P.lock = P.hover; P.lockHit = P.hit; P.drag = false; P.held = false; P.t0 = now; begin();
           if (P.carry) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; }
         } else if (pinch && P.down) {
-          const moved = fwd.angleTo(f0) / D, L = P.lock;
-          if (!P.drag && L && L.on.drag && moved > DRAG_DEG) { P.drag = true; if (L.on.dragStart) L.on.dragStart(); }
+          if (!h0.ok && hs.ok) { h0.x = hs.x; h0.y = hs.y; h0.ok = true; } /* (the hand was not yet placed when the pinch began: its move counts from now) */
+          const hd = handDeg(), moved = fwd.angleTo(f0) / D, handMoved = Math.hypot(hd[0], hd[1]), L = P.lock, still = moved < DRAG_DEG && handMoved < HAND_DRAG_DEG;
+          if (!P.drag && L && L.on.drag && !still) { P.drag = true; if (handMoved >= HAND_DRAG_DEG) { h0.x = hs.x; h0.y = hs.y; } if (L.on.dragStart) L.on.dragStart(); } /* (2.54.0: a drag the hand started goes from where the hand is now, so it does not jump; the head's turn counts from the pinch, as it always has) */
           if (P.drag) L.on.drag(dragInfo());
-          else if (!P.held && moved < DRAG_DEG) {
+          else if (!P.held && still) {
             const need = L ? holdMs() : EMPTY_HOLD_MS;
             P.fill = Math.min(1, (now - P.t0) / need);
             if (now - P.t0 >= need) { P.held = true; if (L) { if (L.on.hold) L.on.hold(); } else if (o.onRecenter) o.onRecenter(); }
@@ -1661,7 +1688,7 @@
 
   // ---------- floating windows ----------
   // A window is a flat panel of frosted glass about a metre and a half away, drawn from a canvas. Under it is a bar:
-  // pinch the bar and turn your head, and the window goes with you, keeping its distance and turning to face you.
+  // pinch the bar and move your hand (or turn your head), and the window goes with it, keeping its distance and turning to face you.
   // Beside the bar, a dot closes it and a corner makes it larger or smaller. Windows stay where they are put while your
   // head turns; they are never fixed to your head. (They cannot stay behind as you walk: the phone cannot tell.)
   // At most four are open; opening a fifth closes the one used longest ago. Where each was left is remembered.
@@ -1805,11 +1832,11 @@
         let y0 = 0, p0 = 0, s0 = 1;
         // the patches that can be picked are larger than what is drawn, so each covers 3 degrees or more
         w.targets.push(pointer.add({ object: bar, hw: 0.23, hh: 0.055, kind: 'bar', pri: 2, win: w, on: {
-          hover: lit(bar, ['Move', 'pinch, turn your head, let go']), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
+          hover: lit(bar, ['Move', 'pinch, move your hand, let go']), dragStart() { y0 = w.yaw; p0 = w.pitch; w.used = performance.now(); },
           drag(d) { w.yaw = y0 + d.dyaw; w.pitch = Math.max(-50 * D, Math.min(50 * D, p0 + d.dpitch)); place(w); }, dragEnd: save } }));
         w.targets.push(pointer.add({ object: dotM, hw: 0.06, round: true, kind: 'close', pri: 2, win: w, on: { hover: lit(dotM, ['Close', 'pinch']), select() { close(w); } } }));
         w.targets.push(pointer.add({ object: corner, hw: 0.065, hh: 0.065, kind: 'size', pri: 2, win: w, on: {
-          hover: lit(corner, ['Size', 'pinch, turn your head, let go']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
+          hover: lit(corner, ['Size', 'pinch; right or down to grow']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
         w.targets.push(pointer.add({ object: panel, hw: ww / 2, hh: hh / 2, kind: 'panel', win: w, dwell: true, on: {
           zone(hit) { const sp = spotAt(w, hit); return sp ? 's' + (w.spec.spots || []).indexOf(sp) : ''; }, /* (each switch or button is its own place to rest the ring on) */
           hover(on) { if (!on && w.hot) { w.hot = null; paint(w); } },
@@ -2394,7 +2421,7 @@
       if (S.hands && !S.handsOff) { lookForHand(now); if (hand.seen && now - hand.t > 500) { hand.seen = false; hand.pinch = pinch.feed(null); } }
       else if (hand.seen || hand.pinch) { hand.seen = false; hand.pinch = pinch.feed(null); }
       if (S.counting) VRE.drawText(noteM, ['Put the phone in the viewer', 'Starting in ' + Math.max(1, Math.ceil((S.count - now) / 1000))]);
-      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch && !two.hold, seen: hand.seen }); if (noteM.visible && now > noteUntil) noteM.visible = false; }
+      else { if (head.jumped) pointer.settle(1500); pointer.update(now, { pinch: hand.pinch && !two.hold, seen: hand.seen, at: hand.at }); /* (at: so a thing held by a pinch can be moved by the hand: 2.54.0) */ if (noteM.visible && now > noteUntil) noteM.visible = false; }
       if (sound.listen) sound.listen();
       if (o.onFrame) o.onFrame(now, Math.min(0.1, gap / 1000), sh);
       const w = S.w, h = S.h;
@@ -2604,7 +2631,7 @@
     const S = { on: false, mode: ['hand', 'both'].indexOf(store.get('vrPaintMode', 'head')) >= 0 ? store.get('vrPaintMode', 'head') : 'head', col: 0, size: 1, erase: false, strokes: [], cur: null, last: null, hx: 0.5, hy: 0.5, hseen: false, drawn: 0, aim: store.get('vrPaintAim', 'spread') === 'finger' ? 'finger' : 'spread' };
     const c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const x = c.getContext('2d'), tex = VRE.sharp(new THREE.CanvasTexture(c));
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: tex, transparent: false, depthTest: false, depthWrite: false }));
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })); /* (2.54.0: marked see-through, though it is not, so it is drawn after the scene behind: as solid, the Sky, Waves and Hangar were drawn over it and Paint seemed not to open) */
     mesh.renderOrder = 28;
     const dot = new THREE.Mesh(new THREE.RingGeometry(0.008, 0.013, 24), new THREE.MeshBasicMaterial({ color: 0xffb000, depthTest: false, depthWrite: false, transparent: true }));
     dot.renderOrder = 29; dot.visible = false;
@@ -3729,7 +3756,7 @@
         // its own light (only this has surfaces that take light), gone again when it closes
         V.lights = new THREE.Group(); V.lights.add(new THREE.HemisphereLight(0xffffff, 0x4a5868, 0.52)); const sun = new THREE.DirectionalLight(0xffffff, 0.42); /* (soft: brighter, and every colour washes out to white) */ sun.position.set(2, 4, 3); V.lights.add(sun);
         o.scene.add(V.lights); o.scene.add(root);
-        // a patch to take hold of: pinch on the model and turn your head, and it turns with you
+        // a patch to take hold of: pinch on the model and move your hand (or turn your head), and it turns with it
         const grab = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.5), new THREE.MeshBasicMaterial({ visible: false })); grab.position.copy(root.position); grab.lookAt(0, 0, 0); o.scene.add(grab); V.grab = grab;
         V.target = o.pointer.add({ object: grab, hw: 0.31, hh: 0.25, kind: 'model', pri: 0, dwell: false, on: {
           dragStart() { y0 = V.yaw; p0 = V.pitch; V.held = true; V.viewNow = ''; }, drag(d) { V.yaw = y0 + d.dyaw * 2.2; V.pitch = Math.max(-1.2, Math.min(1.2, p0 - d.dpitch * 2.2)); pose(); }, dragEnd() { V.held = false; V.turned++; } } });
@@ -4091,6 +4118,7 @@
   //   VRE.tune.changed()       only those that are not at their normal value
   //   VRE.tune.line()          the same as a line of words for the report
   // Nothing kept means every number is its normal value, and the home behaves exactly as it did before this part.
+  // (2.54.0: and Hand move, how far a thing held by a pinch goes for a move of the hand.)
   // The normal values here are the constants in the parts that use them (03-pointer.js, 11-paint.js): a check holds
   // the two together. Kept under one name in the phone's storage, 'vrTune': { rest: 800, ... }, only what was changed.
   VRE.tune = (function () {
@@ -4099,6 +4127,7 @@
       { key: 'rest', name: 'Rest to pick', unit: 'ms', def: 1000, min: 600, max: 2000, step: 100, feel: 'Lower: a rest picks sooner, and more by accident. Higher: safer, and slower.' },
       { key: 'brought', name: 'Brought, not swayed', unit: 'degrees', def: 2.5, min: 1.5, max: 4, step: 0.25, feel: 'Lower: a small sway can open things. Higher: a slow, careful turn may not count.' },
       { key: 'hold', name: 'Hold to carry', unit: 'ms', def: 800, min: 400, max: 1500, step: 100, feel: 'Lower: a pinch becomes a hold sooner. Higher: a slow pinch is still a pick.' },
+      { key: 'move', name: 'Hand move', unit: 'times', def: 1.5, min: 0.5, max: 3, step: 0.25, feel: 'Lower: steadier and more exact. Higher: a small move of the hand goes further.' },
       { key: 'reach', name: 'Paint reach', unit: '', def: 0.85, min: 0.5, max: 1, step: 0.05, feel: 'Lower: less arm crosses the sheet, with more jitter. Higher: more arm, a steadier line.' },
     ];
     const by = {}; DEFS.forEach((d) => { by[d.key] = d; });

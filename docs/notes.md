@@ -1355,3 +1355,21 @@ Checks: v1 54 of 54, quick 28 of 28, full 248 of 248 (desktop browser, stand-in 
 Not tried on the phone. To look for: does a slow turn onto a tile open it by resting; does a still head open nothing by itself; Objects and Bird tracker one after the other.
 
 Grade: 90% (asked 20; safe 18: the arming change is felt only on the phone; smooth 13: one recogniser instead of two, not measured on a phone; body 5: half, phone only; owner 10; clear 9; rules 5; house 10).
+
+## 2.54.0 (30 Nov 2026): moving things by hand, Paint in every scene, a Rest to pick switch
+
+Three asks from the owner: "some of the scenes don't allow paint to open"; "can we add handcontols in the 3d model veiwer"; "I want hand tracking to work better for moving and enlarging windows"; and then "a button to turn off auto clicking in settings".
+
+- Paint: reproduced in the test browser with screenshots. In every scene (Sky, Waves, Hangar) Paint opened but its sheet was hidden: the sheet's material was solid, and three.js draws everything solid before anything see-through, so the scene (see-through, drawn late) covered it. The lesson was already in STATE.md; the sheet had been missed. Marked see-through. A quick check now opens Paint in every scene and counts anything shown that is solid; with the old sheet it fails in all five scenes.
+- Moving by hand: one change in the pointer serves windows (bar and corner), tiles carried, and the 3D viewer's model. While a pinch holds a thing, the hand's move since the pinch (the middle finger's knuckle, landmark 9, eased) is turned into degrees of the camera's view and, times Hand move (1.5, a new Tuning slider), added to the head's turn. A move of 5 degrees of the camera starts a drag (3 at first; the QC pass judged 3 too near what the knuckle shifts as the fingers close, which would make a tile carry instead of open), and the hand's part then counts from there, so nothing jumps. A sighting that leaps a sixth of the picture (the finder took the other hand) moves nothing. Head turns work as before and add.
+- Rest to pick: a switch in Settings (beside Tuning). The pointer's allowDwell is now changeable at any time (pointer.dwell(on)); the home keeps the choice under vrHomeRest.
+
+The stand-in hand in the test browser follows itself in the picture, so how far it seems to move is not exact (a diagonal move was exaggerated about four times). The exact sums are checked in the pointer rig (engine-v2: a fifth of the picture right moves a thing 12.9 degrees; down 7.8; twice with Hand move 3; head and hand add; trembling and small moves start nothing; a leap moves nothing); the home check only says which way and that it is clearly felt.
+
+Taken out and seen to fail: Paint's sheet solid again, the scene check fails in all five scenes; the hand's part taken out of the pointer, the window-by-hand check fails (the window does not move).
+
+Not tried on the phone. To look for: does a plain pinch on a tile still open it (not carry it); does a window follow the hand held low; is Hand move 1.5 too much or too little; does the corner size the window the way expected; is Paint seen in each scene; with Rest to pick off, does nothing open by itself.
+
+Checks: v1 54 of 54, quick 31 of 31, full 249 of 249 (desktop browser, stand-in camera and hand). Four new checks (Paint seen in every scene, the window moved and sized by hand, dragging by hand in the pointer rig, the Rest to pick switch); three older ones changed honestly (the bar's words now say "move your hand"; Settings has nine switches; the Paint reach slider is found by name, not by place, now that Hand move sits before it).
+
+Grade: 90% (asked 20; safe 18: the pointer's drag is felt only on the phone; smooth 14: one sheet drawn see-through; body 5: half, phone only; owner 9: one slider and one switch more; clear 9; rules 5: the hand gives orders and holds nothing of the view; house 10).

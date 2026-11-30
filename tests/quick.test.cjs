@@ -73,6 +73,14 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   ok('with no hand, the ring brought to Settings and rested there opens it, and the tiles step aside', s2.wins === 'settings' && s2.tiles === false, JSON.stringify(s2));
   await pr.evaluate(() => window.__home.wins.get('settings').close()); await pr.waitForTimeout(3200); const s3 = await state(pr);
   ok('closed, the tiles come back, and nothing opens again under the still ring', s3.wins === '' && s3.tiles === true, JSON.stringify(s3));
+  // (2.54.0) the Rest to pick switch in Settings: off, resting the ring on a tile opens nothing; on again, it does
+  const restSw = () => pr.evaluate(() => { const K = window.__home; K.home.icons.find((i) => i.app.app === 'settings').target.on.select(); const w = K.wins.get('settings'), sp = w.spec.spots.find((s) => s.id === 'set17'); sp.select(); const r = { label: sp.label(), kept: VRE.store.get('vrHomeRest', null) }; w.close(); return r; });
+  const offSw = await restSw(); await pr.waitForTimeout(2500);
+  await pr.evaluate(() => window.__home.sh.head.test.look(70, 40)); await pr.waitForTimeout(1200); await lookAt(pr, tileOf('surroundings')); await pr.waitForTimeout(2600); const r1 = await state(pr);
+  const onSw = await restSw(); await pr.waitForTimeout(2500);
+  await pr.evaluate(() => window.__home.sh.head.test.look(70, 40)); await pr.waitForTimeout(1200); await lookAt(pr, tileOf('surroundings')); await pr.waitForTimeout(2600); const r2 = await state(pr);
+  await pr.evaluate(() => window.__home.wins.closeAll()); await pr.waitForTimeout(300);
+  ok('Settings has a Rest to pick switch: off, a tile rested on with no hand in view opens nothing; on again, it opens; the choice is kept on the phone', offSw.label === 'Rest to pick: off' && offSw.kept === false && r1.wins === '' && onSw.label === 'Rest to pick: on' && onSw.kept === true && r2.wins === 'surroundings', JSON.stringify({ offSw, r1, onSw, r2 }));
   ok('no error on the page so far', pr.errors.length === 0, pr.errors.join());
   await pr.context().close();
 
@@ -86,6 +94,21 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   ok('a pinch opens the tile looked at', h2.wins === 'surroundings' && h2.tiles === false, JSON.stringify(h2));
   await pg.evaluate(() => window.__home.wins.get('surroundings').close()); await pg.waitForTimeout(400);
   ok('and closing it brings the tiles back', (await state(pg)).tiles === true);
+
+  // (2.54.0) moving and sizing a window by hand: pinch its bar and move the hand, the head still; pinch its corner and move the hand out
+  {
+    const winPart = (kind) => "K.wins.get('surroundings').targets.find((t) => t.kind === '" + kind + "').object";
+    // (the stand-in hand follows itself in the picture, so how far it seems to go is not exact: here only which way and that it is clearly felt; the exact sums are in engine-v2's dragging-by-hand check)
+    const slide = async (dx, dy) => { for (let i = 1; i <= 6; i++) { await pg.evaluate(([x, y]) => { window.__fake.ox = x; window.__fake.oy = y; }, [(dx * i) / 6, (dy * i) / 6]); await pg.waitForTimeout(120); } };
+    const grab = async (kind, dx, dy) => { await pg.evaluate(() => { window.__fake.ox = 0; window.__fake.oy = 0; }); await lookAt(pg, winPart(kind)); await pg.waitForTimeout(500); await pg.evaluate(() => { window.__fake.pinch = true; }); await pg.waitForTimeout(350); await slide(dx, dy); await pg.waitForTimeout(300); await pg.evaluate(() => { window.__fake.pinch = false; }); await pg.waitForTimeout(400); };
+    await pg.evaluate(() => { const K = window.__home; K.home.icons.find((i) => i.app.app === 'surroundings').target.on.select(); }); await pg.waitForTimeout(600);
+    const w0 = await pg.evaluate(() => { const w = window.__home.wins.get('surroundings'); return w ? { yaw: w.yaw, pitch: w.pitch, s: w.s } : null; });
+    await grab('bar', 0.25, 0); const w1 = await pg.evaluate(() => { const w = window.__home.wins.get('surroundings'); return w ? { yaw: w.yaw, pitch: w.pitch, s: w.s } : null; });
+    await grab('size', 0.12, 0.12); const w2 = await pg.evaluate(() => { const w = window.__home.wins.get('surroundings'); return w ? { yaw: w.yaw, pitch: w.pitch, s: w.s, open: true } : { open: false }; });
+    await pg.evaluate(() => { window.__fake.ox = 0; window.__fake.oy = 0; const w = window.__home.wins.get('surroundings'); if (w) w.close(); }); await pg.waitForTimeout(400);
+    const deg = (r) => +(r * 57.29578).toFixed(1);
+    ok('by hand, with the head still: the window\'s bar pinched and the hand moved across moves the window across, and its corner pinched and the hand moved out makes it larger; it stays open', !!w0 && !!w1 && w2.open && deg(w1.yaw - w0.yaw) > 3 && Math.abs(deg(w1.pitch - w0.pitch)) < 3 && w2.s > w1.s * 1.2, JSON.stringify({ w0, w1, w2 }));
+  }
 
   // every tile that opens a window: it comes up, and goes away, with no error
   const each = await pg.evaluate(async () => {
@@ -108,7 +131,10 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
     K.sh.head.test.look(0, 0);
     const st0 = VRE.styleName; out.styles = []; for (const n of VRE.styleNames) { VRE.setStyle(n); K.home.restyle(); await wait(120); out.styles.push(VRE.styleName); } VRE.setStyle(st0); K.home.restyle();
-    const S = K.SCENE, first = S.now; out.scenes = []; K.pass.set(1); for (let k = 0; k < S.names.length; k++) { S.next(); await wait(150); out.scenes.push(S.now + ':' + K.pass.sky.material.type); } out.sceneBack = S.now === first; VRE.store.set('vrHomeBackdrop', first);
+    // (2.54.0) the scene behind is drawn after anything solid and over it: with Paint open in each scene, nothing shown may be solid (the paint sheet was, and in every scene Paint seemed not to open)
+    const shownIn = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+    const solid = () => { let n = 0; K.sh.scene.traverse((m) => { if ((m.isMesh || m.isLine || m.isPoints) && m !== K.pass.sky && shownIn(m) && [].concat(m.material).some((x) => x && x.visible !== false && !x.transparent)) n++; }); return n; };
+    const S = K.SCENE, first = S.now; out.scenes = []; out.solid = []; K.pass.set(1); for (let k = 0; k < S.names.length; k++) { S.next(); await wait(150); out.scenes.push(S.now + ':' + K.pass.sky.material.type); K.paint.open(); await wait(80); out.solid.push(S.now + ':' + (K.paint.on ? solid() : 'not open')); K.paint.close(); } out.sceneBack = S.now === first; VRE.store.set('vrHomeBackdrop', first);
     const L = K.LAYOUT, before = JSON.stringify(K.home.icons.map((i) => [i.yaw, i.pitch])); L.wall = true; L.apply(); await wait(300); out.wall = L.w.on; L.wall = false; L.apply(); await wait(300); out.rows = !L.w.on && JSON.stringify(K.home.icons.map((i) => [i.yaw, i.pitch])) === before;
     K.home.icons.find((i) => i.app.app === 'models').target.on.select(); await wait(400); const M = K.MODELS; await M.ready; out.models = [];
     for (let i = 0; i < M.list.length; i++) { await M.show(i); out.models.push([M.list[i].title, M.v.on, Object.keys(M.v.groups).length > 0, M.err]); }
@@ -117,6 +143,7 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   });
   ok('every look can be put on and taken off: ' + sw.styles.join(', '), sw.styles.length >= 3 && new Set(sw.styles).size === sw.styles.length);
   ok('every scene can be chosen, round to the first again: ' + sw.scenes.join(', '), sw.scenes.length >= 4 && sw.sceneBack && /hangar:ShaderMaterial/.test(sw.scenes.join()), JSON.stringify(sw.scenes));
+  ok('in every scene Paint opens and is seen: nothing shown is solid, so the scene behind is not drawn over it', sw.solid.length >= 4 && sw.solid.every((x) => /:0$/.test(x)), JSON.stringify(sw.solid));
   ok('the wall of panels goes up, and Rows puts every tile back where it was', sw.wall === true && sw.rows === true, sw.wall + ' ' + sw.rows);
   ok('the 3D viewer shows every model listed (' + sw.models.map((m) => m[0]).join(', ') + '), pulls apart, picks a part, and goes away when closed', sw.models.length >= 3 && sw.models.every((m) => m[1] && m[2] && !m[3]) && sw.part && sw.modelGone, JSON.stringify(sw));
 
