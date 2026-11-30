@@ -5,7 +5,9 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.56.0, v1 engine 1.17.0. Fifteen tiles: five games, six tools, four of the home's own.
+- Home and v2 engine 2.57.0, v1 engine 1.17.0. Sixteen tiles: six games, six tools, four of the home's own.
+- The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
+- More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
 - Before a push: grade (85%), commit, `node .claude/skills/ship-gate/prepush.cjs`, push alone, read GitHub.
 - Other agents push to this repository. Fetch first.
@@ -39,6 +41,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Paint in a scene (2.54.0) | Surroundings > a scene, then Paint | the sheet shows | 2026-11-30 | waiting |  |
 | Slow turn onto a tile (2.53.0) | no hand in view; turn slowly onto a tile and rest | does a slow turn open it; does a still head open nothing by itself | 2026-11-30 | waiting |  |
 | Tuning window | Settings > Tuning | can a slider be set by head; which values feel right (they show in the report) | 2026-11-30 | waiting |  |
+| Zombie Siege VR | home > Zombie Siege tile, or its own page | does a held aim hit far zombies; is the pace right; does it open from the home and come back | 2026-11-30 | waiting |  |
 
 ## Known and open
 
@@ -77,3 +80,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.54.0: a pinch held on a window, its corner, a tile or a model now moves with the hand (Hand move in Tuning); Paint's sheet drawn after the scene, so it shows in Sky, Waves and Hangar; a Rest to pick switch in Settings
 - 2026-11-30: 2.55.0: Objects labels allow for the enlarged camera picture; the Tuning advice at 60, window taller
 - 2026-11-30: 2.56.0: a Second screen tile: a wide panel to the right of the tiles with four places for windows; the tiles stay while it is up
+- 2026-11-30: 2.57.0: Zombie Siege VR rebuilt on the engine (its 1.1.0) and given a tile in the home; put on top of another session's 2.53 to 2.56
+

@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.56.0, v1 engine 1.17.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.57.0, v1 engine 1.17.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -13,7 +13,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 - **A home screen you stand inside.** Tiles float around you, your own room shows through the rear camera, and
   windows open in the space in front of you. You aim with your head and choose with a pinch, the viewer's button, or
   by resting your aim on a tile.
-- **Games and worlds.** Skeet VR, Fruit Slicer VR, Blocks, the Planetary Modeling Atlas and a Sky viewer open from the home
+- **Games and worlds.** Skeet VR, Fruit Slicer VR, Zombie Siege VR, Blocks, the Planetary Modeling Atlas and a Sky viewer open from the home
   without leaving the viewer and without asking for the camera again.
 - **Tools.** A video screen, a paint sheet, a room measure, an object finder, a bird tracker and a 3D model viewer that shows any
   project's parts, pulled apart and labelled.
@@ -39,6 +39,7 @@ On an iPhone, switch Low Power Mode off first: with it on, the picture runs at h
 |---|---|---|
 | Games | Skeet VR | Clay targets, aimed with a finger or by looking. |
 | | Fruit Slicer VR | Slice thrown fruit with one hand, both hands, or your gaze. |
+| | Zombie Siege | Hold off waves of zombies coming from in front. Aim by looking. |
 | | Planetary Atlas | The Solar System and its worlds as globes and maps. |
 | | Sky | The real night sky, with constellations where you look. |
 | | Blocks | Free building on a table: look where a block should go and pinch. |
@@ -66,11 +67,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.57.0** (30 Nov 2026): Zombie Siege VR joins the games, opening from the home.
 - **2.56.0** (30 Nov 2026): a Second screen beside the tiles, to put windows on side by side.
 - **2.55.0** (30 Nov 2026): Objects labels sit where things are seen; the Tuning window's advice at the usual size.
 - **2.54.0** (30 Nov 2026): move and size windows, and turn models, by moving the hand; Paint shows in every scene; a switch to turn off resting to pick.
 - **2.53.0** (30 Nov 2026): a slow turn onto a tile counts; Objects and the Bird tracker share one recogniser; the 3D viewer can no longer get stuck.
-- **2.52.0** (30 Nov 2026): a Tuning window to set the feel on the phone; faults found by an independent review put right.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -135,7 +136,7 @@ node tests/engine.test.cjs       # the v1 engine
 node tests/engine-v2.test.cjs    # the full set for the home and v2, about seven minutes
 ```
 
-GitHub runs all of them on every push, then fetches Skeet VR and Fruit Slicer VR and plays each against this copy
+GitHub runs all of them on every push, then fetches Skeet VR, Fruit Slicer VR and Zombie Siege VR and plays each against this copy
 of the engine. The checks run in a desktop browser with a stand-in camera and hand; they cannot stand in for a
 phone, and nothing is described as tried on a phone unless the owner has done so.
 

@@ -1391,3 +1391,20 @@ Built: 23-screen.js (VRE.secondScreen); two hooks in 04-windows.js (wins.onDrop,
 v1 54 of 54, quick 34 of 34, full 250 of 250. Not tried on the phone. To look for: is it too far to turn to; are the words on it readable; do Gather here and moving it make sense.
 
 Grade: 87% (asked 20; safe 18: a new way for windows to be placed; smooth 14: a wide see-through sheet is drawn over a large part of the view; body 5: half, and it is a turn of about 100 degrees; owner 8: a new idea to learn; clear 7: tall windows on it are small; rules 5; house 10).
+
+## 2.57.0 (30 Nov 2026): Zombie Siege VR brought up to standard and into the home
+
+The owner: "can we add the zombie siege VR repo and bring it up to standard so we can play it in our VR". The repository (tbirdpower3000/Zombie-Siege-VR, by another author, 367 lines, 1.0.0, never tried on a phone by its own README) was cloned and read. What it lacked against Skeet and Fruit Slicer: lens fitting (it called VRE.eyes with the lens off), VRE.homeStart / host.ready / exitTo (so it could not run inside the home), zombies came from all round, firing was tap only, a spawn count that could stall a wave, a new drawing loop on each restart, the line of figures redrawn every picture, new shapes and paints for every zombie, no checks.
+
+Rebuilt as one page on the engine with Skeet as the pattern, keeping its look and rules (its 1.1.0; pushed first, as it needs nothing new from the engine). Decisions: zombies within 62 degrees either side (nobody turns round in a viewer); the head aims and a held aim fires (0.35 s, then every 0.52 s), since inside the home there may be no button to press; no hand control yet; figures pooled; only health and ammunition on the line of figures, in words 2.5 degrees tall; the end board 2.4 m off where you are looking. First tries put right from the rig's pictures: a sound call before the engine's sound was started stopped the game (now started and guarded); the figures ran off both ends of their sheet; the end board's words were about 0.7 degrees.
+
+Its driver (.claude/skills/run-zombie-siege/driver.cjs in its repository): 13 checks by itself, 6 from the home's tile (--inside). Two rules broken on purpose (zombies from all round; hold-to-fire off) and three checks seen to fail.
+
+Here: the tile (inside: true, games), the walker drawing, the start page's link, the workflow's two extra runs, the tile counts in the checks (fifteen; games six across).
+
+Not tried on the phone. To look for: is a held aim on a far zombie (about two degrees wide at 20 m) too hard; is the pace right (a wave-1 zombie takes about twenty seconds to arrive); does it open from the home's tile on the phone and come back.
+
+Another session of the owner's pushed 2.53.0 to 2.56.0 and v1 1.17.0 while this was being made; the gate refused the push (main had moved). This change was set aside on a branch, the other session's work taken, and the tile put on top as 2.57.0.
+Checks here, on top of 2.56.0: full set 250 of 250, quick 34 of 34; the game's driver 13 of 13 and 6 of 6 from the home's tile, against v1 1.17.0.
+
+Grade: 90% (asked 19 of 20: brought to standard and playable from the home in the rig; no hand control yet; safe 20; smooth 13 of 15; body 9 of 10; owner 10; clear 9 of 10; rules 5; house 10; phone lines at half).

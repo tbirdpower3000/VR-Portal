@@ -66,7 +66,7 @@ the Video tool, YouTube is not contacted.
 
 ## Games opened from the home screen
 
-Skeet VR, Fruit Slicer VR and the Planetary Modeling Atlas are separate projects with their own privacy statements
+Skeet VR, Fruit Slicer VR, Zombie Siege VR and the Planetary Modeling Atlas are separate projects with their own privacy statements
 in their repositories. When opened from the home screen they use the camera the home has already opened, under the
 same rule: the picture stays on the phone.
 

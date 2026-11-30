@@ -41,6 +41,11 @@ jobs:
         with:
           repository: tbirdpower3000/VR-FruitSlicer
           path: _games/vr-fruitslicer
+      - name: Fetch Zombie Siege VR
+        uses: actions/checkout@v4
+        with:
+          repository: tbirdpower3000/Zombie-Siege-VR
+          path: _games/zombie-siege-vr
       - name: Play the games on this engine
         run: |
           # each game is played from its own folder (the driver serves the folder it is run in), with this engine
@@ -53,6 +58,9 @@ jobs:
           cd "$GITHUB_WORKSPACE/_games/vr-fruitslicer"
           node .claude/skills/run-vr-fruitslicer/driver.cjs --mode gaze --out "$OUT/fruit-gaze"
           node .claude/skills/run-vr-fruitslicer/driver.cjs --mode hand --out "$OUT/fruit-hand"
+          cd "$GITHUB_WORKSPACE/_games/zombie-siege-vr"
+          node .claude/skills/run-zombie-siege/driver.cjs --out "$OUT/zombie"
+          node .claude/skills/run-zombie-siege/driver.cjs --inside --out "$OUT/zombie-inside"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
