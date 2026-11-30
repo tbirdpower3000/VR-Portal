@@ -1028,3 +1028,17 @@ flicker, the Moon's size.
 
 Grade: 90% (asked 20: every part in the test rig; safe 20: every check green, engine, home and v1 untouched; smooth 7.5 of 15: 59 -> 48 frames a second on the CPU rig (median of three, stereo 844x390; this rig varies, 42 on an earlier run), 59 with ?q=low, a phone's graphics chip unmeasured; body 10; owner 7 of 10: ?q=low to know of on a slow phone, and the photograph's few blurred bright stars; clear 10; rules 5; house 10). For the owner to push (29 Nov, 4:29 pm).
 
+
+## 30 Nov 2026: 2.42.1, the Light ranger removed
+
+The owner: "we can remove the light ranger". Product engineer's verdict recorded: remove. The one report from the phone had "Light ranger: not used", and on that phone the torch could not be reached from a web page (the reason it was made to stop itself after two tries).
+
+Taken out whole, not hidden: the tile (apps.json, eleven now), APPS.ranger and its 38 lines, the RNG state, the stop at exit, the report line, the two checks, the torch drawing and its mapping in 14-icons.js, and its short name in 13-styles.js. A number kept on the phone under 'vrRangeK' is left where it is and read by nothing.
+
+What it leaves behind worth keeping: the lesson that a thing which cannot work on the owner's phone should be found out before it is built (a one-line check of whether the camera's track offers a torch would have said so).
+
+Also brought in before this: Code Lab's Sky v0.2.0 and v0.3.0 (apps/sky only), which were pushed meanwhile.
+
+178 of 178 (two fewer: the ranger's own); v1 untouched, 53 of 53.
+
+Grade: 95% (a removal, as asked; nothing else changed).

@@ -139,7 +139,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   ok('3D sound: a sound given a place in the room is placed with HRTF', pure.placed === 1 && pure.model === 'HRTF', pure.placed + ' ' + pure.model);
   ok('apps list: good entries load, bad ones are left out with a warning each, nothing crashes', pure.apps[0] === 2 && pure.apps[1] === 5 && pure.apps[2] === 5 && pure.apps[3] === 'Good,Win', JSON.stringify(pure.apps));
   { const v = pure.realApps.find((x) => x.name === 'Video'); ok('the Video tile is in the list, as a window of the home itself', !!v && v.inside === false, JSON.stringify(v)); }
-  ok('apps.json in the repo: every entry is good', pure.real[0] === 12 && pure.real[1] === 0, JSON.stringify(pure.real)); /* CODELAB-SKY: 10 -> 11 entries, the Sky tile (apps/sky) */
+  ok('apps.json in the repo: every entry is good', pure.real[0] === 11 && pure.real[1] === 0, JSON.stringify(pure.real)); /* CODELAB-SKY: 10 -> 11 entries, the Sky tile (apps/sky) */
   ok('a game opened from home is told so', pure.home === 'https://example.org/a?from=home b.html?x=1&from=home', pure.home);
 
   // ---- look and pinch ----
@@ -251,7 +251,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 12 /* CODELAB-SKY: 10 -> 11, the Sky tile */ && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 11 /* CODELAB-SKY: 10 -> 11, the Sky tile */ && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   // the look (2.31.0): see-through tiles with round corners, an outline on the one aimed at, names that fit, windows that fade in
   {
     const look = await pg.evaluate(async () => {
@@ -376,7 +376,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('there are six styles and Glass is the one to begin with; the Style button in Settings goes through them in turn and back to Glass, each kept on the phone, each drawing every tile and the open window again', st.names === 'glass,paper,neon,colour,plain,studio' && st.first[0] === 'glass' && st.glass.label === 'Style: Glass' && st.seen.map((x) => x.name).join() === 'paper,neon,colour,plain,studio,glass' && st.seen.every((x, i) => x.kept === x.name && x.map !== (i ? st.seen[i - 1].map : st.glass.map) && x.rim !== (i ? st.seen[i - 1].rim : st.glass.rim) && x.sameRim && x.n === st.glass.n && (x.name === 'studio' || x.fit === st.glass.fit)) && st.seen[5].label === 'Style: Glass' && st.bad[0] === 'glass' && st.bad[1] === 'glass', JSON.stringify([st.names, st.first, st.seen.map((x) => [x.name, x.label, x.kept]), st.bad]));
     ok('the styles differ where they should: Paper is a light, solid card; Neon is near black; Colour is in the app\'s own colour; Plain is solid with square-ish corners (ink where the others are cut round); the window\'s ground changes with them', byName('paper').mid[0] > 215 && byName('paper').mid[3] > 235 && byName('neon').mid[0] < 20 && byName('neon').mid[3] > 200 && byName('colour').mid[0] > byName('colour').mid[2] + 30 && byName('plain').mid[3] === 255 && byName('plain').corner > 200 && byName('paper').corner === 0 && st.glass.corner === 0 && byName('plain').win.join() !== st.glass.win.join() && byName('neon').win.join() !== byName('paper').win.join(), JSON.stringify(st.seen.map((x) => [x.name, x.mid, x.corner, x.win])));
     const sd = byName('studio');
-    ok('Studio: every tile has a drawing from the one family of line icons (none is left as an emoji), every name is set in the one size (62) and none is shrunk, the long names are shortened (Skeet, Fruit Slicer, Atlas, Measure, Ranger); an app with no drawing of ours keeps its own sign', sd.icons && sd.icons.every((k) => !!k) && new Set(sd.icons).size >= 11 && sd.fits.every((f) => f === 62) && ['Skeet', 'Fruit Slicer', 'Atlas', 'Measure', 'Ranger', 'Surroundings', 'Settings'].every((n) => sd.labels.indexOf(n) >= 0) && st.icons.n === 13 && st.icons.none === '' && st.icons.byApp === 'gear' && st.icons.drawn === true && st.icons.notDrawn === false && byName('glass').icons.every((k) => k === ''), JSON.stringify([sd.icons, sd.fits, sd.labels, st.icons]));
+    ok('Studio: every tile has a drawing from the one family of line icons (none is left as an emoji), every name is set in the one size (62) and none is shrunk, the long names are shortened (Skeet, Fruit Slicer, Atlas, Measure); an app with no drawing of ours keeps its own sign', sd.icons && sd.icons.every((k) => !!k) && new Set(sd.icons).size >= 10 && sd.fits.every((f) => f === 62) && ['Skeet', 'Fruit Slicer', 'Atlas', 'Measure', 'Surroundings', 'Settings'].every((n) => sd.labels.indexOf(n) >= 0) && st.icons.n === 12 && st.icons.none === '' && st.icons.byApp === 'gear' && st.icons.drawn === true && st.icons.notDrawn === false && byName('glass').icons.every((k) => k === ''), JSON.stringify([sd.icons, sd.fits, sd.labels, st.icons]));
   }
   // depth (2.32.0), the other thing to try: windows nearer than the tiles, the same size to the eye; the tile aimed at comes towards you
   {
@@ -818,26 +818,6 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       const out = { half: L.from(steady(33.3, 45)), full: L.from(steady(16.7, 90)), mixed: L.from(steady(33.3, 40).concat(steady(16.7, 10))), few: L.from(steady(33.3, 8)), slow: L.from(steady(52, 30)) };
       L.show(true); out.shown = !el.hidden && /Low Power Mode/.test(el.textContent) && /Settings/.test(el.textContent); L.show(false); out.hidden = el.hidden; return out; });
     ok('Low Power Mode is told from the beat of the pictures (a steady 30 a second and none sooner; not 60, not a mix, not too few to judge, not merely slow), and the start page then shows the warning with where to switch it off', lp.half === true && lp.full === false && lp.mixed === false && lp.few === false && lp.slow === false && lp.shown && lp.hidden, JSON.stringify(lp));
-    // ---- the light ranger: distance judged by how much of the torch's light comes back ----
-    {
-      const res = await pg.evaluate(async () => { const K = window.__home, R = K.RNG, calls = []; let lit = false;
-        K.APPS.ranger(); const w = K.wins.get('ranger'), sp = (id) => w.spec.spots.find((s) => s.id === id);
-        sp('go').select(); const refused = { on: R.on, sup: R.sup };               // the rig's camera has no torch: said so, and nothing starts
-        R.track = () => ({ getCapabilities: () => ({ torch: true }), applyConstraints: async (c) => { lit = !!c.advanced[0].torch; calls.push(lit ? 'on' : 'off'); } });
-        let back = 40; R.luma = () => 60 + (lit ? back : 0); R.onMs = 40; R.offMs = 40;
-        const until = async (n) => { for (let i = 0; i < 200 && R.n < n; i++) await new Promise((r) => setTimeout(r, 50)); }; // (wait for so many measurements, however fast this machine's timers are)
-        sp('go').select(); await until(3); const m1 = { on: R.on, add: +R.add.toFixed(1), metres: R.metres };
-        sp('cal').select(); await new Promise((r) => setTimeout(r, 300)); const m2 = { k: R.k, metres: +R.metres.toFixed(2) };   // "this is 1 m"
-        back = 10; await until(R.n + 8); const m3 = { add: +R.add.toFixed(1), metres: +R.metres.toFixed(2) };   // a quarter of the light back: twice as far
-        sp('go').select(); await new Promise((r) => setTimeout(r, 300)); const stopped = { on: R.on, last: calls[calls.length - 1], pulses: calls.filter((c) => c === 'on').length };
-        // a torch the phone says it has but will not switch on: the pulsing stops by itself after two tries
-        let tries = 0; R.track = () => ({ getCapabilities: () => ({ torch: true }), applyConstraints: async (c) => { if (c.advanced[0].torch) { tries++; throw new Error('refused'); } } });
-        sp('go').select(); await new Promise((r) => setTimeout(r, 900)); const blocked = { on: R.on, sup: R.sup, blocked: !!R.blocked, tries };
-        w.close(); R.track = null; R.luma = null; R.onMs = 250; R.offMs = 430; R.k = 0; R.blocked = false; VRE.store.set('vrRangeK', 0);
-        return { refused, m1, m2, m3, stopped, blocked }; });
-      ok('a torch that will not switch on stops the ranger by itself after two tries, and it does not go on pulsing', res.blocked.on === false && res.blocked.sup === false && res.blocked.blocked === true && res.blocked.tries === 2, JSON.stringify(res.blocked));
-      ok('the light ranger: where a page may not use the torch it says so and does nothing; where it may, the torch is pulsed and the light coming back measured (40 of 255 here); told that is one metre, a quarter of that light reads as two metres; Stop leaves the torch off', res.refused.on === false && res.refused.sup === false && res.m1.on === true && Math.abs(res.m1.add - 40) < 1 && res.m1.metres === 0 && Math.abs(res.m2.k - 40) < 1 && Math.abs(res.m2.metres - 1) < 0.05 && Math.abs(res.m3.add - 10) < 1.5 && Math.abs(res.m3.metres - 2) < 0.15 && res.stopped.on === false && res.stopped.last === 'off' && res.stopped.pulses >= 10, JSON.stringify(res));
-    }
     // the camera box cannot stay unticked from one showing of the page to the next
     const box = await pg.evaluate(async () => { const b = document.getElementById('useCam'); b.checked = false; window.dispatchEvent(new Event('pageshow')); return [b.checked, window.__home.sh.S.camAsked]; });
     ok('the camera box is ticked afresh each time the page is shown (a stray untick does not outlive the visit), and the room knows a camera was asked for at Start', box[0] === true && box[1] === true, box.join());

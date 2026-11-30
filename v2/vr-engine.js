@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.42.0', v2: true };
+  const VRE = { version: '2.42.1', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -3208,7 +3208,7 @@
       let h = 0; if (d > 1e-6) h = mx === p[0] ? ((p[1] - p[2]) / d) % 6 : mx === p[1] ? (p[2] - p[0]) / d + 2 : (p[0] - p[1]) / d + 4; h = (h * 60 + 360) % 360;
       return 'hsla(' + Math.round(h) + ',' + Math.round((d < 0.06 ? 0.08 : sat) * 100) + '%,' + Math.round(light * 100) + '%,' + (a == null ? 1 : a) + ')';
     };
-    const SHORT = { 'Planetary Atlas': 'Atlas', 'Room measure': 'Measure', 'Light ranger': 'Ranger' };
+    const SHORT = { 'Planetary Atlas': 'Atlas', 'Room measure': 'Measure' };
     VRE.styles = {
       // tinted glass: see-through, lit from above, a light rim (the first look, 2.31.0)
       glass: { label: 'Glass',
@@ -3268,11 +3268,10 @@
       cross(x) { C(x, 0, 0, 26); C(x, 0, 0, 5, true); L(x, [[0, -44], [0, -30]]); L(x, [[0, 30], [0, 44]]); L(x, [[-44, 0], [-30, 0]]); L(x, [[30, 0], [44, 0]]); },
       ruler(x) { L(x, [[-38, 36], [40, 36], [-38, -38]], true); L(x, [[-38, 14], [-26, 14]]); L(x, [[-38, -8], [-26, -8]]); L(x, [[-14, 36], [-14, 24]]); L(x, [[10, 36], [10, 24]]); },
       magnifier(x) { C(x, -9, -9, 27); L(x, [[11, 11], [40, 40]]); },
-      torch(x) { L(x, [[-44, -11], [-14, -11], [-2, -24], [8, -24], [8, 24], [-2, 24], [-14, 11], [-44, 11]], true); L(x, [[22, 0], [44, 0]]); L(x, [[20, -16], [40, -30]]); L(x, [[20, 16], [40, 30]]); },
       gear(x) { C(x, 0, 0, 13); C(x, 0, 0, 29); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8, c = Math.cos(a), s = Math.sin(a); L(x, [[c * 31, s * 31], [c * 43, s * 43]]); } },
       home(x) { L(x, [[-40, 0], [0, -38], [40, 0]]); L(x, [[-28, -8], [-28, 38], [28, 38], [28, -8]]); L(x, [[-9, 38], [-9, 12], [9, 12], [9, 38]]); },
     };
-    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', ranger: 'torch', settings: 'gear', home: 'home' };
+    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', settings: 'gear', home: 'home' };
     const BY_NAME = [[/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler']];
     VRE.icons = {
       names: Object.keys(DRAW),

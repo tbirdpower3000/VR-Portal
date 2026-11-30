@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.42.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.42.1) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.7.3) plus the parts below, so everything above is in it. The games still load v1. v2 has been tried on a
 phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The notes run through the current version,
@@ -99,6 +99,8 @@ phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The not
 **29 Nov 2026: older versions kept on the site.** Three earlier versions of the home screen are kept whole under `older/` (their page, their app list, their engine), and the start page links to them with plain links: 2.29.0 (before Settings and the light ranger), 2.25.0 (video confirmed on the phone), 2.16.1 (camera confirmed on the phone). If the current version will not start, one of those is a tap away. `node scripts/keep-version.cjs <git ref> "<note>"` keeps another and drops the oldest.
 
 **29 Nov 2026: Settings, and a light ranger (home page).** The wall of tiles is now nine things to do. Hand control, Dev view, Front camera, Status and About, which were tiles of their own, are buttons in a **Settings** window. New tile **Light ranger**: the torch is pulsed slowly and the middle of the camera's picture measured with it on and off; the difference is the torch's own light coming back, which thins with the square of the distance. Told once that a wall is one metre off, it reads other distances from that (a quarter of the light, two metres). It cannot time the light (a camera is millions of times too slow), it is fooled by dark and pale things, and it works only where the browser lets a page switch the torch.
+
+**2.42.1 (30 Nov 2026): the Light ranger is removed**, at the owner's word. Its tile, its window, its torch pulsing, its line in the report, its checks and its icon are all taken out; eleven tiles remain. (Room measure, which finds distance from the floor and your eye height, stays.)
 
 **2.42.0 (30 Nov 2026): a sixth style, Studio: the design pass by the book.** Asked how the graphic design could be better, the home was held against the usual rules (one order of importance; a type scale; consistency; a limited palette; white space) and the looks-only answers were built as one more entry on the Style button. *One family of icons* (`VRE.icons`, its own part: thirteen line drawings in the same line, weight and roundness) in place of emoji from mixed families, drawn large so the sign leads. *One size and one weight for every name*, never shrunk: long names are shortened (Skeet, Fruit Slicer, Atlas, Measure, Ranger). *One palette*: each app keeps its hue, brought to the same strength and lightness. *More air*: a quiet neutral ground set further in from the tile's edge. *Gold means one thing*: the tile you are aiming at. An app with no drawing of ours keeps its own sign. Glass is still the style to begin with.
 

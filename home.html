@@ -102,7 +102,6 @@
       'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
       'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
-      'Light ranger: ' + (RNG.n ? 'used; torch ' + (RNG.sup ? 'allowed' : 'not allowed') + '; light back ' + RNG.add.toFixed(1) + '; one metre kept as ' + (RNG.k || 'nothing') : RNG.sup === false ? 'the torch was not allowed' : 'not used'),
       'Paint: ' + (paint.S.drawn ? paint.S.drawn + ' strokes drawn, brush by ' + paint.S.mode + (paint.S.mode !== 'head' ? (paint.S.aim === 'finger' ? ', on the finger as seen' : ', spread over the sheet') : '') : 'not used') + (paint.cursors.looks ? '; with a brush for each hand, both were in view in ' + paint.cursors.both + ' of ' + paint.cursors.looks + ' looks' : ''),
       'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
       VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; ' + 'Sharpen ' + (VID.sharp ? 'on, rested at the edge of the view ' + (VID.log.rests || 0) + ' times' : 'off') + '; ' + (VID.log.list || 'no playlist read') + '; wall opened ' + (VID.log.wall || 0) + ' times, pictures on it loaded ' + (VID.log.thumbs || 0) + ', refused ' + (VID.log.thumbsBad || 0) + '; picture ' + VID.W + ' by ' + VID.H + (VID.sharp ? ', sharpened' : '') + '; times one eye was held for an advert or loading: ' + (VID.log.adverts || 0) + '; jumps to get back in step: ' + (VID.log.jumps || 0) + '; left margin taken off the players ' + (VID.notch || 0) + ' points, and Edge ' + (VID.edge || 0) + ' more (the phone gives left, right, top, bottom: ' + (VID.margins || []).join(', ') + '); sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; profile of ' + REC.T.pool.length + ' videos; auto-play ' + (!REC.on() ? 'from the profile only (no key): moved on ' + (VID.log.auto || 0) + ' times' : 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '')) : 'Video screen: not opened',
@@ -195,44 +194,6 @@
       T.sync();
       return win;
     },
-    // ---- Light ranger: how far off is what you are looking at, judged by the torch ----
-    // Not by timing the light: it is back from a metre away in under seven billionths of a second, and the camera takes a
-    // picture every sixtieth of one. By how the light thins out instead: a torch's light spreads, so a thing twice as
-    // far off gets a quarter of it. The torch is pulsed (on a quarter of a second in every seven tenths: slow, not a
-    // flicker) and the middle of the camera's picture is measured with it on and with it off; the difference is the
-    // torch's own light coming back. Told once that a wall is a metre off, the page keeps what that difference was, and
-    // from then on a quarter of it reads as two metres. A dark thing sends back less than a pale one and reads farther
-    // than it is; the phone's own adjusting of the picture's brightness blurs it too. A rough guide, not a rule.
-    ranger: () => {
-      if (wins.get('ranger')) return wins.get('ranger');
-      const R = RNG, c = document.createElement('canvas'); c.width = c.height = 32; const cx = c.getContext('2d', { willReadFrequently: true });
-      const track = () => (R.track ? R.track() : sh.S.stream && sh.S.stream.getVideoTracks()[0]);
-      const torch = async (on) => { const tr = track(); if (!tr) return false; try { await tr.applyConstraints({ advanced: [{ torch: !!on }] }); return true; } catch (e) { return false; } };
-      const luma = () => { if (R.luma) return R.luma(); const v = sh.vid; if (!v || v.readyState < 2) return 0; try { cx.drawImage(v, v.videoWidth * 0.4, v.videoHeight * 0.4, v.videoWidth * 0.2, v.videoHeight * 0.2, 0, 0, 32, 32); const d = cx.getImageData(0, 0, 32, 32).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; return s / 1024; } catch (e) { return 0; } };
-      const stop = () => { clearTimeout(R.timer); if (R.on) torch(false); R.on = false; };
-      const cycle = async () => { // torch on, wait for the camera to show it, measure; torch off, wait, measure
-        if (!R.on || !wins.get('ranger') || sh.S.game || !sh.S.on) return stop();
-        const lit0 = await torch(true);
-        /* the torch would not switch on: once may be a hiccup, twice running and the pulsing is stopped, with a word why, and not tried again by itself */
-        if (!lit0) { R.fail = (R.fail || 0) + 1; if (R.fail >= 2) { R.sup = false; R.blocked = true; stop(); sh.note(['The torch cannot be reached', 'The ranger has stopped'], 3200); const w0 = wins.get('ranger'); if (w0) w0.redraw(); return; } } else R.fail = 0;
-        await new Promise((r) => setTimeout(r, R.onMs)); const lit = luma();
-        await torch(false); await new Promise((r) => setTimeout(r, R.offMs)); const dark = luma();
-        if (!R.on) return;
-        const add = Math.max(0, lit - dark); R.add = R.n ? R.add + (add - R.add) * 0.5 : add; R.n++; R.lit = lit; R.dark = dark;
-        R.metres = R.k > 0 && R.add > 0.4 ? Math.sqrt(R.k / R.add) : 0;
-        const w = wins.get('ranger'); if (w) w.redraw();
-        R.timer = setTimeout(cycle, 20);
-      };
-      R.start = () => { const tr = track(), caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; R.sup = !!(caps && caps.torch); R.fail = 0; R.blocked = false; if (!tr) { sh.note(['No camera', 'The ranger needs it'], 2200); return false; } if (!R.sup) { sh.note(['This phone will not let', 'a page use the torch'], 3000); return false; } R.on = true; R.n = 0; cycle(); return true; };
-      R.stop = stop;
-      return wins.open({ id: 'ranger', title: 'Light ranger', w: 1.1, h: 0.56, onClose() { stop(); setTimeout(tidy, 0); },
-        draw(x, W) { wins.text(x, W, [R.sup === false ? (R.blocked ? 'The torch could not be switched on: stopped.' : 'The torch cannot be used here.') : !R.on ? 'Pinch Start. The torch will pulse slowly.' : R.n < 2 ? 'Measuring' : R.metres ? 'About ' + (R.metres < 1 ? Math.round(R.metres * 100) + ' cm' : R.metres.toFixed(1) + ' m') + ' (if it is as pale as the wall was)' : R.k ? 'Too far, or too dark, to tell' : 'Face a wall 1 m off and pinch the middle button',
-          R.on && R.n ? 'Light coming back: ' + R.add.toFixed(1) + ' (of 255)' : ''], { px: 46, y: 150 }); },
-        spots: [
-          { id: 'go', x: 30, y: 20, w: 320, h: 100, label: () => (R.on ? 'Stop' : 'Start'), select() { if (R.on) stop(); else R.start(); } },
-          { id: 'cal', x: 370, y: 20, w: 400, h: 100, label: 'This is 1 m', select() { if (R.on && R.n >= 2 && R.add > 0.4) { R.k = R.add; R.metres = 1; /* it reads one metre at once, not at the next pulse */ VRE.store.set('vrRangeK', +R.k.toFixed(2)); sh.note(['Kept', 'That much light is one metre'], 2000); } else sh.note(['Start it first, facing', 'a wall one metre away'], 2400); } },
-          { id: 'forget', x: 790, y: 20, w: 280, h: 100, label: 'Forget', select() { R.k = 0; R.metres = 0; VRE.store.set('vrRangeK', 0); } },
-        ] }); },
     // ---- Room measure: how far off the walls are, and how long, from where they meet the floor ----
     // One camera cannot tell a small room near from a large one far: something of known length is needed. That thing
     // is your own eye height. The motion sensors say how far below level you are looking, to about a degree; so a
@@ -341,7 +302,6 @@
     } };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
-  const RNG = { on: false, sup: null, add: 0, n: 0, k: +VRE.store.get('vrRangeK', 0) || 0, metres: 0, onMs: 250, offMs: 430, timer: 0 }; // (the light ranger's figures; onMs and offMs: the torch's beat)
   const paint = VRE.paint({ onChange: () => { if (tidy) tidy(); }, view: () => (pass ? pass.view : null) }); /* (view: what the camera's picture covers, for a brush that sits on the finger as seen) */ // (a sheet to draw on: all of it is in the engine)
   let dockFade = null; // (set once the dock exists: hides the Home button with the video's buttons)
   const video = VRE.video({ onFade: (shown) => dockFade && dockFade(shown), room: {
@@ -395,7 +355,7 @@
       onStart() { setTimeout(() => { if (sh.S.on && (lpm.low || (fps > 26 && fps < 33))) sh.note(['Low Power Mode looks to be on', 'Exit and switch it off:', 'Settings, Battery'], 7000); }, 9000); // (said in the room too, once the count and any camera note have passed)
         if (!sh.S.stream) setTimeout(() => sh.note(['No camera this time', !sh.S.camAsked ? 'Its box was not ticked at Start' : sh.S.camErr ? 'The phone said: ' + sh.S.camErr : 'It did not open', 'Exit and press Start to try again'], 6000), 4200); // (said in the room, where it will be seen)
         sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); LOG.scr = null; Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '', camStory: [], camState: '', camAt: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
-      onExit(x) { report(x); closeVideo(true); if (RNG.stop) RNG.stop(); tasteShow(); },
+      onExit(x) { report(x); closeVideo(true); tasteShow(); },
       onGesture(name) { if (GEST.on) GEST.act(name); },
       twoHands: () => TWOH.on && !sh.cameraFace() && !(paint.on && paint.S.mode === 'both'), /* (not while each hand is a brush in Paint: a left pinch there is a line, not "back") */ onSecond() { TWOH.back(); }, onStretch(ratio, phase) { TWOH.stretch(ratio, phase); },
       onPick(t) { if (t) LOG.picks++; else { LOG.misses++; if (ROOM.on && ROOM.mark) ROOM.mark(); } }, // (a pinch on nothing, while the room is being measured, marks a corner where the ring is)
@@ -469,7 +429,7 @@
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
     DEPTH.apply();
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, RNG, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

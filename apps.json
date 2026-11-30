@@ -86,14 +86,6 @@
       "about": "Names the things in your room and where they are."
     },
     {
-      "name": "Light ranger",
-      "icon": "🔦",
-      "kind": "window",
-      "app": "ranger",
-      "color": "#8a6d1e",
-      "about": "Pulses the torch and judges distance by how much brighter things get."
-    },
-    {
       "name": "Settings",
       "icon": "⚙",
       "kind": "window",
