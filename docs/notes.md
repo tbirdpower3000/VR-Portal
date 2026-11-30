@@ -1106,3 +1106,23 @@ What comes next depends on the report: depth granted, the home's Room measure, f
 Checks (tests/xr.test.cjs, with a made-up XR browser): no XR, said plainly and Start off; a browser giving all, the asking, the measuring and the report's figures (1.50 m by depth, 2.00 m by hit-test, three surfaces); depth refused, asked again without and the report says so; nothing will open, five tries and the browser's own reasons. Seven of seven. No real XR browser has been near it.
 
 Grade: 88% (asked 17 of 20: a way to try it, not yet LiDAR in the home; safe 20: nothing existing touched; smooth 15; body 10; owner 9; clear 9; rules 5; house 3 of 10).
+
+## 30 Nov 2026: 1.16.2 and 2.44.1, an independent review and what it found
+
+The owner asked whether work could be handed to other bots. Two were started: a QC reviewer (read only, given the changes and no view of them) and a builder for a backdrop (in a worktree). The builder was stopped part way by the app; its module is whole and is to be finished by hand. The reviewer returned ten findings in eight minutes, each marked reproduced, read or inferred, with scripts. All ten were real.
+
+1. A tile opens itself (reproduced: Start, no hand, 3.6 s, a 1 degree turn: Paint opens). The arming rule said "the ring crossed onto a thing already there"; sway crosses. Now a crossing counts only if the ring is 2.5 degrees or more from where it pointed 0.9 s before (a trail of where it pointed, twelve a second). A slow careful approach at four degrees a second still arms (an existing check). My own check of the new layout had asserted only that the ring starts on nothing: true, and beside the point.
+2. Front camera switch stale: the window was drawn again before the camera had changed. APPS.frontcam now returns its promise and the switch draws again when it settles.
+3. Gestures: (a) a failed start left the switch on and saved; now it is put back and saved off. (b) v1's setGestures dropped an asking made while busy; now it keeps the last asking and carries it out after (v1 1.16.2: a mend to a part added yesterday, nothing older touched).
+4. One rest per window: the pointer kept "spent" as the whole target. A target may now say which part the ring is on (on.zone(hit)); windows answer by spot and the paint sheet by tool; resting and "spent" go by target and part.
+5. New page, old engine: home.html used VRE.type unguarded and has no check of the engine's version. The script tag is now v2/vr-engine.js?v=<version>, written by scripts/build-v2.cjs and checked by --check, so each version has its own address and the phone cannot pair them wrongly; the page also says so plainly if it ever finds itself out of step, and stands in a plain VRE.type if the engine has none.
+6, 7. Kept copies: keep-version.cjs rewrote only addresses beginning ../, so apps/sky/ in a copy pointed at nothing; it now rewrites those too, and copies fonts/. older/2.38.0/apps.json mended by hand.
+8. The dock's name not redrawn in the new face: restyle() now rewrites round icons' names.
+9. Two switch names squeezed sideways, headings 1.15 degrees: a name too long is set smaller (never under 40 px); headings are 60 px (2.3 degrees) and the window 0.96 m tall.
+10. Two hands shows on while not in force (front camera, or Paint with a brush for each hand): left as it is; noted.
+
+Checks added, each seen to fail with its mend taken out (the four mends removed together: ten checks fail, the others pass): sway of a degree either way for seven seconds opens nothing; the camera switch's knob after the change, both ways; gestures after a failed start and after on-then-off at once; with no hand, Floor lines then Depth flipped without leaving the window, and not flipped back by staying; the engine's address carries its version and the page is in step; no kept copy has an address that points nowhere. v1 53 of 53, v2 189 of 189, the probe 7 of 7, both games in both modes.
+
+A slip of my own, caught by the permission check and not by me: a command to take the mends out and put them back saved two files of the same name over each other and would then have restored one from git, losing an uncommitted mend. It was refused whole. The break-and-restore is now done from copies with distinct names and verified by checksum.
+
+Grade: 91% (asked 19 of 20; safe 19; smooth 15; body 10; owner 10; clear 10; rules 5; house 3 of 10: the sway and the switches are for the phone to confirm).

@@ -294,7 +294,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       const K = window.__home, sh = K.sh, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, F = window.__fake, set13 = (w) => w.spec.spots.find((x) => x.id === 'set13');
       F.on = true; F.pinch = false; F.gesture = 'Open_Palm'; await wait(1200);
       const w0 = K.APPS.settings(); out.before = { on: await sh.gestures(), seen: sh.hand.seen, label: set13(w0).label(), g: sh.hand.gesture, wins: K.wins.list.length };
-      F.noGestures = true; set13(w0).select(); await wait(500); out.failed = { on: await sh.gestures(), err: sh.gestureErr, seen: sh.hand.seen, lm: !!sh.hands.lm }; F.noGestures = false; K.GEST.on = false;
+      F.noGestures = true; set13(w0).select(); await wait(500); out.failed = { on: await sh.gestures(), err: sh.gestureErr, seen: sh.hand.seen, lm: !!sh.hands.lm, sw: K.GEST.on, shown: set13(w0).toggle(), kept: VRE.store.get('vrHomeGestures', null) }; F.noGestures = false;
+      set13(w0).select(); set13(w0).select(); await wait(900); out.quick = { sw: K.GEST.on, inForce: await sh.gestures() }; /* (on and at once off again, before the recogniser has been made) */
       F.gesture = 'None'; set13(w0).select(); await wait(600); const looks0 = sh.hand.looks;
       out.on = { label: set13(w0).label(), on: await sh.gestures(), kept: VRE.store.get('vrHomeGestures', null), made: (window.__gestMade || []).length };
       F.gesture = 'Open_Palm'; await wait(300); out.early = { g: sh.hand.gesture, wins: K.wins.list.length };
@@ -307,7 +308,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       w2.close(); F.gesture = ''; K.wins.closeAll(); await wait(100);
       return out;
     });
-    ok('gestures are off until switched on in Settings, and an open palm then does nothing; if the recogniser cannot be made the hand goes on being found as before and the reason is kept', ge.before.on === false && ge.before.seen === true && ge.before.label === 'Gestures: off' && ge.before.g === '' && ge.before.wins === 1 && ge.failed.on === false && /no gesture recogniser/.test(ge.failed.err) && ge.failed.lm === true, JSON.stringify([ge.before, ge.failed]));
+    ok('gestures are off until switched on in Settings, and an open palm then does nothing; if the recogniser cannot be made the hand goes on being found as before, the reason is kept, and the switch goes back to off by itself; switched on and at once off again, it ends off and nothing is left running', ge.before.on === false && ge.before.seen === true && ge.before.label === 'Gestures: off' && ge.before.g === '' && ge.before.wins === 1 && ge.failed.on === false && /no gesture recogniser/.test(ge.failed.err) && ge.failed.lm === true && ge.failed.sw === false && ge.failed.shown === false && ge.failed.kept === false && ge.quick.sw === false && ge.quick.inForce === false, JSON.stringify([ge.before, ge.failed, ge.quick]));
     ok('switched on: the hand is still found; an open palm is named at once but is no order until held six tenths of a second; held, it takes you home (the window closes, the tiles return), once only', ge.on.label === 'Gestures: on' && ge.on.on === true && ge.on.kept === true && ge.on.made >= 1 && ge.early.g === 'Open_Palm' && ge.early.wins === 1 && ge.palm.wins === 0 && ge.palm.n === 1 && ge.palm.last === 'Open_Palm: home' && ge.palm.seen && ge.palm.looked && ge.palm.tiles === true && ge.once === 1, JSON.stringify([ge.on, ge.early, ge.palm, ge.once]));
     ok('two fingers held sets straight ahead; thumbs down held closes the window last used; switched off again, a held palm does nothing and the hand is still found', ge.victory === 'Victory: straight ahead set' && ge.down.last === 'Thumb_Down: window closed' && ge.down.had === 1 && ge.down.wins === 0 && ge.off.on === false && ge.off.wins === 1 && ge.off.g === '' && ge.off.seen === true && ge.off.n === 1 && ge.off.kept === false, JSON.stringify([ge.victory, ge.down, ge.off]));
   }
@@ -374,6 +375,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       out.offPix = { left: knob(dp, false), right: knob(dp, true), label: dp.label(), on: dp.toggle() }; dp.select();
       out.onPix = { left: knob(dp, false), right: knob(dp, true), label: dp.label(), on: dp.toggle() }; dp.select(); if (was) dp.select();
       out.sw = { n: sw.length, names: sw.map((s) => s.name).join(), buttons: sps.filter((s) => !s.toggle).map((s) => (typeof s.label === 'function' ? s.label() : s.label).replace(/:.*/, '')).join(), sections: (w.spec.sections || []).join(), h: w.h, inside: sps.every((s) => s.y + s.h + 84 <= w.c.height && s.x + s.w <= w.c.width) };
+      const cam = sps.find((sp2) => sp2.id === 'set01'); cam.select(); await new Promise((r) => setTimeout(r, 4500));
+      out.cam = { on: cam.toggle(), knob: knob(cam, true)[0], label: cam.label() }; cam.select(); await new Promise((r) => setTimeout(r, 4500)); out.cam2 = { on: cam.toggle(), knob: knob(cam, false)[0] }; K.sh.dev.set(false); document.getElementById('devOn').checked = false; /* (the front camera brings the dev view on with it: put back) */
       w.close(); K.dock.icons[0].target.on.select(); await new Promise((r) => setTimeout(r, 300));
       return out;
     });
@@ -381,6 +384,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('the tiles are set out in three groups, each in a row of its own under its heading (Games, Tools, Home, from the top down): the four games, the four tools, and the three that are the home\'s own; in each row the tiles are 16.2 degrees apart about the middle', gp.groups === 'games,tools,home' && gp.heads.map((h) => h[0]).join() === 'Games,Tools,Home' && gp.heads.every((h) => h[2] && h[3]) && gp.heads[0][1] > gp.heads[1][1] && gp.heads[1][1] > gp.heads[2][1] && row('games')[1] === 'Skeet VR,Fruit Slicer VR,Planetary Atlas,Sky' && row('tools')[1] === 'Video,Paint,Room measure,Objects' && row('home')[1] === 'Surroundings,Recenter,Settings' && gp.by.every((r) => r[2].length === 1) && row('games')[3].join() === '-24.3,-8.1,8.1,24.3' && row('home')[3].join() === '-16.2,0,16.2' && gp.heads[0][1] > row('games')[2][0] && row('games')[2][0] > gp.heads[1][1], JSON.stringify([gp.groups, gp.heads, gp.by]));
     ok('a tile that names no group sits with the games if it opens a page and with the tools if it opens a window; a group is read from apps.json only if it is a plain short word', gp.none.g === 'games' && gp.none.w === 'tools' && gp.read.join() === 'home,,', JSON.stringify([gp.none, gp.read]));
     ok('Settings is switches under three headings (Controls, Things to try, Look and about): eight switches, each showing its state by its knob (left and unlit when off, right and lit when on), and three plain buttons; all of it inside the window', gp.sw.n === 8 && gp.sw.names === 'Hands,Dev view,Front camera,Floor lines,Gestures,Finger brush,Two hands,Depth' && gp.sw.buttons === 'Status,About,Style' && gp.sw.sections === 'Controls,Things to try,Look and about' && gp.sw.inside && gp.offPix.on === false && gp.offPix.label === 'Depth: off' && gp.onPix.on === true && gp.onPix.label === 'Depth: on' && gp.offPix.left[0] > 180 && gp.offPix.right[0] < 140 && gp.onPix.right[0] < 60 && gp.onPix.left[0] > 150 && gp.onPix.left[0] > gp.onPix.left[2] + 40, /* (off: the pale knob on the left, the track dim; on: the dark knob on the right, the track lit gold) */ JSON.stringify([gp.sw, gp.offPix, gp.onPix]));
+    ok('the Front camera switch shows the camera that is really in use once the change has been made (drawn again when the camera has changed, not only when asked), both ways', gp.cam.on === true && gp.cam.knob < 60 && gp.cam.label === 'Camera: front' && gp.cam2.on === false && gp.cam2.knob > 180, JSON.stringify([gp.cam, gp.cam2]));
   }
   // the lettering (2.44.0): one face, shipped with the engine and loaded by it, in two weights
   {
@@ -396,6 +400,13 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     });
     ok('the lettering is one face, Inter, shipped with the page and loaded by the engine from its own fonts folder, in two weights (medium and semibold: a heavier one asked for is given semibold, a lighter one medium); the face that was named but never loaded is gone', ty.t.face === 'Inter' && ty.t.loaded === true && ty.t.failed === '' && /\/fonts\/$/.test(ty.t.base) && /^"Inter", system-ui/.test(ty.t.stack) && /^600 40px "Inter"/.test(ty.t.f700) && /^500 40px "Inter"/.test(ty.t.f400) && ty.t.weights === '500,600' && ty.has[0] === true && ty.has[1] === true && ty.old === false, JSON.stringify(ty.t));
     ok('the tiles\' names, the headings and the page itself are set in it (and its letters are not the stand-by face\'s: the same word is a different width); the report says which lettering was used', /^600 "Inter"/.test(ty.tile) && ty.head === 'Games' && ty.widths[0] !== ty.widths[1] && /Inter/.test(ty.css), JSON.stringify([ty.tile, ty.head, ty.widths, ty.css]));
+  }
+  // the page asks for its engine by an address that carries the version (2.44.1), so a phone cannot pair a new page with an engine it kept
+  {
+    const step = await pg.evaluate(() => ({ s: window.__engineStep, src: document.querySelector('script[src*="vr-engine.js"]').getAttribute('src'), v: VRE.version }));
+    const homeSrc = fs.readFileSync(path.join(__dirname, '..', 'home.html'), 'utf8'), kept = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'older/index.json'), 'utf8')).map((e) => [e.ver, (fs.readFileSync(path.join(__dirname, '..', 'older', e.ver, 'apps.json'), 'utf8').match(/"url": "[^"]*"/g) || []).filter((u) => !/"url": "(https?:|\.\.\/\.\.\/)/.test(u))]);
+    ok('home.html loads the engine as vr-engine.js?v=<this engine\'s version>, and finds itself in step with it', step.src === 'v2/vr-engine.js?v=' + step.v && step.s.ok === true && step.s.wanted === step.v && homeSrc.includes('vr-engine.js?v=' + step.v + '"'), JSON.stringify(step));
+    ok('in every kept older copy, each page run inside is addressed from where the copy sits (two folders up at least): none points at a folder the copy does not have', kept.length === 3 && kept.every((k) => k[1].length === 0), JSON.stringify(kept));
   }
   // styles (2.41.0): the look of tiles and windows comes from one place, and can be changed from Settings
   {
@@ -465,7 +476,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(400);
     const setWin = await pg.evaluate(() => { const w = window.__home.wins.get('settings'); return w ? w.spec.spots.map((s) => (typeof s.label === 'function' ? s.label() : s.label)).join(' | ') : ''; });
     ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the things to try, floor lines, gestures and depth, all off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Gestures: off | Style: Glass | Finger brush: off | Two hands: off | Depth: off', setWin);
-    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.445 - (84 + 52 + 48) / 1000); /* (the window is 0.89 high: its top is 0.445 above its middle; the Hands switch is the first under the first heading) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
+    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.48 - (84 + 80 + 48) / 1000); /* (the window is 0.96 high: its top is 0.48 above its middle; the Hands switch is the first under the first heading) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
     const a0 = await looks(); await pg.waitForTimeout(900); const a1 = await looks();
     const off = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.handControl(), sh.hand.seen, VRE.store.get('vrHomeHands', true), !!(sh.hands && sh.hands.lm)]; });
     ok('the Hands button in Settings switches hand control off at home: the hand is no longer looked for, the finder stays loaded for the games, and the choice is kept', off[0] === false && off[1] === false && off[2] === false && off[3] === true && a1 === a0, off.join() + ' ' + (a1 - a0));
@@ -965,6 +976,11 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await pr.waitForFunction(() => window.__home && window.__home.home); await start(pr, '__home');
     // (with the tiles in groups of four none is straight ahead at Start, so the ring begins on nothing; the case this guards is a tile that is under the ring without the ring having been brought to it, so the tiles are turned until one is)
     const start0 = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state; return !!P.hover; });
+    // (the QC review, 30 Nov: straight ahead is a gap little over a degree wide between two tiles; a head merely held still sways across an edge, and with no hand in view the tile then opened itself)
+    await pr.waitForTimeout(3700);
+    const sway = [];
+    for (const d of [[1, 0], [-1, 0], [0.7, 1], [0, 0]]) { await pr.evaluate(([y, pch]) => window.__home.sh.head.test.look(y, pch), d); await pr.waitForTimeout(2300); sway.push(await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state; return { on: !!P.hover, armed: !!P.armed, wins: K.wins.list.length, paint: K.paint.on, game: !!K.sh.S.game, tiles: K.home.shown }; })); }
+    ok('with no hand in sight, a head that only sways a degree either side of straight ahead comes onto a tile\'s edge but opens nothing, however long it stays', sway[0].on === true && sway[1].on === true && sway.every((q) => !q.armed && q.wins === 0 && !q.paint && !q.game && q.tiles), JSON.stringify(sway));
     await pr.evaluate(() => { const K = window.__home, ic = K.home.icons.find((i) => Math.abs(i.pitch) < 0.09) || K.home.icons[4]; K.home.group.rotation.y = ic.yaw; K.home.group.updateMatrixWorld(true); }); await pr.waitForTimeout(500);
     const at0 = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state; return { hover: !!P.hover, mode: P.mode }; });
     await pr.waitForTimeout(6000);
@@ -1024,6 +1040,19 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       const nr = (a, b, tol) => Math.abs(a - b) <= tol;
       ok('room measure: from 1.2 m up, the foot of a corner seen 21.8 degrees below level is 3 m off; two such, 60 degrees apart, are 3 m from each other; three enclose 3.9 square metres; a gold post stands at each; aiming above level marks nothing', m1.d.length === 3 && m1.d.every((d) => nr(d, 3, 0.03)) && m1.walls.every((w) => nr(w, 3, 0.05)) && nr(m1.area, 3.9, 0.1) && m1.posts === 3 && m2 === 3, JSON.stringify({ m1, m2 }));
       ok('raising the eye height by 10 cm moves every mark out in proportion (3.25 m) and it is all kept; closing the window takes the posts away and brings the tiles back', nr(m3.h, 1.3, 0.001) && m3.d.every((d) => nr(d, 3.25, 0.03)) && m3.kept === 3 && m4.posts === 0 && m4.on === false && m4.tiles === true, JSON.stringify({ m3, m4 }));
+      // (the QC review: with no hand, resting the ring flipped one switch and then no other in that window until the ring had left it and come back)
+      {
+        await pr.evaluate(() => { window.__fake.on = false; window.__fake.pinch = false; const K = window.__home; K.wins.closeAll(); K.FLOOR.on = false; K.DEPTH.on = false; }); await look(0, 0); await pr.waitForTimeout(3400);
+        await pr.evaluate(() => window.__home.APPS.settings()); await pr.waitForTimeout(700);
+        const spotAt = (id) => pr.evaluate((id) => { const w = window.__home.wins.get('settings'), sp = w.spec.spots.find((x) => x.id === id); return [(sp.x + sp.w / 2) / w.c.width * w.w - w.w / 2, w.h / 2 - (84 + sp.y + sp.h / 2) / w.c.height * w.h]; }, id);
+        const restOn = async (id) => { const at = await spotAt(id); await look(40, 20); await pr.waitForTimeout(300); await lookAt(pr, '__home', "K.wins.get('settings').panel", at[0], at[1]); await pr.waitForTimeout(1700); };
+        const slideTo = async (id) => { const at = await spotAt(id); await lookAt(pr, '__home', "K.wins.get('settings').panel", at[0], at[1]); await pr.waitForTimeout(1700); };
+        await restOn('set12'); const z1 = await pr.evaluate(() => ({ floor: window.__home.FLOOR.on, depth: window.__home.DEPTH.on, mode: window.__home.sh.pointer.state.mode }));
+        await slideTo('set03'); const z2 = await pr.evaluate(() => ({ floor: window.__home.FLOOR.on, depth: window.__home.DEPTH.on }));
+        await pr.waitForTimeout(2500); const z3 = await pr.evaluate(() => ({ depth: window.__home.DEPTH.on }));
+        ok('with no hand, resting the ring on one switch flips it, and moving on to another switch in the same window and resting there flips that one too, without leaving the window; staying on it does not flip it back', z1.mode === 'dwell' && z1.floor === true && z1.depth === false && z2.floor === true && z2.depth === true && z3.depth === true, JSON.stringify([z1, z2, z3]));
+        await pr.evaluate(() => { const K = window.__home; K.FLOOR.on = false; K.DEPTH.on = false; K.DEPTH.apply(); VRE.store.set('vrHomeFloor', false); VRE.store.set('vrHomeDepth', false); K.wins.closeAll(); K.dock.icons[0].target.on.select(); window.__fake.on = true; }); await look(0, 0); await pr.waitForTimeout(400);
+      }
       await pr.evaluate(() => { const R = window.__home.ROOM; R.pts.length = 0; R.h = 1.2; VRE.store.set('vrRoom', { h: 1.2, pts: [] }); window.__fake.on = false; });
     }
     await ctx.close();

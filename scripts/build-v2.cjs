@@ -35,8 +35,14 @@ function build() {
   return head + shared + '\n' + body.replace(/\n+$/, '\n') + TAIL.replace(/^\n/, '\n');
 }
 const out = build(), file = path.join(root, 'v2/vr-engine.js');
+// home.html asks for the engine by an address that carries its version (vr-engine.js?v=x.y.z), so that a phone can never
+// pair a new page with an engine it kept from before. This keeps that address in step: written by the build, checked by --check.
+const homeFile = path.join(root, 'home.html'), verNow = /^\/\/ VRE v2 version: (\d+\.\d+\.\d+)/.exec(rd('v2/src/spatial.js'))[1];
+const homeWas = fs.readFileSync(homeFile, 'utf8'), homeNow = homeWas.replace(/(<script src="v2\/vr-engine\.js)(\?v=[\d.]+)?(")/, '$1?v=' + verNow + '$3');
+if (!/<script src="v2\/vr-engine\.js\?v=/.test(homeNow)) throw new Error('home.html does not load v2/vr-engine.js by a script tag the build can find');
 if (process.argv.includes('--check')) {
   const have = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  if (homeNow !== homeWas) { console.error('home.html asks for another version of the engine than ' + verNow + '. Run: node scripts/build-v2.cjs'); process.exit(1); }
   if (have !== out) { console.error('v2/vr-engine.js is not what its sources make. Change v1/vr-engine.js or a file in v2/src/parts/, then run: node scripts/build-v2.cjs'); process.exit(1); }
   console.log('v2/vr-engine.js matches its sources (' + out.split('\n').length + ' lines, ' + build.parts.length + ' parts)');
-} else { fs.writeFileSync(file, out); console.log('wrote v2/vr-engine.js, ' + out.split('\n').length + ' lines'); }
+} else { if (homeNow !== homeWas) fs.writeFileSync(homeFile, homeNow); fs.writeFileSync(file, out); console.log('wrote v2/vr-engine.js, ' + out.split('\n').length + ' lines'); }

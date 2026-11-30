@@ -21,6 +21,15 @@
       picks: 0, misses: 0,
     };
     const fwd = new THREE.Vector3(), f0 = new THREE.Vector3(), org = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), inv = new THREE.Matrix4();
+    // Resting the ring picks a thing only if the ring was BROUGHT to it. With the tiles in rows of four, straight ahead
+    // is a gap little over a degree wide, and a head that is merely held still sways across a tile's edge (the QC
+    // review, 30 Nov 2026: with no hand in view, Paint or Room measure opened themselves seconds after Start). So a
+    // crossing counts only if the ring is at least APPROACH_DEG from where it pointed nine tenths of a second before:
+    // a turn of the head, however slow and careful (three degrees a second is enough), and not sway.
+    const APPROACH_DEG = 2.5, trail = [];
+    const cameFrom = (now) => { let s = null; for (let i = 0; i < trail.length; i++) { if (now - trail[i].t >= 900) s = trail[i]; else break; } return s ? fwd.angleTo(s.v) / D : 0; };
+    // which part of a thing the ring is on, for things with parts (a window's switches, the paint sheet's tools)
+    const zoneNow = () => (P.hover && P.hover.on.zone ? P.hover.on.zone(P.hit) : '');
     const yawOf = (v) => Math.atan2(v.x, -v.z), pitchOf = (v) => Math.asin(Math.max(-1, Math.min(1, v.y)));
     let yaw0 = 0, pitch0 = 0, stillSince = 0, stillRef = new THREE.Vector3();
 
@@ -95,6 +104,7 @@
         P.seen = seen;
         P.mode = o.allowDwell !== false && now - P.lastSeen > NO_HAND_MS ? 'dwell' : 'pinch';
         const h = cast();
+        if (!trail.length || now - trail[trail.length - 1].t > 80) { const q = trail.length > 20 ? trail.shift() : { t: 0, v: new THREE.Vector3() }; q.t = now; q.v.copy(fwd); trail.push(q); } /* (where the ring has been pointing, twelve times a second, for the last second and a half) */
         // Resting the ring picks a thing only if the ring was brought to it: the ring crossed onto a thing that was
         // already there. A thing that appears under a ring that is already resting (the tile straight ahead when the
         // room first shows, tiles coming back when a window closes, a window opening) is not picked: on the phone
@@ -112,7 +122,7 @@
         const was = P.hover;
         if (!P.down && !P.carry) setHover(h);
         else P.hit = h && h.t === (P.lock || P.carry) ? { x: h.x, y: h.y, s: h.s } : P.hit;
-        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150) P.armedT = P.hover;
+        if (P.hover && P.hover !== was && now > (P.noArm || 0) && P.hover.since && now - P.hover.since > 150 && cameFrom(now) >= APPROACH_DEG) P.armedT = P.hover; /* (2.44.1: and it was brought there by a turn of the head, not by the head's own sway: see APPROACH_DEG) */
         if (P.armedT && !shown(P.armedT.object)) P.armedT = null;
         P.armed = !!P.hover && P.armedT === P.hover;
         P.fill = 0;
@@ -139,12 +149,12 @@
             if (fwd.angleTo(stillRef) / D > 1.2) { stillRef.copy(fwd); stillSince = now; }
             P.fill = Math.min(1, (now - stillSince) / DWELL_MS);
             if (now - stillSince >= DWELL_MS) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; P.cool = now + 1200; }
-          } else if (P.hover && P.armed && P.hover.dwell !== false && P.hover !== P.spent && now > P.cool) {
-            if (P.dwellOn !== P.hover) { P.dwellOn = P.hover; P.dwellT = now; }
+          } else if (P.hover && P.armed && P.hover.dwell !== false && (P.hover !== P.spent || zoneNow() !== P.spentZone) && now > P.cool) {
+            if (P.dwellOn !== P.hover || zoneNow() !== P.dwellZone) { P.dwellOn = P.hover; P.dwellZone = zoneNow(); P.dwellT = now; } /* (a rest is on one part of a thing: moving to another part of the same window starts a new one) */
             P.fill = Math.min(1, (now - P.dwellT) / DWELL_MS);
             if (now - P.dwellT >= DWELL_MS) {
               const t = P.hover;
-              P.spent = t; P.dwellOn = null; P.cool = now + 600; // the ring must leave and come back before it picks the same thing again
+              P.spent = t; P.spentZone = zoneNow(); P.dwellOn = null; P.cool = now + 600; // the ring must leave and come back before it picks the same thing again
               if (t.on.drag && !t.on.select) { P.carry = t; begin(); stillRef.copy(fwd); stillSince = now; if (t.on.dragStart) t.on.dragStart(); }
               else pick(t, P.hit);
             }

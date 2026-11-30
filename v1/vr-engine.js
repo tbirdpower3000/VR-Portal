@@ -29,7 +29,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.16.1' };
+  const VRE = { version: '1.16.2' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -675,7 +675,8 @@
     let modRef = null, fsRef = null, plainMake = null;
     async function setGestures(on) {
       on = !!on;
-      if (on === G.on || G.busy) return G.on;
+      if (G.busy) { G.want = on; return G.on; } // (asked again while the last asking is still being made: remembered, and done when that one is; until 1.16.2 it was dropped, and the switch and the finder could disagree)
+      if (on === G.on) return G.on;
       if (!modRef || !plainMake || !landmarker) { G.err = 'the hand finder is not loaded yet'; return G.on; }
       G.busy = true; G.err = '';
       try {
@@ -690,7 +691,9 @@
         try { old.close(); } catch (e) {}
         G.on = on; if (!on) G.all = [];
       } catch (e) { G.err = errText(e); }
-      G.busy = false; return G.on;
+      G.busy = false;
+      if (G.want != null) { const w = G.want; G.want = null; if (w !== G.on) return setGestures(w); }
+      return G.on;
     }
     const errText = (e) => String((e && (e.message || e.name)) || e || 'unknown').slice(0, 120);
     async function loadHands() {

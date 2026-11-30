@@ -59,7 +59,7 @@
           const on = !!sp.toggle(w), tw = 96, th = 52, tx = sp.x + sp.w - tw - 22, ty = sp.y + (sp.h - th) / 2;
           rr(x, tx, ty, tw, th, th / 2); x.fillStyle = on ? T.hot[1] : 'rgba(255,255,255,0.14)'; x.fill(); x.lineWidth = 2; x.strokeStyle = on ? T.hot[1] : T.spot[1]; x.stroke();
           x.fillStyle = on ? '#10141f' : T.ink; x.beginPath(); x.arc(on ? tx + tw - th / 2 : tx + th / 2, ty + th / 2, th / 2 - 7, 0, 7); x.fill();
-          x.fillStyle = T.ink; x.font = F(500, 52); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(sp.name || '', sp.x + 24, sp.y + sp.h / 2 + 2, sp.w - tw - 62);
+          x.fillStyle = T.ink; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = F(500, 52); const room = sp.w - tw - 62, nw = x.measureText(sp.name || '').width; if (nw > room) x.font = F(500, Math.max(40, Math.floor((52 * room) / nw))); /* (a name too long is set smaller, never squeezed sideways) */ x.fillText(sp.name || '', sp.x + 24, sp.y + sp.h / 2 + 2);
         }
         if (sp.label && !sp.toggle) { x.fillStyle = T.ink; x.font = F(600, 52); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
       });
@@ -149,6 +149,7 @@
         w.targets.push(pointer.add({ object: corner, hw: 0.065, hh: 0.065, kind: 'size', pri: 2, win: w, on: {
           hover: lit(corner, ['Size', 'pinch, turn your head, let go']), dragStart() { s0 = w.s; }, drag(d) { w.s = Math.max(0.6, Math.min(1.8, s0 * Math.exp((d.dyaw - d.dpitch) * 1.6))); place(w); }, dragEnd: save } }));
         w.targets.push(pointer.add({ object: panel, hw: ww / 2, hh: hh / 2, kind: 'panel', win: w, dwell: true, on: {
+          zone(hit) { const sp = spotAt(w, hit); return sp ? 's' + (w.spec.spots || []).indexOf(sp) : ''; }, /* (each switch or button is its own place to rest the ring on) */
           hover(on) { if (!on && w.hot) { w.hot = null; paint(w); } },
           move(hit) { const sp = spotAt(w, hit); if (sp !== w.hot) { w.hot = sp; paint(w); } },
           select(hit) { const sp = spotAt(w, hit); w.used = performance.now(); if (!sp) return; if (sp.slide) sp.slide(frac(w, sp, hit), w); else if (sp.select) sp.select(w); paint(w); },

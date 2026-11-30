@@ -104,6 +104,7 @@
       attach(shell) {
         sh = shell; sh.scene.add(g);
         target = sh.pointer.add({ object: mesh, hw: MW / 2, hh: MH / 2, kind: 'paint', pri: 1, dwell: true, on: {
+          zone(hit) { const p = toPx(hit), t = toolAt(p[0], p[1]); return t ? t.id : ''; },
           hover(on) { if (!on && S.hot) { S.hot = null; bar(); } },
           move(hit) { const p = toPx(hit), t = toolAt(p[0], p[1]); if (t !== S.hot) { S.hot = t; bar(); } },
           select(hit) { const p = toPx(hit), t = toolAt(p[0], p[1]); if (t && !S.strokeHere) { t.pick(); bar(); } }, // (a pinch let go on a tool picks it, unless that pinch was a stroke)

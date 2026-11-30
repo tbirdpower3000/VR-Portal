@@ -32,7 +32,7 @@
       "name": "Sky",
       "icon": "✨",
       "kind": "page",
-      "url": "apps/sky/",
+      "url": "../../apps/sky/",
       "color": "#1d2b5a",
       "about": "The real night sky, where you are.",
       "inside": true

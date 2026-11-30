@@ -30,9 +30,14 @@ if (process.argv[2] !== '--links') {
   home = home.replace('<main id="setup">', `<main id="setup">\n  <p role="note" style="background:#ffd88a;color:#070b14;padding:10px 14px;border-radius:10px;font-weight:600">This is an older copy of the home screen, kept in case the current one misbehaves: engine ${ver}, as it was on ${date}. <a href="../../home.html" style="color:#070b14">Back to the current version</a></p>`);
   home = home.replace(/<!-- older:start -->[\s\S]*?<!-- older:end -->/, '');
   apps = apps.replace(/"url": "\.\.\//g, '"url": "../../../'); // (pages on this site: two folders deeper from here)
+  apps = apps.replace(/"url": "(?!https?:|\.{1,2}\/|\/)/g, '"url": "../../'); // (pages inside this very project, such as apps/sky/, are two folders up from a kept copy; until 30 Nov 2026 these were left as they were and pointed at nothing)
   const out = path.join(dir, ver);
   fs.mkdirSync(path.join(out, 'v2'), { recursive: true });
   fs.writeFileSync(path.join(out, 'home.html'), home); fs.writeFileSync(path.join(out, 'apps.json'), apps); fs.writeFileSync(path.join(out, 'v2', 'vr-engine.js'), eng);
+  try { // the lettering, where that version had it: a kept copy looks for fonts/ beside itself
+    const names = execSync(`git ls-tree --name-only ${ref} fonts/`, { cwd: root, encoding: 'utf8' }).split('\n').filter((f) => /\.(woff2|txt)$/.test(f));
+    if (names.length) { fs.mkdirSync(path.join(out, 'fonts'), { recursive: true }); names.forEach((f) => fs.writeFileSync(path.join(out, f), execSync(`git show ${ref}:${f}`, { cwd: root, maxBuffer: 1 << 24 }))); }
+  } catch (e) {}
   const at = list.findIndex((e) => e.ver === ver); if (at >= 0) list.splice(at, 1);
   list.unshift({ ver, date, sha, note });
   while (list.length > KEEP) { const gone = list.pop(); fs.rmSync(path.join(dir, gone.ver), { recursive: true, force: true }); }

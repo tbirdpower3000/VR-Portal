@@ -57,7 +57,7 @@
   <p class="muted">Nothing the camera sees is stored or sent anywhere. The phone cannot follow your eyes or where you walk, only which way your head is turned. <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js"></script>
+<script src="v2/vr-engine.js?v=2.44.1"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -127,6 +127,11 @@
   }
   $('copyReport').onclick = async () => { try { await navigator.clipboard.writeText($('report').textContent); $('copyReport').textContent = 'Copied'; } catch (e) { $('copyReport').textContent = 'Select the text and copy it'; } setTimeout(() => ($('copyReport').textContent = 'Copy report'), 2000); };
   const FONT = VRE.type ? VRE.type.stack : 'system-ui, sans-serif';
+  /* the page and its engine must be the same version. The engine's address carries the version, so this should not happen; if it does (an old page kept by the phone, a half-finished update), say so plainly and go on as best it can. */
+  { const tag = document.querySelector('script[src*="vr-engine.js"]'), wanted = tag ? (/[?&]v=([\d.]+)/.exec(tag.getAttribute('src')) || [])[1] : '';
+    window.__engineStep = { wanted, got: VRE.version, ok: !wanted || wanted === VRE.version };
+    if (!VRE.type) VRE.type = { stack: 'system-ui, sans-serif', font: (w, px) => (w >= 600 ? 600 : 500) + ' ' + Math.round(px) + 'px system-ui, sans-serif', track() {}, ready: Promise.resolve(false), loaded: false, failed: 'the engine is older than the page' };
+    if (!window.__engineStep.ok) addEventListener('load', () => { const st = document.getElementById('status'); if (st) st.textContent = 'This page (made for engine ' + wanted + ') was given engine ' + VRE.version + '. Tap "Get the newest version" below; it will still try to run.'; }); }
   const setDial = (v) => { pass.set(v); VRE.store.set('vrHomeSurround', +v.toFixed(2)); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 400 + v * 400, 420 + v * 400, 0.06, 0.1, 0); };
   const setDark = (on) => { pass.dark(on); VRE.store.set('vrHomeDark', !!on); }; // (a black surrounding; remembered)
   const APPS = {
@@ -157,13 +162,13 @@
     // its state by where its knob is and by its colour. (Each still answers label() with the words it used to show,
     // for the checks and the report.)
     settings: () => {
-      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [52, 160, 316, 424, 580, 688];
+      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [80, 188, 368, 476, 656, 764], HEADY = [38, 326, 614];
       const SW = (id, col, row, name, isOn, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, name, toggle: isOn, label: () => name + ': ' + (isOn() ? 'on' : 'off'), select() { fn(); again(); } });
       const BT = (id, col, row, label, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, label, select() { fn(); again(); } });
       const sp = {
         hands: SW('set00', 0, 0, 'Hands', () => sh.handControl(), () => APPS.hands()),
         dev: SW('set10', 1, 3, 'Dev view', () => !!sh.dev.on, () => APPS.dev()),
-        cam: Object.assign(SW('set01', 1, 1, 'Front camera', () => !!sh.cameraFace(), () => APPS.frontcam()), { label: () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back') }),
+        cam: Object.assign(SW('set01', 1, 1, 'Front camera', () => !!sh.cameraFace(), () => { const p = APPS.frontcam(); if (p && p.then) p.then(again, again); /* (the switch is drawn again when the camera has really changed, not only when it was asked to) */ }), { label: () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back') }),
         status: BT('set11', 1, 4, 'Status', () => APPS.status()),
         about: BT('set02', 0, 5, 'About', () => APPS.about()),
         floor: SW('set12', 0, 2, 'Floor lines', () => FLOOR.on, () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
@@ -173,8 +178,8 @@
         two: SW('set04', 1, 0, 'Two hands', () => TWOH.on, () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
         depth: SW('set03', 1, 2, 'Depth', () => DEPTH.on, () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       };
-      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.89, sections: ['Controls', 'Things to try', 'Look and about'],
-        draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.6; x.font = VRE.type.font(600, 30); VRE.type.track(x, 0.12); x.textAlign = 'left'; x.textBaseline = 'middle'; [['Controls', 26], ['Things to try', 290], ['Look and about', 554]].forEach((s) => x.fillText(s[0].toUpperCase(), 36, s[1])); VRE.type.track(x, 0); x.globalAlpha = 1; },
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.96, sections: ['Controls', 'Things to try', 'Look and about'],
+        draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.7; x.font = VRE.type.font(600, 60); VRE.type.track(x, 0.08); x.textAlign = 'left'; x.textBaseline = 'middle'; ['Controls', 'Things to try', 'Look and about'].forEach((s, k) => x.fillText(s.toUpperCase(), 34, HEADY[k])); VRE.type.track(x, 0); x.globalAlpha = 1; /* (60 points: 2.3 degrees, the least that reads through the lenses) */ },
         spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth] }); },
     // ---- Objects: what is where in the room ----
     // The phone's own recogniser (VRE.things) names the everyday things the camera can see and where each is. It is
@@ -271,7 +276,7 @@
       const to = !sh.cameraFace();
       sh.note('Switching camera', 4000);
       if (to && !sh.dev.on) { sh.dev.set(true); $('devOn').checked = true; } // (the front camera is for watching the hand finder, so the dev view comes on with it)
-      sh.cameraFace(to).then((f) => sh.note(f ? ['Front camera on', 'Left and right are swapped'] : f === to ? 'Back camera on' : ['The front camera did not open', 'Back camera on'], 2200));
+      return sh.cameraFace(to).then((f) => sh.note(f ? ['Front camera on', 'Left and right are swapped'] : f === to ? 'Back camera on' : ['The front camera did not open', 'Back camera on'], 2200));
     },
     dev: () => { sh.dev.set(!sh.dev.on); $('devOn').checked = sh.dev.on; sh.note(sh.dev.on ? 'Dev view on' : 'Dev view off', 1200); },
   };
@@ -286,7 +291,7 @@
      thumbs down closes the video or the window last used; two fingers (victory) sets straight ahead. */
   const GEST = { on: VRE.store.get('vrHomeGestures', false), log: {}, last: '',
     names: { Thumb_Up: 'Thumbs up', Open_Palm: 'Open palm', Thumb_Down: 'Thumbs down', Victory: 'Two fingers' },
-    async apply() { if (!sh) return false; const got = await sh.gestures(GEST.on); if (GEST.on && !got) { sh.note(['Gestures could not start', sh.gestureErr || 'no hand finder'], 2600); } return got; },
+    async apply() { if (!sh) return false; const got = await sh.gestures(GEST.on); if (GEST.on && !got) { sh.note(['Gestures could not start', sh.gestureErr || 'no hand finder'], 2600); GEST.on = false; VRE.store.set('vrHomeGestures', false); /* (the switch goes back to off: it must not say on with nothing running) */ } return got; },
     act(name) {
       let did = '';
       if (name === 'Thumb_Up') { sh.pointer.press(); did = 'pick'; }
@@ -434,7 +439,7 @@
     }
     async function fresh(reload) {
       $('freshNote').textContent = 'Getting the newest version...';
-      const urls = [location.pathname, 'v2/vr-engine.js', 'v1/vr-engine.js', 'apps.json'].concat(list.apps.filter((a) => a.inside && a.url).map((a) => a.url));
+      const urls = [location.pathname, 'v2/vr-engine.js', (document.querySelector('script[src*="vr-engine.js"]') || { getAttribute: () => 'v2/vr-engine.js' }).getAttribute('src'), 'v1/vr-engine.js', 'apps.json'].concat(list.apps.filter((a) => a.inside && a.url).map((a) => a.url));
       await Promise.all(urls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
       (reload || (() => location.reload()))();
     }
