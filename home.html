@@ -57,7 +57,7 @@
   <p class="muted">Nothing the camera sees is stored or sent anywhere. The phone cannot follow your eyes or where you walk, only which way your head is turned. <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.44.1"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.45.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -103,6 +103,7 @@
       'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
+      'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
       'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
       'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
@@ -134,8 +135,17 @@
     if (!window.__engineStep.ok) addEventListener('load', () => { const st = document.getElementById('status'); if (st) st.textContent = 'This page (made for engine ' + wanted + ') was given engine ' + VRE.version + '. Tap "Get the newest version" below; it will still try to run.'; }); }
   const setDial = (v) => { pass.set(v); VRE.store.set('vrHomeSurround', +v.toFixed(2)); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 400 + v * 400, 420 + v * 400, 0.06, 0.1, 0); };
   const setDark = (on) => { pass.dark(on); VRE.store.set('vrHomeDark', !!on); }; // (a black surrounding; remembered)
+  // The scene that stands in for the room (2.45.0): the still Sky, as always, or Waves in one of its palettes (a thing
+  // to try, so Sky unless chosen). The choice only swaps what the sky's sphere is drawn with; the dial, Dimmed and
+  // Black work on it exactly as they do on the Sky. Waves moves only while it is in view: SCENE.tick is its clock.
+  const BACK = VRE.backdrop || { names: [], label: () => '' }; /* (an engine from before 2.45.0, kept by the phone: Sky only, and the page still starts) */
+  const SCENE = { names: ['sky'].concat(BACK.names), now: VRE.store.get('vrHomeBackdrop', 'sky'), mats: {}, still: null, ticks: 0,
+    label: () => 'Scene: ' + (SCENE.now === 'sky' ? 'Sky' : 'Waves, ' + BACK.label(SCENE.now)),
+    apply() { if (SCENE.names.indexOf(SCENE.now) < 0) SCENE.now = 'sky'; const sky = pass.sky; SCENE.still = SCENE.still || sky.material; const m = SCENE.now === 'sky' ? SCENE.still : SCENE.mats[SCENE.now] || (SCENE.mats[SCENE.now] = BACK.make(SCENE.now)); if (sky.material !== m) { sky.material = m; pass.set(pass.value); } /* (set again, so the new material takes the dial's opacity) */ },
+    next() { SCENE.now = SCENE.names[(SCENE.names.indexOf(SCENE.now) + 1) % SCENE.names.length]; VRE.store.set('vrHomeBackdrop', SCENE.now); SCENE.apply(); return SCENE.now; },
+    tick(now) { if (SCENE.now !== 'sky' && pass.sky.visible && pass.sky.material.uniforms) { SCENE.ticks++; BACK.update(pass.sky.material, now); } } };
   const APPS = {
-    surroundings: () => wins.open({ id: 'surroundings', title: 'Surroundings', w: 0.9, h: 0.5,
+    surroundings: () => wins.open({ id: 'surroundings', title: 'Surroundings', w: 0.9, h: 0.62, /* (0.5 until 2.45.0: taller for the Scene button) */
       draw(x, W) { if (!pass.state.live) wins.text(x, W, ['No camera: ' + (!sh.S.camAsked ? 'its box was not ticked at Start' : sh.S.camErr ? 'the phone said ' + sh.S.camErr : 'sky only')], { px: 44, y: 8 }); },
       spots: [
         { id: 'room', x: 40, y: 80, w: 195, h: 90, label: 'My room', select() { setDark(false); setDial(0); } },
@@ -143,6 +153,7 @@
         { id: 'sky', x: 450, y: 80, w: 195, h: 90, label: 'Sky', select() { setDark(false); setDial(1); } },
         { id: 'black', x: 655, y: 80, w: 195, h: 90, label: 'Black', select() { setDark(true); } },
         { id: 'dial', x: 40, y: 270, w: 810, h: 70, label: () => 'Blend ' + Math.round(pass.value * 100) + '%', value: () => pass.value, slide(f) { setDark(false); setDial(f); } },
+        { id: 'scene', x: 40, y: 380, w: 810, h: 90, label: () => SCENE.label(), select() { SCENE.next(); } }, /* (steps Sky, then each Waves palette, and back to Sky; what it shows is seen where the dial is past Dimmed) */
       ] }),
     status: () => wins.open({ id: 'status', title: 'Status', w: 1.25, h: 0.7, draw(x, W) {
       const hs = sh.hands && sh.hands.handSys;
@@ -401,6 +412,7 @@
         LOG.lastLooks = sh.hand.looks; lastNow = now;
         if (sh.vid.videoWidth) LOG.cam = sh.vid.videoWidth + 'x' + sh.vid.videoHeight;
         pass.update(sh.S.turned ? sh.S.rot : 0);
+        SCENE.tick(now); /* (Waves drifts by the clock, and only while it is in view: not in your room, not in the black) */
         if (now - lastTick > 700) { lastTick = now; const s = wins.get('status'); if (s) s.redraw(); }
       } });
     // the camera's view across: about 100 degrees for the widest lens, about 68 for the ordinary one
@@ -410,6 +422,7 @@
     video.attach(sh, wins);
     paint.attach(sh);
     if (VRE.store.get('vrHomeDark', false)) pass.dark(true);
+    SCENE.apply(); /* (the scene chosen last time; Sky changes nothing) */
     // The icons and the windows take turns: while a window is open the icons step aside, so nothing lies behind a
     // window to be picked by mistake, and a single Home icon, low down, closes the windows and brings the icons back.
     tidy = () => { const any = wins.list.length > 0 || paint.on; home.show(!any); dock.show(any); }; // (the tiles step aside for a window or the paint sheet)
@@ -449,7 +462,7 @@
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
     DEPTH.apply();
     VRE.type.ready.then(() => { if (home) home.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

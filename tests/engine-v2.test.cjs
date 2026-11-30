@@ -503,14 +503,63 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     const order2 = await pg.evaluate(() => window.__home.home.order());
     ok('carried back, they are as they were (so the checks below find the tiles where they expect)', order2.join() === order0.join(), order2.join(' | '));
   }
+  // the scene (2.45.0): the still Sky, or Waves (VRE.backdrop) in one of three palettes, chosen in the Surroundings window
+  {
+    const sc = await pg.evaluate(async () => {
+      const K = window.__home, S = K.SCENE, sky = K.pass.sky, out = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms)), v0 = K.pass.value;
+      const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const still = sky.material;
+      out.names = VRE.backdrop.names.join(); out.first = [S.now, S.label(), still.type, !!still.map, VRE.store.get('vrHomeBackdrop', '(nothing kept)')];
+      const w = K.APPS.surroundings(), sp = w.spec.spots.find((x) => x.id === 'scene');
+      out.fit = w.spec.spots.every((s) => s.x >= 0 && s.y >= 0 && s.x + s.w <= w.c.width && s.y + s.h <= w.c.height - 84) && !w.spec.spots.some((a) => w.spec.spots.some((b) => a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y - (a.slide ? 70 : 0) < b.y + b.h && b.y - (b.slide ? 70 : 0) < a.y + a.h)); /* (inside the canvas, and none over another; a slider's label sits 70 above it) */
+      K.pass.dark(false); K.pass.set(1); await wait(400);
+      out.untouched = [S.ticks, sky.material === still, sky.visible]; /* (Sky chosen and in full view: nothing of Waves has run) */
+      const look = () => ({ now: S.now, label: sp.label(), type: sky.material.type, pal: sky.material.userData.backdrop || '', kept: VRE.store.get('vrHomeBackdrop', ''), op: sky.material.opacity, same: sky.material === still, v: K.pass.value });
+      out.steps = []; for (let k = 0; k < 4; k++) { sp.select(); out.steps.push(look()); }
+      // the first Waves palette, the dial at "a sky": its time follows the clock
+      sp.select(); await frames(); const m = sky.material, u = m.uniforms;
+      const a = [u.uTime.value, performance.now(), S.ticks]; await wait(1000); await frames(); const b = [u.uTime.value, performance.now(), S.ticks];
+      out.clock = [b[0] - a[0], (b[1] - a[1]) / 1000, b[2] - a[2], 'uTime' in u];
+      K.pass.set(0.75); await frames(); out.fade = [m.opacity, u.uOpacity.value]; /* (the dial fades it in over the room) */
+      // a picture of it, drawn by the page's own renderer into a small sheet: looking behind and up, where no tile is
+      const shot = () => { const R = K.sh.renderer, rt = new THREE.WebGLRenderTarget(48, 32), cam = new THREE.PerspectiveCamera(70, 1.5, 0.1, 200), buf = new Uint8Array(48 * 32 * 4); cam.rotation.set(0.35, Math.PI, 0, 'YXZ'); cam.updateMatrixWorld(true); R.setRenderTarget(rt); R.clear(); R.render(K.sh.scene, cam); R.readRenderTargetPixels(rt, 0, 0, 48, 32, buf); R.setRenderTarget(null); rt.dispose(); let sum = [0, 0, 0], lo = 255, hi = 0; for (let i = 0; i < buf.length; i += 4) { sum[0] += buf[i]; sum[1] += buf[i + 1]; sum[2] += buf[i + 2]; const l = buf[i] + buf[i + 1] + buf[i + 2]; lo = Math.min(lo, l); hi = Math.max(hi, l); } return { mean: sum.map((s) => +(s / (48 * 32)).toFixed(1)), lo, hi }; };
+      K.pass.set(1); await frames(); out.pic1 = shot(); out.pal1 = S.now;
+      // the dial at "your room": not drawn, and its time stands still
+      K.pass.set(0); await frames(); const c = [u.uTime.value, S.ticks]; await wait(400); out.room = [sky.visible, u.uTime.value - c[0], S.ticks - c[1], sky.material === m];
+      // the black surrounding: the same
+      K.pass.set(1); K.pass.dark(true); await frames(); const d = [u.uTime.value, S.ticks]; await wait(400); out.black = [sky.visible, u.uTime.value - d[0], S.ticks - d[1]]; K.pass.dark(false);
+      out.picBlack = (() => { K.pass.dark(true); const p = shot(); K.pass.dark(false); return p; })();
+      // the second palette: a different picture
+      sp.select(); await frames(); await wait(100); out.pic2 = shot(); out.pal2 = S.now;
+      // the time by the clock alone: the same at any number of pictures a second, and unbroken when it comes round
+      const f = VRE.backdrop.make('ember'); out.time = [VRE.backdrop.update(f, 1000), VRE.backdrop.update(f, 61000), VRE.backdrop.update(f, 1000 + VRE.backdrop.PERIOD * 1000), f.uniforms.uTime.value, f.transparent, f.side === THREE.BackSide, /texture2D|discard|for\s*\(/.test(f.fragmentShader), (f.fragmentShader.match(/\b(sin|cos)\(/g) || []).length, VRE.backdrop.make('nonsense').userData.backdrop, VRE.backdrop.label('heather')]; f.dispose();
+      K.report(); out.report = (document.getElementById('report').textContent.match(/^Scene:[^\n]*/m) || [''])[0];
+      // back to Sky, and everything as it was
+      while (S.now !== 'sky') sp.select(); out.back = [sky.material === still, VRE.store.get('vrHomeBackdrop', ''), still.opacity];
+      K.report(); out.report0 = (document.getElementById('report').textContent.match(/^Scene:[^\n]*/m) || [''])[0];
+      K.pass.set(v0); w.close(); K.dock.icons[0].target.on.select(); await wait(300);
+      return out;
+    });
+    const J = JSON.stringify;
+    ok('scene: Sky is what the home starts with, nothing is kept until a choice is made, and with Sky in full view nothing of Waves runs', sc.names === 'tide,heather,ember' && sc.first.join() === 'sky,Scene: Sky,MeshBasicMaterial,true,(nothing kept)' && sc.untouched.join() === '0,true,true', J([sc.names, sc.first, sc.untouched]));
+    ok('the Scene button steps Sky, Waves in Tide, Heather and Ember, and back to Sky; each choice is kept on the phone; the dial is left where it was', sc.steps.map((s) => s.now + '/' + s.label + '/' + s.kept).join() === 'tide/Scene: Waves, Tide/tide,heather/Scene: Waves, Heather/heather,ember/Scene: Waves, Ember/ember,sky/Scene: Sky/sky' && sc.steps.every((s) => s.v === 1 && s.op === 1) && sc.steps[3].same && sc.back.join() === 'true,sky,1', J(sc.steps) + J(sc.back));
+    ok('with Waves chosen the sphere is drawn by the shader, in the palette named', sc.steps.slice(0, 3).every((s) => s.type === 'ShaderMaterial' && s.pal === s.now && !s.same) && sc.steps[3].type === 'MeshBasicMaterial', J(sc.steps.map((s) => s.type + ' ' + s.pal)));
+    ok('the Surroundings window holds its five old parts and the Scene button inside its sheet, none over another', sc.fit === true, String(sc.fit));
+    ok('in view, the time of Waves follows the clock (as many seconds on as the clock says), and the dial fades it in over the room', sc.clock[3] && sc.clock[2] >= 2 && sc.clock[1] > 0.9 && Math.abs(sc.clock[0] - sc.clock[1]) < 0.25 && sc.fade[0] === 0.5 && sc.fade[1] === 0.5, J([sc.clock, sc.fade]));
+    ok('with the dial at "your room" Waves is not drawn and its time stands still', sc.room[0] === false && sc.room[1] === 0 && sc.room[2] === 0 && sc.room[3] === true, J(sc.room));
+    ok('in the black surrounding Waves is not drawn and its time stands still', sc.black[0] === false && sc.black[1] === 0 && sc.black[2] === 0 && sc.picBlack.hi === 0, J([sc.black, sc.picBlack]));
+    ok('the picture: Waves is not black and not one flat colour, and two palettes give different pictures (Tide more blue than red, Heather more red than green)', sc.pal1 === 'tide' && sc.pal2 === 'heather' && sc.pic1.lo > 0 && sc.pic1.hi - sc.pic1.lo > 30 && sc.pic2.hi - sc.pic2.lo > 30 && sc.pic1.mean[2] > sc.pic1.mean[0] + 5 && sc.pic2.mean[0] > sc.pic2.mean[1] + 5, J([sc.pic1, sc.pic2]));
+    ok('the time comes from the clock alone (1 s is 1, a minute later 61), comes round unbroken after its period, and the picture costs four sines and no lookups, loops or discards', near(sc.time[0], 1, 1e-9) && near(sc.time[1], 61, 1e-9) && near(sc.time[2], 1, 1e-6) && near(sc.time[3], 1, 1e-6) && sc.time[4] === true && sc.time[5] === true && sc.time[6] === false && sc.time[7] > 0 && sc.time[7] <= 6 && sc.time[8] === 'tide' && sc.time[9] === 'Heather', J(sc.time));
+    ok('the report says which scene is chosen', /^Scene: Waves, Heather \(moving; its time was set \d+ times this visit\)$/.test(sc.report) && sc.report0 === 'Scene: Sky (the still picture)', sc.report + ' | ' + sc.report0);
+  }
   await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'surroundings').mesh"); await pinch(pg, true); await pinch(pg, false);
   let h1 = await H();
   const aside = await pg.evaluate(() => [window.__home.home.shown, window.__home.dock.shown]);
   ok('picking a window icon opens its window, and the icons step aside for it', h1.wins === 'surroundings' && aside[0] === false && aside[1] === true, h1.wins + ' ' + aside.join());
-  await lookAt(pg, '__home', "K.wins.get('surroundings').panel", (450 + 97) / 1000 - 0.45, 0.25 - (84 + 80 + 45) / 1000); await pinch(pg, true); await pinch(pg, false);
+  await lookAt(pg, '__home', "K.wins.get('surroundings').panel", (450 + 97) / 1000 - 0.45, 0.31 /* (0.25 until 2.45.0: the window is 0.62 tall now) */ - (84 + 80 + 45) / 1000); await pinch(pg, true); await pinch(pg, false);
   let h2 = await H();
   ok('"Sky" swaps the room for the scene: the camera picture is hidden, the sky fully shown', near(h2.v, 1, 1e-9) && !h2.plane && h2.sky && near(h2.skyOp, 1, 1e-9), JSON.stringify(h2));
-  await lookAt(pg, '__home', "K.wins.get('surroundings').panel", (40 + 125) / 1000 - 0.45, 0.25 - (84 + 80 + 45) / 1000); await pinch(pg, true); await pinch(pg, false);
+  await lookAt(pg, '__home', "K.wins.get('surroundings').panel", (40 + 125) / 1000 - 0.45, 0.31 - (84 + 80 + 45) / 1000); await pinch(pg, true); await pinch(pg, false);
   let h3 = await H();
   ok('"My room" shows the camera picture at full brightness', near(h3.v, 0, 1e-9) && h3.plane && !h3.sky && near(h3.bright, 1, 1e-9), JSON.stringify({ v: h3.v, bright: h3.bright }));
   const sent0 = await pg.evaluate(() => [window.__home.pass.state.sent || 0, performance.now()]); await pg.waitForTimeout(1500);
@@ -950,13 +999,15 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('only a page of this same site is run inside; any other is opened the ordinary way', far[0] === true && far[1] === false, far.join());
   }
   {
-    await pg.evaluate(() => { const o = window.__home.home.order(); VRE.store.set('vrHomeOrder', [o[2], o[0], o[1]].concat(o.slice(3))); });
+    await pg.evaluate(() => { const o = window.__home.home.order(); VRE.store.set('vrHomeOrder', [o[2], o[0], o[1]].concat(o.slice(3))); VRE.store.set('vrHomeBackdrop', 'heather'); });
     const p2 = await pg.context().newPage();
     await p2.route('**/three.min.js', (r) => r.fulfill({ path: threeJs(), contentType: 'text/javascript' }));
     await p2.goto(base + '/home.html?stereo=1', { waitUntil: 'load' }); await p2.waitForFunction(() => window.__home && window.__home.home);
     const kept = await p2.evaluate(() => [window.__home.home.order().slice(0, 3).join(' | '), VRE.store.get('vrHomeOrder', []).slice(0, 3).join(' | ')]);
     ok('on the next visit the tiles are in the order they were left in', kept[0] === kept[1] && kept[0].length > 5, kept.join(' // '));
-    await p2.close(); await pg.evaluate(() => VRE.store.set('vrHomeOrder', []));
+    const scene2 = await p2.evaluate(() => { const K = window.__home; return [K.SCENE.now, K.pass.sky.material.type, K.pass.sky.material.userData.backdrop || '', K.SCENE.label()]; });
+    ok('on the next visit the scene chosen is the one shown (Waves in Heather, kept on the phone)', scene2.join() === 'heather,ShaderMaterial,heather,Scene: Waves, Heather', scene2.join());
+    await p2.close(); await pg.evaluate(() => { VRE.store.set('vrHomeOrder', []); VRE.store.set('vrHomeBackdrop', 'sky'); });
   }
   await pg.click('#vreExit'); await pg.waitForTimeout(200);
   const rep = await pg.textContent('#report');

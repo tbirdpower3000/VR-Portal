@@ -1126,3 +1126,19 @@ Checks added, each seen to fail with its mend taken out (the four mends removed 
 A slip of my own, caught by the permission check and not by me: a command to take the mends out and put them back saved two files of the same name over each other and would then have restored one from git, losing an uncommitted mend. It was refused whole. The break-and-restore is now done from copies with distinct names and verified by checksum.
 
 Grade: 91% (asked 19 of 20; safe 19; smooth 15; body 10; owner 10; clear 10; rules 5; house 3 of 10: the sway and the switches are for the phone to confirm).
+
+## 30 Nov 2026: 2.45.0, Waves: a moving scene to stand in
+
+The owner, with a picture of an older headset's home: "could we make it like this but like ps3 background vibes". Two things in that: the layout (a wall of panels: next) and the background. The background is an ambient scene of our own: no console's ribbon is copied; what is taken is the idea of slow light over a deep colour.
+
+How it was made: handed to a builder in a worktree, with the house rules and a nine-point brief. It wrote the module, wired it into Surroundings and wrote eleven checks, and was then stopped by the app before it had run them or written up. Its work was kept as a commit on its own branch, brought into main without committing, the clashes over version numbers settled, the engine rebuilt, and everything run here. The module was read through: nothing changed in it.
+
+The module (16-backdrop.js): a ShaderMaterial for the inside of the sky's sphere. Colour: low to high by height, a glow along a level horizon, and three bands, each 1 / (1 + d squared) of the distance from its middle in band widths (bright in the middle, no edge anywhere), their heights and widths moved by four sine waves whose phases are worked out once per picture in the vertex shader. Fine arithmetic (highp) for where a band is, so it does not creep in steps; mediump for colour; a grain under one step of colour so the gradient does not band. Time is kept within one whole turn of all four waves (400 pi seconds), so the numbers stay small and the picture never jumps.
+
+In the home: SCENE swaps the sky sphere's material; the dial, Dimmed and Black act on it as on the Sky; SCENE.tick moves the time only while the sphere is in view. A page given an engine from before this has Sky only and still starts.
+
+Checks (eleven, the helper's): Sky to begin with and nothing changed; the button's round and the kept choice; the shader in place at "a sky" and its time following the clock; no time and no drawing with the room showing or in the black; the picture not black and different between palettes; and others. With the time held at nought, two fail. 200 of 200; v1 untouched.
+
+Cost on the phone: not known. It is one more full-screen pass for each eye while it shows, in place of the Sky's texture lookup. The report says which scene is in use; pictures a second with and without is the measure.
+
+Grade: 87% (asked 18 of 20; safe 20; smooth 12 of 15: unmeasured on the phone, off unless chosen; body 10; owner 9; clear 10; rules 5; house 3 of 10).
