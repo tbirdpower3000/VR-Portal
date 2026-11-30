@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.57.0, v1 engine 1.17.0. Sixteen tiles: six games, six tools, four of the home's own.
+- Home and v2 engine 2.62.0, v1 engine 1.19.0. Sixteen tiles: six games, six tools, four of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -48,6 +48,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Hand tracks: left and right told apart by the arm (1.18.0, 2.59.0) | Home, tiles up, hold out one hand then both: left is drawn green-tinted, right blue | Is each hand the right colour, does it stay so when a hand reaches across or comes back into view; the report's Drawn hand line (handed over N times, how sure left and right: a negative figure means the finder's labels are the other way round from what was assumed) | 2026-11-30 | waiting |  |
 | The tile wheel layout (2.60.0) | Settings, Layout: press until it says Wheel | Are the tiles a good size; is looking up or down at a section's name a comfortable way to roll it, or too far; does it ever roll or pick when not meant | 2026-11-30 | waiting |  |
 | Zombie Siege 1.3.0: Both hands, two guns | Zombie Siege's own start page: tick Both hands: two guns | Does each hand get its own gun and keep it; is it still smooth with two hands followed | 2026-11-30 | waiting |  |
+| Layered badges on the tiles (2.62.0) | on in every style; Settings > Style to see each | Do the signs read at a glance; does the badge look raised off the tile; is any sign unclear (which) | 2026-11-30 | waiting |  |
 
 ## Known and open
 
@@ -96,3 +97,4 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 1.19.0 and 2.61.0: hand tracks grade themselves (learn: carry, clue weights, label sense), kept as vrHandLearn
 - 2026-11-30: The owner, about 22:40 UTC: 'I played with it it felt pretty good' (which thing not yet said: ask). Zombie Siege 1.3.0 pushed (Both hands switch; learning tracks), GitHub green; the wheel's check was red on GitHub by timing alone and was put right in 2.61.0
 
+- 2026-11-30: 2.62.0: the tiles' signs as layered badges (26-badge.js) in every style; art-director and art-sheet skills added

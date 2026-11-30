@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.61.0', v2: true };
+  const VRE = { version: '2.62.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2021,7 +2021,7 @@
         x.save(); if (T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow; } rr(IN + 2, IN + 2, CW - 4, CH - 4, Math.max(2, RAD - 2)); x.lineWidth = T.rimW; x.strokeStyle = rim; x.stroke(); x.restore(); }
       if (T.layout === 'big') { // the sign leads, large; the name follows, one size and one weight for every tile
         const key = VRE.icons ? VRE.icons.keyOf(app) : '', cy = IN + CH * 0.40;
-        if (!key || !VRE.icons.draw(x, key, 300, cy, T.iconSize || 1.4, T.icon(app), T.iconW)) { x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 120px ' : '120px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, cy + 6); } // (an app with no drawing of ours keeps its own sign)
+        if (T.badge && VRE.badge) VRE.badge.draw(x, app, 300, cy, 160, T.badge); /* (2.62.0: the sign in layers, with a halo and its own shadow: 26-badge.js) */ else if (!key || !VRE.icons.draw(x, key, 300, cy, T.iconSize || 1.4, T.icon(app), T.iconW)) { x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 120px ' : '120px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, cy + 6); } // (an app with no drawing of ours keeps its own sign)
         const FACE2 = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW2 = CW - 44, nm = T.short ? T.short(app.name) : app.name;
         x.font = T.nameWeight + ' ' + T.nameSize + 'px ' + FACE2;
         const wd2 = x.measureText(nm).width, px2 = wd2 > AW2 ? Math.max(44, Math.floor((T.nameSize * AW2) / wd2)) : T.nameSize; // (only a name too long even when shortened is set smaller)
@@ -2030,12 +2030,15 @@
         x.fillText(nm, 300, IN + CH * 0.81); x.shadowColor = 'transparent'; if (VRE.type) VRE.type.track(x, 0);
         return VRE.sharp(new THREE.CanvasTexture(c));
       }
-      x.fillStyle = T.disc(app); x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
-      if (T.discHi) { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,' + T.discHi + ')'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); }
-      if (T.discRing || T.discApp) { x.save(); if (T.discApp && T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow * 0.7; } x.lineWidth = T.discApp || 3; x.strokeStyle = T.discApp ? tint : T.discRing; x.stroke(); x.restore(); }
-      x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.font = (/[\u0000-ÿ]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 122);
-      x.fillStyle = T.text;
+      if (T.badge && VRE.badge) VRE.badge.draw(x, app, 300, 108, T.badge.size || 156, T.badge); /* (2.62.0: the sign as a badge in layers, standing off the tile: 26-badge.js) */
+      else {
+        x.fillStyle = T.disc(app); x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
+        if (T.discHi) { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,' + T.discHi + ')'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); }
+        if (T.discRing || T.discApp) { x.save(); if (T.discApp && T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow * 0.7; } x.lineWidth = T.discApp || 3; x.strokeStyle = T.discApp ? tint : T.discRing; x.stroke(); x.restore(); }
+        x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.font = (/[\u0000-ÿ]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 122);
+      }
+      x.fillStyle = T.text; x.textAlign = 'center'; x.textBaseline = 'middle';
       /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
       const FACE = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW = CW - 56, WT = '600 '; /* (names in semibold: the heaviest weight filled in and ran together through the lenses) */
       x.font = WT + '84px ' + FACE;
@@ -3428,30 +3431,30 @@
     VRE.styles = {
       // tinted glass: see-through, lit from above, a light rim (the first look, 2.31.0)
       glass: { label: 'Glass',
-        tile: { rad: 76, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(58,76,112,0.50)', 'rgba(12,18,34,0.62)'], sheen: 0.17, rim: [W(0.78), W(0.28), W(0.16)], rimW: 4, disc: (app) => app.color, discHi: 0.34, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
+        tile: { badge: { plate: 'app', size: 156, depth: 9, ground: 0.5, bevel: 0.5, gloss: 0.34, halo: 0.16, glyphShadow: 0.45 }, rad: 76, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(58,76,112,0.50)', 'rgba(12,18,34,0.62)'], sheen: 0.17, rim: [W(0.78), W(0.28), W(0.16)], rimW: 4, disc: (app) => app.color, discHi: 0.34, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
         win: { rad: 46, body: ['rgba(44,60,94,0.88)', 'rgba(9,14,27,0.91)'], sheen: 0.12, rim: [W(0.62), W(0.22), W(0.14)], ink: '#e9eef5', rule: 'rgba(233,238,245,0.16)', spot: [W(0.10), 'rgba(233,238,245,0.35)'], hot: ['rgba(255,216,138,0.26)', '#ffd88a'] } },
       // paper: light cards with dark words and a soft shadow; easy to read in a bright room
       paper: { label: 'Paper',
-        tile: { rad: 54, shadow: ['rgba(0,0,0,0.45)', 22, 9, 'rgba(0,0,0,0.10)'], body: () => ['rgba(250,247,240,0.96)', 'rgba(232,227,216,0.96)'], sheen: 0, rim: ['rgba(255,255,255,0.95)', 'rgba(210,204,190,0.9)', 'rgba(170,163,148,0.9)'], rimW: 3, disc: (app) => app.color, discHi: 0.22, discRing: 'rgba(0,0,0,0.12)', glyph: '#ffffff', text: '#1c2230', textShadow: 'rgba(255,255,255,0)', outline: ['#1d6fa5', 'rgba(29,111,165,0.85)'] },
+        tile: { badge: { plate: 'app', size: 156, depth: 7, ground: 0.28, bevel: 0.4, gloss: 0.22, halo: 0.12, glyphShadow: 0.35 }, rad: 54, shadow: ['rgba(0,0,0,0.45)', 22, 9, 'rgba(0,0,0,0.10)'], body: () => ['rgba(250,247,240,0.96)', 'rgba(232,227,216,0.96)'], sheen: 0, rim: ['rgba(255,255,255,0.95)', 'rgba(210,204,190,0.9)', 'rgba(170,163,148,0.9)'], rimW: 3, disc: (app) => app.color, discHi: 0.22, discRing: 'rgba(0,0,0,0.12)', glyph: '#ffffff', text: '#1c2230', textShadow: 'rgba(255,255,255,0)', outline: ['#1d6fa5', 'rgba(29,111,165,0.85)'] },
         win: { rad: 36, body: ['rgba(52,58,70,0.94)', 'rgba(30,34,43,0.95)'], sheen: 0.05, rim: ['rgba(250,247,240,0.85)', 'rgba(250,247,240,0.35)', 'rgba(250,247,240,0.25)'], ink: '#f4f1ea', rule: 'rgba(250,247,240,0.22)', spot: ['rgba(250,247,240,0.12)', 'rgba(250,247,240,0.45)'], hot: ['rgba(120,190,240,0.30)', '#8fd0ff'] } },
       // neon: near black, each tile edged and lit in its own app's colour
       neon: { label: 'Neon',
-        tile: { rad: 40, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(6,8,14,0.86)', 'rgba(2,3,6,0.90)'], sheen: 0, rim: null, rimApp: 1, rimW: 6, glow: 18, disc: () => 'rgba(0,0,0,0)', discHi: 0, discRing: null, discApp: 5, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.6)', outline: ['#ffffff', 'rgba(255,255,255,0.95)'] },
+        tile: { badge: { plate: 'dark', size: 150, rimApp: 4, glow: 16, glyph: (app) => VRE.styleTint(app), glyphGlow: 14, halo: 0.10 }, rad: 40, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(6,8,14,0.86)', 'rgba(2,3,6,0.90)'], sheen: 0, rim: null, rimApp: 1, rimW: 6, glow: 18, disc: () => 'rgba(0,0,0,0)', discHi: 0, discRing: null, discApp: 5, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.6)', outline: ['#ffffff', 'rgba(255,255,255,0.95)'] },
         win: { rad: 26, body: ['rgba(8,10,18,0.93)', 'rgba(2,3,6,0.95)'], sheen: 0, rim: ['rgba(90,230,255,0.95)', 'rgba(90,230,255,0.55)', 'rgba(180,110,255,0.75)'], ink: '#eafcff', rule: 'rgba(90,230,255,0.45)', spot: ['rgba(90,230,255,0.07)', 'rgba(90,230,255,0.6)'], hot: ['rgba(255,90,200,0.25)', '#ff7bd5'] } },
       // colour: each tile filled with its own app's colour, bold and flat
       colour: { label: 'Colour',
-        tile: { rad: 64, shadow: ['rgba(0,0,0,0.45)', 18, 8, 'rgba(0,0,0,0.20)'], body: (app) => [mix(app.color, [255, 255, 255], 0.16, 0.95), mix(app.color, [0, 0, 0], 0.30, 0.95)], sheen: 0.10, rim: [W(0.55), W(0.2), W(0.1)], rimW: 3, disc: () => W(0.18), discHi: 0, discRing: W(0.55), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.45)', outline: ['#ffffff', 'rgba(255,255,255,0.9)'] },
+        tile: { badge: { plate: 'frost', size: 156, depth: 7, ground: 0.35, bevel: 0.45, gloss: 0.26, halo: 0.14, glyphShadow: 0.4 }, rad: 64, shadow: ['rgba(0,0,0,0.45)', 18, 8, 'rgba(0,0,0,0.20)'], body: (app) => [mix(app.color, [255, 255, 255], 0.16, 0.95), mix(app.color, [0, 0, 0], 0.30, 0.95)], sheen: 0.10, rim: [W(0.55), W(0.2), W(0.1)], rimW: 3, disc: () => W(0.18), discHi: 0, discRing: W(0.55), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.45)', outline: ['#ffffff', 'rgba(255,255,255,0.9)'] },
         win: { rad: 40, body: ['rgba(38,50,84,0.93)', 'rgba(16,22,42,0.95)'], sheen: 0.08, rim: [W(0.5), W(0.2), W(0.12)], ink: '#f2f5fb', rule: 'rgba(242,245,251,0.2)', spot: ['rgba(120,150,255,0.18)', 'rgba(170,190,255,0.5)'], hot: ['rgba(255,200,90,0.30)', '#ffc85a'] } },
       // plain: flat and solid, square-ish, nothing see-through: the cheapest to draw and the highest contrast
       plain: { label: 'Plain',
-        tile: { rad: 18, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], rimW: 4, disc: (app) => app.color, discHi: 0, discRing: null, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0)', outline: ['#ffd400', 'rgba(255,212,0,0)'] },
+        tile: { badge: { plate: 'flat', size: 150, round: 0.16 }, rad: 18, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], rimW: 4, disc: (app) => app.color, discHi: 0, discRing: null, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0)', outline: ['#ffd400', 'rgba(255,212,0,0)'] },
         win: { rad: 14, body: ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], ink: '#ffffff', rule: W(0.5), spot: ['rgba(255,255,255,0.08)', W(0.75)], hot: ['rgba(255,212,0,0.25)', '#ffd400'] } },
       // studio (2.42.0): the design pass by the book. One family of line icons, drawn large, leads; the name follows in
       // one size and one weight for every tile and is never shrunk (long names are shortened instead); every app's
       // colour is brought to one strength and lightness; a quiet neutral ground with more air round it; and gold means
       // one thing only: this is the one you are aiming at.
       studio: { label: 'Studio',
-        tile: { layout: 'big', inset: 30, rad: 58, shadow: ['rgba(0,0,0,0.42)', 18, 6, 'rgba(0,0,0,0.18)'], body: () => ['rgba(34,37,46,0.80)', 'rgba(20,22,29,0.86)'], sheen: 0.05, rim: [W(0.30), W(0.12), W(0.08)], rimW: 2,
+        tile: { badge: { k: 1.55, glyphW: 7, glyph: (app) => tone(app.color, 0.62, 0.72), haloColour: (app) => tone(app.color, 0.62, 0.55), halo: 0.22, glyphShadow: 0.5 }, layout: 'big', inset: 30, rad: 58, shadow: ['rgba(0,0,0,0.42)', 18, 6, 'rgba(0,0,0,0.18)'], body: () => ['rgba(34,37,46,0.80)', 'rgba(20,22,29,0.86)'], sheen: 0.05, rim: [W(0.30), W(0.12), W(0.08)], rimW: 2,
           icon: (app) => tone(app.color, 0.62, 0.72), iconW: 7, iconSize: 1.55, nameSize: 62, nameWeight: 600, short: (name) => SHORT[name] || name.replace(/ VR$/, ''), text: '#eef0f4', textShadow: 'rgba(0,0,0,0.35)', glyph: '#ffffff', outline: ['#ffd88a', 'rgba(255,216,138,0.85)'] },
         win: { rad: 40, body: ['rgba(34,37,46,0.93)', 'rgba(18,20,26,0.95)'], sheen: 0.04, rim: [W(0.32), W(0.14), W(0.10)], ink: '#eef0f4', rule: W(0.14), spot: [W(0.07), W(0.26)], hot: ['rgba(255,216,138,0.22)', '#ffd88a'] } },
     };
@@ -3460,6 +3463,7 @@
     VRE.styleName = VRE.styles[kept] ? kept : 'glass';
     VRE.style = VRE.styles[VRE.styleName];
     VRE.setStyle = (name) => { if (VRE.styles[name]) { VRE.styleName = name; VRE.style = VRE.styles[name]; store.set('vrStyle', name); } return VRE.styleName; };
+    VRE.tone = tone; /* (2.62.0: for the badges, 26-badge.js) */
     VRE.styleTint = (app, a) => mix(app.color, [255, 255, 255], 0.25, a == null ? 1 : a); // (an app's colour, lightened a little: for an edge or a glow in it)
   }
   // ---------- icons: one family of line drawings ----------
@@ -4479,6 +4483,67 @@
     W.turn = TURN; W.edge = EDGE; W.ids = ids; W.cues = cues; W.big = BIG;
     return W;
   };
+  // ---------- badge: a tile's sign, drawn in layers so that it stands off the tile ----------
+  // (2.62.0; the owner: "give them more depth and layering".) The sign was a small flat disc with an emoji on it. It is
+  // now a badge built up from the back, each layer lit from above as the tile is:
+  //   1. a soft shadow on the tile beneath it              (it is held off the tile, not printed on it)
+  //   2. its edge: the plate's thickness, a darker band    (it has a side, so it reads as a solid thing)
+  //   3. the plate's face, lighter at the top               (light falls from above)
+  //   4. a bevel: a bright inner rim at the top, a shade at the bottom
+  //   5. a gloss over the upper half
+  //   6. the sign itself, one of the line drawings in 14-icons.js, with a soft halo behind it and its own shadow on the
+  //      plate, so it floats above the face as the plate floats above the tile.
+  // A style says which layers it wants and how strong (VRE.styles[..].tile.badge); a layer at 0 is left out, so Plain
+  // stays flat. Drawn once into the tile's picture when the tile is made or restyled: nothing is added to the picture
+  // loop. See .claude/skills/art-director for the rules this follows.
+  //   VRE.badge.draw(x, app, cx, cy, S, B)   draw app's badge, S pixels across, centred on cx, cy, as B says
+  {
+    const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+    const val = (v, app) => (typeof v === 'function' ? v(app) : v);
+    // the plate's colours, from the app's own colour brought to one strength and lightness (so a row sits together)
+    const PLATES = {
+      app: (app) => ({ top: VRE.tone(app.color, 0.56, 0.62), bottom: VRE.tone(app.color, 0.62, 0.40), edge: VRE.tone(app.color, 0.55, 0.22) }),
+      flat: (app) => ({ top: VRE.tone(app.color, 0.55, 0.45), bottom: VRE.tone(app.color, 0.55, 0.45), edge: VRE.tone(app.color, 0.55, 0.45) }),
+      frost: () => ({ top: 'rgba(255,255,255,0.34)', bottom: 'rgba(255,255,255,0.14)', edge: 'rgba(0,0,0,0.26)' }),
+      dark: () => ({ top: 'rgba(16,20,30,0.96)', bottom: 'rgba(4,6,10,0.96)', edge: 'rgba(0,0,0,0.9)' }),
+    };
+    const draw = (x, app, cx, cy, S, B) => {
+      B = B || {};
+      const h = S / 2, a = cx - h, b = cy - h, R = S * (B.round != null ? B.round : 0.3), D = B.plate ? B.depth || 0 : 0, tint = VRE.styleTint(app);
+      const P = B.plate ? PLATES[B.plate](app) : null;
+      if (P) {
+        // 1 and 2: the edge, one plate's thickness lower, casting the shadow on the tile (or, in Neon, the glow)
+        x.save();
+        if (B.glow) { x.shadowColor = tint; x.shadowBlur = B.glow; } else if (B.ground) { x.shadowColor = 'rgba(0,0,0,' + B.ground + ')'; x.shadowBlur = S * 0.1; x.shadowOffsetY = S * 0.04; }
+        rr(x, a, b + D, S, S, R); x.fillStyle = P.edge; x.fill(); x.restore();
+        // 3: the face
+        const g = x.createLinearGradient(0, b, 0, b + S); g.addColorStop(0, P.top); g.addColorStop(1, P.bottom);
+        rr(x, a, b, S, S, R); x.fillStyle = g; x.fill();
+        x.save(); rr(x, a, b, S, S, R); x.clip();
+        // 4: the bevel, light on the upper rim and shade on the lower
+        if (B.bevel) { const bv = x.createLinearGradient(0, b, 0, b + S); bv.addColorStop(0, 'rgba(255,255,255,' + B.bevel + ')'); bv.addColorStop(0.45, 'rgba(255,255,255,0)'); bv.addColorStop(1, 'rgba(0,0,0,' + B.bevel * 0.6 + ')'); rr(x, a + 2, b + 2, S - 4, S - 4, Math.max(2, R - 2)); x.lineWidth = Math.max(2, S * 0.022); x.strokeStyle = bv; x.stroke(); }
+        // 5: the gloss, a curved sheet of light over the upper half
+        if (B.gloss) { const gl = x.createLinearGradient(0, b, 0, b + S * 0.5); gl.addColorStop(0, 'rgba(255,255,255,' + B.gloss + ')'); gl.addColorStop(1, 'rgba(255,255,255,0)'); x.beginPath(); x.moveTo(a, b); x.lineTo(a + S, b); x.lineTo(a + S, b + S * 0.36); x.quadraticCurveTo(cx, b + S * 0.56, a, b + S * 0.36); x.closePath(); x.fillStyle = gl; x.fill(); }
+        x.restore();
+        // Neon: a lit rim in the app's colour round the dark plate
+        if (B.rimApp) { x.save(); x.shadowColor = tint; x.shadowBlur = B.glow || 10; rr(x, a + 1.5, b + 1.5, S - 3, S - 3, Math.max(2, R - 1.5)); x.lineWidth = B.rimApp; x.strokeStyle = tint; x.stroke(); x.restore(); }
+      }
+      // 6: the sign. A halo behind it, then the sign with its own shadow on the plate (or its own glow)
+      const key = VRE.icons ? VRE.icons.keyOf(app) : '', k = B.k || (S / 100) * 0.68, w = B.glyphW || 9, col = val(B.glyph, app) || '#ffffff';
+      if (key) {
+        if (B.halo) { x.save(); x.globalAlpha = B.halo; VRE.icons.draw(x, key, cx, cy, k, val(B.haloColour, app) || col, w * 2.8); x.restore(); }
+        x.save();
+        if (B.glyphGlow) { x.shadowColor = tint; x.shadowBlur = B.glyphGlow; } else if (B.glyphShadow) { x.shadowColor = 'rgba(0,0,0,' + B.glyphShadow + ')'; x.shadowBlur = S * 0.035; x.shadowOffsetY = S * 0.028; }
+        VRE.icons.draw(x, key, cx, cy, k, col, w); x.restore();
+      } else { // an app with no drawing of ours keeps its own sign, with the same shadow
+        x.save(); if (B.glyphShadow) { x.shadowColor = 'rgba(0,0,0,' + B.glyphShadow + ')'; x.shadowBlur = S * 0.035; x.shadowOffsetY = S * 0.028; }
+        x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-ÿ]/.test(app.icon[0]) ? '700 ' : '') + Math.round(S * 0.52) + 'px system-ui, sans-serif'; x.fillText(app.icon, cx, cy + S * 0.04); x.restore();
+      }
+      if (x.canvas) x.canvas.badge = key; /* (what the tile's picture carries: which drawing its badge is, for the checks) */
+      return key;
+    };
+    VRE.badge = { draw, plates: Object.keys(PLATES) };
+  }
 
   window.VRE = VRE;
 })();
