@@ -9,6 +9,14 @@
     const W = (a) => 'rgba(255,255,255,' + a + ')';
     const hex = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); const n = m ? parseInt(m[1], 16) : 0x35507a; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
     const mix = (c, to, k, a) => { const p = hex(c); return 'rgba(' + p.map((v, i) => Math.round(v + (to[i] - v) * k)).join(',') + ',' + a + ')'; };
+    // an app's colour brought to a set strength and lightness, so that a row of them sits together: the hue is the
+    // app's own, the rest is the style's (Itten: a palette is made by holding two of the three constant)
+    const tone = (c, sat, light, a) => {
+      const p = hex(c).map((v) => v / 255), mx = Math.max(p[0], p[1], p[2]), mn = Math.min(p[0], p[1], p[2]), d = mx - mn;
+      let h = 0; if (d > 1e-6) h = mx === p[0] ? ((p[1] - p[2]) / d) % 6 : mx === p[1] ? (p[2] - p[0]) / d + 2 : (p[0] - p[1]) / d + 4; h = (h * 60 + 360) % 360;
+      return 'hsla(' + Math.round(h) + ',' + Math.round((d < 0.06 ? 0.08 : sat) * 100) + '%,' + Math.round(light * 100) + '%,' + (a == null ? 1 : a) + ')';
+    };
+    const SHORT = { 'Planetary Atlas': 'Atlas', 'Room measure': 'Measure', 'Light ranger': 'Ranger' };
     VRE.styles = {
       // tinted glass: see-through, lit from above, a light rim (the first look, 2.31.0)
       glass: { label: 'Glass',
@@ -30,6 +38,14 @@
       plain: { label: 'Plain',
         tile: { rad: 18, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], rimW: 4, disc: (app) => app.color, discHi: 0, discRing: null, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0)', outline: ['#ffd400', 'rgba(255,212,0,0)'] },
         win: { rad: 14, body: ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], ink: '#ffffff', rule: W(0.5), spot: ['rgba(255,255,255,0.08)', W(0.75)], hot: ['rgba(255,212,0,0.25)', '#ffd400'] } },
+      // studio (2.42.0): the design pass by the book. One family of line icons, drawn large, leads; the name follows in
+      // one size and one weight for every tile and is never shrunk (long names are shortened instead); every app's
+      // colour is brought to one strength and lightness; a quiet neutral ground with more air round it; and gold means
+      // one thing only: this is the one you are aiming at.
+      studio: { label: 'Studio',
+        tile: { layout: 'big', inset: 30, rad: 58, shadow: ['rgba(0,0,0,0.42)', 18, 6, 'rgba(0,0,0,0.18)'], body: () => ['rgba(34,37,46,0.80)', 'rgba(20,22,29,0.86)'], sheen: 0.05, rim: [W(0.30), W(0.12), W(0.08)], rimW: 2,
+          icon: (app) => tone(app.color, 0.62, 0.72), iconW: 7, iconSize: 1.55, nameSize: 62, nameWeight: 600, short: (name) => SHORT[name] || name.replace(/ VR$/, ''), text: '#eef0f4', textShadow: 'rgba(0,0,0,0.35)', glyph: '#ffffff', outline: ['#ffd88a', 'rgba(255,216,138,0.85)'] },
+        win: { rad: 40, body: ['rgba(34,37,46,0.93)', 'rgba(18,20,26,0.95)'], sheen: 0.04, rim: [W(0.32), W(0.14), W(0.10)], ink: '#eef0f4', rule: W(0.14), spot: [W(0.07), W(0.26)], hot: ['rgba(255,216,138,0.22)', '#ffd88a'] } },
     };
     VRE.styleNames = Object.keys(VRE.styles);
     const kept = store.get('vrStyle', 'glass');

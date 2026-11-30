@@ -18,7 +18,7 @@
       // blurred behind it: that would be a second pass over the camera's picture at every frame. It is tinted, lit from
       // above and rimmed, and the words carry their own faint shadow so they stand clear of a bright room.
       // (the colours, corners, rim and shadow come from the style in use: see VRE.styles)
-      const T = VRE.style.tile, IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = T.rad, tint = VRE.styleTint(app);
+      const T = VRE.style.tile, IN = T.inset || 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = T.rad, tint = VRE.styleTint(app);
       x.save(); x.shadowColor = T.shadow[0]; x.shadowBlur = T.shadow[1]; x.shadowOffsetY = T.shadow[2]; rr(IN, IN, CW, CH, RAD); x.fillStyle = T.shadow[3]; x.fill(); x.restore();
       const body = T.body(app), g = x.createLinearGradient(0, IN, 0, IN + CH);
       g.addColorStop(0, body[0]); g.addColorStop(1, body[1]);
@@ -26,6 +26,17 @@
       if (T.sheen) { x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore(); }
       { const rc = T.rimApp ? [tint, tint, tint] : T.rim, rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, rc[0]); rim.addColorStop(0.5, rc[1]); rim.addColorStop(1, rc[2]);
         x.save(); if (T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow; } rr(IN + 2, IN + 2, CW - 4, CH - 4, Math.max(2, RAD - 2)); x.lineWidth = T.rimW; x.strokeStyle = rim; x.stroke(); x.restore(); }
+      if (T.layout === 'big') { // the sign leads, large; the name follows, one size and one weight for every tile
+        const key = VRE.icons ? VRE.icons.keyOf(app) : '', cy = IN + CH * 0.40;
+        if (!key || !VRE.icons.draw(x, key, 300, cy, T.iconSize || 1.4, T.icon(app), T.iconW)) { x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 120px ' : '120px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, cy + 6); } // (an app with no drawing of ours keeps its own sign)
+        const FACE2 = '"Instrument Sans", system-ui, sans-serif', AW2 = CW - 44, nm = T.short ? T.short(app.name) : app.name;
+        x.font = T.nameWeight + ' ' + T.nameSize + 'px ' + FACE2;
+        const wd2 = x.measureText(nm).width, px2 = wd2 > AW2 ? Math.max(44, Math.floor((T.nameSize * AW2) / wd2)) : T.nameSize; // (only a name too long even when shortened is set smaller)
+        c.fit = px2; c.icon = key; c.label = nm; x.font = T.nameWeight + ' ' + px2 + 'px ' + FACE2;
+        x.fillStyle = T.text; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = T.textShadow; x.shadowBlur = 6; x.shadowOffsetY = 2;
+        x.fillText(nm, 300, IN + CH * 0.81); x.shadowColor = 'transparent';
+        return VRE.sharp(new THREE.CanvasTexture(c));
+      }
       x.fillStyle = T.disc(app); x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
       if (T.discHi) { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,' + T.discHi + ')'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); }
       if (T.discRing || T.discApp) { x.save(); if (T.discApp && T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow * 0.7; } x.lineWidth = T.discApp || 3; x.strokeStyle = T.discApp ? tint : T.discRing; x.stroke(); x.restore(); }
@@ -50,7 +61,7 @@
     const outlineTex = () => {
       if (rimTex) return rimTex;
       const c = document.createElement('canvas'); c.width = 600; c.height = 420;
-      const x = c.getContext('2d'), IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = VRE.style.tile.rad, OL = VRE.style.tile.outline;
+      const x = c.getContext('2d'), IN = VRE.style.tile.inset || 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = VRE.style.tile.rad, OL = VRE.style.tile.outline;
       x.beginPath(); x.moveTo(IN + RAD, IN); x.arcTo(IN + CW, IN, IN + CW, IN + CH, RAD); x.arcTo(IN + CW, IN + CH, IN, IN + CH, RAD); x.arcTo(IN, IN + CH, IN, IN, RAD); x.arcTo(IN, IN, IN + CW, IN, RAD); x.closePath();
       x.shadowColor = OL[1]; x.shadowBlur = 12; x.lineWidth = 9; x.strokeStyle = OL[0]; x.stroke();
       return (rimTex = VRE.sharp(new THREE.CanvasTexture(c)));

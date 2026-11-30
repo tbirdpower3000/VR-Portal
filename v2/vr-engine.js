@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.41.0', v2: true };
+  const VRE = { version: '2.42.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1826,7 +1826,7 @@
       // blurred behind it: that would be a second pass over the camera's picture at every frame. It is tinted, lit from
       // above and rimmed, and the words carry their own faint shadow so they stand clear of a bright room.
       // (the colours, corners, rim and shadow come from the style in use: see VRE.styles)
-      const T = VRE.style.tile, IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = T.rad, tint = VRE.styleTint(app);
+      const T = VRE.style.tile, IN = T.inset || 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = T.rad, tint = VRE.styleTint(app);
       x.save(); x.shadowColor = T.shadow[0]; x.shadowBlur = T.shadow[1]; x.shadowOffsetY = T.shadow[2]; rr(IN, IN, CW, CH, RAD); x.fillStyle = T.shadow[3]; x.fill(); x.restore();
       const body = T.body(app), g = x.createLinearGradient(0, IN, 0, IN + CH);
       g.addColorStop(0, body[0]); g.addColorStop(1, body[1]);
@@ -1834,6 +1834,17 @@
       if (T.sheen) { x.save(); x.clip(); const sheen = x.createLinearGradient(0, IN, 0, IN + CH * 0.5); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(IN, IN, CW, CH * 0.5); x.restore(); }
       { const rc = T.rimApp ? [tint, tint, tint] : T.rim, rim = x.createLinearGradient(0, IN, 0, IN + CH); rim.addColorStop(0, rc[0]); rim.addColorStop(0.5, rc[1]); rim.addColorStop(1, rc[2]);
         x.save(); if (T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow; } rr(IN + 2, IN + 2, CW - 4, CH - 4, Math.max(2, RAD - 2)); x.lineWidth = T.rimW; x.strokeStyle = rim; x.stroke(); x.restore(); }
+      if (T.layout === 'big') { // the sign leads, large; the name follows, one size and one weight for every tile
+        const key = VRE.icons ? VRE.icons.keyOf(app) : '', cy = IN + CH * 0.40;
+        if (!key || !VRE.icons.draw(x, key, 300, cy, T.iconSize || 1.4, T.icon(app), T.iconW)) { x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 120px ' : '120px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, cy + 6); } // (an app with no drawing of ours keeps its own sign)
+        const FACE2 = '"Instrument Sans", system-ui, sans-serif', AW2 = CW - 44, nm = T.short ? T.short(app.name) : app.name;
+        x.font = T.nameWeight + ' ' + T.nameSize + 'px ' + FACE2;
+        const wd2 = x.measureText(nm).width, px2 = wd2 > AW2 ? Math.max(44, Math.floor((T.nameSize * AW2) / wd2)) : T.nameSize; // (only a name too long even when shortened is set smaller)
+        c.fit = px2; c.icon = key; c.label = nm; x.font = T.nameWeight + ' ' + px2 + 'px ' + FACE2;
+        x.fillStyle = T.text; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = T.textShadow; x.shadowBlur = 6; x.shadowOffsetY = 2;
+        x.fillText(nm, 300, IN + CH * 0.81); x.shadowColor = 'transparent';
+        return VRE.sharp(new THREE.CanvasTexture(c));
+      }
       x.fillStyle = T.disc(app); x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
       if (T.discHi) { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,' + T.discHi + ')'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); }
       if (T.discRing || T.discApp) { x.save(); if (T.discApp && T.glow) { x.shadowColor = tint; x.shadowBlur = T.glow * 0.7; } x.lineWidth = T.discApp || 3; x.strokeStyle = T.discApp ? tint : T.discRing; x.stroke(); x.restore(); }
@@ -1858,7 +1869,7 @@
     const outlineTex = () => {
       if (rimTex) return rimTex;
       const c = document.createElement('canvas'); c.width = 600; c.height = 420;
-      const x = c.getContext('2d'), IN = 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = VRE.style.tile.rad, OL = VRE.style.tile.outline;
+      const x = c.getContext('2d'), IN = VRE.style.tile.inset || 16, CW = 600 - IN * 2, CH = 420 - IN * 2 - 6, RAD = VRE.style.tile.rad, OL = VRE.style.tile.outline;
       x.beginPath(); x.moveTo(IN + RAD, IN); x.arcTo(IN + CW, IN, IN + CW, IN + CH, RAD); x.arcTo(IN + CW, IN + CH, IN, IN + CH, RAD); x.arcTo(IN, IN + CH, IN, IN, RAD); x.arcTo(IN, IN, IN + CW, IN, RAD); x.closePath();
       x.shadowColor = OL[1]; x.shadowBlur = 12; x.lineWidth = 9; x.strokeStyle = OL[0]; x.stroke();
       return (rimTex = VRE.sharp(new THREE.CanvasTexture(c)));
@@ -3190,6 +3201,14 @@
     const W = (a) => 'rgba(255,255,255,' + a + ')';
     const hex = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); const n = m ? parseInt(m[1], 16) : 0x35507a; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
     const mix = (c, to, k, a) => { const p = hex(c); return 'rgba(' + p.map((v, i) => Math.round(v + (to[i] - v) * k)).join(',') + ',' + a + ')'; };
+    // an app's colour brought to a set strength and lightness, so that a row of them sits together: the hue is the
+    // app's own, the rest is the style's (Itten: a palette is made by holding two of the three constant)
+    const tone = (c, sat, light, a) => {
+      const p = hex(c).map((v) => v / 255), mx = Math.max(p[0], p[1], p[2]), mn = Math.min(p[0], p[1], p[2]), d = mx - mn;
+      let h = 0; if (d > 1e-6) h = mx === p[0] ? ((p[1] - p[2]) / d) % 6 : mx === p[1] ? (p[2] - p[0]) / d + 2 : (p[0] - p[1]) / d + 4; h = (h * 60 + 360) % 360;
+      return 'hsla(' + Math.round(h) + ',' + Math.round((d < 0.06 ? 0.08 : sat) * 100) + '%,' + Math.round(light * 100) + '%,' + (a == null ? 1 : a) + ')';
+    };
+    const SHORT = { 'Planetary Atlas': 'Atlas', 'Room measure': 'Measure', 'Light ranger': 'Ranger' };
     VRE.styles = {
       // tinted glass: see-through, lit from above, a light rim (the first look, 2.31.0)
       glass: { label: 'Glass',
@@ -3211,6 +3230,14 @@
       plain: { label: 'Plain',
         tile: { rad: 18, shadow: ['rgba(0,0,0,0)', 0, 0, 'rgba(0,0,0,0)'], body: () => ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], rimW: 4, disc: (app) => app.color, discHi: 0, discRing: null, glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0)', outline: ['#ffd400', 'rgba(255,212,0,0)'] },
         win: { rad: 14, body: ['rgba(24,28,36,1)', 'rgba(24,28,36,1)'], sheen: 0, rim: [W(0.9), W(0.9), W(0.9)], ink: '#ffffff', rule: W(0.5), spot: ['rgba(255,255,255,0.08)', W(0.75)], hot: ['rgba(255,212,0,0.25)', '#ffd400'] } },
+      // studio (2.42.0): the design pass by the book. One family of line icons, drawn large, leads; the name follows in
+      // one size and one weight for every tile and is never shrunk (long names are shortened instead); every app's
+      // colour is brought to one strength and lightness; a quiet neutral ground with more air round it; and gold means
+      // one thing only: this is the one you are aiming at.
+      studio: { label: 'Studio',
+        tile: { layout: 'big', inset: 30, rad: 58, shadow: ['rgba(0,0,0,0.42)', 18, 6, 'rgba(0,0,0,0.18)'], body: () => ['rgba(34,37,46,0.80)', 'rgba(20,22,29,0.86)'], sheen: 0.05, rim: [W(0.30), W(0.12), W(0.08)], rimW: 2,
+          icon: (app) => tone(app.color, 0.62, 0.72), iconW: 7, iconSize: 1.55, nameSize: 62, nameWeight: 600, short: (name) => SHORT[name] || name.replace(/ VR$/, ''), text: '#eef0f4', textShadow: 'rgba(0,0,0,0.35)', glyph: '#ffffff', outline: ['#ffd88a', 'rgba(255,216,138,0.85)'] },
+        win: { rad: 40, body: ['rgba(34,37,46,0.93)', 'rgba(18,20,26,0.95)'], sheen: 0.04, rim: [W(0.32), W(0.14), W(0.10)], ink: '#eef0f4', rule: W(0.14), spot: [W(0.07), W(0.26)], hot: ['rgba(255,216,138,0.22)', '#ffd88a'] } },
     };
     VRE.styleNames = Object.keys(VRE.styles);
     const kept = store.get('vrStyle', 'glass');
@@ -3218,6 +3245,44 @@
     VRE.style = VRE.styles[VRE.styleName];
     VRE.setStyle = (name) => { if (VRE.styles[name]) { VRE.styleName = name; VRE.style = VRE.styles[name]; store.set('vrStyle', name); } return VRE.styleName; };
     VRE.styleTint = (app, a) => mix(app.color, [255, 255, 255], 0.25, a == null ? 1 : a); // (an app's colour, lightened a little: for an edge or a glow in it)
+  }
+  // ---------- icons: one family of line drawings ----------
+  // The tiles' signs were emoji: pictures from several families (some flat, some glossy, some plain marks) that the
+  // phone draws as it pleases. A style may ask for these instead: one family, drawn here, all in the same line, the
+  // same weight and the same roundness, in whatever colour the style gives. Each is drawn in a box 100 across,
+  // centred on nought, and scaled where it is put.
+  //   VRE.icons.keyOf(app)                        which drawing suits an app (by what it opens, else by its name)
+  //   VRE.icons.draw(x, key, cx, cy, k, colour, w) -> true if there is such a drawing (else draw the app's own sign)
+  {
+    const TAU = Math.PI * 2;
+    const L = (x, pts, close) => { x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); if (close) x.closePath(); x.stroke(); };
+    const C = (x, cx, cy, r, fill) => { x.beginPath(); x.arc(cx, cy, r, 0, TAU); if (fill) x.fill(); else x.stroke(); };
+    const DRAW = {
+      target(x) { C(x, 0, 0, 40); C(x, 0, 0, 23); C(x, 0, 0, 6, true); },
+      fruit(x) { C(x, -2, 6, 33); L(x, [[-2, -27], [-2, -40]]); x.beginPath(); x.moveTo(-2, -36); x.quadraticCurveTo(14, -48, 24, -36); x.quadraticCurveTo(10, -28, -2, -36); x.stroke(); L(x, [[-42, 34], [40, -22]]); },
+      planet(x) { C(x, 0, 0, 24); x.save(); x.rotate(-0.38); x.beginPath(); x.ellipse(0, 0, 46, 13, 0, 0.62, TAU - 3.76); x.stroke(); x.restore(); },
+      star(x) { const s = (cx, cy, r) => { x.beginPath(); x.moveTo(cx, cy - r); x.quadraticCurveTo(cx, cy, cx + r, cy); x.quadraticCurveTo(cx, cy, cx, cy + r); x.quadraticCurveTo(cx, cy, cx - r, cy); x.quadraticCurveTo(cx, cy, cx, cy - r); x.closePath(); x.stroke(); }; s(-6, 4, 38); s(30, -28, 14); },
+      play(x) { x.beginPath(); const a = -44, b = -30, w = 88, h = 60, r = 14; x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); x.stroke(); x.beginPath(); x.moveTo(-10, -14); x.lineTo(16, 0); x.lineTo(-10, 14); x.closePath(); x.fill(); x.stroke(); },
+      brush(x) { L(x, [[38, -40], [-2, 0]]); x.beginPath(); x.moveTo(-2, 0); x.quadraticCurveTo(-30, 2, -28, 26); x.quadraticCurveTo(-26, 40, -42, 40); x.quadraticCurveTo(-8, 46, 6, 22); x.quadraticCurveTo(12, 10, -2, 0); x.closePath(); x.fill(); x.stroke(); },
+      half(x) { C(x, 0, 0, 38); x.beginPath(); x.arc(0, 0, 38, -Math.PI / 2, Math.PI / 2); x.closePath(); x.fill(); },
+      cross(x) { C(x, 0, 0, 26); C(x, 0, 0, 5, true); L(x, [[0, -44], [0, -30]]); L(x, [[0, 30], [0, 44]]); L(x, [[-44, 0], [-30, 0]]); L(x, [[30, 0], [44, 0]]); },
+      ruler(x) { L(x, [[-38, 36], [40, 36], [-38, -38]], true); L(x, [[-38, 14], [-26, 14]]); L(x, [[-38, -8], [-26, -8]]); L(x, [[-14, 36], [-14, 24]]); L(x, [[10, 36], [10, 24]]); },
+      magnifier(x) { C(x, -9, -9, 27); L(x, [[11, 11], [40, 40]]); },
+      torch(x) { L(x, [[-44, -11], [-14, -11], [-2, -24], [8, -24], [8, 24], [-2, 24], [-14, 11], [-44, 11]], true); L(x, [[22, 0], [44, 0]]); L(x, [[20, -16], [40, -30]]); L(x, [[20, 16], [40, 30]]); },
+      gear(x) { C(x, 0, 0, 13); C(x, 0, 0, 29); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8, c = Math.cos(a), s = Math.sin(a); L(x, [[c * 31, s * 31], [c * 43, s * 43]]); } },
+      home(x) { L(x, [[-40, 0], [0, -38], [40, 0]]); L(x, [[-28, -8], [-28, 38], [28, 38], [28, -8]]); L(x, [[-9, 38], [-9, 12], [9, 12], [9, 38]]); },
+    };
+    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', ranger: 'torch', settings: 'gear', home: 'home' };
+    const BY_NAME = [[/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler']];
+    VRE.icons = {
+      names: Object.keys(DRAW),
+      keyOf(app) { if (!app) return ''; if (app.app && BY_APP[app.app]) return BY_APP[app.app]; const hit = BY_NAME.find((r) => r[0].test(app.name || '')); return hit ? hit[1] : ''; },
+      draw(x, key, cx, cy, k, colour, w) {
+        const f = DRAW[key]; if (!f) return false;
+        x.save(); x.translate(cx, cy); x.scale(k, k); x.strokeStyle = colour; x.fillStyle = colour; x.lineWidth = w || 7; x.lineCap = 'round'; x.lineJoin = 'round'; f(x); x.restore();
+        return true;
+      },
+    };
   }
 
   window.VRE = VRE;

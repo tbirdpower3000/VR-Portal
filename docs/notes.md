@@ -942,3 +942,28 @@ Cost: none while running; a change of style redraws twelve small canvases once. 
 Checks: five names, Glass first; the button goes paper, neon, colour, plain, glass, each kept, each giving every tile a new picture and one shared outline, with the same number of tiles and the same fitted name size; an unknown name changes nothing. Pixels: Paper's tile light and solid, Neon's near black, Colour's redder than blue on the first tile (Skeet's brown), Plain's solid with ink at the corner where the others are cut round; the window's edge pixel differs between looks. With the change of style made to do nothing, the pixel check fails. 179 of 179; v1 untouched, 53 of 53.
 
 Grade: 89% (asked 19 of 20; safe 19; smooth 15; body 10; owner 9; clear 9; rules 5; house 3 of 10: looks can only be judged on the phone).
+
+## 30 Nov 2026: 2.42.0, Studio: the graphic design held against the textbooks
+
+Asked: "how can we improve the graphic design of the ui read some textbooks". The books themselves cannot be opened from here; what follows is from knowing them, and the owner was told so. Held against the home as photographed in the rig:
+
+- one clear order of importance (Lupton, Thinking with Type): on a tile the sign was small and the name large and heavy; every word everywhere the same weight;
+- a scale of sizes, not sizes made up on the spot (Bringhurst): names shrank to fit, each to its own size;
+- repetition and consistency (Williams): the signs were emoji from mixed families;
+- a grid with even margins, and like things grouped (Mueller-Brockmann; the Gestalt rules): twelve tiles, games and tools and settings mixed, nearly touching;
+- show the state, do not spell it (Norman): Settings is eleven like buttons reading "Depth: off";
+- a limited palette made by holding something constant (Itten, Albers): each app an unrelated colour at its own lightness; gold used for three different things;
+- white space (Refactoring UI).
+
+The owner said yes to the looks-only four as a sixth style; grouping the tiles and making Settings into switches change how the home works and wait on the owner's view of this.
+
+Built:
+- 14-icons.js: thirteen drawings in a 100-wide box, stroke 7, round ends and joins: target, fruit, planet, star, play, brush, half, cross, ruler, magnifier, torch, gear, home. keyOf(app) chooses by what a window tile opens, else by the name; none found, the app's own emoji is drawn (so another maker's tile still shows something).
+- the Studio entry in 13-styles.js: layout 'big' (the sign at 40% of the tile's height, 1.55 times the box; the name at 81%); name 62 px, weight 600, for every tile; short(): a table for three long names and the dropping of a trailing " VR"; tone(): the app's hue at 62% strength and 72% lightness for its sign; ground 80 to 86% neutral dark; inset 30 where the others use 16; rim thin; outline gold.
+- 06-home.js: the tile's inset comes from the style; a 'big' layout draws sign and name its own way.
+
+Checks: six names; the button's round; Studio gives every one of the twelve tiles a drawing, eleven or more of them different, every name at 62, the shortened names present; no drawing for an unknown app; Glass's tiles carry none. With the shortening taken out the check fails. 180 of 180; v1 untouched.
+
+Not done, and still on the list from the same reading: tiles grouped under headings; Settings as switches in sections; windows in a light Paper.
+
+Grade: 89% (asked 18 of 20: four of the six, as agreed; safe 20; smooth 15; body 10; owner 9; clear 9; rules 5; house 3 of 10: a look is judged on the phone).
