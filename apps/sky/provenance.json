@@ -1,7 +1,7 @@
 {
   "schema": "vr-portal-provenance/1",
   "app": "sky",
-  "version": "v0.3.0",
+  "version": "v0.4.0",
   "author": "Code Lab (Grok Bot)",
   "tag": "CODELAB-SKY",
   "created": "2026-11-29",
@@ -17,7 +17,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "1d80e34e11c9bbe01467526d1c5606e35d48e0419f799f46b464bdddff7c6484"
+      "sha256": "f95ce16bb3150aa5f5c5cd5ce537c2480b865f6e46ab889a406ed4955c3cf90a"
     },
     {
       "path": "data/LICENSE-d3-celestial.txt",
@@ -61,7 +61,7 @@
     },
     {
       "path": "sky.js",
-      "sha256": "f450e3c723dbcb8e4c27ca0b3c1436d7b3780baed798dc4dc03bd5589c85ad6f"
+      "sha256": "5f0115471b8192eede8771ee9def6bdbb00f111baa4a069f220b49c30c4a2756"
     },
     {
       "path": "test/home.cjs",
@@ -73,7 +73,7 @@
     },
     {
       "path": "test/render.cjs",
-      "sha256": "a04b9a5e92e5cce3558f1c6eb088f293d9659f4ddd64ab6c7b654a044982dcbc"
+      "sha256": "d39b925792b016426f6cd6ec8cba7f7698d1fab20fbbd14fbaf45598ad31f155"
     },
     {
       "path": "test/run-tests.cjs",

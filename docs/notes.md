@@ -1042,3 +1042,17 @@ Also brought in before this: Code Lab's Sky v0.2.0 and v0.3.0 (apps/sky only), w
 178 of 178 (two fewer: the ranger's own); v1 untouched, 53 of 53.
 
 Grade: 95% (a removal, as asked; nothing else changed).
+
+## 30 Nov 2026: Sky v0.4.0 (apps/sky): no line between the eyes; lines and names only where the head is aimed
+
+The owner sent a picture from the phone of the Sky viewer in the viewer and asked for the white line to go, and to "only show constellations and stars that are lit up by the head or hand cursor". Asked which was meant: "Names and lines only where I look" (the stars stay), and "A few constellations" wide.
+
+The Sky viewer is Code Lab's; the owner asked this of Claude, so it is done here, in the app's own files and nothing else, marked "(v0.4.0, by Claude at the owner's word)" beside Code Lab's own marks. Code Lab works from its own copy: it must take this version before it changes the Sky again, or these two changes will be written over.
+
+The line: #mid, a 2-pixel pale bar between the eyes that the page showed in two-eye view. Now kept hidden.
+
+The lit patch: the lines and the names are each one draw call with their fading worked out in the vertex shader, so the patch is three more uniforms and one line in each: uAim (the head's aim in the room's frame, which aimAt() already works out each picture for the buttons), uSpot (the cosines of 22 and 34 degrees) and uSpotOn. Brightness is multiplied by smoothstep(cos 34, cos 22, dot(direction, aim)). Only the constellations' names (kind 0) take it; the compass points, the Sun, Moon and planets, and the buttons do not. No cost: no new draw call, no new texture. Key S, act.spot(), ?spot=0 and ?spot=1; the choice kept as skySpot. This page's only pointer is the head (its hand only pinches), so the head lights them.
+
+Checked with Code Lab's own tests, run before and after: run-tests 41 of 41 both times; render.cjs 43 of 43 before, and the same 43 after with six more of mine: no line in two-eye view; the patch on to begin with and its middle on Orion when the head is aimed there (cosine 1.0000); S turns it off and that is kept; in the picture, 153 blue-leaning pixels in the corners with the patch on against 3,299 with it off, the middle 1,438 either way; on again; ?spot=0. Their browser tests need cdnjs and pngjs, which this place lacks: three.js was served from a local copy by a preload and pngjs installed aside, nothing of theirs changed for it. provenance.json remade. The home's checks, which open the Sky inside the home: 178 of 178.
+
+Grade: 90% (asked 19 of 20; safe 19; smooth 15; body 10; owner 9; clear 9; rules 5; house 4 of 10: not tried on the phone).

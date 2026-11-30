@@ -402,6 +402,45 @@ function blueish(buf) { if (!PNG) return -1; const im = PNG.sync.read(buf); let 
       }
       await ph.close();
     }
+
+    // (v0.4.0, by Claude at the owner's word) no line between the two eyes; constellation lines and names only round where the head is aimed
+    console.log('v0.4.0. no line between the eyes; lines and names only where the head is aimed');
+    {
+      const ps = await browser.newPage({ viewport: { width: 844, height: 390 } });
+      watch(ps, 'v0.4 stereo');
+      await ps.goto(base + '/apps/sky/index.html' + FIX + '&stereo=1'); await ps.click('#go');
+      await ps.waitForFunction(() => window.__sky && window.__sky.S.frames > 5, null, { timeout: 20000 });
+      const mid = await ps.evaluate(() => { const m = document.getElementById('mid'); return !m || m.hidden || getComputedStyle(m).display === 'none'; });
+      ok(mid === true, 'in two-eye view there is no line down the middle between the eyes');
+      await ps.close();
+      const pd = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+      watch(pd, 'v0.4 desktop');
+      await pd.goto(base + '/apps/sky/index.html' + FIX + '&stereo=0'); await pd.click('#go');
+      await pd.waitForFunction(() => window.__sky && window.__sky.S.on && window.__sky.S.frames > 5, null, { timeout: 20000 });
+      const aim = await pd.evaluate(async () => { const K = window.__sky, o = K.altaz(83.8, 1.0); K.look(-o.az, Math.max(5, o.alt)); await new Promise((r) => setTimeout(r, 500)); const D = Math.PI / 180, alt = Math.max(5, o.alt), want = [Math.sin(o.az * D) * Math.cos(alt * D), Math.sin(alt * D), -Math.cos(o.az * D) * Math.cos(alt * D)], s = K.spot; return { s, dot: s.aim[0] * want[0] + s.aim[1] * want[1] + s.aim[2] * want[2], north: K.S.north }; });
+      ok(aim.s.on === true && aim.s.uSpotOn === 1 && aim.s.inDeg === 22 && aim.s.outDeg === 34 && aim.dot > 0.995, `the lit patch is on to begin with (whole to 22 degrees, gone by 34) and follows the head: aimed at Orion, the patch's middle is Orion's direction (cosine ${aim.dot.toFixed(4)})`);
+      // blue-leaning pixels (the lines' and names' colour) in the picture's middle and in its four corners, with the patch on and off
+      const blue = (buf, inMiddle) => { if (!PNG) return -1; const im = PNG.sync.read(buf); let n = 0; const cx = im.width / 2, cy = im.height / 2, rIn = im.height * 0.22; for (let y = 0; y < im.height; y++) for (let x = 0; x < im.width; x++) { const far = Math.abs(x - cx) > im.width * 0.38 && Math.abs(y - cy) > im.height * 0.30, near = Math.hypot(x - cx, y - cy) < rIn; if (inMiddle ? !near : !far) continue; const i = (y * im.width + x) * 4; if (im.data[i + 2] > 70 && im.data[i + 2] > im.data[i] + 22) n++; } return n; };
+      await pd.evaluate(() => { window.__sky.act.lines(true); }); await pd.waitForTimeout(2600);
+      const on = await pd.screenshot({ path: path.join(out, 'v04-spot-on.png') });
+      await pd.keyboard.press('s'); await pd.waitForTimeout(2600);
+      const st2 = await pd.evaluate(() => window.__sky.spot);
+      const off = await pd.screenshot({ path: path.join(out, 'v04-spot-off.png') });
+      ok(st2.on === false && st2.uSpotOn === 0 && st2.stored === false, 'S switches the lit patch off (lines and names all over the sky again), and the choice is kept');
+      if (PNG) {
+        const cOn = blue(on, false), cOff = blue(off, false), mOn = blue(on, true), mOff = blue(off, true);
+        ok(cOff > 60 && cOn < cOff * 0.25 && mOn > 60 && mOn > mOff * 0.7, `with the patch on, the corners of the view carry no lines or names (${cOn} blue pixels against ${cOff} with it off) while the middle keeps them (${mOn} against ${mOff})`);
+      } else console.log('  (pngjs not found: the picture was not measured)');
+      const kept = await pd.evaluate(() => { window.__sky.act.spot(true); return window.__sky.spot; });
+      ok(kept.on === true && kept.stored === true, 'and on again');
+      await pd.close();
+      const pq = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+      await pq.goto(base + '/apps/sky/index.html' + FIX + '&stereo=0&spot=0'); await pq.click('#go');
+      await pq.waitForFunction(() => window.__sky && window.__sky.S.on && window.__sky.S.frames > 5, null, { timeout: 20000 });
+      const q0 = await pq.evaluate(() => window.__sky.spot);
+      ok(q0.on === false && q0.uSpotOn === 0, '?spot=0 in the address starts with the lines and names all over the sky');
+      await pq.close();
+    }
   } catch (e) { fail++; console.log('  FAIL ' + (e && e.stack || e)); }
   ok(errors.length === 0, 'no console errors' + (errors.length ? ':\n       ' + errors.join('\n       ') : ''));
   await browser.close(); server.close();

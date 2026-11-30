@@ -7,7 +7,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const say = (t) => ($('status').textContent = t || '');
-  const VERSION = 'v0.3.0';
+  const VERSION = 'v0.4.0';
   $('ver').textContent = VERSION;
   // CODELAB-SKY: refuse to start, in plain words, without what the page needs (the same check the games make)
   if (!window.VRE) { say('The VR engine could not be loaded. Check the connection and reload.'); $('go').disabled = true; return; }
@@ -39,7 +39,15 @@
     hand: false, scrubbing: false, signUntil: 0, lastTap: -1e9, planetsAt: -1e9, planetsFor: NaN, sunAlt: -90, errors: [],
     // CODELAB-SKY (v0.2.0): the ground: 'clear' (see-through, the whole sphere) or 'solid'; aim: which button the head is on
     ground: SK.groundMode(Q.get('ground'), store.get('skyGround', null)), aim: null, homePart: 0, moon: null, leftBy: '',
+    // (v0.4.0, by Claude at the owner's word: "only show constellations ... that are lit up by the head") spot: the
+    // constellations' lines and names are drawn only round where the head is aimed; the stars stay all over the sky
+    spot: Q.get('spot') === '0' ? false : Q.get('spot') === '1' ? true : store.get('skySpot', true),
   };
+  // (v0.4.0) where the head is aimed, in the room's frame (the frame the lines and names are placed in), and the lit
+  // patch round it: whole within 22 degrees of the aim, fading to nothing at 34 (the constellation looked at and its
+  // neighbours). uSpotOn 0 draws them everywhere, as before.
+  const SPOT_IN = 22, SPOT_OUT = 34;
+  const uAim = { value: new THREE.Vector3(0, 0, -1) }, uSpot = { value: new THREE.Vector2(Math.cos(SPOT_IN * Math.PI / 180), Math.cos(SPOT_OUT * Math.PI / 180)) }, uSpotOn = { value: S.spot ? 1 : 0 };
   $('useLoc').checked = !!store.get('skyUseLoc', false);
   $('useHand').checked = !!store.get('skyUseHand', false);
 
@@ -175,10 +183,11 @@
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const lineMat = new THREE.ShaderMaterial({
-    uniforms: { uM, uDay, uShowC, uClear },
-    vertexShader: `uniform mat3 uM; uniform float uDay; uniform float uShowC; uniform float uClear; varying float vA;
+    uniforms: { uM, uDay, uShowC, uClear, uAim, uSpot, uSpotOn },
+    vertexShader: `uniform mat3 uM; uniform float uDay; uniform float uShowC; uniform float uClear; uniform vec3 uAim; uniform vec2 uSpot; uniform float uSpotOn; varying float vA;
       void main() { vec3 d = uM * position; gl_Position = projectionMatrix * modelViewMatrix * vec4(d * ${(R - 1).toFixed(1)}, 1.0);
-        vA = uShowC * 0.42 * max(smoothstep(-0.01, 0.03, d.y), uClear * ${BELOW}) * (1.0 - 0.3 * uDay); }`,
+        float sp = mix(1.0, smoothstep(uSpot.y, uSpot.x, dot(normalize(d), uAim)), uSpotOn); // (v0.4.0) lit only round where the head is aimed
+        vA = sp * uShowC * 0.42 * max(smoothstep(-0.01, 0.03, d.y), uClear * ${BELOW}) * (1.0 - 0.3 * uDay); }`,
     fragmentShader: `varying float vA; void main() { gl_FragColor = vec4(0.45, 0.62, 0.95, vA); }`,
     transparent: true, depthWrite: false,
   });
@@ -192,9 +201,9 @@
   labelTex.generateMipmaps = false; labelTex.minFilter = THREE.LinearFilter;
   const labels = []; // { kind: 0 constellation (J2000), 1 compass point (room), 2 body (room), 3 button (room, v0.2.0), centre: [x,y,z], text, colour }
   const labelMat = new THREE.ShaderMaterial({
-    uniforms: { uM, uDay, uShowC, uClear, uHot, uBtn, uHalf: { value: Math.tan(1.6 * D) }, map: { value: labelTex } },
+    uniforms: { uM, uDay, uShowC, uClear, uHot, uBtn, uAim, uSpot, uSpotOn, uHalf: { value: Math.tan(1.6 * D) }, map: { value: labelTex } },
     vertexShader: `attribute vec3 centre; attribute vec2 corner; attribute float kind; attribute float li;
-      uniform mat3 uM; uniform float uDay; uniform float uShowC; uniform float uHalf; uniform float uClear; uniform float uHot; uniform float uBtn;
+      uniform mat3 uM; uniform float uDay; uniform float uShowC; uniform float uHalf; uniform float uClear; uniform float uHot; uniform float uBtn; uniform vec3 uAim; uniform vec2 uSpot; uniform float uSpotOn;
       varying vec2 vUv; varying float vA; varying float vHot;
       void main() {
         vec3 c = normalize(kind < 0.5 ? uM * centre : centre);
@@ -205,7 +214,8 @@
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         vUv = uv;
         vHot = abs(li - uHot) < 0.5 ? 1.0 : 0.0;
-        vA = kind < 0.5 ? uShowC * max(smoothstep(-0.01, 0.04, c.y), uClear * ${BELOW}) * (1.0 - 0.2 * uDay) : kind < 1.5 ? 0.9 : kind < 2.5 ? max(smoothstep(-0.02, 0.02, c.y), uClear * 0.7) : (0.6 + 0.4 * vHot) * uBtn;
+        float sp = mix(1.0, smoothstep(uSpot.y, uSpot.x, dot(c, uAim)), uSpotOn); // (v0.4.0) a constellation's name shows only round where the head is aimed; the compass, the Sun, Moon and planets and the buttons always show
+        vA = kind < 0.5 ? sp * uShowC * max(smoothstep(-0.01, 0.04, c.y), uClear * ${BELOW}) * (1.0 - 0.2 * uDay) : kind < 1.5 ? 0.9 : kind < 2.5 ? max(smoothstep(-0.02, 0.02, c.y), uClear * 0.7) : (0.6 + 0.4 * vHot) * uBtn;
       }`,
     fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying float vA; varying float vHot;
       void main() { vec4 t = texture2D(map, vUv); float a = t.a * vA; if (a < 0.02) discard; gl_FragColor = vec4(mix(t.rgb, vec3(1.0, 0.95, 0.6), 0.5 * vHot), a); }`,
@@ -472,6 +482,8 @@
 
   // ---------- actions (the same from the hand, the viewer's button, the keys and the desktop buttons) ----------
   const act = {
+    // (v0.4.0) the lit patch: on, lines and names only round the aim; off, all over the sky as before. Key S, or ?spot=0
+    spot(on) { S.spot = on == null ? !S.spot : !!on; uSpotOn.value = S.spot ? 1 : 0; store.set('skySpot', S.spot); showSign(S.spot ? 'Names and lines only where you look' : 'Names and lines all over the sky'); },
     lines(on) { S.lines = on == null ? !S.lines : !!on; uShowC.value = S.lines ? 1 : 0; store.set('skyLines', S.lines); showSign(S.lines ? 'Constellations on' : 'Constellations off'); },
     scrubBy(hours) { S.offset += hours * 3600000; showSign('Time ' + fmtOffset(S.offset)); },
     now() { S.offset = 0; showSign('Back to now'); },
@@ -603,6 +615,7 @@
     // CODELAB-SKY (v0.2.0): the buttons: light the one the head is on; resting on Home for 2.5 s goes home
     const a = aimAt(), hot = a.L ? a.L.at : -1;
     S.aim = a.btn; uHot.value = hot;
+    uAim.value.copy(aimL); // (v0.4.0) aimAt has just worked this out: the head's aim in the room's frame
     const w = way.step(now, a.pitch);
     if (w.home) { act.home('look'); return; }
     if (w.part > 0.1) { S.homePart = w.part; showSign('Going home… ' + Math.round(w.part * 100) + '%', 300); S.signLines = ['Going home… ' + Math.round(w.part * 100) + '%', 'Pinch to go now; look up to stay']; }
@@ -632,7 +645,7 @@
         if (!hands.lm) { say('Loading the hand tracker…'); await hands.loadHands(); }
       } catch (e) { S.hand = false; say('The hand could not be used (' + String((e && e.message) || e).slice(0, 100) + '); the viewer\'s button and the keys still work.'); }
     }
-    $('setup').hidden = true; $('vr').hidden = false; $('mid').hidden = !STEREO; $('desk').hidden = STEREO;
+    $('setup').hidden = true; $('vr').hidden = false; $('mid').hidden = true; /* (v0.4.0: the pale line between the two eyes is gone, at the owner's word; it showed down the middle of the view) */ $('desk').hidden = STEREO;
     S.on = true;
     resize();
     head.recenter();
@@ -667,7 +680,7 @@
   addEventListener('keydown', (e) => {
     if (!S.on) return;
     const k = e.key.toLowerCase();
-    if (k === 'l') act.lines(); else if (k === 'n') act.now(); else if (k === 'c') act.faceNorth(); else if (k === 'g') act.ground(); // CODELAB-SKY (v0.2.0): G, the ground
+    if (k === 'l') act.lines(); else if (k === 'n') act.now(); else if (k === 'c') act.faceNorth(); else if (k === 'g') act.ground(); else if (k === 's') act.spot(); // CODELAB-SKY (v0.2.0): G, the ground; (v0.4.0) S, the lit patch
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') act.scrubBy((e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 24 : 1));
   });
 
@@ -682,6 +695,7 @@
     bodies() { return BODIES.map((b, i) => Object.assign({ name: b[0] }, SK.altaz([bodyPos[i * 3], bodyPos[i * 3 + 1], bodyPos[i * 3 + 2]]))); },
     get when() { return new Date(clock() + S.offset).toISOString(); },
     // CODELAB-SKY (v0.2.0): the ground, the buttons, the Moon, and where a room direction lands on the screen
+    get spot() { return { on: S.spot, uSpotOn: uSpotOn.value, inDeg: SPOT_IN, outDeg: SPOT_OUT, aim: [uAim.value.x, uAim.value.y, uAim.value.z], stored: store.get('skySpot', null) }; },
     get ground() { return { mode: S.ground, uClear: uClear.value, transparent: groundMat.transparent, opacity: groundMat.opacity, stored: store.get('skyGround', null) }; },
     get aim() { return S.aim; }, get feet() { return { hook: HOOK, feetHome: FEET_HOME, hint: FEET_LABELS.map((L) => L.text), groundAlt: GROUND_ALT, state: S.hook || '' }; }, buttons(on) { uBtn.value = on ? 1 : 0; },
     // CODELAB-SKY (v0.3.0): what is drawn, for the checks: layers on and off, the Milky Way and the air's dimming, a narrow view
