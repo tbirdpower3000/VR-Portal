@@ -1,5 +1,5 @@
 {
-  "note": "The icons on the VR Portal home screen. Each entry: name, icon (an emoji or one or two letters), kind (\"page\" opens a web page, \"window\" opens a window the home page provides, named by app), url (a path on this site, such as \"../Skeet-Game/\", runs inside the home screen if the page supports it; a full https address opens as its own page) or app, an optional color (#rrggbb), and \"about\": a short line shown on its card (about 35 letters at most: words in the viewer are large). An entry that is not right is left out with a warning; the rest still load. \"inside\": true says the page can run inside the home screen (it uses engine 1.6.0 or later and starts by itself there).",
+  "note": "The icons on the VR Portal home screen. Each entry: name, icon (an emoji or one or two letters), kind (\"page\" opens a web page, \"window\" opens a window the home page provides, named by app), url (a path on this site, such as \"../Skeet-Game/\", runs inside the home screen if the page supports it; a full https address opens as its own page) or app, an optional color (#rrggbb), and \"about\": a short line shown on its card (about 35 letters at most: words in the viewer are large). An entry that is not right is left out with a warning; the rest still load. \"inside\": true says the page can run inside the home screen (it uses engine 1.6.0 or later and starts by itself there). \"group\": which set of tiles it sits with on the home (\"games\", \"tools\" or \"home\"); left out, a page goes with the games and a window with the tools.",
   "apps": [
     {
       "name": "Skeet VR",
@@ -8,7 +8,8 @@
       "url": "../Skeet-Game/",
       "color": "#b5651d",
       "about": "Clay shooting with a finger gun.",
-      "inside": true
+      "inside": true,
+      "group": "games"
     },
     {
       "name": "Fruit Slicer VR",
@@ -17,7 +18,8 @@
       "url": "../VR-FruitSlicer/",
       "color": "#2f7d4f",
       "about": "Cut the flying fruit.",
-      "inside": true
+      "inside": true,
+      "group": "games"
     },
     {
       "name": "Planetary Atlas",
@@ -26,7 +28,8 @@
       "url": "../planetary-atlas-v15mk2/",
       "color": "#3b4f8a",
       "about": "The Solar System in VR. Opens right here.",
-      "inside": true
+      "inside": true,
+      "group": "games"
     },
     {
       "name": "Sky",
@@ -35,7 +38,8 @@
       "url": "apps/sky/",
       "color": "#1d2b5a",
       "about": "The real night sky, where you are.",
-      "inside": true
+      "inside": true,
+      "group": "games"
     },
     {
       "name": "Video",
@@ -43,7 +47,8 @@
       "kind": "window",
       "app": "wall",
       "color": "#b3261e",
-      "about": "A wall of YouTube videos; the one you pick plays on a screen in the room."
+      "about": "A wall of YouTube videos; the one you pick plays on a screen in the room.",
+      "group": "tools"
     },
     {
       "name": "Paint",
@@ -51,7 +56,8 @@
       "kind": "window",
       "app": "paint",
       "color": "#a8327a",
-      "about": "A sheet to draw on. Pinch to put the brush down."
+      "about": "A sheet to draw on. Pinch to put the brush down.",
+      "group": "tools"
     },
     {
       "name": "Surroundings",
@@ -59,7 +65,8 @@
       "kind": "window",
       "app": "surroundings",
       "color": "#35507a",
-      "about": "Your room, your room dimmed, or a sky."
+      "about": "Your room, your room dimmed, or a sky.",
+      "group": "home"
     },
     {
       "name": "Recenter",
@@ -67,7 +74,8 @@
       "kind": "window",
       "app": "recenter",
       "color": "#7a5c1e",
-      "about": "Bring everything back in front of you."
+      "about": "Bring everything back in front of you.",
+      "group": "home"
     },
     {
       "name": "Room measure",
@@ -75,7 +83,8 @@
       "kind": "window",
       "app": "room",
       "color": "#2c6e7f",
-      "about": "Mark where walls meet the floor to measure the room."
+      "about": "Mark where walls meet the floor to measure the room.",
+      "group": "tools"
     },
     {
       "name": "Objects",
@@ -83,7 +92,8 @@
       "kind": "window",
       "app": "things",
       "color": "#2f6f73",
-      "about": "Names the things in your room and where they are."
+      "about": "Names the things in your room and where they are.",
+      "group": "tools"
     },
     {
       "name": "Settings",
@@ -91,7 +101,8 @@
       "kind": "window",
       "app": "settings",
       "color": "#4a5568",
-      "about": "Hand control, dev view, front camera, status and about."
+      "about": "Hand control, dev view, front camera, status and about.",
+      "group": "home"
     }
   ]
 }

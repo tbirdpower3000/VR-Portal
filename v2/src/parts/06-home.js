@@ -84,8 +84,28 @@
     // place it left. A pinch without a turn of the head is still a pick. The order is kept on this phone.
     const MOVE = !!o.movable, orderKey = o.key || 'vrHomeOrder';
     if (MOVE) { const saved = store.get(orderKey, []); if (Array.isArray(saved) && saved.length) o.apps = o.apps.slice().sort((a, b) => { const x = saved.indexOf(a.name), y = saved.indexOf(b.name); return (x < 0 ? 1e3 : x) - (y < 0 ? 1e3 : y); }); }
+    // Groups (2.43.0; the design pass, after Mueller-Brockmann's grids and the Gestalt rule that like things sit
+    // together): o.groups = [{ id, label }, ...] sets the tiles out group by group, each under its own small heading,
+    // each group's tiles in a row of their own (wrapping at o.groupRow, four to begin with). A tile's group is the one
+    // its app names, or by its kind: a page goes with the first group, a window with the second. Tiles are moved about
+    // within their own group. With no groups given, the tiles fill one grid as before.
+    const GROUPS = Array.isArray(o.groups) && o.groups.length ? o.groups : null, G_ROW = o.groupRow || 4, HEAD = (o.headDeg || 3.6) * D;
+    const groupOf = (app) => { if (!GROUPS) return 0; const k = GROUPS.findIndex((gr) => gr.id === app.group); return k >= 0 ? k : Math.min(GROUPS.length - 1, app.kind === 'page' ? 0 : 1); };
+    if (GROUPS) o.apps = o.apps.map((a, k) => [a, k]).sort((p, q) => groupOf(p[0]) - groupOf(q[0]) || p[1] - q[1]).map((p) => p[0]); // (group by group, each in the order it had)
+    const SLOTS = [], HEADS = [];
+    if (GROUPS) {
+      const counts = GROUPS.map((gr, k) => o.apps.filter((a) => groupOf(a) === k).length), rowsOf = (n) => Math.ceil(n / G_ROW);
+      const total = counts.reduce((t, n) => t + (n ? HEAD + rowsOf(n) * ROW : 0), 0);
+      let at = TOP + total / 2; // (the whole block is centred where the plain grid was)
+      counts.forEach((n, k) => {
+        if (!n) return;
+        HEADS.push({ k, label: GROUPS[k].label, pitch: at - HEAD / 2 }); at -= HEAD;
+        for (let r = 0; r < rowsOf(n); r++) { const inRow = Math.min(G_ROW, n - r * G_ROW); for (let c = 0; c < inRow; c++) SLOTS.push({ yaw: (c - (inRow - 1) / 2) * STEP, pitch: at - ROW / 2, g: k }); at -= ROW; }
+      });
+    }
     const rows = Math.ceil(o.apps.length / PER_ROW);
     const slot = (i) => { // where the i-th place on the grid is
+      if (GROUPS) return SLOTS[i];
       const r = Math.floor(i / PER_ROW), inRow = Math.min(PER_ROW, o.apps.length - r * PER_ROW), k = i - r * PER_ROW;
       return { yaw: (k - (inRow - 1) / 2) * STEP, pitch: TOP - r * ROW + ((rows - 1) * ROW) / 2 };
     };
@@ -122,7 +142,7 @@
           m.renderOrder = 25; holder.scale.setScalar(1);
           // the nearest place on the grid; whoever is there swaps with this one
           let best = ic.slot, bd = Infinity;
-          for (let j = 0; j < icons.length; j++) { const q = slot(j), dd = Math.hypot((q.yaw - ic.yaw) * Math.cos(ic.pitch), q.pitch - ic.pitch); if (dd < bd) { bd = dd; best = j; } }
+          for (let j = 0; j < icons.length; j++) { const q = slot(j); if (GROUPS && q.g !== slot(ic.slot).g) continue; /* (a tile stays in its own group) */ const dd = Math.hypot((q.yaw - ic.yaw) * Math.cos(ic.pitch), q.pitch - ic.pitch); if (dd < bd) { bd = dd; best = j; } }
           const other = icons.find((x) => x.slot === best);
           if (other && other !== ic) { other.slot = ic.slot; const q = slot(other.slot); put(other, q.yaw, q.pitch); api.moves++; }
           ic.slot = best;
@@ -132,6 +152,10 @@
         };
       }
     });
+    // each group's heading: small, quiet words above its row
+    const heads = HEADS.map((h) => { const m = VRE.textPlane(VRE.sizeAt(18, R), VRE.sizeAt(2.7, R), 600, 90); VRE.drawText(m, [h.label], { bg: false }); m.material.opacity = 0.72; m.renderOrder = 24;
+      m.position.set(0, Math.sin(h.pitch) * R, -Math.cos(h.pitch) * R); m.lookAt(0, 0, 0); g.add(m); return { label: h.label, pitch: h.pitch, mesh: m, k: h.k }; });
+    Object.assign(api, { heads, groups: GROUPS ? GROUPS.map((gr) => gr.id) : null, groupOf: (app) => (GROUPS ? GROUPS[groupOf(app)].id : '') });
     Object.assign(api, { setLift(v) { icons.forEach((ic) => { if (ic.target.on.hover) ic.target.on.hover(false); }); LIFT = v || 0; return LIFT; }, get lift() { return LIFT; } });
     // the style was changed: every tile's picture is drawn again in it, and the outline with them
     api.restyle = () => { const old = rimTex; rimTex = null; icons.forEach((ic) => { if (!TILE) return; const was = ic.mesh.material.map; ic.mesh.material.map = card(ic.app); ic.mesh.material.needsUpdate = true; if (was) was.dispose(); if (ic.rim) { ic.rim.material.map = outlineTex(); ic.rim.material.needsUpdate = true; } }); if (old) old.dispose(); };

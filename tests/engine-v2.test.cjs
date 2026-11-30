@@ -251,7 +251,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   const H = () => pg.evaluate(() => { const K = window.__home; return { icons: K.home.icons.length, names: K.home.icons.map((i) => i.app.name).join(), wins: K.wins.list.map((w) => w.id).join(), v: K.pass.value, live: K.pass.state.live, plane: K.pass.plane.visible, sky: K.pass.sky.visible, skyOp: K.pass.sky.material.opacity, bright: K.pass.plane.material.color.r, across: K.home.icons.map((i) => +K.sh.pointer.degOf(i.target).toFixed(1)), gap: Math.abs(K.home.icons[0].yaw - K.home.icons[1].yaw) * 57.29578 }; });
   await pg.waitForFunction(() => window.__home.pass.state.live, null, { timeout: 8000 });
   let h0 = await H();
-  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), three to a row, 16.2 degrees apart', h0.icons === 11 /* CODELAB-SKY: 10 -> 11, the Sky tile */ && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
+  ok('home: the tiles come from apps.json, each well over 3 degrees across (10.5 by 15), in rows 16.2 degrees apart', h0.icons === 11 /* CODELAB-SKY: 10 -> 11, the Sky tile */ && h0.across.every((d) => d >= 10.4) && near(h0.gap, 16.2, 0.01), h0.names + ' ' + h0.across[0] + ' ' + h0.gap.toFixed(1));
   // the look (2.31.0): see-through tiles with round corners, an outline on the one aimed at, names that fit, windows that fade in
   {
     const look = await pg.evaluate(async () => {
@@ -359,6 +359,29 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('the finger brush: a place on the sheet, looked at from the head, is a place in the camera\'s picture, and that place comes back as the same place on the sheet (to a thousandth); a finger seen off the sheet has no brush; the sheet takes up under half the picture\'s width', hd.a[2] && near(hd.a[2][0], 0.7, 1e-3) && near(hd.a[2][1], 0.3, 1e-3) && hd.b[2] && near(hd.b[2][0], 0.2, 1e-3) && near(hd.b[2][1], 0.9, 1e-3) && hd.offSheet === null && hd.above === null && hd.spanOfSheet > 0.1 && hd.spanOfSheet < 0.5, JSON.stringify([hd.view, hd.a, hd.b, hd.offSheet, hd.above, hd.spanOfSheet]));
     ok('the finger brush is off until switched on in Settings, and the choice is kept', hd.aim0[0] === 'spread' && hd.aim0[1] === 'Finger brush: off' && hd.aim1[0] === 'finger' && hd.aim1[1] === 'Finger brush: on' && hd.aim1[2] === 'finger' && hd.aim2 === 'spread', JSON.stringify([hd.aim0, hd.aim1, hd.aim2]));
   }
+  // the design pass, part two (2.43.0): tiles in groups under headings; Settings as switches in sections
+  {
+    const gp = await pg.evaluate(async () => {
+      const K = window.__home, H = K.home, out = {}, D = 180 / Math.PI;
+      out.groups = H.groups.join(); out.heads = H.heads.map((h) => [h.label, +(h.pitch * D).toFixed(1), h.mesh.visible, h.mesh.parent === H.group]);
+      const by = {}; H.icons.forEach((ic) => { const g = H.groupOf(ic.app); (by[g] = by[g] || []).push({ n: ic.app.name, yaw: +(ic.yaw * D).toFixed(1), pitch: +(ic.pitch * D).toFixed(1) }); });
+      out.by = Object.keys(by).map((g) => [g, by[g].map((t) => t.n).join(), [...new Set(by[g].map((t) => t.pitch))], by[g].map((t) => t.yaw).sort((a, b) => a - b)]);
+      out.none = { g: H.groupOf({ kind: 'page', group: '' }), w: H.groupOf({ kind: 'window', group: 'nonsense' }) };
+      out.read = VRE.readApps([{ name: 'A', kind: 'page', url: './a/', group: 'home' }, { name: 'B', kind: 'page', url: './b/', group: 'Not A Group!' }, { name: 'C', kind: 'window', app: 'c' }]).apps.map((a) => a.group);
+      const w = K.APPS.settings(), sps = w.spec.spots, sw = sps.filter((s) => s.toggle), px = (x, y) => Array.from(w.c.getContext('2d').getImageData(x, y + 84, 1, 1).data);
+      const dp = sps.find((s) => s.id === 'set03'), knob = (s, right) => px(s.x + s.w - 22 - (right ? 26 : 70), s.y + s.h / 2);
+      const was = K.DEPTH.on; if (was) dp.select();
+      out.offPix = { left: knob(dp, false), right: knob(dp, true), label: dp.label(), on: dp.toggle() }; dp.select();
+      out.onPix = { left: knob(dp, false), right: knob(dp, true), label: dp.label(), on: dp.toggle() }; dp.select(); if (was) dp.select();
+      out.sw = { n: sw.length, names: sw.map((s) => s.name).join(), buttons: sps.filter((s) => !s.toggle).map((s) => (typeof s.label === 'function' ? s.label() : s.label).replace(/:.*/, '')).join(), sections: (w.spec.sections || []).join(), h: w.h, inside: sps.every((s) => s.y + s.h + 84 <= w.c.height && s.x + s.w <= w.c.width) };
+      w.close(); K.dock.icons[0].target.on.select(); await new Promise((r) => setTimeout(r, 300));
+      return out;
+    });
+    const row = (g) => gp.by.find((r) => r[0] === g) || [];
+    ok('the tiles are set out in three groups, each in a row of its own under its heading (Games, Tools, Home, from the top down): the four games, the four tools, and the three that are the home\'s own; in each row the tiles are 16.2 degrees apart about the middle', gp.groups === 'games,tools,home' && gp.heads.map((h) => h[0]).join() === 'Games,Tools,Home' && gp.heads.every((h) => h[2] && h[3]) && gp.heads[0][1] > gp.heads[1][1] && gp.heads[1][1] > gp.heads[2][1] && row('games')[1] === 'Skeet VR,Fruit Slicer VR,Planetary Atlas,Sky' && row('tools')[1] === 'Video,Paint,Room measure,Objects' && row('home')[1] === 'Surroundings,Recenter,Settings' && gp.by.every((r) => r[2].length === 1) && row('games')[3].join() === '-24.3,-8.1,8.1,24.3' && row('home')[3].join() === '-16.2,0,16.2' && gp.heads[0][1] > row('games')[2][0] && row('games')[2][0] > gp.heads[1][1], JSON.stringify([gp.groups, gp.heads, gp.by]));
+    ok('a tile that names no group sits with the games if it opens a page and with the tools if it opens a window; a group is read from apps.json only if it is a plain short word', gp.none.g === 'games' && gp.none.w === 'tools' && gp.read.join() === 'home,,', JSON.stringify([gp.none, gp.read]));
+    ok('Settings is switches under three headings (Controls, Things to try, Look and about): eight switches, each showing its state by its knob (left and unlit when off, right and lit when on), and three plain buttons; all of it inside the window', gp.sw.n === 8 && gp.sw.names === 'Hands,Dev view,Front camera,Floor lines,Gestures,Finger brush,Two hands,Depth' && gp.sw.buttons === 'Status,About,Style' && gp.sw.sections === 'Controls,Things to try,Look and about' && gp.sw.inside && gp.offPix.on === false && gp.offPix.label === 'Depth: off' && gp.onPix.on === true && gp.onPix.label === 'Depth: on' && gp.offPix.left[0] > 180 && gp.offPix.right[0] < 140 && gp.onPix.right[0] < 60 && gp.onPix.left[0] > 150 && gp.onPix.left[0] > gp.onPix.left[2] + 40, /* (off: the pale knob on the left, the track dim; on: the dark knob on the right, the track lit gold) */ JSON.stringify([gp.sw, gp.offPix, gp.onPix]));
+  }
   // styles (2.41.0): the look of tiles and windows comes from one place, and can be changed from Settings
   {
     const st = await pg.evaluate(async () => {
@@ -427,7 +450,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await lookAt(pg, '__home', "K.home.icons.find((i) => i.app.app === 'settings').mesh"); await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(400);
     const setWin = await pg.evaluate(() => { const w = window.__home.wins.get('settings'); return w ? w.spec.spots.map((s) => (typeof s.label === 'function' ? s.label() : s.label)).join(' | ') : ''; });
     ok('the Settings tile opens a window holding what were tiles of their own: hand control, dev view, the camera, Status and About; and the things to try, floor lines, gestures and depth, all off', setWin === 'Hands: on | Dev view: off | Camera: back | Status | About | Floor lines: off | Gestures: off | Style: Glass | Finger brush: off | Two hands: off | Depth: off', setWin);
-    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.42 - (84 + 20 + 50) / 1000); /* (the window is 0.84 high: its top is 0.42 above its middle) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
+    await lookAt(pg, '__home', "K.wins.get('settings').panel", (30 + 227) / 1000 - 0.5, 0.445 - (84 + 52 + 48) / 1000); /* (the window is 0.89 high: its top is 0.445 above its middle; the Hands switch is the first under the first heading) */ await pinch(pg, true); await pinch(pg, false); await pg.waitForTimeout(300);
     const a0 = await looks(); await pg.waitForTimeout(900); const a1 = await looks();
     const off = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.handControl(), sh.hand.seen, VRE.store.get('vrHomeHands', true), !!(sh.hands && sh.hands.lm)]; });
     ok('the Hands button in Settings switches hand control off at home: the hand is no longer looked for, the finder stays loaded for the games, and the choice is kept', off[0] === false && off[1] === false && off[2] === false && off[3] === true && a1 === a0, off.join() + ' ' + (a1 - a0));
@@ -441,14 +464,14 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   // ---- moving the tiles about ----
   {
     const order0 = await pg.evaluate(() => window.__home.home.order());
-    const A = order0[0], B = order0[4]; // the first tile, and the one in the middle of the second row
+    const A = order0[0], B = order0[2]; // the first tile, and the third of its own group (tiles are moved about within their group)
     await lookAt(pg, '__home', `K.home.icons.find((i) => i.app.name === '${A}').mesh`); await pinch(pg, true);
     await lookAt(pg, '__home', `K.home.icons.find((i) => i.app.name === '${B}').mesh`); await pg.waitForTimeout(250);
     const carried = await pg.evaluate((A) => { const K = window.__home, ic = K.home.icons.find((i) => i.app.name === A), f = new THREE.Vector3(0, 0, -1).applyQuaternion(K.sh.camera.quaternion), p = ic.holder.position.clone().normalize(); return [f.angleTo(p) * 57.29578, K.wins.list.length]; }, A);
     await pinch(pg, false); await pg.waitForTimeout(300);
     const order1 = await pg.evaluate(() => ({ order: window.__home.home.order(), saved: VRE.store.get('vrHomeOrder', []), wins: window.__home.wins.list.length, moves: window.__home.home.moves }));
     ok('pinch a tile and turn the head: the tile is carried along under the ring, and nothing opens', carried[0] < 3 && carried[1] === 0 && order1.wins === 0, carried.map((v) => +v.toFixed(1)).join());
-    ok('let go over another tile and the two swap places; the new order is kept', order1.order[0] === B && order1.order[4] === A && order1.saved[0] === B && order1.saved[4] === A && order1.moves === 1, order1.order.join(' | '));
+    ok('let go over another tile and the two swap places; the new order is kept', order1.order[0] === B && order1.order[2] === A && order1.saved[0] === B && order1.saved[2] === A && order1.moves === 1, order1.order.join(' | '));
     await lookAt(pg, '__home', `K.home.icons.find((i) => i.app.name === '${A}').mesh`); await pinch(pg, true);
     await lookAt(pg, '__home', `K.home.icons.find((i) => i.app.name === '${B}').mesh`); await pg.waitForTimeout(250); await pinch(pg, false); await pg.waitForTimeout(300);
     const order2 = await pg.evaluate(() => window.__home.home.order());
@@ -924,10 +947,13 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await pr.addInitScript(() => { try { delete DeviceOrientationEvent.requestPermission; } catch (e) {} window.__fake = { on: false }; });
     await pr.goto(base + '/home.html?stereo=1', { waitUntil: 'load' });
     await pr.waitForFunction(() => window.__home && window.__home.home); await start(pr, '__home');
+    // (with the tiles in groups of four none is straight ahead at Start, so the ring begins on nothing; the case this guards is a tile that is under the ring without the ring having been brought to it, so the tiles are turned until one is)
+    const start0 = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state; return !!P.hover; });
+    await pr.evaluate(() => { const K = window.__home, ic = K.home.icons.find((i) => Math.abs(i.pitch) < 0.09) || K.home.icons[4]; K.home.group.rotation.y = ic.yaw; K.home.group.updateMatrixWorld(true); }); await pr.waitForTimeout(500);
     const at0 = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state; return { hover: !!P.hover, mode: P.mode }; });
     await pr.waitForTimeout(6000);
     const rest = await pr.evaluate(() => { const K = window.__home, P = K.sh.pointer.state; return { wins: K.wins.list.map((w) => w.id).join(), tiles: K.home.shown, hover: !!P.hover, mode: P.mode, video: !!window.__vid.VID.on }; });
-    ok('no hand in sight, the ring still on the tile straight ahead since the room appeared: six seconds on nothing has opened, and the tiles are still there', at0.hover === true && rest.hover === true && rest.mode === 'dwell' && rest.wins === '' && rest.tiles === true && rest.video === false, JSON.stringify({ at0, rest }));
+    ok('at Start the ring is on no tile (the groups sit either side of straight ahead); and with no hand in sight, a tile that comes to be under the ring without the ring having been brought to it is not opened by resting: six seconds on, nothing has opened, and the tiles are still there', start0 === false && at0.hover === true && rest.hover === true && rest.mode === 'dwell' && rest.wins === '' && rest.tiles === true && rest.video === false, JSON.stringify({ at0, rest }));
     await lookAt(pr, '__home', "K.home.icons.find((i) => i.app.app === 'surroundings').mesh"); await pr.waitForTimeout(1700);
     const went = await pr.evaluate(() => window.__home.wins.list.map((w) => w.id).join());
     ok('a tile the ring is brought to and rested on is still picked, as before', went === 'surroundings' && rerr.length === 0, went + rerr.join());
@@ -967,7 +993,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await closeAll();
     // ---- room measure: the distance to a corner from how far below level its foot is seen, and the wall between two ----
     {
-      await pr.evaluate(() => { window.__fake.on = true; window.__fake.pinch = false; const R = window.__home.ROOM; R.pts.length = 0; R.h = 1.2; window.__home.APPS.room(); }); await pr.waitForTimeout(900);
+      await look(90, 0); await pr.waitForTimeout(300); // (the window opens where you are looking: off to one side here, clear of the corners to be marked)
+      await pr.evaluate(() => { window.__fake.on = true; window.__fake.pinch = false; const R = window.__home.ROOM; R.pts.length = 0; R.h = 1.2; window.__home.APPS.room(); window.__home.home.group.rotation.y = 0; window.__home.home.show(false); /* (the tiles are away while a window is open, as they are when it is opened from its tile) */ }); await pr.waitForTimeout(900);
       const mark = async (yaw, down) => { await look(yaw, -down); await pr.waitForTimeout(250); await pinch(pr, true); await pinch(pr, false); await pr.waitForTimeout(200); };
       const DOWN = Math.atan(1.2 / 3) * 180 / Math.PI; // 21.8 degrees below level is three metres off, from 1.2 m up
       await mark(0, DOWN); await mark(-60, DOWN); await mark(-120, DOWN);

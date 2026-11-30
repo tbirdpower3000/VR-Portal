@@ -41,7 +41,7 @@ and stop of a round, the page's own look, and each game's rules.
 
 ## v2: the spatial home
 
-`v2/vr-engine.js` (2.42.1) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
+`v2/vr-engine.js` (2.43.0) adds look-and-pinch, floating windows, a home screen of icons and a see-through mode, at
 phone-in-a-Cardboard quality. **Open it: [home.html](https://tbirdpower3000.github.io/VR-Portal/home.html).**
 It is v1 (1.7.3) plus the parts below, so everything above is in it. The games still load v1. v2 has been tried on a
 phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The notes run through the current version,
@@ -99,6 +99,8 @@ phone where a note below says so, from the first on 28 Nov 2026 (2.1.0). The not
 **29 Nov 2026: older versions kept on the site.** Three earlier versions of the home screen are kept whole under `older/` (their page, their app list, their engine), and the start page links to them with plain links: 2.29.0 (before Settings and the light ranger), 2.25.0 (video confirmed on the phone), 2.16.1 (camera confirmed on the phone). If the current version will not start, one of those is a tap away. `node scripts/keep-version.cjs <git ref> "<note>"` keeps another and drops the oldest.
 
 **29 Nov 2026: Settings, and a light ranger (home page).** The wall of tiles is now nine things to do. Hand control, Dev view, Front camera, Status and About, which were tiles of their own, are buttons in a **Settings** window. New tile **Light ranger**: the torch is pulsed slowly and the middle of the camera's picture measured with it on and off; the difference is the torch's own light coming back, which thins with the square of the distance. Told once that a wall is one metre off, it reads other distances from that (a quarter of the light, two metres). It cannot time the light (a camera is millions of times too slow), it is fooled by dark and pale things, and it works only where the browser lets a page switch the torch.
+
+**2.43.0 (30 Nov 2026): the design pass, part two: tiles in groups, Settings as switches.** *Groups.* The home's tiles are set out in three groups, each in a row of its own under a small heading: **Games** (Skeet, Fruit Slicer, Atlas, Sky), **Tools** (Video, Paint, Room measure, Objects) and **Home** (Surroundings, Recenter, Settings). A tile's group is the one it names in `apps.json` (`"group"`), or by its kind: a page goes with the games, a window with the tools. Tiles are still moved about by pinch and turn of the head, within their own group. With four to a row no tile is straight ahead at Start, so the ring begins on nothing. `VRE.home({ groups })`; without it the tiles fill one grid as before. *Switches.* Settings is no longer eleven like buttons that spell out "on" and "off": it is eight switches, each showing its state by where its knob is and by its colour, and three plain buttons, under three headings (Controls; Things to try; Look and about). A window's spot with `toggle` is drawn as a switch.
 
 **2.42.1 (30 Nov 2026): the Light ranger is removed**, at the owner's word. Its tile, its window, its torch pulsing, its line in the report, its checks and its icon are all taken out; eleven tiles remain. (Room measure, which finds distance from the floor and your eye height, stays.)
 

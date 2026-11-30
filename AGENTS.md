@@ -28,6 +28,9 @@ A tile that opens a window the home provides:
   "about": "One short line, about 35 letters." }
 ```
 
+Add `"group"` to say which set of tiles it sits with on the home: `"games"`, `"tools"` or `"home"`. Left out, a page
+goes with the games and a window with the tools.
+
 Add `"inside": true` to a page tile only if that page loads the shared engine (1.6.0 or later) and starts by itself
 inside the home.
 

@@ -148,20 +148,30 @@
     hands: () => { const on = !sh.handControl(); sh.handControl(on, 'vrHomeHands'); sh.note(!sh.S.hands ? ['No hand finder', 'The camera is off'] : on ? ['Hand control on', 'Hold a hand out and pinch'] : ['Hand control off', 'Press the button, or rest the ring'], 1800); },
     // ---- Settings: the switches that were tiles of their own (hand control, dev view, front camera) and the two windows of facts ----
     // Kept off the wall of tiles so that the wall is things to do; each button here does exactly what its tile did.
-    settings: () => { const S2 = (col, row, label, fn) => ({ id: 'set' + col + row, x: 30 + col * 475, y: 20 + row * 118, w: 455, h: 100, label, select() { fn(); const w = wins.get('settings'); if (w) w.redraw(); } });
-      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.84, spots: [
-        S2(0, 0, () => 'Hands: ' + (sh.handControl() ? 'on' : 'off'), () => APPS.hands()),
-        S2(1, 0, () => 'Dev view: ' + (sh.dev.on ? 'on' : 'off'), () => APPS.dev()),
-        S2(0, 1, () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back'), () => APPS.frontcam()),
-        S2(1, 1, 'Status', () => APPS.status()),
-        S2(0, 2, 'About', () => APPS.about()),
-        S2(1, 2, () => 'Floor lines: ' + (FLOOR.on ? 'on' : 'off'), () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
-        S2(1, 3, () => 'Gestures: ' + (GEST.on ? 'on' : 'off'), () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(() => { const w = wins.get('settings'); if (w) w.redraw(); }); }),
-        S2(0, 5, () => 'Style: ' + VRE.style.label, () => { const n = VRE.styleNames; VRE.setStyle(n[(n.indexOf(VRE.styleName) + 1) % n.length]); if (home) home.restyle(); wins.restyle(); LOG.styles = (LOG.styles || 0) + 1; }), /* (the look of the tiles and windows: each press is the next one) */
-        S2(1, 4, () => 'Finger brush: ' + (paint.S.aim === 'finger' ? 'on' : 'off'), () => { paint.aim(paint.S.aim === 'finger' ? 'spread' : 'finger'); }),
-        S2(0, 4, () => 'Two hands: ' + (TWOH.on ? 'on' : 'off'), () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
-        S2(0, 3, () => 'Depth: ' + (DEPTH.on ? 'on' : 'off'), () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
-      ] }); },
+    // Settings (2.43.0, the design pass): switches, not buttons that spell out "on" and "off", in three sections under
+    // small headings: what controls the home, the things to try, and the look and the pages about it. A switch shows
+    // its state by where its knob is and by its colour. (Each still answers label() with the words it used to show,
+    // for the checks and the report.)
+    settings: () => {
+      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [52, 160, 316, 424, 580, 688];
+      const SW = (id, col, row, name, isOn, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, name, toggle: isOn, label: () => name + ': ' + (isOn() ? 'on' : 'off'), select() { fn(); again(); } });
+      const BT = (id, col, row, label, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, label, select() { fn(); again(); } });
+      const sp = {
+        hands: SW('set00', 0, 0, 'Hands', () => sh.handControl(), () => APPS.hands()),
+        dev: SW('set10', 1, 3, 'Dev view', () => !!sh.dev.on, () => APPS.dev()),
+        cam: Object.assign(SW('set01', 1, 1, 'Front camera', () => !!sh.cameraFace(), () => APPS.frontcam()), { label: () => 'Camera: ' + (sh.cameraFace() ? 'front' : 'back') }),
+        status: BT('set11', 1, 4, 'Status', () => APPS.status()),
+        about: BT('set02', 0, 5, 'About', () => APPS.about()),
+        floor: SW('set12', 0, 2, 'Floor lines', () => FLOOR.on, () => { FLOOR.on = !FLOOR.on; VRE.store.set('vrHomeFloor', FLOOR.on); }),
+        gest: SW('set13', 0, 1, 'Gestures', () => GEST.on, () => { GEST.on = !GEST.on; VRE.store.set('vrHomeGestures', GEST.on); GEST.apply().then(again); }),
+        style: BT('set05', 0, 4, () => 'Style: ' + VRE.style.label, () => { const n = VRE.styleNames; VRE.setStyle(n[(n.indexOf(VRE.styleName) + 1) % n.length]); if (home) home.restyle(); wins.restyle(); LOG.styles = (LOG.styles || 0) + 1; }), /* (the look of the tiles and windows: each press is the next one) */
+        finger: SW('set14', 0, 3, 'Finger brush', () => paint.S.aim === 'finger', () => { paint.aim(paint.S.aim === 'finger' ? 'spread' : 'finger'); }),
+        two: SW('set04', 1, 0, 'Two hands', () => TWOH.on, () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
+        depth: SW('set03', 1, 2, 'Depth', () => DEPTH.on, () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
+      };
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.89, sections: ['Controls', 'Things to try', 'Look and about'],
+        draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.62; x.font = '700 34px "Instrument Sans", system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; [['Controls', 26], ['Things to try', 290], ['Look and about', 554]].forEach((s) => x.fillText(s[0].toUpperCase(), 34, s[1])); x.globalAlpha = 1; },
+        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth] }); },
     // ---- Objects: what is where in the room ----
     // The phone's own recogniser (VRE.things) names the everyday things the camera can see and where each is. It is
     // not left running, as each look holds the picture up: "Scan the room" looks for twenty seconds while you turn
@@ -398,7 +408,7 @@
     const dock = VRE.home({ scene: sh.scene, pointer: sh.pointer, pitch: -33, apps: VRE.readApps([{ name: 'Home', icon: '⌂', kind: 'window', app: 'home', color: '#7a5c1e' }]).apps, onWindow() { wins.closeAll(); paint.close(); tidy(); } });
     dock.show(false);
     dockFade = (shown) => dock.show(shown && wins.list.length > 0);
-    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
+    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', groups: [{ id: 'games', label: 'Games' }, { id: 'tools', label: 'Tools' }, { id: 'home', label: 'Home' }], /* (like tiles together, each set under its own heading) */ onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
       onMoved(ic, other) { LOG.moves = (LOG.moves || 0) + 1; sh.note(other ? [ic.app.name, 'swapped with ' + other.app.name] : [ic.app.name, 'put back'], 1100); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 660, 880, 0.08, 0.12, { x: ic.holder.position.x, y: ic.holder.position.y, z: ic.holder.position.z }); } });
     if (list.failed || !list.apps.length) $('status').textContent = 'The list of apps could not be read.';
     // Getting the newest version. A phone keeps its own copy of this page and its parts, and a page saved to the home

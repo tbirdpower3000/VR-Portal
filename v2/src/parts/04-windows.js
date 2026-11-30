@@ -55,7 +55,13 @@
           x.fillStyle = T.ink; x.beginPath(); x.arc(sp.x + 6 + (sp.w - 12) * v, sp.y + sp.h / 2, Math.min(18, sp.h / 2 - 4), 0, 7); x.fill();
         }
         if (sp.paint) sp.paint(x, sp, hot, w); // (a part that draws itself: a picture card, say)
-        if (sp.label) { x.fillStyle = T.ink; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
+        if (sp.toggle) { // a switch (2.43.0; Norman: show the state, do not spell it): its name on the left, and on the right a track with a knob, lit and to the right when on
+          const on = !!sp.toggle(w), tw = 96, th = 52, tx = sp.x + sp.w - tw - 22, ty = sp.y + (sp.h - th) / 2;
+          rr(x, tx, ty, tw, th, th / 2); x.fillStyle = on ? T.hot[1] : 'rgba(255,255,255,0.14)'; x.fill(); x.lineWidth = 2; x.strokeStyle = on ? T.hot[1] : T.spot[1]; x.stroke();
+          x.fillStyle = on ? '#10141f' : T.ink; x.beginPath(); x.arc(on ? tx + tw - th / 2 : tx + th / 2, ty + th / 2, th / 2 - 7, 0, 7); x.fill();
+          x.fillStyle = T.ink; x.font = '700 46px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(sp.name || '', sp.x + 24, sp.y + sp.h / 2 + 2, sp.w - tw - 62);
+        }
+        if (sp.label && !sp.toggle) { x.fillStyle = T.ink; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
       });
       x.restore();
       w.tex.needsUpdate = true;
