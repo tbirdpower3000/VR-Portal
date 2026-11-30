@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- XR and LiDAR probe (30 Nov 2026). A page to open in an XR browser on the phone, to find out what that browser
+     will give a web page: an AR session, the depth of the room (which on this phone comes from the LiDAR sensor),
+     the flat surfaces it has found, and how far off the thing in the middle of the view is. Plain Safari gives a web
+     page none of this. It changes nothing in the home; it only measures and reports. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>XR and LiDAR probe</title>
+<style>
+  :root { --space: #070b14; --ink: #e9eef5; --muted: #9fb0c6; --gold: #ffd88a; --line: rgba(233,238,245,.22); }
+  @font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600.woff2) format("woff2"); }
+  html, body { margin: 0; min-height: 100%; background: var(--space); color: var(--ink); font: 500 16px/1.5 "Inter", system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 18px 60px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 8px 0 4px; }
+  p { margin: 8px 0; } .muted { color: var(--muted); }
+  button { font: 600 1rem "Inter", system-ui, sans-serif; color: #10141f; background: var(--gold); border: 0; border-radius: 12px; padding: 14px 18px; margin: 6px 8px 6px 0; }
+  button.plain { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  button:disabled { opacity: .45; }
+  pre { white-space: pre-wrap; word-break: break-word; background: rgba(233,238,245,.06); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: 500 13px/1.45 ui-monospace, Menlo, monospace; }
+  #live { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: rgba(7,11,20,.78); color: var(--ink); font: 600 17px/1.4 "Inter", system-ui, sans-serif; }
+  #live b { color: var(--gold); font-size: 1.5rem; }
+  #live button { float: right; margin: 0; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: none; }
+</style>
+</head>
+<body>
+<main id="page">
+  <p><a class="muted" href="./">← VR Portal</a></p>
+  <h1>XR and LiDAR probe</h1>
+  <p class="muted">Open this page in the XR browser on the phone. It asks that browser what it will give a web page, and with <b>Start</b> it opens an AR view for twenty seconds and measures: how far off the thing in the middle of the view is (from the phone's depth sensor, the LiDAR), and how many flat surfaces have been found. Then it writes a report to send back.</p>
+  <p><button id="start">Start</button><button id="cams" class="plain">List the cameras</button><button id="copy" class="plain">Copy the report</button></p>
+  <p id="say" class="muted"></p>
+  <pre id="report">Checking what this browser offers…</pre>
+</main>
+<canvas id="gl"></canvas>
+<div id="live" hidden><button id="stop">Stop</button><span id="liveText">Starting…</span></div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const WANT = ['local-floor', 'hit-test', 'depth-sensing', 'plane-detection', 'mesh-detection', 'anchors', 'light-estimation', 'camera-access', 'dom-overlay'];
+  const SECS = Math.max(1, Math.min(60, +new URLSearchParams(location.search).get('secs') || 20)); // (how long the AR view is kept open; ?secs= for the checks)
+  const P = { lines: [], support: {}, globals: {}, run: null, cams: null, err: '' };
+  const say = (t) => { $('say').textContent = t || ''; };
+  const med = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const m = (v) => (v == null || !isFinite(v) ? 'none' : v.toFixed(2) + ' m');
+
+  function report() {
+    const L = ['XR and LiDAR probe, ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', 'Browser: ' + navigator.userAgent];
+    L.push('WebXR (navigator.xr): ' + (navigator.xr ? 'present' : 'NOT present: this browser gives a web page no XR at all'));
+    if (navigator.xr) L.push('Sessions offered: ' + (Object.keys(P.support).map((k) => k + ' ' + P.support[k]).join('; ') || 'not asked yet'));
+    L.push('Built in: ' + Object.keys(P.globals).map((k) => k + ' ' + (P.globals[k] ? 'yes' : 'no')).join('; '));
+    if (P.cams) L.push('Cameras: ' + (P.cams.length ? P.cams.join(' | ') : 'none listed'));
+    const R = P.run;
+    if (R) {
+      L.push('AR view: ' + (R.started ? 'opened (' + R.mode + '); asked for ' + R.asked.join(', ') : 'did NOT open: ' + R.err));
+      if (R.started) {
+        L.push('Granted: ' + (R.granted ? R.granted.join(', ') || 'nothing extra' : 'the browser does not say which'));
+        L.push('Ran ' + (R.secs || 0).toFixed(1) + ' s, ' + R.frames + ' pictures' + (R.frames && R.secs ? ' (' + Math.round(R.frames / R.secs) + ' a second)' : '') + '; head followed in ' + R.poses + ' of them');
+        const depthLine = R.depthN
+          ? 'YES: ' + R.depthN + ' readings, ' + R.depthW + ' by ' + R.depthH + ' points, as ' + (R.depthUsage || '?') + ' ' + (R.depthFormat || '?') + '; the middle of the view was ' + m(med(R.depth)) + ' off (nearest ' + m(Math.min.apply(null, R.depth)) + ', farthest ' + m(Math.max.apply(null, R.depth)) + ')'
+          : 'no readings' + (R.depthErr ? ' (' + R.depthErr + ')' : '');
+        L.push('Depth (the LiDAR, if this is it): ' + depthLine);
+        L.push('Distance by hit-test (the ray from the middle of the view): ' + (R.hit.length ? R.hit.length + ' readings, ' + m(med(R.hit)) + ' off' : 'none' + (R.hitErr ? ' (' + R.hitErr + ')' : '')));
+        L.push('Flat surfaces found: ' + (R.planes == null ? 'the browser does not give them' : 'up to ' + R.planes) + '; room mesh pieces: ' + (R.meshes == null ? 'not given' : 'up to ' + R.meshes));
+        if (R.endErr) L.push('Ended with: ' + R.endErr);
+      }
+    }
+    if (P.err) L.push('Errors: ' + P.err);
+    L.push('What this means: ' + verdict());
+    P.lines = L; $('report').textContent = L.join('\n'); return L;
+  }
+  function verdict() {
+    const R = P.run;
+    if (!navigator.xr) return 'no XR here. Try another XR browser; Safari itself offers none on an iPhone.';
+    if (P.support['immersive-ar'] === 'no' && P.support['immersive-vr'] === 'no') return 'the browser has WebXR but offers no AR or VR view on this phone.';
+    if (!R) return 'press Start to open the AR view and measure.';
+    if (!R.started) return 'the AR view would not open; the reason is above.';
+    if (R.depthN) return 'depth works: the home can be given real distances from the LiDAR in this browser.';
+    if (R.hit.length) return 'no depth picture, but distances by hit-test work: enough to place things on real surfaces.';
+    if (R.planes) return 'surfaces are found but no distances were read; partly usable.';
+    return 'the AR view opened but gave no depth, distances or surfaces.';
+  }
+
+  async function look() {
+    ['XRSession', 'XRDepthInformation', 'XRCPUDepthInformation', 'XRWebGLDepthInformation', 'XRHitTestSource', 'XRPlane', 'XRMesh', 'XRAnchor', 'XRLightProbe'].forEach((k) => { P.globals[k] = typeof window[k] !== 'undefined'; });
+    if (navigator.xr && navigator.xr.isSessionSupported) {
+      for (const mode of ['immersive-ar', 'immersive-vr', 'inline']) { try { P.support[mode] = (await navigator.xr.isSessionSupported(mode)) ? 'yes' : 'no'; } catch (e) { P.support[mode] = 'error (' + String(e && e.message || e).slice(0, 60) + ')'; } }
+    }
+    $('start').disabled = !navigator.xr;
+    report();
+  }
+
+  async function open(mode, features, withDepth) {
+    const init = { optionalFeatures: features.slice(), domOverlay: { root: $('live') } };
+    if (withDepth) init.depthSensing = { usagePreference: ['cpu-optimized', 'gpu-optimized'], dataFormatPreference: ['luminance-alpha', 'float32'] };
+    return navigator.xr.requestSession(mode, init);
+  }
+
+  async function start() {
+    const R = (P.run = { started: false, err: '', mode: '', asked: [], granted: null, frames: 0, poses: 0, secs: 0, depth: [], depthN: 0, depthW: 0, depthH: 0, depthErr: '', depthUsage: '', depthFormat: '', hit: [], hitErr: '', planes: null, meshes: null, endErr: '' });
+    say('Opening the AR view…'); $('start').disabled = true;
+    // the fullest asking first; each refusal is tried again asking for less, so one thing the browser lacks does not cost the rest
+    const tries = [['immersive-ar', WANT, true], ['immersive-ar', WANT.filter((f) => f !== 'depth-sensing'), false], ['immersive-ar', ['local-floor', 'hit-test', 'dom-overlay'], false], ['immersive-ar', [], false], ['immersive-vr', ['local-floor'], false]];
+    let session = null; const errs = [];
+    for (const t of tries) { try { session = await open(t[0], t[1], t[2]); R.mode = t[0]; R.asked = t[1]; break; } catch (e) { errs.push(t[0] + (t[2] ? ' with depth' : '') + ': ' + String(e && (e.message || e.name) || e).slice(0, 90)); } }
+    if (!session) { R.err = errs.join(' / '); say('The AR view would not open.'); $('start').disabled = false; report(); return; }
+    R.started = true; if (errs.length) R.endErr = 'first tries refused: ' + errs.join(' / ');
+    try { if (session.enabledFeatures) R.granted = Array.from(session.enabledFeatures); } catch (e) {}
+    try { R.depthUsage = session.depthUsage || ''; R.depthFormat = session.depthDataFormat || ''; } catch (e) { R.depthErr = 'depth was not granted'; }
+    const cv = $('gl'), gl = cv.getContext('webgl', { xrCompatible: true, alpha: true });
+    try { if (gl.makeXRCompatible) await gl.makeXRCompatible(); session.updateRenderState({ baseLayer: new XRWebGLLayer(session, gl) }); } catch (e) { R.endErr += ' layer: ' + String(e && e.message || e).slice(0, 80); }
+    let space = null, viewer = null, hitSrc = null;
+    for (const kind of ['local-floor', 'local', 'viewer']) { try { space = await session.requestReferenceSpace(kind); break; } catch (e) {} }
+    try { viewer = await session.requestReferenceSpace('viewer'); if (session.requestHitTestSource) hitSrc = await session.requestHitTestSource({ space: viewer }); else R.hitErr = 'not offered'; } catch (e) { R.hitErr = String(e && e.message || e).slice(0, 80); }
+    $('live').hidden = false; cv.style.display = 'block';
+    const t0 = performance.now(); let shown = 0, done = false;
+    const end = () => { if (done) return; done = true; try { session.end(); } catch (e) {} };
+    $('stop').onclick = end;
+    session.addEventListener('end', () => { done = true; R.secs = (performance.now() - t0) / 1000; $('live').hidden = true; cv.style.display = 'none'; $('start').disabled = false; say('Done. The report is below: use Copy the report and send it.'); report(); });
+    const frame = (t, f) => {
+      if (done) return;
+      session.requestAnimationFrame(frame);
+      R.frames++; R.secs = (performance.now() - t0) / 1000;
+      const layer = session.renderState.baseLayer;
+      if (layer) { gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+      let pose = null; try { pose = space ? f.getViewerPose(space) : null; } catch (e) {}
+      if (pose) {
+        R.poses++;
+        const view = pose.views[0];
+        if (view && f.getDepthInformation) { // the depth picture, read on the processor: how far off the middle of it is
+          try { const d = f.getDepthInformation(view); if (d) { R.depthW = d.width; R.depthH = d.height; const z = d.getDepthInMeters(0.5, 0.5); if (z > 0 && isFinite(z)) { R.depth.push(z); R.depthN++; if (R.depth.length > 600) R.depth.shift(); } } }
+          catch (e) { R.depthErr = String(e && e.message || e).slice(0, 80); }
+        } else if (view && !R.depthErr) R.depthErr = 'this browser has no getDepthInformation';
+      }
+      if (hitSrc) { try { const hs = f.getHitTestResults(hitSrc); if (hs.length && viewer) { const hp = hs[0].getPose(viewer); if (hp) { const p = hp.transform.position, d = Math.hypot(p.x, p.y, p.z); if (d > 0) { R.hit.push(d); if (R.hit.length > 600) R.hit.shift(); } } } } catch (e) { R.hitErr = String(e && e.message || e).slice(0, 80); } }
+      try { if (f.detectedPlanes) R.planes = Math.max(R.planes || 0, f.detectedPlanes.size); } catch (e) {}
+      try { if (f.detectedMeshes) R.meshes = Math.max(R.meshes || 0, f.detectedMeshes.size); } catch (e) {}
+      if (t - shown > 250) { shown = t;
+        const last = R.depth.length ? R.depth[R.depth.length - 1] : null, lh = R.hit.length ? R.hit[R.hit.length - 1] : null;
+        $('liveText').innerHTML = 'Middle of the view: <b>' + (last != null ? last.toFixed(2) + ' m' : lh != null ? lh.toFixed(2) + ' m' : '…') + '</b><br>' + (last != null ? 'from the depth sensor' : lh != null ? 'by hit-test (no depth picture)' : 'no distance yet: point at a wall or the floor') + ' · surfaces ' + (R.planes == null ? 'n/a' : R.planes) + ' · ' + Math.max(0, Math.ceil(SECS - R.secs)) + ' s';
+      }
+      if (R.secs >= SECS) end();
+    };
+    session.requestAnimationFrame(frame);
+    report();
+  }
+
+  async function cams() {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); s.getTracks().forEach((t) => t.stop());
+      P.cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput').map((d) => d.label || 'unnamed');
+    } catch (e) { P.cams = []; P.err = 'cameras: ' + String(e && (e.name || e.message) || e).slice(0, 80); }
+    report();
+  }
+
+  $('start').onclick = () => start().catch((e) => { P.err = String(e && e.message || e).slice(0, 160); $('start').disabled = false; report(); });
+  $('cams').onclick = cams;
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('report').textContent); $('copy').textContent = 'Copied'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('report')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copy').textContent = 'Selected: copy it'; } };
+  window.__xr = { P, report, start, look, verdict };
+  look();
+})();
+</script>
+</body>
+</html>

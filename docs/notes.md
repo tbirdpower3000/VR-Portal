@@ -1090,3 +1090,19 @@ Licence: Inter is under the SIL Open Font License 1.1 (fonts/OFL.txt): free to s
 Checks: the face, that it loaded, where from, the two weights and the holding of 700 to 600 and 400 to 500, that the browser now has both, that the old name is nowhere in the page; a tile's name and a heading set in it and a word's width differing from the stand-by face's; the report's line. With the engine pointed at a folder that is not there, those two fail and the other 182 pass: the fall-back works. v1 53 of 53, v2 184 of 184, both games in both modes.
 
 Grade: 89% (asked 18 of 20: the lettering, fully; "visual quality" beyond it is mostly this and the weights; safe 19; smooth 15: two small files, once; body 10; owner 10; clear 9; rules 5; house 3 of 10: lettering is judged through the lenses).
+
+## 30 Nov 2026: xr.html, an XR and LiDAR probe
+
+The owner: "can we add lidar so I can try to get that to run in xr browser".
+
+What a web page can get of the LiDAR: nothing in Safari. In a browser that implements WebXR's AR module over ARKit, possibly: 'depth-sensing' (a depth picture per view, read by XRFrame.getDepthInformation(view).getDepthInMeters(u, v)), 'hit-test' (the distance along a ray, from ARKit's own model of the room, which uses the LiDAR), 'plane-detection' and 'mesh-detection'. Which of these a given "XR browser" on the App Store really passes on is not something to guess (the Light ranger was built on a guess about the torch, and removed).
+
+Product engineer: so the smallest thing is a probe, not a feature. xr.html is one self-contained page: what the browser has (navigator.xr, the views it supports, which XR classes exist); Start opens 'immersive-ar' asking for everything with depth, then again without depth, then with little, then with nothing, then 'immersive-vr', and says which try opened; for up to twenty seconds it reads depth at the middle, the hit-test distance, the counts of surfaces and meshes, and shows the distance live in a DOM overlay if the browser has one; then a report with a plain verdict. A second button lists the cameras' names (an iPhone lists its LiDAR depth camera by name there, though the picture it gives a page is colour, not depth).
+
+It is a page of its own because an AR view wants the camera, which the home holds; and because it must run in a browser the home has never been tried in.
+
+What comes next depends on the report: depth granted, the home's Room measure, floor lines and the placing of windows can use real distances in that browser; hit-test only, things can be put on real surfaces; nothing, the route is the app with ARKit that Fruit Slicer already has a start of.
+
+Checks (tests/xr.test.cjs, with a made-up XR browser): no XR, said plainly and Start off; a browser giving all, the asking, the measuring and the report's figures (1.50 m by depth, 2.00 m by hit-test, three surfaces); depth refused, asked again without and the report says so; nothing will open, five tries and the browser's own reasons. Seven of seven. No real XR browser has been near it.
+
+Grade: 88% (asked 17 of 20: a way to try it, not yet LiDAR in the home; safe 20: nothing existing touched; smooth 15; body 10; owner 9; clear 9; rules 5; house 3 of 10).

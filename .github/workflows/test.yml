@@ -25,6 +25,8 @@ jobs:
         run: node tests/engine.test.cjs --out test-output
       - name: Run the v2 checks
         run: node tests/engine-v2.test.cjs --out test-output
+      - name: Run the XR and LiDAR probe's checks
+        run: node tests/xr.test.cjs
       # The games load this engine straight from the site, so a change here reaches them at once. Before it does, the
       # real games are fetched and played through, in both ways of aiming, against this very copy of the engine.
       - name: Fetch Skeet VR
