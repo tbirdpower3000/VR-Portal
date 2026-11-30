@@ -10,7 +10,7 @@
   VRE.windows = function (o) {
     const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer; let NEAR = o.near || R; /* (near: the distance windows float at. They are drawn for R; nearer, they are made smaller in step, so they fill the same angle and only their depth changes) */
     const list = [], saved = store.get(key, {});
-    const INK = '#e9eef5', GOLD = '#ffd88a', FONT = '"Instrument Sans", system-ui, sans-serif';
+    const INK = '#e9eef5', GOLD = '#ffd88a', F = (w, px) => (VRE.type ? VRE.type.font(w, px) : w + ' ' + px + 'px system-ui, sans-serif'); // (the lettering comes from VRE.type: one face, two weights)
     const fwd = new THREE.Vector3();
     const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
     const save = () => { const out = {}; Object.keys(saved).forEach((k) => (out[k] = saved[k])); list.forEach((w) => (out[w.id] = { yaw: +(w.yaw / D).toFixed(1), pitch: +(w.pitch / D).toFixed(1), s: +w.s.toFixed(2), open: true })); Object.assign(saved, out); store.set(key, saved); };
@@ -39,7 +39,7 @@
       x.save(); x.clip(); if (T.sheen) { const sheen = x.createLinearGradient(0, 0, 0, Math.min(H * 0.4, 260)); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(0, 0, W, Math.min(H * 0.4, 260)); } x.restore();
       const rim = x.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, T.rim[0]); rim.addColorStop(0.4, T.rim[1]); rim.addColorStop(1, T.rim[2]);
       rr(x, 4, 4, W - 8, H - 8, Math.max(2, T.rad - 1)); x.lineWidth = 3; x.strokeStyle = rim; x.stroke();
-      x.fillStyle = T.ink; x.font = '700 54px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.fillStyle = T.ink; x.font = F(600, 54); x.textAlign = 'left'; x.textBaseline = 'middle';
       x.fillText(w.title, 34, 44);
       x.fillStyle = T.rule; x.fillRect(28, 76, W - 56, 2);
       x.save(); x.translate(0, 84);
@@ -59,9 +59,9 @@
           const on = !!sp.toggle(w), tw = 96, th = 52, tx = sp.x + sp.w - tw - 22, ty = sp.y + (sp.h - th) / 2;
           rr(x, tx, ty, tw, th, th / 2); x.fillStyle = on ? T.hot[1] : 'rgba(255,255,255,0.14)'; x.fill(); x.lineWidth = 2; x.strokeStyle = on ? T.hot[1] : T.spot[1]; x.stroke();
           x.fillStyle = on ? '#10141f' : T.ink; x.beginPath(); x.arc(on ? tx + tw - th / 2 : tx + th / 2, ty + th / 2, th / 2 - 7, 0, 7); x.fill();
-          x.fillStyle = T.ink; x.font = '700 46px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(sp.name || '', sp.x + 24, sp.y + sp.h / 2 + 2, sp.w - tw - 62);
+          x.fillStyle = T.ink; x.font = F(500, 52); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(sp.name || '', sp.x + 24, sp.y + sp.h / 2 + 2, sp.w - tw - 62);
         }
-        if (sp.label && !sp.toggle) { x.fillStyle = T.ink; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
+        if (sp.label && !sp.toggle) { x.fillStyle = T.ink; x.font = F(600, 52); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
       });
       x.restore();
       w.tex.needsUpdate = true;
@@ -93,7 +93,7 @@
       text(x, W, lines, opt) {
         const px = (opt && opt.px) || 60, left = (opt && opt.x) || 34, width = (opt && opt.w) || W - left - 34;
         let y = (opt && opt.y) || 12;
-        x.fillStyle = (opt && opt.color) || VRE.style.win.ink; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '600 ' + px + 'px ' + FONT;
+        x.fillStyle = (opt && opt.color) || VRE.style.win.ink; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = F(500, px);
         (Array.isArray(lines) ? lines : [lines]).forEach((para) => {
           let line = '';
           String(para).split(' ').forEach((wd) => { if (line && x.measureText(line + ' ' + wd).width > width) { x.fillText(line, left, y); y += px * 1.22; line = wd; } else line = line ? line + ' ' + wd : wd; });

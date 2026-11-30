@@ -6,7 +6,10 @@
 <title>VR Portal home</title>
 <style>
   :root { --space: #070b14; --ink: #e9eef5; --gold: #ffd88a; --blue: #7fc8ff; }
-  html, body { margin: 0; min-height: 100%; background: var(--space); color: var(--ink); font: 16px/1.5 "Instrument Sans", system-ui, sans-serif; }
+  html, body { margin: 0; min-height: 100%; background: var(--space); color: var(--ink); font: 16px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  /* the page's own lettering, shipped with it (fonts/, SIL Open Font License); the phone's own is used if it cannot be had */
+  @font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: swap; src: url(fonts/inter-latin-500.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/inter-latin-600.woff2) format("woff2"); }
   main { max-width: 660px; margin: 0 auto; padding: 18px 16px 40px; }
   h1 { font-size: 1.35rem; margin: 0 0 4px; } h2 { font-size: 1.05rem; margin: 22px 0 6px; }
   .muted { color: #9fb0c6; } a { color: var(--gold); } li { margin: 6px 0; } label { display: block; margin: 8px 0; }
@@ -99,6 +102,7 @@
       'Objects: ' + (THINGS.looks || THINGS.map.length ? THINGS_LOG.scans + ' scans, ' + THINGS.looks + ' looks, the last took ' + Math.round(THINGS.ms) + ' ms; remembered: ' + (THINGS.all().map((m) => m.name + ' x' + m.n).join(', ') || 'nothing') : THINGS.err ? 'could not start: ' + THINGS.err : 'not used'),
       'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
+      'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
       'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
       'Floor lines: ' + (FLOOR.on ? 'on' : 'off') + (floor ? ', ' + (floor.pts.length >= 3 ? 'your room, ' + floor.pts.length + ' corners' : 'rings round you') + ', drawn ' + floor.drawn + ' times, the last in ' + Math.round(floor.ms) + ' ms' : ''),
@@ -122,7 +126,7 @@
     VRE.store.set('vrHomeRuns', runs.slice(-30));
   }
   $('copyReport').onclick = async () => { try { await navigator.clipboard.writeText($('report').textContent); $('copyReport').textContent = 'Copied'; } catch (e) { $('copyReport').textContent = 'Select the text and copy it'; } setTimeout(() => ($('copyReport').textContent = 'Copy report'), 2000); };
-  const FONT = '"Instrument Sans", system-ui, sans-serif';
+  const FONT = VRE.type ? VRE.type.stack : 'system-ui, sans-serif';
   const setDial = (v) => { pass.set(v); VRE.store.set('vrHomeSurround', +v.toFixed(2)); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 400 + v * 400, 420 + v * 400, 0.06, 0.1, 0); };
   const setDark = (on) => { pass.dark(on); VRE.store.set('vrHomeDark', !!on); }; // (a black surrounding; remembered)
   const APPS = {
@@ -170,7 +174,7 @@
         depth: SW('set03', 1, 2, 'Depth', () => DEPTH.on, () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       };
       return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 0.89, sections: ['Controls', 'Things to try', 'Look and about'],
-        draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.62; x.font = '700 34px "Instrument Sans", system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; [['Controls', 26], ['Things to try', 290], ['Look and about', 554]].forEach((s) => x.fillText(s[0].toUpperCase(), 34, s[1])); x.globalAlpha = 1; },
+        draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.6; x.font = VRE.type.font(600, 30); VRE.type.track(x, 0.12); x.textAlign = 'left'; x.textBaseline = 'middle'; [['Controls', 26], ['Things to try', 290], ['Look and about', 554]].forEach((s) => x.fillText(s[0].toUpperCase(), 36, s[1])); VRE.type.track(x, 0); x.globalAlpha = 1; },
         spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth] }); },
     // ---- Objects: what is where in the room ----
     // The phone's own recogniser (VRE.things) names the everyday things the camera can see and where each is. It is
@@ -439,6 +443,7 @@
     window.__fresh = { newest, fresh };
     window.__vid = { VID, REC, vidId, vidList, openVideo, closeVideo, video };
     DEPTH.apply();
+    VRE.type.ready.then(() => { if (home) home.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
     window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH };
   }
   $('go').onclick = async () => {

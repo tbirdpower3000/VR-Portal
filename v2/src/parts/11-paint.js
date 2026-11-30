@@ -75,7 +75,7 @@
         x.fillRect(t.x, t.y, t.w, t.h);
         x.lineWidth = on ? 7 : hot ? 4 : 2; x.strokeStyle = on ? '#ffd88a' : hot ? '#ffd88a' : 'rgba(233,238,245,0.45)'; x.strokeRect(t.x + 1, t.y + 1, t.w - 2, t.h - 2);
         if (t.id.indexOf('size') === 0) { x.fillStyle = '#e9eef5'; x.beginPath(); x.arc(t.x + t.w / 2, t.y + t.h / 2, SIZES[+t.id.slice(4)] / 2 + 2, 0, 7); x.fill(); }
-        if (t.label) { x.fillStyle = '#e9eef5'; x.font = '700 44px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof t.label === 'function' ? t.label() : t.label, t.x + t.w / 2, t.y + t.h / 2 + 2); }
+        if (t.label) { x.fillStyle = '#e9eef5'; x.font = VRE.type ? VRE.type.font(600, 42) : '600 42px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof t.label === 'function' ? t.label() : t.label, t.x + t.w / 2, t.y + t.h / 2 + 2); }
       });
       tex.needsUpdate = true;
     }

@@ -441,19 +441,19 @@
           if (!v) { c.clearRect(sp.x - 3, sp.y - 3, sp.w + 6, sp.h + 6); c.fillStyle = 'rgba(8,13,26,0.92)'; c.fillRect(sp.x - 3, sp.y - 3, sp.w + 6, sp.h + 6); return; } // (an empty place on the shelf: no card)
           const t = thumb(v.id, () => { const w = wins.get('wall'); if (w) w.redraw(); }), px = sp.x + 8, py = sp.y + 8, pw = sp.w - 16, ph = Math.round(pw * 9 / 16);
           if (t.ok) { try { c.drawImage(t.img, px, py, pw, ph); } catch (err) { t.ok = false; t.bad = true; } }
-          if (!t.ok) { c.fillStyle = 'rgba(127,200,255,0.16)'; c.fillRect(px, py, pw, ph); c.fillStyle = INK2; c.font = '700 90px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('▶', px + pw / 2, py + ph / 2); }
-          if (REC.T.seen.indexOf(v.id) >= 0) { c.fillStyle = 'rgba(8,13,26,0.78)'; c.fillRect(px, py + ph - 44, 170, 44); c.fillStyle = INK2; c.font = '600 36px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('Watched', px + 12, py + ph - 21); }
+          if (!t.ok) { c.fillStyle = 'rgba(127,200,255,0.16)'; c.fillRect(px, py, pw, ph); c.fillStyle = INK2; c.font = (VRE.type ? VRE.type.font(700, 90) : '700 90px system-ui, sans-serif'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('▶', px + pw / 2, py + ph / 2); }
+          if (REC.T.seen.indexOf(v.id) >= 0) { c.fillStyle = 'rgba(8,13,26,0.78)'; c.fillRect(px, py + ph - 44, 170, 44); c.fillStyle = INK2; c.font = (VRE.type ? VRE.type.font(600, 36) : '600 36px system-ui, sans-serif'); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('Watched', px + 12, py + ph - 21); }
           // (words: 44 points on a wall drawn a quarter larger than its canvas, about 2.1 degrees: near the 2.3 that reads easily, the most that fits two lines to a card)
-          c.fillStyle = INK2; c.font = '600 44px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
+          c.fillStyle = INK2; c.font = (VRE.type ? VRE.type.font(600, 44) : '600 44px system-ui, sans-serif'); c.textAlign = 'left'; c.textBaseline = 'top';
           const tl = lines(c, v.title || 'A video (named when it plays)', pw - 8, 2);
           tl.forEach((ln, k) => c.fillText(ln, px + 4, py + ph + 6 + k * 48));
-          if (v.chName && tl.length < 2) { c.fillStyle = 'rgba(233,238,245,0.66)'; c.font = '500 38px system-ui, sans-serif'; c.fillText(lines(c, v.chName, pw - 8, 1)[0] || '', px + 4, py + ph + 6 + 50); }
+          if (v.chName && tl.length < 2) { c.fillStyle = 'rgba(233,238,245,0.66)'; c.font = (VRE.type ? VRE.type.font(500, 38) : '500 38px system-ui, sans-serif'); c.fillText(lines(c, v.chName, pw - 8, 1)[0] || '', px + 4, py + ph + 6 + 50); }
         } });
       const INK2 = '#e9eef5';
       const win = wins.open({ id: 'wall', title: 'Videos', w: 2.0, h: 1.275, px: 800,
         draw(c, W) {
           const n = shelf(WALL.tab).length;
-          c.fillStyle = 'rgba(233,238,245,0.7)'; c.font = '500 40px system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+          c.fillStyle = 'rgba(233,238,245,0.7)'; c.font = (VRE.type ? VRE.type.font(500, 40) : '500 40px system-ui, sans-serif'); c.textAlign = 'right'; c.textBaseline = 'middle';
           c.fillText(n ? (WALL.page + 1) + ' of ' + pages() : '', 1240, 59);
           if (!n) wins.text(c, W, WALL.tab === 'again' ? ['Nothing watched yet.'] : WALL.tab === 'follow' ? ['No channels followed yet.', 'Pick More like this while a video plays.'] : ['Nothing is lined up.', 'Add links to your profile file, or a', 'YouTube key, on the start page.'], { px: 50, y: 330 });
         },

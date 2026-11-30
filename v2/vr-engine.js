@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.43.0', v2: true };
+  const VRE = { version: '2.44.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -252,7 +252,7 @@
     const n = lines.length;
     lines.forEach((ln, i) => {
       const big = i === 0;
-      x.font = `${big ? 700 : 500} ${big ? Math.min(64, c.height / (n + 0.6)) : Math.min(40, c.height / (n + 1.6))}px system-ui, sans-serif`;
+      x.font = `${big ? (VRE.type ? 600 : 700) : 500} ${big ? Math.min(64, c.height / (n + 0.6)) : Math.min(40, c.height / (n + 1.6))}px ${VRE.type ? VRE.type.stack : 'system-ui, sans-serif'}`; // (where the engine carries its own lettering, VRE.type (v2), signs are set in it, the first line in semibold; elsewhere as before)
       x.fillStyle = big ? '#ffd88a' : '#e9eef5';
       x.fillText(ln, c.width / 2, (c.height * (i + 0.5 + (big ? 0 : 0.15))) / n);
     });
@@ -1627,7 +1627,7 @@
   VRE.windows = function (o) {
     const R = o.R || 1.5, MAX = o.max || 4, key = o.key || 'vrWindows', scene = o.scene, camera = o.camera, pointer = o.pointer; let NEAR = o.near || R; /* (near: the distance windows float at. They are drawn for R; nearer, they are made smaller in step, so they fill the same angle and only their depth changes) */
     const list = [], saved = store.get(key, {});
-    const INK = '#e9eef5', GOLD = '#ffd88a', FONT = '"Instrument Sans", system-ui, sans-serif';
+    const INK = '#e9eef5', GOLD = '#ffd88a', F = (w, px) => (VRE.type ? VRE.type.font(w, px) : w + ' ' + px + 'px system-ui, sans-serif'); // (the lettering comes from VRE.type: one face, two weights)
     const fwd = new THREE.Vector3();
     const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
     const save = () => { const out = {}; Object.keys(saved).forEach((k) => (out[k] = saved[k])); list.forEach((w) => (out[w.id] = { yaw: +(w.yaw / D).toFixed(1), pitch: +(w.pitch / D).toFixed(1), s: +w.s.toFixed(2), open: true })); Object.assign(saved, out); store.set(key, saved); };
@@ -1656,7 +1656,7 @@
       x.save(); x.clip(); if (T.sheen) { const sheen = x.createLinearGradient(0, 0, 0, Math.min(H * 0.4, 260)); sheen.addColorStop(0, 'rgba(255,255,255,' + T.sheen + ')'); sheen.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = sheen; x.fillRect(0, 0, W, Math.min(H * 0.4, 260)); } x.restore();
       const rim = x.createLinearGradient(0, 0, 0, H); rim.addColorStop(0, T.rim[0]); rim.addColorStop(0.4, T.rim[1]); rim.addColorStop(1, T.rim[2]);
       rr(x, 4, 4, W - 8, H - 8, Math.max(2, T.rad - 1)); x.lineWidth = 3; x.strokeStyle = rim; x.stroke();
-      x.fillStyle = T.ink; x.font = '700 54px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.fillStyle = T.ink; x.font = F(600, 54); x.textAlign = 'left'; x.textBaseline = 'middle';
       x.fillText(w.title, 34, 44);
       x.fillStyle = T.rule; x.fillRect(28, 76, W - 56, 2);
       x.save(); x.translate(0, 84);
@@ -1676,9 +1676,9 @@
           const on = !!sp.toggle(w), tw = 96, th = 52, tx = sp.x + sp.w - tw - 22, ty = sp.y + (sp.h - th) / 2;
           rr(x, tx, ty, tw, th, th / 2); x.fillStyle = on ? T.hot[1] : 'rgba(255,255,255,0.14)'; x.fill(); x.lineWidth = 2; x.strokeStyle = on ? T.hot[1] : T.spot[1]; x.stroke();
           x.fillStyle = on ? '#10141f' : T.ink; x.beginPath(); x.arc(on ? tx + tw - th / 2 : tx + th / 2, ty + th / 2, th / 2 - 7, 0, 7); x.fill();
-          x.fillStyle = T.ink; x.font = '700 46px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(sp.name || '', sp.x + 24, sp.y + sp.h / 2 + 2, sp.w - tw - 62);
+          x.fillStyle = T.ink; x.font = F(500, 52); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(sp.name || '', sp.x + 24, sp.y + sp.h / 2 + 2, sp.w - tw - 62);
         }
-        if (sp.label && !sp.toggle) { x.fillStyle = T.ink; x.font = '700 52px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
+        if (sp.label && !sp.toggle) { x.fillStyle = T.ink; x.font = F(600, 52); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
       });
       x.restore();
       w.tex.needsUpdate = true;
@@ -1710,7 +1710,7 @@
       text(x, W, lines, opt) {
         const px = (opt && opt.px) || 60, left = (opt && opt.x) || 34, width = (opt && opt.w) || W - left - 34;
         let y = (opt && opt.y) || 12;
-        x.fillStyle = (opt && opt.color) || VRE.style.win.ink; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = '600 ' + px + 'px ' + FONT;
+        x.fillStyle = (opt && opt.color) || VRE.style.win.ink; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = F(500, px);
         (Array.isArray(lines) ? lines : [lines]).forEach((para) => {
           let line = '';
           String(para).split(' ').forEach((wd) => { if (line && x.measureText(line + ' ' + wd).width > width) { x.fillText(line, left, y); y += px * 1.22; line = wd; } else line = line ? line + ' ' + wd : wd; });
@@ -1843,12 +1843,12 @@
       if (T.layout === 'big') { // the sign leads, large; the name follows, one size and one weight for every tile
         const key = VRE.icons ? VRE.icons.keyOf(app) : '', cy = IN + CH * 0.40;
         if (!key || !VRE.icons.draw(x, key, 300, cy, T.iconSize || 1.4, T.icon(app), T.iconW)) { x.fillStyle = T.glyph; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 120px ' : '120px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, cy + 6); } // (an app with no drawing of ours keeps its own sign)
-        const FACE2 = '"Instrument Sans", system-ui, sans-serif', AW2 = CW - 44, nm = T.short ? T.short(app.name) : app.name;
+        const FACE2 = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW2 = CW - 44, nm = T.short ? T.short(app.name) : app.name;
         x.font = T.nameWeight + ' ' + T.nameSize + 'px ' + FACE2;
         const wd2 = x.measureText(nm).width, px2 = wd2 > AW2 ? Math.max(44, Math.floor((T.nameSize * AW2) / wd2)) : T.nameSize; // (only a name too long even when shortened is set smaller)
-        c.fit = px2; c.icon = key; c.label = nm; x.font = T.nameWeight + ' ' + px2 + 'px ' + FACE2;
+        c.fit = px2; c.icon = key; c.label = nm; c.face = T.nameWeight + ' ' + FACE2; x.font = T.nameWeight + ' ' + px2 + 'px ' + FACE2; if (VRE.type) VRE.type.track(x, -0.01);
         x.fillStyle = T.text; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = T.textShadow; x.shadowBlur = 6; x.shadowOffsetY = 2;
-        x.fillText(nm, 300, IN + CH * 0.81); x.shadowColor = 'transparent';
+        x.fillText(nm, 300, IN + CH * 0.81); x.shadowColor = 'transparent'; if (VRE.type) VRE.type.track(x, 0);
         return VRE.sharp(new THREE.CanvasTexture(c));
       }
       x.fillStyle = T.disc(app); x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
@@ -1858,12 +1858,12 @@
       x.font = (/[\u0000-ÿ]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 300, 122);
       x.fillStyle = T.text;
       /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
-      const FACE = '"Instrument Sans", system-ui, sans-serif', AW = CW - 56;
-      x.font = '700 84px ' + FACE;
+      const FACE = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW = CW - 56, WT = '600 '; /* (names in semibold: the heaviest weight filled in and ran together through the lenses) */
+      x.font = WT + '84px ' + FACE;
       const words = app.name.split(' '); let l1 = '', l2 = '';
       words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < AW) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
       const widest = Math.max(x.measureText(l1).width, x.measureText(l2).width), px = Math.max(60, Math.min(84, Math.floor((84 * AW) / Math.max(1, widest))));
-      c.fit = px; x.font = '700 ' + px + 'px ' + FACE;
+      c.fit = px; c.face = WT + FACE; x.font = WT + px + 'px ' + FACE;
       x.shadowColor = T.textShadow; x.shadowBlur = 8; x.shadowOffsetY = 2;
       x.fillText(l1, 300, l2 ? 252 : 292, AW + 30); if (l2) x.fillText(l2, 300, 252 + px * 1.06, AW + 30);
       x.shadowColor = 'transparent';
@@ -1967,12 +1967,13 @@
       }
     });
     // each group's heading: small, quiet words above its row
-    const heads = HEADS.map((h) => { const m = VRE.textPlane(VRE.sizeAt(18, R), VRE.sizeAt(2.7, R), 600, 90); VRE.drawText(m, [h.label], { bg: false }); m.material.opacity = 0.72; m.renderOrder = 24;
+    const headDraw = (m, label) => { const u = m.userData, x = u.x; x.clearRect(0, 0, u.c.width, u.c.height); x.font = VRE.type ? VRE.type.font(600, 62) : '600 62px system-ui, sans-serif'; if (VRE.type) VRE.type.track(x, 0.12); /* (62 of the sign's 90: letters 2.3 degrees tall, the least that reads through the lenses) */ x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = (VRE.style.tile.head || VRE.style.win.ink); x.shadowColor = 'rgba(0,0,0,0.6)'; x.shadowBlur = 6; x.fillText(label.toUpperCase(), u.c.width / 2, u.c.height / 2 + 2); x.shadowColor = 'transparent'; if (VRE.type) VRE.type.track(x, 0); u.tex.needsUpdate = true; u.last = label; }; // (small capitals, spaced out, in the style's own ink: gold is kept for the tile aimed at)
+    const heads = HEADS.map((h) => { const m = VRE.textPlane(VRE.sizeAt(22.67, R), VRE.sizeAt(3.4, R), 600, 90); headDraw(m, h.label); m.material.opacity = 0.7; m.renderOrder = 24;
       m.position.set(0, Math.sin(h.pitch) * R, -Math.cos(h.pitch) * R); m.lookAt(0, 0, 0); g.add(m); return { label: h.label, pitch: h.pitch, mesh: m, k: h.k }; });
     Object.assign(api, { heads, groups: GROUPS ? GROUPS.map((gr) => gr.id) : null, groupOf: (app) => (GROUPS ? GROUPS[groupOf(app)].id : '') });
     Object.assign(api, { setLift(v) { icons.forEach((ic) => { if (ic.target.on.hover) ic.target.on.hover(false); }); LIFT = v || 0; return LIFT; }, get lift() { return LIFT; } });
     // the style was changed: every tile's picture is drawn again in it, and the outline with them
-    api.restyle = () => { const old = rimTex; rimTex = null; icons.forEach((ic) => { if (!TILE) return; const was = ic.mesh.material.map; ic.mesh.material.map = card(ic.app); ic.mesh.material.needsUpdate = true; if (was) was.dispose(); if (ic.rim) { ic.rim.material.map = outlineTex(); ic.rim.material.needsUpdate = true; } }); if (old) old.dispose(); };
+    api.restyle = () => { const old = rimTex; rimTex = null; icons.forEach((ic) => { if (!TILE) return; const was = ic.mesh.material.map; ic.mesh.material.map = card(ic.app); ic.mesh.material.needsUpdate = true; if (was) was.dispose(); if (ic.rim) { ic.rim.material.map = outlineTex(); ic.rim.material.needsUpdate = true; } }); if (old) old.dispose(); heads.forEach((h) => headDraw(h.mesh, h.label)); };
     Object.assign(api, { group: g, icons, R, slot, show(on) { g.visible = on; }, order: () => icons.slice().sort((a, b) => a.slot - b.slot).map((x) => x.app.name) });
     Object.defineProperty(api, 'shown', { get: () => g.visible });
     return api;
@@ -2611,7 +2612,7 @@
         x.fillRect(t.x, t.y, t.w, t.h);
         x.lineWidth = on ? 7 : hot ? 4 : 2; x.strokeStyle = on ? '#ffd88a' : hot ? '#ffd88a' : 'rgba(233,238,245,0.45)'; x.strokeRect(t.x + 1, t.y + 1, t.w - 2, t.h - 2);
         if (t.id.indexOf('size') === 0) { x.fillStyle = '#e9eef5'; x.beginPath(); x.arc(t.x + t.w / 2, t.y + t.h / 2, SIZES[+t.id.slice(4)] / 2 + 2, 0, 7); x.fill(); }
-        if (t.label) { x.fillStyle = '#e9eef5'; x.font = '700 44px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof t.label === 'function' ? t.label() : t.label, t.x + t.w / 2, t.y + t.h / 2 + 2); }
+        if (t.label) { x.fillStyle = '#e9eef5'; x.font = VRE.type ? VRE.type.font(600, 42) : '600 42px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof t.label === 'function' ? t.label() : t.label, t.x + t.w / 2, t.y + t.h / 2 + 2); }
       });
       tex.needsUpdate = true;
     }
@@ -3130,19 +3131,19 @@
           if (!v) { c.clearRect(sp.x - 3, sp.y - 3, sp.w + 6, sp.h + 6); c.fillStyle = 'rgba(8,13,26,0.92)'; c.fillRect(sp.x - 3, sp.y - 3, sp.w + 6, sp.h + 6); return; } // (an empty place on the shelf: no card)
           const t = thumb(v.id, () => { const w = wins.get('wall'); if (w) w.redraw(); }), px = sp.x + 8, py = sp.y + 8, pw = sp.w - 16, ph = Math.round(pw * 9 / 16);
           if (t.ok) { try { c.drawImage(t.img, px, py, pw, ph); } catch (err) { t.ok = false; t.bad = true; } }
-          if (!t.ok) { c.fillStyle = 'rgba(127,200,255,0.16)'; c.fillRect(px, py, pw, ph); c.fillStyle = INK2; c.font = '700 90px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('▶', px + pw / 2, py + ph / 2); }
-          if (REC.T.seen.indexOf(v.id) >= 0) { c.fillStyle = 'rgba(8,13,26,0.78)'; c.fillRect(px, py + ph - 44, 170, 44); c.fillStyle = INK2; c.font = '600 36px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('Watched', px + 12, py + ph - 21); }
+          if (!t.ok) { c.fillStyle = 'rgba(127,200,255,0.16)'; c.fillRect(px, py, pw, ph); c.fillStyle = INK2; c.font = (VRE.type ? VRE.type.font(700, 90) : '700 90px system-ui, sans-serif'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('▶', px + pw / 2, py + ph / 2); }
+          if (REC.T.seen.indexOf(v.id) >= 0) { c.fillStyle = 'rgba(8,13,26,0.78)'; c.fillRect(px, py + ph - 44, 170, 44); c.fillStyle = INK2; c.font = (VRE.type ? VRE.type.font(600, 36) : '600 36px system-ui, sans-serif'); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('Watched', px + 12, py + ph - 21); }
           // (words: 44 points on a wall drawn a quarter larger than its canvas, about 2.1 degrees: near the 2.3 that reads easily, the most that fits two lines to a card)
-          c.fillStyle = INK2; c.font = '600 44px system-ui, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
+          c.fillStyle = INK2; c.font = (VRE.type ? VRE.type.font(600, 44) : '600 44px system-ui, sans-serif'); c.textAlign = 'left'; c.textBaseline = 'top';
           const tl = lines(c, v.title || 'A video (named when it plays)', pw - 8, 2);
           tl.forEach((ln, k) => c.fillText(ln, px + 4, py + ph + 6 + k * 48));
-          if (v.chName && tl.length < 2) { c.fillStyle = 'rgba(233,238,245,0.66)'; c.font = '500 38px system-ui, sans-serif'; c.fillText(lines(c, v.chName, pw - 8, 1)[0] || '', px + 4, py + ph + 6 + 50); }
+          if (v.chName && tl.length < 2) { c.fillStyle = 'rgba(233,238,245,0.66)'; c.font = (VRE.type ? VRE.type.font(500, 38) : '500 38px system-ui, sans-serif'); c.fillText(lines(c, v.chName, pw - 8, 1)[0] || '', px + 4, py + ph + 6 + 50); }
         } });
       const INK2 = '#e9eef5';
       const win = wins.open({ id: 'wall', title: 'Videos', w: 2.0, h: 1.275, px: 800,
         draw(c, W) {
           const n = shelf(WALL.tab).length;
-          c.fillStyle = 'rgba(233,238,245,0.7)'; c.font = '500 40px system-ui, sans-serif'; c.textAlign = 'right'; c.textBaseline = 'middle';
+          c.fillStyle = 'rgba(233,238,245,0.7)'; c.font = (VRE.type ? VRE.type.font(500, 40) : '500 40px system-ui, sans-serif'); c.textAlign = 'right'; c.textBaseline = 'middle';
           c.fillText(n ? (WALL.page + 1) + ' of ' + pages() : '', 1240, 59);
           if (!n) wins.text(c, W, WALL.tab === 'again' ? ['Nothing watched yet.'] : WALL.tab === 'follow' ? ['No channels followed yet.', 'Pick More like this while a video plays.'] : ['Nothing is lined up.', 'Add links to your profile file, or a', 'YouTube key, on the start page.'], { px: 50, y: 330 });
         },
@@ -3312,6 +3313,34 @@
         return true;
       },
     };
+  }
+  // ---------- type: the lettering ----------
+  // Until 2.44.0 every sign asked for a face that was never loaded, so the phone's own was used, and nearly all of it
+  // in the heaviest weight. Now one face is shipped with the engine and loaded by it: Inter (SIL Open Font License; see
+  // fonts/), made for screens, in two weights: medium for running words, semibold for names and titles. No heavier
+  // weight is used: at the sizes read through a lens, bold letters fill in and run together.
+  //   VRE.type.stack     the family to draw with: Inter, then the phone's own if it could not be had
+  //   VRE.type.font(weight, px) -> a canvas font string, the weight held to 500 or 600
+  //   VRE.type.ready     settles when the face is in (or could not be had): draw again then
+  //   VRE.type.track(ctx, em)   letter spacing, where the browser can do it (a little tighter for large words,
+  //                             a little wider for small capitals); elsewhere it does nothing
+  {
+    const SELF = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
+    const base = SELF ? new URL('../fonts/', SELF).href : 'fonts/', FACE = 'Inter';
+    const T = { face: FACE, base, stack: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif', loaded: false, failed: '', weights: [500, 600] };
+    T.font = (weight, px) => (weight >= 600 ? 600 : 500) + ' ' + Math.round(px) + 'px ' + T.stack;
+    T.track = (x, em) => { try { if ('letterSpacing' in x) x.letterSpacing = em ? (em * 100).toFixed(1) / 100 + 'em' : '0px'; } catch (e) {} };
+    T.ready = (async () => {
+      try {
+        if (typeof FontFace === 'undefined' || !document.fonts) throw new Error('this browser cannot load a face from a page');
+        const faces = T.weights.map((w) => new FontFace(FACE, 'url(' + base + 'inter-latin-' + w + '.woff2) format("woff2")', { weight: String(w), style: 'normal', display: 'swap' }));
+        const got = await Promise.all(faces.map((f) => f.load()));
+        got.forEach((f) => document.fonts.add(f));
+        T.loaded = true;
+      } catch (e) { T.failed = String((e && e.message) || e).slice(0, 100); }
+      return T.loaded;
+    })();
+    VRE.type = T;
   }
 
   window.VRE = VRE;

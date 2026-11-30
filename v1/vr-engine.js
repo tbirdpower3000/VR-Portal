@@ -29,7 +29,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.16.0' };
+  const VRE = { version: '1.16.1' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -247,7 +247,7 @@
     const n = lines.length;
     lines.forEach((ln, i) => {
       const big = i === 0;
-      x.font = `${big ? 700 : 500} ${big ? Math.min(64, c.height / (n + 0.6)) : Math.min(40, c.height / (n + 1.6))}px system-ui, sans-serif`;
+      x.font = `${big ? (VRE.type ? 600 : 700) : 500} ${big ? Math.min(64, c.height / (n + 0.6)) : Math.min(40, c.height / (n + 1.6))}px ${VRE.type ? VRE.type.stack : 'system-ui, sans-serif'}`; // (where the engine carries its own lettering, VRE.type (v2), signs are set in it, the first line in semibold; elsewhere as before)
       x.fillStyle = big ? '#ffd88a' : '#e9eef5';
       x.fillText(ln, c.width / 2, (c.height * (i + 0.5 + (big ? 0 : 0.15))) / n);
     });

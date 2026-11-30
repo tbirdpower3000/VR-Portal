@@ -11,7 +11,7 @@ function threeJs() {
   if (!fs.existsSync(file)) { fs.mkdirSync(dir, { recursive: true }); execSync('npm pack three@0.128.0 --silent && tar xzf three-0.128.0.tgz', { cwd: dir, stdio: 'ignore' }); }
   return file;
 }
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(ROOT, p);
@@ -381,6 +381,21 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     ok('the tiles are set out in three groups, each in a row of its own under its heading (Games, Tools, Home, from the top down): the four games, the four tools, and the three that are the home\'s own; in each row the tiles are 16.2 degrees apart about the middle', gp.groups === 'games,tools,home' && gp.heads.map((h) => h[0]).join() === 'Games,Tools,Home' && gp.heads.every((h) => h[2] && h[3]) && gp.heads[0][1] > gp.heads[1][1] && gp.heads[1][1] > gp.heads[2][1] && row('games')[1] === 'Skeet VR,Fruit Slicer VR,Planetary Atlas,Sky' && row('tools')[1] === 'Video,Paint,Room measure,Objects' && row('home')[1] === 'Surroundings,Recenter,Settings' && gp.by.every((r) => r[2].length === 1) && row('games')[3].join() === '-24.3,-8.1,8.1,24.3' && row('home')[3].join() === '-16.2,0,16.2' && gp.heads[0][1] > row('games')[2][0] && row('games')[2][0] > gp.heads[1][1], JSON.stringify([gp.groups, gp.heads, gp.by]));
     ok('a tile that names no group sits with the games if it opens a page and with the tools if it opens a window; a group is read from apps.json only if it is a plain short word', gp.none.g === 'games' && gp.none.w === 'tools' && gp.read.join() === 'home,,', JSON.stringify([gp.none, gp.read]));
     ok('Settings is switches under three headings (Controls, Things to try, Look and about): eight switches, each showing its state by its knob (left and unlit when off, right and lit when on), and three plain buttons; all of it inside the window', gp.sw.n === 8 && gp.sw.names === 'Hands,Dev view,Front camera,Floor lines,Gestures,Finger brush,Two hands,Depth' && gp.sw.buttons === 'Status,About,Style' && gp.sw.sections === 'Controls,Things to try,Look and about' && gp.sw.inside && gp.offPix.on === false && gp.offPix.label === 'Depth: off' && gp.onPix.on === true && gp.onPix.label === 'Depth: on' && gp.offPix.left[0] > 180 && gp.offPix.right[0] < 140 && gp.onPix.right[0] < 60 && gp.onPix.left[0] > 150 && gp.onPix.left[0] > gp.onPix.left[2] + 40, /* (off: the pale knob on the left, the track dim; on: the dark knob on the right, the track lit gold) */ JSON.stringify([gp.sw, gp.offPix, gp.onPix]));
+  }
+  // the lettering (2.44.0): one face, shipped with the engine and loaded by it, in two weights
+  {
+    const ty = await pg.evaluate(async () => {
+      const K = window.__home, T = VRE.type, out = {}; await T.ready; await new Promise((r) => setTimeout(r, 400));
+      out.t = { face: T.face, loaded: T.loaded, failed: T.failed, base: T.base.replace(location.origin, ''), stack: T.stack, f700: T.font(700, 40), f400: T.font(400, 40.4), weights: T.weights.join() };
+      out.has = [document.fonts.check('600 20px Inter'), document.fonts.check('500 20px Inter')];
+      out.tile = K.home.icons[0].mesh.material.map.image.face; out.head = K.home.heads[0].mesh.userData.last;
+      const x = document.createElement('canvas').getContext('2d'); x.font = T.font(600, 100); const wi = x.measureText('Settings').width; x.font = '600 100px monospace'; const wm = x.measureText('Settings').width; out.widths = [Math.round(wi), Math.round(wm)];
+      out.css = getComputedStyle(document.body).fontFamily;
+      out.old = /Instrument Sans/.test(document.documentElement.outerHTML);
+      return out;
+    });
+    ok('the lettering is one face, Inter, shipped with the page and loaded by the engine from its own fonts folder, in two weights (medium and semibold: a heavier one asked for is given semibold, a lighter one medium); the face that was named but never loaded is gone', ty.t.face === 'Inter' && ty.t.loaded === true && ty.t.failed === '' && /\/fonts\/$/.test(ty.t.base) && /^"Inter", system-ui/.test(ty.t.stack) && /^600 40px "Inter"/.test(ty.t.f700) && /^500 40px "Inter"/.test(ty.t.f400) && ty.t.weights === '500,600' && ty.has[0] === true && ty.has[1] === true && ty.old === false, JSON.stringify(ty.t));
+    ok('the tiles\' names, the headings and the page itself are set in it (and its letters are not the stand-by face\'s: the same word is a different width); the report says which lettering was used', /^600 "Inter"/.test(ty.tile) && ty.head === 'Games' && ty.widths[0] !== ty.widths[1] && /Inter/.test(ty.css), JSON.stringify([ty.tile, ty.head, ty.widths, ty.css]));
   }
   // styles (2.41.0): the look of tiles and windows comes from one place, and can be changed from Settings
   {
@@ -934,6 +949,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
   }
   await pg.click('#vreExit'); await pg.waitForTimeout(200);
   const rep = await pg.textContent('#report');
+  ok('the report says which lettering was used', /Lettering: Inter \(shipped with the page\)/.test(rep), (rep.match(/Lettering:[^\n]*/) || [''])[0]);
   ok('the report gives the screen as it was measured in the room (852 by 393 here), not as it is when the report is made', /Screen 852x393 points while in the room/.test(rep), (rep.match(/Screen[^;]*/) || [''])[0]);
   ok('after Exit a report is written: engine, pictures, camera, hand finder, picks, errors', /engine 2\./.test(rep) && /Pictures: \d+ a second at the end, \d+ on average/.test(rep) && /A picture takes [\d-]+ ms when the hand is looked for/.test(rep) && /Hand finder: (graphics chip|processor)/.test(rep) && /Picking: \d+ tiles moved, \d+ picks/.test(rep) && /Errors: none/.test(rep), rep.slice(0, 300));
   await pg.context().close();

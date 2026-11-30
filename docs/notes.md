@@ -1070,3 +1070,23 @@ Switches (04-windows.js, home.html). A spot with toggle() is drawn with its name
 Checks changed because the layout changed, not the behaviour: the swap is now between two tiles of one group; the room-measure check opens its window off to one side (it used to open away from the marks by luck of where the head had been left); the resting-ring check as above. New: the three groups and their rows and spacings; group by default and from apps.json; eight switches with the knob where it should be for off and for on (the first form of this passed with the knob fixed on the left, and was tightened until that fails). With the grouping taken out the group check fails. 181 of 181; v1 untouched, 53 of 53.
 
 Grade: 88% (asked 19 of 20; safe 18: the layout of the home has changed for every style; smooth 15; body 10; owner 8: something to relearn; clear 10; rules 5; house 3 of 10: not seen through the lenses).
+
+## 30 Nov 2026: 1.16.1 and 2.44.0, proper lettering
+
+The owner: "can we increase the visual quality of the ui / the font should look more professional"; then "lets pull all the necessary skills" (loaded: dispatcher, product engineer, grader, QC, builder, fractal-symmetry).
+
+Found by looking, not guessing: '"Instrument Sans", system-ui, sans-serif' is written in home.html's CSS and in every canvas font string, but no stylesheet or @font-face ever loaded Instrument Sans. So on the phone every word has been San Francisco, and on the tiles, the window titles, the buttons and the notes at weight 700. Heavy weights at 2 to 3 degrees through a magnifying lens fill in and crowd; that, more than the face, is what read as unprofessional. Other sharpness was checked and is not the limit: a tile's picture is 40 pixels a degree and a window's 27, against about 14 the phone shows through the viewer.
+
+Product engineer: this replaces something that was not doing what it said, so it is the default and not behind a button; the measure is the report's new line and the owner's eye.
+
+Builder (per Bringhurst and Lupton: one family, few weights, a scale; per Ousterhout: one deep module): 15-type.js is the one place that knows the face. It finds the fonts folder from the engine's own address (document.currentScript), loads two FontFace objects, and offers stack, font(weight, px) with the weight held to 500 or 600, track() for letter spacing where the canvas has it, and ready. 04-windows, 06-home, 11-paint and 12-video ask it; none names a family any more. home.html has the same two files as @font-face for the start page, and redraws tiles and windows when ready settles. v1's sign-writer uses the face and semibold only where VRE.type exists (v2), so the games draw as before (v1 only grows; both games' drivers pass).
+
+Fractal-symmetry (where it lives): the face and its files are with the engine (fonts/ beside v1/ and v2/), not copied into the home; the kept older versions have no fonts folder beside their engine and fall back to the phone's font, as they always drew.
+
+Sizes kept honest by an existing check: lowering a window's title and buttons by two pixels took them under two degrees and the check said so; they are back at 54 and 52. Group headings went from 1.7 to 2.3 degrees.
+
+Licence: Inter is under the SIL Open Font License 1.1 (fonts/OFL.txt): free to ship and embed.
+
+Checks: the face, that it loaded, where from, the two weights and the holding of 700 to 600 and 400 to 500, that the browser now has both, that the old name is nowhere in the page; a tile's name and a heading set in it and a word's width differing from the stand-by face's; the report's line. With the engine pointed at a folder that is not there, those two fail and the other 182 pass: the fall-back works. v1 53 of 53, v2 184 of 184, both games in both modes.
+
+Grade: 89% (asked 18 of 20: the lettering, fully; "visual quality" beyond it is mostly this and the weights; safe 19; smooth 15: two small files, once; body 10; owner 10; clear 9; rules 5; house 3 of 10: lettering is judged through the lenses).
