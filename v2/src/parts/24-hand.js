@@ -6,7 +6,7 @@
   // of it gold while thumb and finger are counted as together, and at half the real hand's size (shrunk about the
   // middle knuckle, so it stays where the hand is) so that it does not cover what you are looking at. The lines are
   // thin blocks, not one-dot lines, which a phone in a viewer shows too faintly. It shows what the finder has hold of. It gives no orders and is never aimed with: the head still aims.
-  //   const hm = VRE.handModel({ camera });
+  //   const hm = VRE.handModel({ camera });         { tints: [0xbfeccf, 0xcfe6ff] } gives the two hands a colour each
   //   hm.update(hands, view, aspect, now, worlds)   each picture (worlds: the same hands' points in metres, if had).
   //                                         hands: a list of hands, each 21 points { x, y, z } across and
   //                                         down the whole camera picture (0..1), or null for none; view: the camera
@@ -21,14 +21,15 @@
     const D2 = Math.PI / 180, box = new THREE.BoxGeometry(1, 1, 1);
     const paint = { skin: new THREE.MeshBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.85, depthTest: false, depthWrite: false }), gold: new THREE.MeshBasicMaterial({ color: 0xffd88a, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false }) }; /* (the atlas's two colours) */
     const group = new THREE.Group(); group.renderOrder = 60; o.camera.add(group);
+    const tints = o.tints || [0xcfe6ff, 0xcfe6ff]; /* (the first hand's colour and the second's: a page that knows which is the left and which the right can give each its own) */
     const AHEAD = new THREE.Vector3(0, 0, 1), way = new THREE.Vector3(), q = new THREE.Quaternion();
-    const mk = () => { const g = new THREE.Group(), pts = [], bones = [], dots = [];
+    const mk = (n) => { const g = new THREE.Group(), pts = [], bones = [], dots = [], skin = paint.skin.clone(); skin.color.setHex(tints[n]);
       for (let i = 0; i < 21; i++) pts.push(new THREE.Vector3());
-      BONES.forEach(() => { const m = new THREE.Mesh(box, paint.skin); m.renderOrder = 60; g.add(m); bones.push(m); });
-      for (let i = 0; i < 21; i++) { const m = new THREE.Mesh(box, paint.skin); m.renderOrder = 61; m.scale.setScalar(DOT); g.add(m); dots.push(m); }
+      BONES.forEach(() => { const m = new THREE.Mesh(box, skin); m.renderOrder = 60; g.add(m); bones.push(m); });
+      for (let i = 0; i < 21; i++) { const m = new THREE.Mesh(box, skin); m.renderOrder = 61; m.scale.setScalar(DOT); g.add(m); dots.push(m); }
       g.visible = false; group.add(g);
-      return { g, pts, bones, dots, t: -1e9, fresh: true, pinch: false, tip(k) { return pts[k]; } }; };
-    const H = { group, hands: [mk(), mk()], shown: 0, looks: 0 };
+      return { g, pts, bones, dots, skin, t: -1e9, fresh: true, pinch: false, tip(k) { return pts[k]; } }; };
+    const H = { group, hands: [mk(0), mk(1)], shown: 0, looks: 0 };
     let last = 0;
     const d3 = (p, r) => Math.hypot(p.x - r.x, p.y - r.y, (p.z || 0) - (r.z || 0));
     H.update = (hands, view, aspect, now, worlds) => {
@@ -50,8 +51,8 @@
         hd.g.visible = on; if (!on) { hd.fresh = true; hd.pinch = false; continue; }
         H.shown++;
         for (let b = 0; b < BONES.length; b++) { const m = hd.bones[b], p0 = hd.pts[BONES[b][0]], p1 = hd.pts[BONES[b][1]], len = way.copy(p1).sub(p0).length();
-          m.position.copy(p0).add(p1).multiplyScalar(0.5); if (len > 1e-6) { q.setFromUnitVectors(AHEAD, way.multiplyScalar(1 / len)); m.quaternion.copy(q); } m.scale.set(THICK, THICK, len); m.material = hd.pinch ? paint.gold : paint.skin; }
-        for (let j = 0; j < 21; j++) { const m = hd.dots[j]; m.position.copy(hd.pts[j]); m.material = hd.pinch ? paint.gold : paint.skin; }
+          m.position.copy(p0).add(p1).multiplyScalar(0.5); if (len > 1e-6) { q.setFromUnitVectors(AHEAD, way.multiplyScalar(1 / len)); m.quaternion.copy(q); } m.scale.set(THICK, THICK, len); m.material = hd.pinch ? paint.gold : hd.skin; }
+        for (let j = 0; j < 21; j++) { const m = hd.dots[j]; m.position.copy(hd.pts[j]); m.material = hd.pinch ? paint.gold : hd.skin; }
       }
       if (H.shown) H.looks++;
       return H.shown;

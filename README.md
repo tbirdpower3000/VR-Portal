@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.58.0, v1 engine 1.17.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.59.0, v1 engine 1.18.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -67,11 +67,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.59.0** (30 Nov 2026): each hand is followed and known as left or right by its arm, not only its side; the drawn hand shows which.
 - **2.58.0** (30 Nov 2026): your hand drawn over the tiles as the hand tracker sees it; Show my hand in Settings.
 - **2.57.0** (30 Nov 2026): Zombie Siege VR joins the games, opening from the home.
 - **2.56.0** (30 Nov 2026): a Second screen beside the tiles, to put windows on side by side.
 - **2.55.0** (30 Nov 2026): Objects labels sit where things are seen; the Tuning window's advice at the usual size.
-- **2.54.0** (30 Nov 2026): move and size windows, and turn models, by moving the hand; Paint shows in every scene; a switch to turn off resting to pick.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

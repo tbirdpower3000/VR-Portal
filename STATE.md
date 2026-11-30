@@ -45,6 +45,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Zombie Siege 1.2.0: hands as guns, two hands two guns | Open Zombie Siege (tile, or its own page); Use your hands and Your hands are guns are on by default | Does a gun appear for each hand held out, does it follow the hand steadily, does a pinch fire it; is it smooth; are the arms comfortable held low | 2026-11-30 | waiting |  |
 | Zombie Siege 1.2.0: the island and the early-console look | Open Zombie Siege | Zombies rising out of the sea, pixel paint on sand and sea, blocky zombies at a person's height: how it looks in the lenses | 2026-11-30 | waiting |  |
 | The drawn hand over the tiles (2.58.0) | On by default; Settings, Show my hand | Is your hand drawn where it is, in the atlas's style, and does it follow; does it get in the way of the tiles; does it cost smoothness (the report's Drawn hand line) | 2026-11-30 | waiting |  |
+| Hand tracks: left and right told apart by the arm (1.18.0, 2.59.0) | Home, tiles up, hold out one hand then both: left is drawn green-tinted, right blue | Is each hand the right colour, does it stay so when a hand reaches across or comes back into view; the report's Drawn hand line (handed over N times, how sure left and right: a negative figure means the finder's labels are the other way round from what was assumed) | 2026-11-30 | waiting |  |
 
 ## Known and open
 
@@ -87,4 +88,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: phone report 20:10 (2.57.0): Zombie Siege opened from the home twice and came back; Hangar 57 pictures a second; no hand seen, so hands, gestures and two hands unjudged
 - 2026-11-30: Zombie Siege VR 1.2.0 pushed (island, hands as guns with two-hand tracking, early-console look, zombies to scale); no engine change needed
 - 2026-11-30: 2.58.0: a drawn hand over the tiles (VRE.handModel, part 24), in the atlas's style; Show my hand in Settings
+- 2026-11-30: 1.18.0 and 2.59.0: VRE.handTracks (each hand followed and named left or right by arm lean, finder label and side); the home's drawn hand shows which. Zombie Siege to use it next (engine first)
 

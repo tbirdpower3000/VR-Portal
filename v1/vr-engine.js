@@ -29,7 +29,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.17.0' };
+  const VRE = { version: '1.18.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -830,6 +830,79 @@
     };
     C.reset = () => { [C.L, C.R].forEach((c) => { c.ok = false; c.t = -1e9; c.vu = c.vv = 0; }); };
     return C;
+  };
+
+  // ---------- hand tracks: each hand followed, and known as your left or your right ----------
+  // (1.18.0; the owner: "an aim bot that constantly locates our hands so that the software can better differentiate
+  // between them".) The hand cursors above tell two hands apart by where they were, and a hand with no history by
+  // which side of the picture it is on. That goes wrong when a hand reaches across, or comes back into view on the
+  // other side: the right hand is then taken for the left for as long as it stays in sight. A track here is followed
+  // the same way (each new sighting goes to the track whose expected place it is nearest), and also keeps asking
+  // which hand it really is, from three clues weighed together:
+  //   the arm's lean   the wrist to one side of the knuckles: a right arm comes in from the right
+  //   the label        what the hand finder itself calls the hand, when it is passed in (it names them as in a
+  //                    mirror, so through a back camera its "Left" is your right)
+  //   the side         which half of the picture the hand is in: the weakest clue, and the only one cursors use
+  // A track whose clues say, for half a second without a break, that it is the other hand, is handed over: the two
+  // tracks change places (or the one hand moves to the other track), and T.swaps counts it. Between looks a track is
+  // carried forward by its speed, so the place asked for is where the hand is now, not where it was last seen.
+  //   const ht = VRE.handTracks();                 { mirrored: true } for a front camera; { point: 8 } to follow a fingertip
+  //   ht.feed(res.landmarks, now, res.handednesses)   after hands.roiAfter(lm, all); the third is optional
+  //   ht.L, ht.R -> { id, ok, u, v, vu, vv, t, i, lean, sure }   as a cursor, with how sure it is of its name (-1 to 1)
+  //   ht.at(ht.R, now, out) -> [u, v] now            ht.who(i) -> 'L' | 'R' | '' for hand i of the last look
+  //   ht.reset()                                     ht.looks, ht.both, ht.swaps
+  VRE.handTracks = function (o) {
+    o = o || {};
+    const PT = o.point == null ? 9 : o.point, LIVE = o.live || 400, CARRY = o.carry == null ? 0.08 : o.carry, GATE = o.gate || 0.28, SWAP_MS = o.swapMs || 500, FLIP = o.mirrored ? -1 : 1;
+    const cl = (x, a, b) => Math.max(a, Math.min(b, x));
+    const mk = (id) => ({ id, ok: false, u: 0.5, v: 0.5, vu: 0, vv: 0, t: -1e9, i: -1, lean: 0, says: 0, sure: 0, wrong: 0, fed: -1 });
+    const T = { L: mk('L'), R: mk('R'), looks: 0, both: 0, swaps: 0 };
+    // how much a sighting looks like a right hand (1) or a left (-1): the clues there are, weighed
+    const clue = (h, u, label) => {
+      let sum = 0.2 * cl((u - 0.5) / 0.25, -1, 1) * FLIP, w = 0.2;
+      if (h[0] && h[9]) { sum += 0.45 * cl((h[0].x - h[9].x) / 0.08, -1, 1) * FLIP; w += 0.45; }
+      const c = label && (label[0] || label), name = c && (c.categoryName || c.label);
+      if (name === 'Left' || name === 'Right') { sum += 0.35 * (name === 'Left' ? 1 : -1) * FLIP * cl(c.score == null ? 1 : c.score, 0, 1); w += 0.35; }
+      return sum / w;
+    };
+    const spot = [0, 0];
+    T.at = (c, now, out) => { const a = Math.min(CARRY, Math.max(0, (now - c.t) / 1000)); out = out || [0, 0]; out[0] = cl(c.u + c.vu * a, 0, 1); out[1] = cl(c.v + c.vv * a, 0, 1); return out; };
+    const far = (c, p, now) => { T.at(c, now, spot); return Math.hypot(spot[0] - p.u, spot[1] - p.v); };
+    const put = (c, p, now) => {
+      const ds = (now - c.t) / 1000, fresh = now - c.t >= LIVE;
+      if (!fresh && ds > 0 && ds < 0.2) { c.vu += ((p.u - c.u) / ds - c.vu) * 0.5; c.vv += ((p.v - c.v) / ds - c.vv) * 0.5; } else c.vu = c.vv = 0;
+      c.says = fresh ? p.e : c.says + (p.e - c.says) * 0.25; if (fresh) c.wrong = 0;
+      c.ok = true; c.u = p.u; c.v = p.v; c.t = now; c.fed = now; c.i = p.i; c.lean = p.lean;
+    };
+    const swap = () => { const keep = ['ok', 'u', 'v', 'vu', 'vv', 't', 'i', 'lean', 'says', 'fed']; keep.forEach((k) => { const x = T.L[k]; T.L[k] = T.R[k]; T.R[k] = x; }); T.L.wrong = T.R.wrong = 0; T.swaps++; };
+    T.feed = (all, now, labels) => {
+      const pts = []; (all || []).forEach((h, i) => { if (h && h[PT] && pts.length < 2) pts.push({ u: h[PT].x, v: h[PT].y, i, lean: h[0] && h[9] ? (h[0].x - h[9].x) * FLIP : 0, e: clue(h, h[PT].x, labels && labels[i]) }); });
+      const liveL = now - T.L.t < LIVE, liveR = now - T.R.t < LIVE;
+      T.looks++;
+      if (pts.length === 2) {
+        T.both++;
+        let lFirst;
+        if (liveL && liveR) lFirst = far(T.L, pts[0], now) + far(T.R, pts[1], now) <= far(T.L, pts[1], now) + far(T.R, pts[0], now);
+        else if (liveL) lFirst = far(T.L, pts[0], now) <= far(T.L, pts[1], now);
+        else if (liveR) lFirst = far(T.R, pts[1], now) <= far(T.R, pts[0], now);
+        else lFirst = pts[0].e !== pts[1].e ? pts[0].e < pts[1].e : pts[0].u * FLIP <= pts[1].u * FLIP; /* (neither known: the one that looks more like a left hand is the left) */
+        put(T.L, pts[lFirst ? 0 : 1], now); put(T.R, pts[lFirst ? 1 : 0], now);
+      } else if (pts.length === 1) {
+        const p = pts[0], dL = liveL ? far(T.L, p, now) : 9, dR = liveR ? far(T.R, p, now) : 9, near = dL <= dR ? T.L : T.R;
+        put(Math.min(dL, dR) < GATE ? near : p.e > 0 ? T.R : T.L, p, now); /* (near where a track expects its hand: that track's; else a hand with no history, placed by its clues) */
+      }
+      [T.L, T.R].forEach((c) => { if (c.fed !== now) c.ok = false; });
+      // is each track the hand it is named for? A track that has looked like the other hand for half a second is handed over.
+      const agree = (c) => (c.id === 'R' ? c.says : -c.says);
+      [T.L, T.R].forEach((c) => { c.sure = c.ok ? agree(c) : 0; if (c.ok && agree(c) < -0.3) { if (!c.wrong) c.wrong = now; } else c.wrong = 0; });
+      const due = (c) => c.ok && c.wrong && now - c.wrong >= SWAP_MS, other = (c) => (c === T.L ? T.R : T.L);
+      const c = due(T.L) ? T.L : due(T.R) ? T.R : null;
+      if (c && (!other(c).ok || agree(other(c)) < 0.3)) { swap(); T.L.sure = T.L.ok ? agree(T.L) : 0; T.R.sure = T.R.ok ? agree(T.R) : 0; } /* (not when the other track is plainly its own hand: two right hands cannot be) */
+      return T;
+    };
+    T.who = (i) => (T.L.ok && T.L.i === i ? 'L' : T.R.ok && T.R.i === i ? 'R' : '');
+    T.reset = () => { [T.L, T.R].forEach((c) => { c.ok = false; c.t = -1e9; c.vu = c.vv = 0; c.says = 0; c.wrong = 0; c.sure = 0; }); };
+    return T;
   };
 
   // ---------- a hand shape, held ----------

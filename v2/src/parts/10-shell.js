@@ -167,7 +167,7 @@
       if (twoOn() && all.length === 2 && !hand.pinch && !two.stretch) pi = all[0][9].x > all[1][9].x ? 0 : 1; /* (two hands, each with its own order: the one on the right is the one that picks) */
       const lm = all[pi];
       hands.roiAfter(lm, all);
-      hand.all = all; hand.worlds = (res && res.worldLandmarks) || []; hand.allAt = now; /* (every hand of this look, in whole-picture terms: for a page that gives each hand its own cursor) */
+      hand.all = all; hand.worlds = (res && res.worldLandmarks) || []; hand.handed = (res && (res.handednesses || res.handedness)) || []; hand.allAt = now; /* (every hand of this look, in whole-picture terms: for a page that gives each hand its own cursor) */
       counted(all.length);
       if (lm) hand.at = { x: lm[9].x, y: lm[9].y };
       const took = performance.now() - t0;

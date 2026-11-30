@@ -83,6 +83,26 @@ const server = http.createServer((req, res) => {
       const C3 = VRE.handCursors(); C3.feed([hand(0.2, 0.5)], 0); C3.feed([hand(0.23, 0.5)], 30); const a20 = C3.at(C3.L, 50, [0, 0])[0], a200 = C3.at(C3.L, 230, [0, 0])[0];
       ok('hand cursors: between camera pictures a cursor is carried forward by its speed (half-eased: 0.5 a second here), for a twentieth of a second at most', near(C3.L.vu, 0.5) && near(a20, 0.24) && near(a200, 0.255), [C3.L.vu, a20, a200].join());
     }
+    { // hand tracks (1.18.0): each hand followed, and known as left or right by more than its side of the picture
+      const hand = (u, v, lean) => { const h = Array.from({ length: 21 }, () => ({ x: u, y: v })); h[9] = { x: u, y: v }; h[0] = { x: u + (lean || 0), y: v + 0.15 }; return h; };
+      const T = VRE.handTracks();
+      T.feed([hand(0.3, 0.5, 0.1), hand(0.7, 0.5, -0.1)], 0); /* (arms crossed: the hand on the left of the picture has its wrist to the right of it) */
+      ok('hand tracks: two hands appearing with their arms crossed are named by the lean of each arm, not by side: the one on the left of the picture, its wrist to its right, is the right hand', T.R.ok && T.L.ok && near(T.R.u, 0.3) && near(T.L.u, 0.7) && T.R.sure > 0 && T.L.sure > 0 && T.who(0) === 'R' && T.who(1) === 'L', JSON.stringify([T.L, T.R]));
+      let t = 0; for (let k = 1; k <= 10; k++) { t += 33; const a = hand(0.3 + 0.04 * k, 0.5, 0.1), b = hand(0.7 - 0.04 * k, 0.5, -0.1); T.feed(k % 2 ? [a, b] : [b, a], t); }
+      ok('hand tracks: as the hands uncross, each track stays with its own hand, whatever order the finder lists them in, and nothing is handed over', near(T.R.u, 0.7) && near(T.L.u, 0.3) && T.swaps === 0 && T.both === 11, JSON.stringify([T.L.u, T.R.u, T.swaps]));
+      const T2 = VRE.handTracks(); T2.feed([hand(0.25, 0.5, 0)], 0, [[{ categoryName: 'Left', score: 0.95 }]]);
+      ok('hand tracks: one hand alone on the left of the picture, which the hand finder calls "Left" (named as in a mirror: through a back camera, your right), is the right hand', T2.R.ok && !T2.L.ok, JSON.stringify([T2.L.ok, T2.R.ok, T2.R.sure]));
+      const T3 = VRE.handTracks(); T3.feed([hand(0.3, 0.5, 0)], 0); const first = T3.who(0); let s = 0; const names = [];
+      for (let k = 1; k <= 24; k++) { s += 33; T3.feed([hand(0.3, 0.5, 0.1)], s, [[{ categoryName: 'Left', score: 0.9 }]]); names.push(T3.who(0)); }
+      const at = names.indexOf('R');
+      ok('hand tracks: a hand first taken for the left (nothing to go on but its side) and then seen, for half a second without a break, to be a right hand, is handed over to the right track: once, not at once, and it stays', first === 'L' && at >= 15 && at <= 20 && names.slice(at).every((n) => n === 'R') && T3.swaps === 1 && near(T3.R.u, 0.3) && !T3.L.ok, JSON.stringify([first, at, T3.swaps]));
+      const T4 = VRE.handTracks(); T4.feed([hand(0.3, 0.5, -0.1), hand(0.7, 0.5, 0.1)], 0); let q = 0; for (let k = 1; k <= 30; k++) { q += 33; T4.feed([hand(0.3, 0.5, -0.1), hand(0.7, 0.5, 0.1)], q); }
+      ok('hand tracks: two hands each plainly its own are never handed over', T4.swaps === 0 && near(T4.L.u, 0.3) && near(T4.R.u, 0.7) && T4.L.sure > 0.5 && T4.R.sure > 0.5, JSON.stringify([T4.swaps, T4.L.sure, T4.R.sure]));
+      const T5 = VRE.handTracks(); T5.feed([hand(0.2, 0.5, -0.1)], 0); T5.feed([hand(0.23, 0.5, -0.1)], 30); const a20 = T5.at(T5.L, 50, [0, 0])[0]; T5.feed([], 60); const lost = T5.L.ok; T5.feed([hand(0.8, 0.5, 0.1)], 1000);
+      ok('hand tracks: between looks a track is carried forward by its speed; a hand not seen is marked so; and after a while away, a hand is placed afresh by its clues', near(T5.L.vu, 0.5) && near(a20, 0.24) && lost === false && T5.R.ok && near(T5.R.u, 0.8) && !T5.L.ok, JSON.stringify([T5.L.vu, a20, lost, T5.R.ok]));
+      const T6 = VRE.handTracks({ mirrored: true }); T6.feed([hand(0.3, 0.5, 0.1)], 0, [[{ categoryName: 'Left', score: 0.9 }]]);
+      ok('hand tracks: through a front camera (a mirror) every clue is read the other way round', T6.L.ok && !T6.R.ok, JSON.stringify([T6.L.ok, T6.R.ok]));
+    }
     { // a hand shape, held (1.13.0)
       const got = [], H = VRE.gestureHold({ ms: 600, onGesture: (n) => got.push(n) });
       const r = [H.feed('Thumb_Up', 0.9, 0), H.feed('Thumb_Up', 0.9, 300), H.feed('Thumb_Up', 0.9, 590)], first = got.length;
