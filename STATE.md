@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.51.4, v1 engine 1.16.2. Fourteen tiles: five games, six tools, three of the home's own.
+- Home and v2 engine 2.51.5, v1 engine 1.16.2. Fourteen tiles: five games, six tools, three of the home's own.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
 - Before a push: grade (85%), commit, `node .claude/skills/ship-gate/prepush.cjs`, push alone, read GitHub.
 - Other agents push to this repository. Fetch first.
@@ -48,7 +48,6 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 | Problem | Strikes | What was tried | Last |
 |---|---|---|---|
-| microscope rail block orientation | 3 | upright, slot facing forward; upright, slot facing the rail; lying along the arm, rail up through the slotted end | 2026-11-30 |
 
 ## Dead ends and lessons
 
@@ -67,4 +66,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.51.2: assembled microscope corrected from the owner's second photograph (top plate, rail, arm low); parts looked for online
 - 2026-11-30: 2.51.3: microscope in two levels (foot, columns, bridge, supports, crown); rail block lying along the arm; which end is at the rail waits on the owner's letter
 - 2026-11-30: 2.51.4: rail block as the owner chose from a lettered sheet (E), rail and its carriage in the box pocket
+- 2026-11-30: 2.51.5: rail and its carriage in the block's stepped slot, as the owner said
 

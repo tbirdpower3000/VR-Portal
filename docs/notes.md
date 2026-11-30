@@ -1319,3 +1319,9 @@ Checks: full set 232 of 232 with A. Grade: 86% (asked 17 of 20: two levels as in
 The owner picked E from the second sheet and said the whole box behind is where the carriage sits, and so the rail. build.cjs: the block in the file's own way round (box pocket end at the back), the middle of the pocket (36 mm in from that end) on the rail's line; the rail part gains a second shape for the rail's sliding carriage in the pocket; the arm let 12 mm into the stepped slot at the front. Lesson, added to STATE.md: when a placing is wrong twice, draw the choices with letters and ask; it took one message.
 
 Checks: full set, quick set. Grade: 89% (asked 19 of 20: the owner's own choice; twelve pieces unplaced; safe 20; owner 9 of 10; clear 8 of 10; rules 5; house 10; phone lines at half).
+
+## 2.51.5 (30 Nov 2026): the rail in the stepped slot
+
+The owner: "its that stepped triangular piece". Asked (three choices) what was meant: the rail's carriage goes in the stepped slot. So E stands, the rail moves from the box pocket to the stepped slot at the front end (12 mm in), the block reaches back from there (to 84 mm behind the columns' line), and the arm butts the same front end. The rail is taken to run in front of the bridge's post again.
+
+Checks: full set, quick set. Grade: 90% (asked 19 of 20; safe 20; owner 10; clear 8 of 10; rules 5; house 10; phone lines at half).

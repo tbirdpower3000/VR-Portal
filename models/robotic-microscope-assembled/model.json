@@ -166,7 +166,7 @@
     40,
     -110
    ],
-   "about": "Stand-in shapes, not prints: the steel rail running up between the columns and through the bridge, and its sliding carriage, which sits in the block's box pocket.",
+   "about": "Stand-in shapes, not prints: the steel rail running up between the columns and through the bridge, and its sliding carriage, which sits in the block's stepped slot.",
    "spec": "not printed; 343 mm long",
    "shapes": [
     {
@@ -178,7 +178,7 @@
      "at": [
       0,
       211.5,
-      -11.5
+      11.5
      ]
     },
     {
@@ -190,7 +190,7 @@
      "at": [
       0,
       112.5,
-      -3.5
+      19.5
      ],
      "colour": "#7d858f"
     }
@@ -205,7 +205,7 @@
     -40,
     90
    ],
-   "about": "Lies along the arm. The rail and its sliding carriage sit in the big box pocket at its back end; the arm fits the stepped slot at its front end. Shown low, as in the owner's photograph: it is the part that moves.",
+   "about": "Lies front to back between the columns. The rail and its sliding carriage sit in the stepped slot at its front end, where the arm also meets it; its big box part reaches back behind the rail. Shown low, as in the owner's photograph: it is the part that moves.",
    "spec": "",
    "shapes": [
     {
@@ -261,7 +261,7 @@
      "at": [
       0,
       145,
-      242.50311279296875
+      211.5030975341797
      ]
     },
     {
@@ -273,7 +273,7 @@
      "at": [
       0,
       155.5,
-      236.50311279296875
+      205.5030975341797
      ],
      "colour": "#0b0d10"
     },
@@ -285,7 +285,7 @@
      "at": [
       0,
       87.5,
-      242.50311279296875
+      211.5030975341797
      ]
     },
     {
@@ -296,7 +296,7 @@
      "at": [
       0,
       77,
-      242.50311279296875
+      211.5030975341797
      ],
      "colour": "#b8bec6"
     },
@@ -308,7 +308,7 @@
      "at": [
       0,
       30,
-      242.50311279296875
+      211.5030975341797
      ],
      "colour": "#cfe3f5",
      "opacity": 0.5
