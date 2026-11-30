@@ -11,6 +11,10 @@
   // A style says which layers it wants and how strong (VRE.styles[..].tile.badge); a layer at 0 is left out, so Plain
   // stays flat. Drawn once into the tile's picture when the tile is made or restyled: nothing is added to the picture
   // loop. See .claude/skills/art-director for the rules this follows.
+  // (2.63.0; the owner: "for the paper icons can we make them look hand drawn".) With sketch: true (Paper) the same layers
+  // are drawn by hand instead: a watercolour wash in the app's colour, printed a little off its outline as real paint
+  // is; a wobbly ink outline gone over twice; pencil hatching for the shadow; the sign in ink, gone over twice. The
+  // wobble comes from the app's name, so a tile looks the same every time it is drawn.
   //   VRE.badge.draw(x, app, cx, cy, S, B)   draw app's badge, S pixels across, centred on cx, cy, as B says
   {
     const rr = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
@@ -22,8 +26,42 @@
       frost: () => ({ top: 'rgba(255,255,255,0.34)', bottom: 'rgba(255,255,255,0.14)', edge: 'rgba(0,0,0,0.26)' }),
       dark: () => ({ top: 'rgba(16,20,30,0.96)', bottom: 'rgba(4,6,10,0.96)', edge: 'rgba(0,0,0,0.9)' }),
     };
+    // (2.63.0) drawing by hand: a wobble that is the same for the same name, and a rounded box drawn with it
+    const seeded = (name) => { let h = 2166136261; for (const ch of String(name)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
+    const wobbly = (x, a, b, w, h, r, amp, rnd) => {
+      const pts = [], add = (px, py) => pts.push([px + (rnd() - 0.5) * amp, py + (rnd() - 0.5) * amp]), N = 5;
+      const corner = (cx, cy, a0) => { for (let i = 0; i <= 3; i++) { const t = a0 + (i / 3) * (Math.PI / 2); add(cx + Math.cos(t) * r, cy + Math.sin(t) * r); } };
+      const edge = (x0, y0, x1, y1) => { for (let i = 1; i < N; i++) add(x0 + ((x1 - x0) * i) / N, y0 + ((y1 - y0) * i) / N); };
+      corner(a + w - r, b + r, -Math.PI / 2); edge(a + w, b + r, a + w, b + h - r); corner(a + w - r, b + h - r, 0); edge(a + w - r, b + h, a + r, b + h);
+      corner(a + r, b + h - r, Math.PI / 2); edge(a, b + h - r, a, b + r); corner(a + r, b + r, Math.PI); edge(a + r, b, a + w - r, b);
+      x.beginPath(); const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; let m = mid(pts[pts.length - 1], pts[0]); x.moveTo(m[0], m[1]);
+      pts.forEach((p, i) => { m = mid(p, pts[(i + 1) % pts.length]); x.quadraticCurveTo(p[0], p[1], m[0], m[1]); }); x.closePath();
+    };
+    const INK = '#2b2a33';
+    const sketch = (x, app, cx, cy, S, B) => {
+      const rnd = seeded(app.name), h = S / 2, a = cx - h, b = cy - h, R = S * 0.26, amp = S * 0.035;
+      // pencil hatching below and to the right: the shadow, drawn as a hand would shade it
+      x.save(); wobbly(x, a + S * 0.06, b + S * 0.09, S, S, R, amp, rnd); x.clip(); x.strokeStyle = 'rgba(60,56,70,0.45)'; x.lineWidth = Math.max(3, S * 0.022); /* (thick enough not to shimmer in the lenses) */ x.lineCap = 'round';
+      for (let t = -S; t < S * 1.2; t += S * 0.1) { x.beginPath(); x.moveTo(a + t + (rnd() - 0.5) * 3, b + S * 1.2); x.lineTo(a + t + S * 1.1 + (rnd() - 0.5) * 3, b - S * 0.05); x.stroke(); } x.restore();
+      // the watercolour wash: paper first (so the hatching does not show through), then the colour, a little off the line
+      wobbly(x, a, b, S, S, R, amp, rnd); x.fillStyle = 'rgb(247,243,234)'; x.fill();
+      const wash = x.createRadialGradient(cx - S * 0.18, cy - S * 0.2, S * 0.05, cx, cy, S * 0.75); wash.addColorStop(0, VRE.tone(app.color, 0.6, 0.84)); wash.addColorStop(1, VRE.tone(app.color, 0.62, 0.66));
+      wobbly(x, a + S * 0.035, b + S * 0.03, S * 0.95, S * 0.95, R, amp * 1.4, rnd); x.fillStyle = wash; x.globalAlpha = 0.92; x.fill(); x.globalAlpha = 1;
+      // the ink outline, gone over twice
+      x.lineJoin = 'round'; x.lineCap = 'round';
+      wobbly(x, a, b, S, S, R, amp, rnd); x.strokeStyle = INK; x.lineWidth = Math.max(2, S * 0.024); x.stroke();
+      wobbly(x, a, b, S, S, R, amp * 1.2, rnd); x.globalAlpha = 0.45; x.lineWidth = Math.max(1, S * 0.012); x.stroke(); x.globalAlpha = 1;
+      // the sign in ink: a light first pass a little off, then the line itself
+      const key = VRE.icons ? VRE.icons.keyOf(app) : '', k = (S / 100) * 0.64, w = B.glyphW || 8;
+      if (key) {
+        x.save(); x.globalAlpha = 0.5; x.translate(cx, cy); x.rotate(0.04); x.translate(-cx + S * 0.012, -cy + S * 0.01); VRE.icons.draw(x, key, cx, cy, k, INK, w * 0.75); x.restore();
+        x.save(); x.translate(cx, cy); x.rotate(-0.015); x.translate(-cx, -cy); VRE.icons.draw(x, key, cx, cy, k, INK, w); x.restore();
+      } else { x.save(); x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = Math.round(S * 0.52) + 'px system-ui, sans-serif'; x.fillText(app.icon, cx, cy + S * 0.04); x.restore(); }
+      return key;
+    };
     const draw = (x, app, cx, cy, S, B) => {
       B = B || {};
+      if (B.sketch) { const key = sketch(x, app, cx, cy, S, B); if (x.canvas) { x.canvas.badge = key; x.canvas.sketch = true; } return key; }
       const h = S / 2, a = cx - h, b = cy - h, R = S * (B.round != null ? B.round : 0.3), D = B.plate ? B.depth || 0 : 0, tint = VRE.styleTint(app);
       const P = B.plate ? PLATES[B.plate](app) : null;
       if (P) {

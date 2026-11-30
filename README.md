@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.62.0, v1 engine 1.19.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.63.0, v1 engine 1.19.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -67,11 +67,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.63.0** (30 Nov 2026): the Paper style's signs are drawn by hand: ink outline, watercolour wash and pencil shading.
 - **2.62.0** (30 Nov 2026): the tiles' signs are drawn in layers (shadow, edge, bevel, gloss and a floating sign), in every style.
 - **2.61.0** (30 Nov 2026): the hand tracker grades its own guesses and learns from them; what it learns is kept on the phone.
 - **2.60.0** (30 Nov 2026): a third layout, the tile wheel: one section of larger tiles at a time, rolled by looking.
 - **2.59.0** (30 Nov 2026): each hand is followed and known as left or right by its arm, not only its side; the drawn hand shows which.
-- **2.58.0** (30 Nov 2026): your hand drawn over the tiles as the hand tracker sees it; Show my hand in Settings.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 
