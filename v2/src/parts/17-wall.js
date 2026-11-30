@@ -16,7 +16,10 @@
     // the columns, the whole wall centred on straight ahead: Continue | Games Games | Tools Tools; and the bar's three under the middle
     const LEFT = -(5 * STEP + 2 * GAP) / 2, C = { cont: LEFT + STEP / 2 };
     C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-STEP, 0, STEP];
-    const rowsY = [TOP + ROW / 2, TOP - ROW / 2], HEAD_Y = TOP + ROW + 2.6 * D, BAR_Y = TOP - ROW - 5.2 * D - ROW / 2;
+    // rows: two, or three when a panel has a fifth or sixth tile (then the wall is taller, and still centred on level)
+    const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = most > 4 ? 3 : 2;
+    const TOPW = TOP + (NR === 3 ? ROW / 2 : 0); /* (three rows are set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
+    const rowsY = Array.from({ length: NR }, (_, r) => TOPW + ((NR - 1) / 2 - r) * ROW), HEAD_Y = rowsY[0] + ROW / 2 + 2.6 * D, BAR_Y = rowsY[NR - 1] - ROW / 2 - 5.2 * D - ROW / 2;
     const W = { on: false, extras: new THREE.Group(), recent: null, places: [], moved: 0 };
     W.extras.visible = false; home.group.add(W.extras);
     // where each tile goes on the wall: by its group, in the order the rows had; a fifth game or tool has no place and is left out of sight
@@ -25,13 +28,13 @@
       W.places = order.map((ic) => {
         const g = home.groupOf(ic.app), n = seen[g]++;
         if (g === 'home') return n < 3 ? { ic, yaw: C.bar[n], pitch: BAR_Y, s: S } : { ic, hide: true };
-        if (!C[g] || n >= 4) return { ic, hide: true };
+        if (!C[g] || n >= NR * 2) return { ic, hide: true };
         return { ic, yaw: C[g][n % 2], pitch: rowsY[Math.floor(n / 2)], s: S };
       });
     };
     // a slab of glass behind a panel, and its heading
     const slab = (yaw0, yaw1, label, bar) => {
-      const wide = yaw1 - yaw0 + STEP + 1.4 * D, tall = bar ? ROW + 1.6 * D : ROW * 2 + 7.4 * D, mid = (yaw0 + yaw1) / 2, cy = bar ? BAR_Y : TOP + 1.6 * D;
+      const wide = yaw1 - yaw0 + STEP + 1.4 * D, tall = bar ? ROW + 1.6 * D : ROW * NR + 7.4 * D, mid = (yaw0 + yaw1) / 2, cy = bar ? BAR_Y : (rowsY[0] + rowsY[NR - 1]) / 2 + 1.6 * D;
       const c = document.createElement('canvas'); c.width = Math.round(120 * wide / D / 10); c.height = Math.round(120 * tall / D / 10);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * (R + 0.06) * Math.tan(wide / 2), 2 * (R + 0.06) * Math.tan(tall / 2)), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false }));
       m.position.copy(at(mid, cy, R + 0.06)); m.lookAt(0, 0, 0); m.renderOrder = 23; m.userData = { c, label, kind: 'slab' };
@@ -73,7 +76,7 @@
       else { clearInterval(timer); home.icons.forEach((ic) => { const q = home.slot(ic.slot); ic.holder.visible = true; ic.holder.scale.setScalar(1); K.put(ic, q.yaw, q.pitch); }); }
       W.moved++; return W.on;
     };
-    W.columns = C; W.rows = rowsY; W.barY = BAR_Y; W.slabs = slabs; W.cont = cont; W.clockMesh = clock; W.scale = S;
+    W.columns = C; W.rows = rowsY; W.barY = BAR_Y; W.rowsDown = NR; W.slabs = slabs; W.cont = cont; W.clockMesh = clock; W.scale = S;
     cont.target.off = true; W.setRecent(o.recent || '');
     return W;
   };

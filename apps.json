@@ -96,6 +96,15 @@
       "group": "tools"
     },
     {
+      "name": "3D viewer",
+      "icon": "🧊",
+      "kind": "window",
+      "app": "models",
+      "color": "#8a5a2b",
+      "about": "A model in the round: turn it, pull it apart.",
+      "group": "tools"
+    },
+    {
       "name": "Settings",
       "icon": "⚙",
       "kind": "window",

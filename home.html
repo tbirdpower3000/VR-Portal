@@ -57,7 +57,7 @@
   <p class="muted">Nothing the camera sees is stored or sent anywhere. The phone cannot follow your eyes or where you walk, only which way your head is turned. <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.46.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.47.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -104,6 +104,7 @@
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
       'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
+      '3D viewer: ' + (MODELS.opened ? 'opened ' + MODELS.opened + ' times; the model was turned by hand ' + (MODELS.v ? MODELS.v.turned : 0) + ' times; ' + MODELS.list.length + ' models listed, showing ' + MODELS.list[MODELS.i].title + (MODELS.err ? ' (' + MODELS.err + ')' : '') : 'not used'),
       'Layout: ' + (LAYOUT.wall ? 'Wall (Continue: ' + (LAYOUT.recent || 'nothing yet') + ')' : 'Rows'),
       'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
       'Depth: ' + (DEPTH.on ? 'on (windows at 1.25 m, tiles at 1.5 m and lifting 7 cm, video at 2.2 m)' : 'off (windows and tiles both at 1.5 m)'),
@@ -281,6 +282,36 @@
       R.hWas = R.h; R.sync();
       sh.note(['Room measure', 'Aim at the foot of a corner, pinch'], 3200);
       return win; },
+    // ---- 3D viewer: a model to look at in the round (the engine's VRE.viewer) ----
+    // The model floats a little over a metre ahead; this window, below it, pulls it apart, steps through its parts
+    // and says what each is. Pinch on the model and turn your head to turn it.
+    models: () => {
+      if (wins.get('models')) return wins.get('models');
+      if (!MODELS.v) MODELS.v = VRE.viewer({ scene: sh.scene, camera: sh.camera, pointer: sh.pointer });
+      const v = MODELS.v, again = () => { const w = wins.get('models'); if (w) w.redraw(); }, B = (id, i, label, fn) => ({ id, x: 40 + i * 226, y: 410, w: 216, h: 96, label, select() { fn(); again(); } });
+      // the models there are: the one built in, then any listed in models/index.json (each fetched only when shown). Model steps through them.
+      MODELS.show = async (i) => {
+        const L = MODELS.list; if (MODELS.busy || !L.length) return false; i = ((i % L.length) + L.length) % L.length; const e = L[i];
+        MODELS.busy = e.title; MODELS.err = ''; again();
+        try { const m = e.builtIn ? VRE.models[e.id] : MODELS.cache[e.url] || (MODELS.cache[e.url] = await VRE.viewer.fetch(e.url)); const at = v.place; v.close(); await v.open(m, at); MODELS.i = i; MODELS.err = v.err ? 'Part of it could not be shown: ' + v.err : ''; VRE.store.set('vrHomeModel', e.id); if (!wins.get('models')) v.close(); }
+        catch (er) { MODELS.err = e.title + ' could not be shown: ' + String((er && er.message) || er).slice(0, 90); }
+        MODELS.busy = ''; again(); return true; };
+      v.open('headset'); MODELS.i = 0; MODELS.err = ''; MODELS.opened++;
+      if (!MODELS.asked) { MODELS.asked = true; MODELS.ready = VRE.viewer.list('models/index.json').then((L) => { MODELS.list = L; again(); }); }
+      MODELS.ready.then(() => { const k = MODELS.list.findIndex((e) => e.id === VRE.store.get('vrHomeModel', 'headset')); if (k > 0 && wins.get('models')) MODELS.show(k); }); /* (it opens on the model last looked at) */
+      const win = wins.open({ id: 'models', title: '3D viewer', w: 1.2, h: 0.73, onClose() { v.close(); setTimeout(tidy, 0); },
+        draw(x, W) { const p = v.part(), n = v.model.parts.length, many = MODELS.list.length > 1 ? ' (model ' + (MODELS.i + 1) + ' of ' + MODELS.list.length + ')' : '';
+          wins.text(x, W, MODELS.busy ? ['Fetching ' + MODELS.busy + '...'] : MODELS.err ? [MODELS.err] : p ? [(v.sel + 1) + ' of ' + n + ': ' + p.name, p.desc, p.spec] : [v.model.title + ': ' + n + (n === 1 ? ' part' : ' parts') + many, 'Pinch on the model and turn your head to turn it. Part steps through its parts, Model through the models.'], { px: 44, y: 14, x: 40, w: W - 80 }); },
+        spots: [
+          { id: 'pull', x: 40, y: 300, w: 1120, h: 80, label: () => 'Pull apart ' + Math.round(v.t * 100) + '%', value: () => v.t, slide(f) { v.pull(f); } },
+          B('asm', 0, 'Together', () => v.pull(0)), B('exp', 1, 'Apart', () => v.pull(1)), B('prev', 2, '◀ Part', () => v.step(-1)), B('next', 3, 'Part ▶', () => v.step(1)),
+          B('turn', 4, () => (v.turn ? 'Turning' : 'Still'), () => v.turning()),
+          { id: 'mprev', x: 40, y: 520, w: 550, h: 96, label: '◀ Model', select() { MODELS.show(MODELS.i - 1); } }, { id: 'mnext', x: 610, y: 520, w: 550, h: 96, label: 'Model ▶', select() { MODELS.show(MODELS.i + 1); } },
+        ] });
+      // the window sits under the model, not over it
+      { const D2 = Math.PI / 180; win.yaw = v.place.yaw; win.pitch = -33 * D2; win.s = 0.8; wins.place(win); }
+      return win;
+    },
     paint: () => { closeVideo(true); wins.closeAll(); paint.toggle(); }, // (the sheet has the view to itself)
     video: () => openVideo(),
     wall: () => video.wall(), // (the Video tile: a wall of videos to choose from; the one chosen plays on the screen)
@@ -334,6 +365,8 @@
     } };
   /* the wall of panels: the other way of setting the tiles out (a thing to try, in Settings). It also keeps what was opened last, for its Continue panel. */
   const LAYOUT = { wall: VRE.store.get('vrHomeLayout', 'rows') === 'wall', w: null, recent: VRE.store.get('vrHomeRecent', ''), apply() { if (LAYOUT.w) LAYOUT.w.set(LAYOUT.wall); }, opened(app) { LAYOUT.recent = app.name; VRE.store.set('vrHomeRecent', app.name); if (LAYOUT.w) LAYOUT.w.setRecent(app.name); } };
+  /* the 3D viewer: one viewer, made when first asked for */
+  const MODELS = { v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
   const paint = VRE.paint({ onChange: () => { if (tidy) tidy(); }, view: () => (pass ? pass.view : null) }); /* (view: what the camera's picture covers, for a brush that sits on the finger as seen) */ // (a sheet to draw on: all of it is in the engine)
@@ -406,6 +439,7 @@
         }
         if (VID.on) placeVideo();
         if (paint.on) paint.update();
+        if (MODELS.v && MODELS.v.on) MODELS.v.update(now);
         if (lastNow) {
           const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
           if (gap < 2000) { LOG.tAcc[0]++; LOG.tAcc[1] += gap; if (LOG.tAcc[0] >= 120) { if (LOG.trend.length < 600) LOG.trend.push([LOG.tAcc[1] / 120, sh.dev.figures().ms]); LOG.tAcc = [0, 0]; } } // (every 120 pictures: how long a picture and a look for the hand are taking now, to see whether the phone slows as it warms)
@@ -434,7 +468,7 @@
     const dock = VRE.home({ scene: sh.scene, pointer: sh.pointer, pitch: -33, apps: VRE.readApps([{ name: 'Home', icon: '⌂', kind: 'window', app: 'home', color: '#7a5c1e' }]).apps, onWindow() { wins.closeAll(); paint.close(); tidy(); } });
     dock.show(false);
     dockFade = (shown) => dock.show(shown && wins.list.length > 0);
-    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', onOpen: (app) => { if (app.app !== 'settings' && app.app !== 'recenter') LAYOUT.opened(app); }, groups: [{ id: 'games', label: 'Games' }, { id: 'tools', label: 'Tools' }, { id: 'home', label: 'Home' }], /* (like tiles together, each set under its own heading) */ onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
+    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', groupRow: 5, /* (five to a row: the tools are five) */ pitch: -5.8, /* (set so that level, where the ring begins, falls on the heading between the games and the tools: 2.3 degrees clear above and below, whatever the number of tiles in a row) */ onOpen: (app) => { if (app.app !== 'settings' && app.app !== 'recenter') LAYOUT.opened(app); }, groups: [{ id: 'games', label: 'Games' }, { id: 'tools', label: 'Tools' }, { id: 'home', label: 'Home' }], /* (like tiles together, each set under its own heading) */ onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
       onMoved(ic, other) { LOG.moves = (LOG.moves || 0) + 1; sh.note(other ? [ic.app.name, 'swapped with ' + other.app.name] : [ic.app.name, 'put back'], 1100); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 660, 880, 0.08, 0.12, { x: ic.holder.position.x, y: ic.holder.position.y, z: ic.holder.position.z }); } });
     if (list.failed || !list.apps.length) $('status').textContent = 'The list of apps could not be read.';
     // Getting the newest version. A phone keeps its own copy of this page and its parts, and a page saved to the home
@@ -467,7 +501,7 @@
     DEPTH.apply();
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); LAYOUT.apply(); } /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

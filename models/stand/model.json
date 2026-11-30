@@ -1,0 +1,14 @@
+{
+  "title": "Phone stand",
+  "size": 0.36,
+  "parts": [
+    { "id": "base", "name": "Base", "colour": "#8fa3b8", "move": [0, -30, 0], "about": "The foot: wide and heavy enough that a phone leaning back does not tip it.", "spec": "PETG, 20% fill",
+      "shapes": [ { "plate": [90, 110, 10, 6], "turn": [90, 0, 0], "at": [0, 3, 0] } ] },
+    { "id": "back", "name": "Back rest", "colour": "#d9601a", "move": [0, 20, -45], "about": "Leans back 18 degrees. The slot lets a cable through.", "spec": "PETG, 3 walls",
+      "shapes": [ { "plate": [80, 120, 8, 5], "holes": [[14, 50, 6, 0, -10]], "turn": [-18, 0, 0], "at": [0, 64, -28] } ] },
+    { "id": "lip", "name": "Front lip", "colour": "#4f86b8", "move": [0, 10, 45], "about": "Holds the phone's bottom edge. Soft, so it grips.", "spec": "TPU 95A",
+      "shapes": [ { "box": [80, 14, 8], "at": [0, 13, 16] }, { "cylinder": [4, 80], "turn": [0, 0, 90], "at": [0, 20, 16] } ] },
+    { "id": "pads", "name": "Feet", "colour": "#333a44", "move": [0, -60, 0], "about": "Four soft pads so it does not slide.", "spec": "TPU 95A",
+      "shapes": [ { "cylinder": [7, 3], "at": [-34, -1.5, -44] }, { "cylinder": [7, 3], "at": [34, -1.5, -44] }, { "cylinder": [7, 3], "at": [-34, -1.5, 44] }, { "cylinder": [7, 3], "at": [34, -1.5, 44] } ] }
+  ]
+}

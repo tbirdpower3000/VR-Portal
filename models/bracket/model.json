@@ -1,0 +1,10 @@
+{
+  "title": "Shelf bracket",
+  "size": 0.34,
+  "parts": [
+    { "id": "bracket", "name": "Bracket", "colour": "#6f7d5c", "about": "Read from a print file (bracket.stl) lying beside this description.", "spec": "PETG, 4 walls",
+      "shapes": [ { "stl": "bracket.stl" } ] },
+    { "id": "screws", "name": "Screws", "colour": "#b89a3e", "about": "Two 4 mm wood screws into the wall.", "spec": "4 x 30 mm",
+      "shapes": [ { "cylinder": [2, 30], "turn": [0, 0, 90], "at": [-12, 20, 0] }, { "cylinder": [2, 30], "turn": [0, 0, 90], "at": [-12, 60, 0] } ] }
+  ]
+}

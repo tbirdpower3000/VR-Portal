@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.46.0', v2: true };
+  const VRE = { version: '2.47.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -3317,10 +3317,11 @@
       cross(x) { C(x, 0, 0, 26); C(x, 0, 0, 5, true); L(x, [[0, -44], [0, -30]]); L(x, [[0, 30], [0, 44]]); L(x, [[-44, 0], [-30, 0]]); L(x, [[30, 0], [44, 0]]); },
       ruler(x) { L(x, [[-38, 36], [40, 36], [-38, -38]], true); L(x, [[-38, 14], [-26, 14]]); L(x, [[-38, -8], [-26, -8]]); L(x, [[-14, 36], [-14, 24]]); L(x, [[10, 36], [10, 24]]); },
       magnifier(x) { C(x, -9, -9, 27); L(x, [[11, 11], [40, 40]]); },
+      cube(x) { L(x, [[0, -42], [36, -22], [36, 20], [0, 42], [-36, 20], [-36, -22]], true); L(x, [[-36, -22], [0, -2], [36, -22]]); L(x, [[0, -2], [0, 42]]); },
       gear(x) { C(x, 0, 0, 13); C(x, 0, 0, 29); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8, c = Math.cos(a), s = Math.sin(a); L(x, [[c * 31, s * 31], [c * 43, s * 43]]); } },
       home(x) { L(x, [[-40, 0], [0, -38], [40, 0]]); L(x, [[-28, -8], [-28, 38], [28, 38], [28, -8]]); L(x, [[-9, 38], [-9, 12], [9, 12], [9, 38]]); },
     };
-    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', settings: 'gear', home: 'home' };
+    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', settings: 'gear', home: 'home' };
     const BY_NAME = [[/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler']];
     VRE.icons = {
       names: Object.keys(DRAW),
@@ -3461,7 +3462,10 @@
     // the columns, the whole wall centred on straight ahead: Continue | Games Games | Tools Tools; and the bar's three under the middle
     const LEFT = -(5 * STEP + 2 * GAP) / 2, C = { cont: LEFT + STEP / 2 };
     C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-STEP, 0, STEP];
-    const rowsY = [TOP + ROW / 2, TOP - ROW / 2], HEAD_Y = TOP + ROW + 2.6 * D, BAR_Y = TOP - ROW - 5.2 * D - ROW / 2;
+    // rows: two, or three when a panel has a fifth or sixth tile (then the wall is taller, and still centred on level)
+    const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = most > 4 ? 3 : 2;
+    const TOPW = TOP + (NR === 3 ? ROW / 2 : 0); /* (three rows are set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
+    const rowsY = Array.from({ length: NR }, (_, r) => TOPW + ((NR - 1) / 2 - r) * ROW), HEAD_Y = rowsY[0] + ROW / 2 + 2.6 * D, BAR_Y = rowsY[NR - 1] - ROW / 2 - 5.2 * D - ROW / 2;
     const W = { on: false, extras: new THREE.Group(), recent: null, places: [], moved: 0 };
     W.extras.visible = false; home.group.add(W.extras);
     // where each tile goes on the wall: by its group, in the order the rows had; a fifth game or tool has no place and is left out of sight
@@ -3470,13 +3474,13 @@
       W.places = order.map((ic) => {
         const g = home.groupOf(ic.app), n = seen[g]++;
         if (g === 'home') return n < 3 ? { ic, yaw: C.bar[n], pitch: BAR_Y, s: S } : { ic, hide: true };
-        if (!C[g] || n >= 4) return { ic, hide: true };
+        if (!C[g] || n >= NR * 2) return { ic, hide: true };
         return { ic, yaw: C[g][n % 2], pitch: rowsY[Math.floor(n / 2)], s: S };
       });
     };
     // a slab of glass behind a panel, and its heading
     const slab = (yaw0, yaw1, label, bar) => {
-      const wide = yaw1 - yaw0 + STEP + 1.4 * D, tall = bar ? ROW + 1.6 * D : ROW * 2 + 7.4 * D, mid = (yaw0 + yaw1) / 2, cy = bar ? BAR_Y : TOP + 1.6 * D;
+      const wide = yaw1 - yaw0 + STEP + 1.4 * D, tall = bar ? ROW + 1.6 * D : ROW * NR + 7.4 * D, mid = (yaw0 + yaw1) / 2, cy = bar ? BAR_Y : (rowsY[0] + rowsY[NR - 1]) / 2 + 1.6 * D;
       const c = document.createElement('canvas'); c.width = Math.round(120 * wide / D / 10); c.height = Math.round(120 * tall / D / 10);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * (R + 0.06) * Math.tan(wide / 2), 2 * (R + 0.06) * Math.tan(tall / 2)), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false }));
       m.position.copy(at(mid, cy, R + 0.06)); m.lookAt(0, 0, 0); m.renderOrder = 23; m.userData = { c, label, kind: 'slab' };
@@ -3518,10 +3522,186 @@
       else { clearInterval(timer); home.icons.forEach((ic) => { const q = home.slot(ic.slot); ic.holder.visible = true; ic.holder.scale.setScalar(1); K.put(ic, q.yaw, q.pitch); }); }
       W.moved++; return W.on;
     };
-    W.columns = C; W.rows = rowsY; W.barY = BAR_Y; W.slabs = slabs; W.cont = cont; W.clockMesh = clock; W.scale = S;
+    W.columns = C; W.rows = rowsY; W.barY = BAR_Y; W.rowsDown = NR; W.slabs = slabs; W.cont = cont; W.clockMesh = clock; W.scale = S;
     cont.target.off = true; W.setRecent(o.recent || '');
     return W;
   };
+  // ---------- viewer: a model to look at in the round ----------
+  // A thing made of parts, floating in the room, seen by both eyes at its true depth. It can be turned, pulled apart
+  // into its parts and put back, and gone through part by part (the one chosen stays solid, the rest fade). Made for
+  // looking over something that is to be printed in pieces before it is printed.
+  //   VRE.models             the models built in, by name: each { title, scale, parts: [...], build(add) }
+  //   const v = VRE.viewer({ scene, camera, pointer });
+  //   await v.open(name or model)  v.close()  v.pull(0..1)  v.pick(i or -1)  v.turning(on)  v.update(now)  each picture while v.on
+  // A part is { id, name, col, ex: [x, y, z] how far it moves when pulled apart (in the model's own units), desc, spec }.
+  // A model is drawn in its own units (millimetres, say) and shown at `scale` metres a unit; with no scale given it
+  // is fitted to `size` metres across (0.42 unless said).
+  //
+  // ANY project can have its model shown, without a line of code: a model may be written down as plain data (JSON)
+  // and read with VRE.viewer.read(description, itsAddress):
+  //   { "title": "...", "size": 0.42, "parts": [
+  //       { "id": "base", "name": "Base", "colour": "#8fa3b8", "move": [0, -40, 0], "about": "...", "spec": "PETG",
+  //         "shapes": [ { "box": [120, 6, 80], "at": [0, 0, 0] },
+  //                     { "cylinder": [10, 30], "at": [0, 18, 0], "turn": [0, 0, 0], "colour": "#333333", "opacity": 0.6 },
+  //                     { "plate": [120, 80, 8, 4], "holes": [[30, 20, 4, 20, 0]] },      a rounded sheet: width, height, corner, thickness
+  //                     { "ring": [24, 18, 10] },                                      outer radius, inner radius, thickness
+  //                     { "stl": "base.stl" } ] } ] }                                  a print file, beside the description
+  // "move" is how far the part goes when pulled apart; left out, parts move straight out from the model's middle.
+  // VRE.viewer.list(address) reads a list of such models: [ { "id", "title", "url" }, ... ] (see models/ in this repo).
+  {
+    // ---- the owner's headset in seven printed modules (from his own drawing of it, "Modular Headset Sketch", 23 Nov 2026) ----
+    const HEADSET = {
+      title: 'Modular headset', scale: 0.0024, lift: -0.02,
+      parts: [
+        { id: 'tray', name: 'Phone tray', col: 0xd9601a, ex: [0, 0, -120], desc: 'Clamps the phone, with an open corner for the cameras and LiDAR. The only part that changes with the phone.', spec: 'PETG, swap per phone' },
+        { id: 'phone', name: 'iPhone 15 Pro', col: 0x2a3442, ex: [0, 0, -62], desc: 'Shown for fit. Screen faces the lenses, cameras face out through the tray window.', spec: 'not printed' },
+        { id: 'frame', name: 'Main frame', col: 0x8fa3b8, ex: [0, 0, 0], desc: 'The dark box between screen and lenses, with a centre wall. Carries the rail on all four sides.', spec: 'PETG, matte black inside' },
+        { id: 'lens', name: 'Lens carriers', col: 0x4f86b8, ex: [0, 0, 62], desc: 'Two carriers that slide sideways on rods to match your eye spacing. Reprint to fit other lenses.', spec: '37 mm lenses, 56 to 72 mm spacing' },
+        { id: 'face', name: 'Face cushion', col: 0x6f7d5c, ex: [0, 0, 120], desc: 'Flexible ring that seals out light, with a nose notch. Presses onto the frame; no screws.', spec: 'TPU, washable' },
+        { id: 'strap', name: 'Strap clips', col: 0xb89a3e, ex: [58, 0, 0], mirror: true, desc: 'Slide onto the side rails and take a 25 mm elastic strap.', spec: 'PETG, 2 side + 1 top' },
+        { id: 'addon', name: 'Rail add-ons', col: 0xa0527a, ex: [0, 52, 0], desc: 'Anything with the rail shoe: here the trigger button, and a blank block for a fan, battery or light.', spec: 'button + accessory block' },
+      ],
+      build(add) {
+        const rr = (t, w, h, r, cx, cy) => { const x = (cx || 0) - w / 2, y = (cy || 0) - h / 2; t.moveTo(x + r, y); t.lineTo(x + w - r, y); t.quadraticCurveTo(x + w, y, x + w, y + r); t.lineTo(x + w, y + h - r); t.quadraticCurveTo(x + w, y + h, x + w - r, y + h); t.lineTo(x + r, y + h); t.quadraticCurveTo(x, y + h, x, y + h - r); t.lineTo(x, y + r); t.quadraticCurveTo(x, y, x + r, y); return t; };
+        const extrude = (shape, d) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -d / 2); return g; };
+        const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), PI = Math.PI;
+        { // the main frame: a tube with a centre wall, and the dovetail rail on four sides
+          const s = rr(new THREE.Shape(), 158, 92, 14); s.holes.push(rr(new THREE.Path(), 150, 84, 11));
+          add('frame', extrude(s, 44)); add('frame', box(2.4, 84, 30), 0, 0, -6);
+          const rail = (len) => { const sh = new THREE.Shape(); sh.moveTo(-10, 0); sh.lineTo(10, 0); sh.lineTo(7.5, 4); sh.lineTo(-7.5, 4); sh.lineTo(-10, 0); return extrude(sh, len); };
+          add('frame', rail(110), 0, 46, 0, { rot: [0, PI / 2, 0] }); add('frame', rail(110), 0, -46, 0, { rot: [PI, PI / 2, 0] });
+          add('frame', rail(36), 79, 0, 0, { rot: [0, 0, -PI / 2] }); add('frame', rail(36), -79, 0, 0, { rot: [0, 0, PI / 2] });
+        }
+        { // the phone tray: a back plate with the camera corner open, and lips that hold the phone
+          const s = rr(new THREE.Shape(), 158, 92, 14); s.holes.push(rr(new THREE.Path(), 46, 44, 9, 49, 12));
+          add('tray', extrude(s, 3), 0, 0, -36); add('tray', box(120, 4, 12), 0, 38, -29); add('tray', box(120, 4, 12), 0, -38, -29); add('tray', box(4, 40, 12), -76, 0, -29); add('tray', box(4, 22, 12), 76, -22, -29);
+        }
+        { // the phone: a slab, the camera island and the LiDAR dot on its back
+          add('phone', extrude(rr(new THREE.Shape(), 146.6, 70.6, 9), 8.25), 0, 0, -28, { opacity: 0.92 });
+          add('phone', extrude(rr(new THREE.Shape(), 38, 38, 9), 2.4), 50, 12, -33.3, { color: 0x3a4656 });
+          const lens = new THREE.CylinderGeometry(7, 7, 2, 24);
+          [[41, 20], [41, 4], [58, 12]].forEach((p) => add('phone', lens, p[0], p[1], -35.2, { rot: [PI / 2, 0, 0], color: 0x10161f }));
+          add('phone', new THREE.CylinderGeometry(3, 3, 1, 16), 58, 26, -34.8, { rot: [PI / 2, 0, 0], color: 0x10161f });
+        }
+        { // the lens carriers on two rods
+          const rod = new THREE.CylinderGeometry(1.6, 1.6, 146, 12);
+          add('lens', rod, 0, 31, 14, { rot: [0, 0, PI / 2], color: 0x9aa7b5 }); add('lens', rod, 0, -31, 14, { rot: [0, 0, PI / 2], color: 0x9aa7b5 });
+          [-32, 32].forEach((x) => {
+            const s = new THREE.Shape(); s.absarc(0, 0, 24, 0, PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, 18.5, 0, PI * 2, true); s.holes.push(h);
+            add('lens', extrude(s, 10), x, 0, 14); add('lens', box(14, 10, 8), x, 29, 14); add('lens', box(14, 10, 8), x, -29, 14);
+            add('lens', new THREE.CylinderGeometry(18.5, 18.5, 3, 40), x, 0, 14, { rot: [PI / 2, 0, 0], color: 0x7fb4d6, opacity: 0.5 });
+          });
+        }
+        { // the face cushion: a soft ring with a nose notch
+          const s = rr(new THREE.Shape(), 164, 98, 26), h = new THREE.Path(), w = 128, hh = 66, r = 22, x = -w / 2, y = -hh / 2;
+          h.moveTo(x + r, y); h.lineTo(-17, y); h.quadraticCurveTo(0, y - 24, 17, y); h.lineTo(x + w - r, y); h.quadraticCurveTo(x + w, y, x + w, y + r); h.lineTo(x + w, y + hh - r); h.quadraticCurveTo(x + w, y + hh, x + w - r, y + hh);
+          h.lineTo(x + r, y + hh); h.quadraticCurveTo(x, y + hh, x, y + hh - r); h.lineTo(x, y + r); h.quadraticCurveTo(x, y, x + r, y); s.holes.push(h);
+          add('face', extrude(s, 16), 0, 0, 30);
+        }
+        [1, -1].forEach((sg) => { add('strap', box(7, 40, 30), sg * 87, 0, 0); add('strap', box(3, 26, 40), sg * 91, 0, 30, { color: 0x56606b, opacity: 0.85 }); }); // the strap clips, one each side, with a stub of strap
+        { // the rail add-ons: the trigger button with its lever, and a blank block
+          add('addon', box(22, 12, 28), 34, 57, 0); add('addon', box(5, 5, 34), 34, 56, -20, { color: 0xc98aa9 }); add('addon', new THREE.CylinderGeometry(6, 6, 5, 20), 34, 65, 4, { color: 0xc98aa9 });
+          add('addon', box(46, 16, 30), -26, 59, 0); for (let i = -2; i <= 2; i++) add('addon', box(2, 16.4, 22), -26 + i * 8, 59, 0, { color: 0x7d3f60 });
+        }
+      },
+    };
+    VRE.models = { headset: HEADSET };
+
+    // ---- a model written down as plain data, and print files (STL) ----
+    const hexOf = (c, d) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); return m ? parseInt(m[1], 16) : d; };
+    const n3 = (a, d) => (Array.isArray(a) ? [0, 1, 2].map((k) => (isFinite(+a[k]) ? +a[k] : d == null ? 0 : d)) : [d || 0, d || 0, d || 0]);
+    // an STL print file, either kind (binary, or the one written out in words), as a shape
+    const readSTL = (buf) => {
+      const dv = new DataView(buf), nTri = buf.byteLength >= 84 ? dv.getUint32(80, true) : 0, pos = [];
+      if (nTri > 0 && 84 + nTri * 50 === buf.byteLength) { for (let t = 0; t < nTri; t++) { const b = 84 + t * 50 + 12; for (let k = 0; k < 9; k++) pos.push(dv.getFloat32(b + k * 4, true)); } }
+      else { const txt = new TextDecoder().decode(buf), re = /vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g; let m; while ((m = re.exec(txt))) pos.push(+m[1], +m[2], +m[3]); }
+      if (pos.length < 9 || pos.length % 9) throw new Error('not an STL file that can be read');
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.computeVertexNormals(); return g;
+    };
+    const roundRect = (t, w, h, r, cx, cy) => { r = Math.max(0, Math.min(r || 0, w / 2, h / 2)); const x = (cx || 0) - w / 2, y = (cy || 0) - h / 2; t.moveTo(x + r, y); t.lineTo(x + w - r, y); t.quadraticCurveTo(x + w, y, x + w, y + r); t.lineTo(x + w, y + h - r); t.quadraticCurveTo(x + w, y + h, x + w - r, y + h); t.lineTo(x + r, y + h); t.quadraticCurveTo(x, y + h, x, y + h - r); t.lineTo(x, y + r); t.quadraticCurveTo(x, y, x + r, y); return t; };
+    const slab = (shape, d) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -d / 2); return g; };
+    const shapeOf = async (sh, base) => {
+      if (sh.box) { const v = n3(sh.box, 10); return new THREE.BoxGeometry(v[0], v[1], v[2]); }
+      if (sh.cylinder) return new THREE.CylinderGeometry(+sh.cylinder[0] || 5, +sh.cylinder[0] || 5, +sh.cylinder[1] || 10, Math.max(6, Math.min(64, +sh.cylinder[2] || 28)));
+      if (sh.sphere) return new THREE.SphereGeometry(+sh.sphere[0] || +sh.sphere || 5, 24, 16);
+      if (sh.plate) { const p = sh.plate, s2 = roundRect(new THREE.Shape(), +p[0] || 10, +p[1] || 10, +p[2] || 0); (sh.holes || []).forEach((h) => s2.holes.push(roundRect(new THREE.Path(), +h[0] || 1, +h[1] || 1, +h[2] || 0, +h[3] || 0, +h[4] || 0))); return slab(s2, +p[3] || 2); }
+      if (sh.ring) { const r = sh.ring, s2 = new THREE.Shape(); s2.absarc(0, 0, +r[0] || 10, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, Math.min(+r[1] || 0, (+r[0] || 10) - 0.01), 0, Math.PI * 2, true); if (+r[1] > 0) s2.holes.push(h); return slab(s2, +r[2] || 2); }
+      if (sh.stl) { const r = await fetch(new URL(sh.stl, base).href); if (!r.ok) throw new Error(sh.stl + ' could not be fetched (' + r.status + ')'); const b = await r.arrayBuffer(); if (b.byteLength > 15e6) throw new Error(sh.stl + ' is too big to show on a phone (over 15 MB)'); return readSTL(b); }
+      return null;
+    };
+    const PALETTE = [0x8fa3b8, 0xd9601a, 0x4f86b8, 0x6f7d5c, 0xb89a3e, 0xa0527a, 0x5c8a8a, 0x9a6b4a];
+    const readModel = (spec, base) => {
+      if (!spec || !Array.isArray(spec.parts) || !spec.parts.length) throw new Error('a model needs a list of parts');
+      const here = base || location.href;
+      const parts = spec.parts.slice(0, 40).map((p, i) => ({ id: String(p.id || 'part' + (i + 1)), name: String(p.name || p.id || 'Part ' + (i + 1)).slice(0, 40), col: hexOf(p.colour || p.color, PALETTE[i % PALETTE.length]), ex: Array.isArray(p.move) ? n3(p.move) : null, desc: String(p.about || p.desc || '').slice(0, 200), spec: String(p.spec || '').slice(0, 80), shapes: Array.isArray(p.shapes) ? p.shapes.slice(0, 200) : [] }));
+      return { id: String(spec.id || ''), title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? +spec.scale : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
+        async build(add) { for (const p of parts) for (const sh of p.shapes) { const g = await shapeOf(sh, here); if (!g) continue; const at = n3(sh.at), tn = sh.turn ? n3(sh.turn).map((d) => (d * Math.PI) / 180) : null; add(p.id, g, at[0], at[1], at[2], { rot: tn, color: sh.colour || sh.color ? hexOf(sh.colour || sh.color, p.col) : undefined, opacity: isFinite(+sh.opacity) && sh.opacity !== null && sh.opacity !== undefined ? Math.max(0.05, Math.min(1, +sh.opacity)) : undefined }); } } };
+    };
+    const fetchModel = async (url) => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' could not be fetched (' + r.status + ')'); return readModel(await r.json(), new URL(url, location.href).href); };
+    // the list of models a page offers: the ones built in, then those listed at the address given (each fetched only when shown)
+    const listModels = async (url) => {
+      const out = Object.keys(VRE.models).map((k) => ({ id: k, title: VRE.models[k].title, builtIn: true }));
+      try { const r = await fetch(url, { cache: 'no-cache' }); if (r.ok) { const j = await r.json(), base = new URL(url, location.href).href; (Array.isArray(j) ? j : j.models || []).slice(0, 60).forEach((m) => { if (m && typeof m.url === 'string') out.push({ id: String(m.id || m.url), title: String(m.title || m.id || m.url).slice(0, 40), url: new URL(m.url, base).href }); }); } } catch (e) {}
+      return out;
+    };
+
+    VRE.viewer = function (o) {
+      const V = { on: false, name: '', model: null, t: 0.72, sel: -1, turn: true, yaw: -0.62, pitch: 0.3, groups: {}, root: null, lights: null, target: null, turned: 0 };
+      const edge = new THREE.LineBasicMaterial({ color: 0x1b2f47, transparent: true, opacity: 0.55 });
+      let lastT = 0, y0 = 0, p0 = 0;
+      const layout = () => { V.model.parts.forEach((p) => { const g = V.groups[p.id]; if (p.mirror) { g.position.set(0, 0, 0); g.children.forEach((m) => { m.position.x = m.userData.x0 + Math.sign(m.userData.x0) * p.ex[0] * V.t; }); } else g.position.set(p.ex[0] * V.t, p.ex[1] * V.t, p.ex[2] * V.t); }); };
+      const shade = () => { V.model.parts.forEach((p, i) => { const on = V.sel < 0 || V.sel === i; V.groups[p.id].userData.mats.forEach((m) => { m.opacity = on ? m.userData.base : m.userData.base * 0.12; m.depthWrite = on; }); V.groups[p.id].renderOrder = on ? 12 : 11; }); };
+      const pose = () => { V.root.rotation.set(V.pitch, V.yaw, 0, 'YXZ'); V.root.updateMatrixWorld(true); };
+      V.open = async (name, at) => {
+        const model = typeof name === 'string' ? VRE.models[name] : name; if (!model || V.on || V.opening) return false;
+        // where it will float: straight ahead of where you are looking now (or where the last one was, if told), a little above level, a metre and a tenth away
+        const f = new THREE.Vector3(); o.camera.getWorldDirection(f); const yaw = at && isFinite(at.yaw) ? at.yaw : Math.atan2(f.x, -f.z), R = 1.1, pitch = 0.07; /* (a little above level: its window of controls sits below) */
+        V.place = { yaw, R };
+        V.opening = true; V.model = model; V.name = typeof name === 'string' ? name : model.id || model.title || ''; V.sel = -1; V.groups = {}; V.err = '';
+        const root = new THREE.Group(), inner = new THREE.Group(); root.add(inner);
+        model.parts.forEach((p) => { const g = new THREE.Group(); g.userData = { def: p, mats: [] }; V.groups[p.id] = g; inner.add(g); });
+        const add = (id, geo, x, y, z, opt) => {
+          opt = opt || {}; const g = V.groups[id]; if (!g || !geo) return null;
+          const m = new THREE.MeshLambertMaterial({ color: opt.color != null ? opt.color : g.userData.def.col, transparent: true, opacity: opt.opacity != null ? opt.opacity : 1, side: THREE.DoubleSide });
+          m.userData.base = m.opacity; g.userData.mats.push(m);
+          const mesh = new THREE.Mesh(geo, m); mesh.position.set(x || 0, y || 0, z || 0); if (opt.rot) mesh.rotation.set(opt.rot[0], opt.rot[1], opt.rot[2]); mesh.userData.x0 = mesh.position.x;
+          const tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+          if (tris < 20000) mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), edge)); /* (a very fine print file is shown without its edges drawn: finding them would hold the picture up) */
+          g.add(mesh); return mesh;
+        };
+        try { await model.build(add); } catch (e) { V.err = String((e && e.message) || e).slice(0, 120); }
+        // its size: as the model says, or fitted to `size` metres across its largest measure; and where no part says how it moves, each goes straight out from the middle
+        inner.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(inner), dim = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3()), big = Math.max(dim.x, dim.y, dim.z) || 1;
+        V.span = big; V.scale = model.scale || (model.size || 0.42) / big; inner.scale.setScalar(V.scale);
+        if (!model.scale) inner.position.copy(mid).multiplyScalar(-V.scale); /* (a fitted model is also centred) */
+        model.parts.forEach((p) => { if (p.ex) return; const b = new THREE.Box3().setFromObject(V.groups[p.id]); const c = b.isEmpty() ? mid.clone() : b.getCenter(new THREE.Vector3()); const d = c.sub(mid); p.ex = d.length() > big * 0.02 ? d.normalize().multiplyScalar(big * 0.55).toArray() : [0, 0, 0]; p.auto = true; });
+        V.root = root; V.on = true; V.opening = false;
+        root.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R + (model.lift || 0), -Math.cos(yaw) * Math.cos(pitch) * R);
+        V.yaw = yaw - 0.62; V.pitch = 0.3;
+        // its own light (only this has surfaces that take light), gone again when it closes
+        V.lights = new THREE.Group(); V.lights.add(new THREE.HemisphereLight(0xffffff, 0x4a5868, 0.52)); const sun = new THREE.DirectionalLight(0xffffff, 0.42); /* (soft: brighter, and every colour washes out to white) */ sun.position.set(2, 4, 3); V.lights.add(sun);
+        o.scene.add(V.lights); o.scene.add(root);
+        // a patch to take hold of: pinch on the model and turn your head, and it turns with you
+        const grab = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.5), new THREE.MeshBasicMaterial({ visible: false })); grab.position.copy(root.position); grab.lookAt(0, 0, 0); o.scene.add(grab); V.grab = grab;
+        V.target = o.pointer.add({ object: grab, hw: 0.31, hh: 0.25, kind: 'model', pri: 0, dwell: false, on: {
+          dragStart() { y0 = V.yaw; p0 = V.pitch; V.held = true; }, drag(d) { V.yaw = y0 + d.dyaw * 2.2; V.pitch = Math.max(-1.2, Math.min(1.2, p0 - d.dpitch * 2.2)); pose(); }, dragEnd() { V.held = false; V.turned++; } } });
+        layout(); shade(); pose(); lastT = 0;
+        return true;
+      };
+      V.close = () => { if (!V.on) return; V.on = false; o.pointer.remove(V.target); o.scene.remove(V.root); o.scene.remove(V.lights); o.scene.remove(V.grab);
+        V.root.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material !== edge && m.material.dispose) m.material.dispose(); }); V.root = null; V.groups = {}; V.target = null; };
+      V.pull = (t) => { V.t = Math.max(0, Math.min(1, +t || 0)); if (V.on) layout(); return V.t; };
+      V.pick = (i) => { const n = V.model ? V.model.parts.length : 0; V.sel = i == null || i < 0 || i >= n ? -1 : i; if (V.on) shade(); return V.sel; };
+      V.step = (by) => { const n = V.model.parts.length; return V.pick(V.sel < 0 ? (by > 0 ? 0 : n - 1) : V.sel + by >= n || V.sel + by < 0 ? -1 : V.sel + by); }; // (on from the last part is "all of them" again)
+      V.turning = (on) => { V.turn = on == null ? !V.turn : !!on; return V.turn; };
+      // each picture: it turns slowly by itself (ten degrees a second, by the clock) unless held or told not to
+      V.update = (now) => { if (!V.on) return; const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0; lastT = now; if (V.turn && !V.held) { V.yaw += dt * 0.175; pose(); } };
+      V.part = () => (V.model && V.sel >= 0 ? V.model.parts[V.sel] : null);
+      return V;
+    };
+    VRE.viewer.read = readModel; VRE.viewer.fetch = fetchModel; VRE.viewer.list = listModels; VRE.viewer.stl = readSTL;
+  }
 
   window.VRE = VRE;
 })();

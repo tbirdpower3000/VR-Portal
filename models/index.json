@@ -1,0 +1,4 @@
+[
+  { "id": "stand", "title": "Phone stand", "url": "stand/model.json" },
+  { "id": "bracket", "title": "Shelf bracket (print file)", "url": "bracket/model.json" }
+]

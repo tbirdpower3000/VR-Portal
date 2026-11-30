@@ -1160,3 +1160,19 @@ Continue: the home tells the wall of every app opened (onOpen), bar Settings and
 Checks: rows to begin with; the button, the kept choice; all eleven tiles there at 0.9; games and tools two by two, the bar's three at -14.6, 0, 14.6 and well below; nothing under straight ahead; headings swapped; carrying locked; Continue shows a game, then Paint once Paint is opened, kept, and opens it; Recenter does not count; back to Rows every tile's place and size is as it was to the last figure. With the putting-back taken out, that check and three later ones fail. 203 of 203; v1 untouched.
 
 Grade: 87% (asked 19 of 20; safe 19; smooth 14 of 15; body 10; owner 9; clear 7 of 10: names small on the wall; rules 5; house 4 of 10).
+
+## 2.47.0 (30 Nov 2026): the 3D viewer, and any project's model in it
+
+Asked: "can we add a 3d print viewer like that artifact", then "can we make that a generalized viewer for other projects".
+
+Built as its own part (18-viewer.js). VRE.viewer({ scene, camera, pointer }) floats a model 1.1 m ahead with its own two lights (taken away on close), turns it slowly by the clock, lets it be turned by a pinch and the head, pulls its parts apart (0 to 1) and fades all but a chosen part. The home's tile (3D viewer, among the tools) puts a window of controls beneath it.
+
+General: a model is data. VRE.viewer.read(description, address) takes plain shapes (box, cylinder, sphere, plate with holes, ring) or STL print files (binary or written in words, read by the part itself; 15 MB at most; edges drawn under 20 000 triangles). VRE.viewer.list(address) reads models/index.json; each model is fetched only when shown, and kept. No size given: fitted to 0.42 m and centred. No "move" given: each part goes straight out from the middle, 0.55 of the model's span. The owner's headset sketch stays built in (VRE.models.headset); models/stand (shapes) and models/bracket (an STL made by a script) are the examples; models/README.md says how another project adds its own. A model that cannot be fetched is said so in the window and the one on show stays. The viewer opens on the model last looked at (vrHomeModel).
+
+Along with it: twelve tiles, so the Tools row is five across (groupRow 5) and the wall's Tools panel three rows. A row of five has a tile at the middle, so the rows were moved down (pitch -5.8) to put level on the Tools heading, 2.3 degrees clear of the tiles above and below; the sway check now nods 2.45 degrees onto the tile below. The switch check opened Settings without the tiles stepping aside, and a tile then lay behind the switch: the check now opens it as the tile does.
+
+Checks (213 of 213; engine 53 of 53): the five viewer checks, and five for the general part (the list, the stand fitted and centred with its slot and its written moves, the bracket's 32 triangles and automatic moves, coming back on the last model, a missing model, going round, STL in words, things refused, a loose description filled in, the report's line). Taken out and seen to fail: the fitting and the automatic move (two checks red); put back, sums the same. Zeroing the STL reader's numbers was caught only through the fit, not by a check of its own.
+
+Not tried on the phone. To look for there: is the model steady and easy to turn; are the window's words big enough (they are small in the rig's picture); does a print file of real size hold the picture up.
+
+Grade: 88% (asked 20; safe 18 of 20: the rows moved down five degrees; smooth 11 of 15: not measured on the phone, lights only while open; body 10; owner 10; clear 5 of 10: the window's words are small; rules 5; house 9 of 10).

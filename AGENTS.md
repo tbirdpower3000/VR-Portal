@@ -34,6 +34,12 @@ goes with the games and a window with the tools.
 Add `"inside": true` to a page tile only if that page loads the shared engine (1.6.0 or later) and starts by itself
 inside the home.
 
+## Adding a model to the 3D viewer: no code
+
+The *3D viewer* tile shows every model listed in `models/index.json`. To add one, put a description file (and any STL
+print files it names) in a folder under `models/` and add one line to the list. `models/README.md` has the format and
+two examples. Do not add models to the engine's `18-viewer.js`.
+
 ## Do not touch
 
 - **Never edit `v2/vr-engine.js` by hand.** It is built from `v1/vr-engine.js` and the files in `v2/src/parts/` (one part of v2 each) by
