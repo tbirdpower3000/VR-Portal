@@ -1124,7 +1124,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     await tilt(0); await pg.waitForTimeout(400);
     const gaveUp = await inGame();
     ok('looking down a little does nothing; looking at your feet starts "Going home" with a bar; looking up again cancels it', glance.game && !/Going home/.test(glance.text) && mid.game && /Going home/.test(mid.text) && parseInt(mid.bar) > 20 && parseInt(mid.bar) < 80 && gaveUp.game && !/Going home/.test(gaveUp.text), JSON.stringify([glance.text, mid.text, mid.bar, gaveUp.text]));
-    await tilt(60); await pg.waitForTimeout(1900);
+    await tilt(60); await pg.waitForTimeout(1900); await pg.waitForFunction(() => !window.__home.sh.S.game, null, { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(200); /* (the bar is filled picture by picture: on a slow machine 1.9 s had it at 93%, so the check waits for it, up to five seconds more) */
     const home1 = await inGame();
     ok('keep looking at your feet for a second and a half and you are home', !home1.game && !home1.card && (await pg.evaluate(() => document.querySelectorAll('iframe').length)) === 0, JSON.stringify(home1));
     const camAfter = await pg.evaluate(() => { const sh = window.__home.sh; return [sh.S.stream.getVideoTracks()[0].readyState, sh.vid.srcObject === sh.S.stream, window.__gum]; });
