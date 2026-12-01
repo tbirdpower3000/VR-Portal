@@ -1475,3 +1475,9 @@ The owner: "I like the in vr new icon could we make the tile with the water burs
 Grade: 88% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, rules 5, house 10; smooth and clear half until the phone).
 
 After the push GitHub's quick set was red once on the two-hands check (from 2.64.0, another session's): with Two hands off it read no hand at 1.5 s. A fixed wait on a busier machine; the check now waits for the hand to be found (up to four seconds). Passed twice here after the change.
+
+## 1 Dec 2026: 2.68.0, Paper's words hand-printed
+
+The owner: "can we make the font look hand drawn in the paper one". Patrick Hand (OFL, `@fontsource/patrick-hand` 5.3.0, 24 kB) is loaded with Inter by `VRE.type` (15-type.js). A style with `hand: true` (Paper) switches `VRE.type.stack` while it is the style (`VRE.type.useHand`, called by `setStyle`), so everything that reads the stack when it draws (tiles, headings, windows, the shared drawText) changes with it; `VRE.type.font` gives weight 400 then, and the tile names use 400, since a bolder weight would be faked by the browser. The narrower face fits "Fruit Slicer VR" and "Planetary Atlas" on one line. Readability through the lenses is not known: handwriting is less even than Inter. Quick set 43 of 43; the new check failed with Paper's `hand` off.
+
+Grade: 92% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear half until read through the lenses).

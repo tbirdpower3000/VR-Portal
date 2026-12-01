@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.67.0, v1 engine 1.20.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.68.0, v1 engine 1.20.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -67,11 +67,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.68.0** (1 Dec 2026): the Paper style's words are hand-printed.
 - **2.67.0** (1 Dec 2026): in Water, a tile's water bursts out and fills the space the next window opens into; a game's card shows its badge.
 - **2.66.0** (30 Nov 2026): a Water style: each sign in a sealed glass vial of water that sloshes as you turn and ripples when aimed at.
 - **2.65.0** (30 Nov 2026): the tiles' ground in more layers, with the app's colour blended through tile and badge.
 - **2.64.0** (30 Nov 2026): Two hands works with the hands apart: each hand is looked for in its own part of the picture.
-- **2.63.0** (30 Nov 2026): the Paper style's signs are drawn by hand: ink outline, watercolour wash and pencil shading.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -121,7 +121,7 @@ every game at once.
 ### Repository layout
 
 - `index.html` — the start page. `home.html` — the home screen. `xr.html` — a probe for XR browsers.
-- `v1/`, `v2/` — the engines; `v2/src/` holds v2's sources. `fonts/` — the typeface the home uses.
+- `v1/`, `v2/` — the engines; `v2/src/` holds v2's sources. `fonts/` — the typefaces the home uses.
 - `apps.json` — the tiles. `apps/` — apps that live in this repository. `models/` — models for the 3D viewer.
 - `older/` — three earlier versions of the home, kept whole as a way back.
 - `examples/` — small live pages for the engine. `tests/`, `scripts/` — checks and the build.
@@ -143,7 +143,7 @@ phone, and nothing is described as tried on a phone unless the owner has done so
 ## Credits and licence
 
 Built with Claude by tbirdpower3000 and contributors; the Sky viewer by Code Lab. Hand tracking, gesture and object
-recognition by Google MediaPipe Tasks (Apache-2.0). 3D by three.js (MIT). Typeface: Inter (SIL Open Font Licence).
+recognition by Google MediaPipe Tasks (Apache-2.0). 3D by three.js (MIT). Typefaces: Inter and Patrick Hand (SIL Open Font Licence).
 Lens figures from Google's Cardboard viewer profile. This project is not affiliated with or endorsed by Google or
 any other company whose software or hardware it uses.
 

@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.67.0, v1 engine 1.20.0. Sixteen tiles: six games, six tools, four of the home's own.
+- Home and v2 engine 2.68.0, v1 engine 1.20.0. Sixteen tiles: six games, six tools, four of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -53,6 +53,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Tile layers and blended colour (2.65.0) | on in every style but Plain | Do the tiles look richer; is anything muddy or harder to read; does the room still show through Glass | 2026-11-30 | waiting |  |
 | Water style (2.66.0) | Settings > Style until Water | Does the water slosh when you turn and settle; ripple when aimed at; any stutter (the report's pictures a second with Water on) | 2026-11-30 | waiting |  |
 | Water burst on opening (2.67.0) | Style: Water, then open any tile | Does the water fill the window's space and drain smoothly; pleasant or too much; any stutter | 2026-12-01 | waiting |  |
+| Hand-printed words in Paper (2.68.0) | Settings > Style until Paper | Can the names and the window words be read as easily as before | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -106,3 +107,4 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.63.0: Paper's signs drawn by hand (ink, wash, hatching); a photo of the owner's drawing wanted to match their imperfections
 - 2026-11-30: 2.65.0 and 2.66.0: tile ground in layers and colours blended (27-tile.js); Water style, sealed vials of reactive water (28-water.js)
 - 2026-12-01: 2.67.0: in Water a tile's water bursts and fills the space the next window opens into; the game's card wears the badge
+- 2026-12-01: 2.68.0: Paper's words hand-printed (Patrick Hand); the two-hands quick check made to wait for the hand (GitHub was red twice on 2.67.0, green after)

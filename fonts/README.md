@@ -8,3 +8,7 @@ itself, and a changed copy may not be called Inter.
 
 Loaded by `VRE.type` (`v2/src/parts/15-type.js`), from this folder, by the engine's own address. If a file cannot be
 fetched the phone's own font is used, as before.
+
+**Patrick Hand**, by Patrick Wagesreiter, one weight (400), the Latin part only, 24 kB, taken unchanged from
+`@fontsource/patrick-hand` 5.3.0. Used for the Paper style's words. Licence: SIL Open Font License 1.1
+(`OFL-PatrickHand.txt`), on the same terms as above; a changed copy may not be called Patrick Hand.

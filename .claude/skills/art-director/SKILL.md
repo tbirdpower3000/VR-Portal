@@ -69,7 +69,7 @@ A tile is 15 by 10.5 degrees and its picture 600 by 420, so 40 pixels of the pic
 | Style | Badge |
 |---|---|
 | Glass | coloured plate, deep edge, strong gloss, sign shadowed |
-| Paper | coloured plate, softer shadow and gloss: a card on a table |
+| Paper | drawn by hand: watercolour wash, wobbly ink outline, hatching; its words hand-printed (Patrick Hand) |
 | Neon | dark plate, rim and sign lit in the app's colour, glow instead of shadow |
 | Colour | frosted white plate on the coloured tile |
 | Plain | flat plate, no shadow, no gloss: the cheapest and the highest contrast |

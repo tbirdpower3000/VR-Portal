@@ -51,7 +51,7 @@
       }
       x.fillStyle = T.text; x.textAlign = 'center'; x.textBaseline = 'middle';
       /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
-      const FACE = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW = CW - 56, WT = '600 '; /* (names in semibold: the heaviest weight filled in and ran together through the lenses) */
+      const FACE = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW = CW - 56, WT = VRE.type && VRE.type.hand && VRE.type.hand.on ? '400 ' : '600 '; /* (2.68.0: the hand face's one weight) */ /* (names in semibold: the heaviest weight filled in and ran together through the lenses) */
       x.font = WT + '84px ' + FACE;
       const words = app.name.split(' '); let l1 = '', l2 = '';
       words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < AW) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });

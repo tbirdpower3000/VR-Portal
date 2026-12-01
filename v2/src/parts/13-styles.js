@@ -23,7 +23,7 @@
         tile: { layers: { wash: 0.24, contact: 0.55, grain: 0.035, glow: 0.22, vignette: 0.28, lip: 0.35, spec: 0.55 }, badge: { plate: 'app', size: 156, depth: 9, ground: 0.5, bevel: 0.5, gloss: 0.34, halo: 0.16, glyphShadow: 0.45 }, rad: 76, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(58,76,112,0.50)', 'rgba(12,18,34,0.62)'], sheen: 0.17, rim: [W(0.78), W(0.28), W(0.16)], rimW: 4, disc: (app) => app.color, discHi: 0.34, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
         win: { rad: 46, body: ['rgba(44,60,94,0.88)', 'rgba(9,14,27,0.91)'], sheen: 0.12, rim: [W(0.62), W(0.22), W(0.14)], ink: '#e9eef5', rule: 'rgba(233,238,245,0.16)', spot: [W(0.10), 'rgba(233,238,245,0.35)'], hot: ['rgba(255,216,138,0.26)', '#ffd88a'] } },
       // paper: light cards with dark words and a soft shadow; easy to read in a bright room
-      paper: { label: 'Paper',
+      paper: { label: 'Paper', hand: true, /* (2.68.0: its words hand-printed) */
         tile: { layers: { wash: 0.14, contact: 0.30, grain: 0.07, glow: 0.16, vignette: 0.10, lip: 0.12 }, badge: { sketch: true, size: 156, glyphW: 8 }, /* (2.63.0: drawn by hand: 26-badge.js) */ rad: 54, shadow: ['rgba(0,0,0,0.45)', 22, 9, 'rgba(0,0,0,0.10)'], body: () => ['rgba(250,247,240,0.96)', 'rgba(232,227,216,0.96)'], sheen: 0, rim: ['rgba(255,255,255,0.95)', 'rgba(210,204,190,0.9)', 'rgba(170,163,148,0.9)'], rimW: 3, disc: (app) => app.color, discHi: 0.22, discRing: 'rgba(0,0,0,0.12)', glyph: '#ffffff', text: '#1c2230', textShadow: 'rgba(255,255,255,0)', outline: ['#1d6fa5', 'rgba(29,111,165,0.85)'] },
         win: { rad: 36, body: ['rgba(52,58,70,0.94)', 'rgba(30,34,43,0.95)'], sheen: 0.05, rim: ['rgba(250,247,240,0.85)', 'rgba(250,247,240,0.35)', 'rgba(250,247,240,0.25)'], ink: '#f4f1ea', rule: 'rgba(250,247,240,0.22)', spot: ['rgba(250,247,240,0.12)', 'rgba(250,247,240,0.45)'], hot: ['rgba(120,190,240,0.30)', '#8fd0ff'] } },
       // neon: near black, each tile edged and lit in its own app's colour
@@ -56,7 +56,7 @@
     const kept = store.get('vrStyle', 'glass');
     VRE.styleName = VRE.styles[kept] ? kept : 'glass';
     VRE.style = VRE.styles[VRE.styleName];
-    VRE.setStyle = (name) => { if (VRE.styles[name]) { VRE.styleName = name; VRE.style = VRE.styles[name]; store.set('vrStyle', name); } return VRE.styleName; };
+    VRE.setStyle = (name) => { if (VRE.styles[name]) { VRE.styleName = name; VRE.style = VRE.styles[name]; store.set('vrStyle', name); if (VRE.type && VRE.type.useHand) VRE.type.useHand(!!VRE.style.hand); } return VRE.styleName; }; /* (2.68.0: a style may ask for the hand-printed lettering) */
     VRE.tone = tone; /* (2.62.0: for the badges, 26-badge.js) */
     VRE.styleTint = (app, a) => mix(app.color, [255, 255, 255], 0.25, a == null ? 1 : a); // (an app's colour, lightened a little: for an edge or a glow in it)
   }

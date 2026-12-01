@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.67.0', v2: true };
+  const VRE = { version: '2.68.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2106,7 +2106,7 @@
       }
       x.fillStyle = T.text; x.textAlign = 'center'; x.textBaseline = 'middle';
       /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
-      const FACE = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW = CW - 56, WT = '600 '; /* (names in semibold: the heaviest weight filled in and ran together through the lenses) */
+      const FACE = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW = CW - 56, WT = VRE.type && VRE.type.hand && VRE.type.hand.on ? '400 ' : '600 '; /* (2.68.0: the hand face's one weight) */ /* (names in semibold: the heaviest weight filled in and ran together through the lenses) */
       x.font = WT + '84px ' + FACE;
       const words = app.name.split(' '); let l1 = '', l2 = '';
       words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < AW) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
@@ -3520,7 +3520,7 @@
         tile: { layers: { wash: 0.24, contact: 0.55, grain: 0.035, glow: 0.22, vignette: 0.28, lip: 0.35, spec: 0.55 }, badge: { plate: 'app', size: 156, depth: 9, ground: 0.5, bevel: 0.5, gloss: 0.34, halo: 0.16, glyphShadow: 0.45 }, rad: 76, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(58,76,112,0.50)', 'rgba(12,18,34,0.62)'], sheen: 0.17, rim: [W(0.78), W(0.28), W(0.16)], rimW: 4, disc: (app) => app.color, discHi: 0.34, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
         win: { rad: 46, body: ['rgba(44,60,94,0.88)', 'rgba(9,14,27,0.91)'], sheen: 0.12, rim: [W(0.62), W(0.22), W(0.14)], ink: '#e9eef5', rule: 'rgba(233,238,245,0.16)', spot: [W(0.10), 'rgba(233,238,245,0.35)'], hot: ['rgba(255,216,138,0.26)', '#ffd88a'] } },
       // paper: light cards with dark words and a soft shadow; easy to read in a bright room
-      paper: { label: 'Paper',
+      paper: { label: 'Paper', hand: true, /* (2.68.0: its words hand-printed) */
         tile: { layers: { wash: 0.14, contact: 0.30, grain: 0.07, glow: 0.16, vignette: 0.10, lip: 0.12 }, badge: { sketch: true, size: 156, glyphW: 8 }, /* (2.63.0: drawn by hand: 26-badge.js) */ rad: 54, shadow: ['rgba(0,0,0,0.45)', 22, 9, 'rgba(0,0,0,0.10)'], body: () => ['rgba(250,247,240,0.96)', 'rgba(232,227,216,0.96)'], sheen: 0, rim: ['rgba(255,255,255,0.95)', 'rgba(210,204,190,0.9)', 'rgba(170,163,148,0.9)'], rimW: 3, disc: (app) => app.color, discHi: 0.22, discRing: 'rgba(0,0,0,0.12)', glyph: '#ffffff', text: '#1c2230', textShadow: 'rgba(255,255,255,0)', outline: ['#1d6fa5', 'rgba(29,111,165,0.85)'] },
         win: { rad: 36, body: ['rgba(52,58,70,0.94)', 'rgba(30,34,43,0.95)'], sheen: 0.05, rim: ['rgba(250,247,240,0.85)', 'rgba(250,247,240,0.35)', 'rgba(250,247,240,0.25)'], ink: '#f4f1ea', rule: 'rgba(250,247,240,0.22)', spot: ['rgba(250,247,240,0.12)', 'rgba(250,247,240,0.45)'], hot: ['rgba(120,190,240,0.30)', '#8fd0ff'] } },
       // neon: near black, each tile edged and lit in its own app's colour
@@ -3553,7 +3553,7 @@
     const kept = store.get('vrStyle', 'glass');
     VRE.styleName = VRE.styles[kept] ? kept : 'glass';
     VRE.style = VRE.styles[VRE.styleName];
-    VRE.setStyle = (name) => { if (VRE.styles[name]) { VRE.styleName = name; VRE.style = VRE.styles[name]; store.set('vrStyle', name); } return VRE.styleName; };
+    VRE.setStyle = (name) => { if (VRE.styles[name]) { VRE.styleName = name; VRE.style = VRE.styles[name]; store.set('vrStyle', name); if (VRE.type && VRE.type.useHand) VRE.type.useHand(!!VRE.style.hand); } return VRE.styleName; }; /* (2.68.0: a style may ask for the hand-printed lettering) */
     VRE.tone = tone; /* (2.62.0: for the badges, 26-badge.js) */
     VRE.styleTint = (app, a) => mix(app.color, [255, 255, 255], 0.25, a == null ? 1 : a); // (an app's colour, lightened a little: for an edge or a glow in it)
   }
@@ -3608,13 +3608,22 @@
   //   VRE.type.stack     the family to draw with: Inter, then the phone's own if it could not be had
   //   VRE.type.font(weight, px) -> a canvas font string, the weight held to 500 or 600
   //   VRE.type.ready     settles when the face is in (or could not be had): draw again then
+  // (2.68.0; the owner: "can we make the font look hand drawn in the paper one".) A second face, Patrick Hand (SIL Open
+  // Font License; see fonts/), hand-printed but plain to read, one weight. A style that says hand: true (Paper) has
+  // every word drawn in it while it is the style: names, headings, windows. Every other style keeps Inter. If it cannot
+  // be had, Inter is used.
+  //   VRE.type.useHand(on)   draw in the hand-printed face (on) or Inter; setStyle calls it; returns whether it is in use
+  //   VRE.type.hand          { stack, loaded, failed, on }
   //   VRE.type.track(ctx, em)   letter spacing, where the browser can do it (a little tighter for large words,
   //                             a little wider for small capitals); elsewhere it does nothing
   {
     const SELF = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
     const base = SELF ? new URL('../fonts/', SELF).href : 'fonts/', FACE = 'Inter';
     const T = { face: FACE, base, stack: '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif', loaded: false, failed: '', weights: [500, 600] };
-    T.font = (weight, px) => (weight >= 600 ? 600 : 500) + ' ' + Math.round(px) + 'px ' + T.stack;
+    const INTER = T.stack, HAND = '"Patrick Hand", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
+    T.hand = { stack: HAND, loaded: false, failed: '', on: false };
+    T.useHand = (on) => { T.hand.on = !!on; T.stack = on ? HAND : INTER; return T.hand.on; };
+    T.font = (weight, px) => (T.hand.on ? 400 : weight >= 600 ? 600 : 500) + ' ' + Math.round(px) + 'px ' + T.stack; /* (the hand face has one weight: a heavier one asked for would be made up by the browser) */
     T.track = (x, em) => { try { if ('letterSpacing' in x) x.letterSpacing = em ? (em * 100).toFixed(1) / 100 + 'em' : '0px'; } catch (e) {} };
     T.ready = (async () => {
       try {
@@ -3624,9 +3633,11 @@
         got.forEach((f) => document.fonts.add(f));
         T.loaded = true;
       } catch (e) { T.failed = String((e && e.message) || e).slice(0, 100); }
+      try { const h = new FontFace('Patrick Hand', 'url(' + base + 'patrick-hand-latin-400.woff2) format("woff2")', { weight: '400', style: 'normal', display: 'swap' }); document.fonts.add(await h.load()); T.hand.loaded = true; } catch (e) { T.hand.failed = String((e && e.message) || e).slice(0, 100); }
       return T.loaded;
     })();
     VRE.type = T;
+    T.useHand(!!(VRE.style && VRE.style.hand)); /* (a style kept from last time may be Paper) */
   }
   // ---------- backdrop: Waves, a moving scene to stand in ----------
   // A second kind of scene for the inside of the sky's sphere, beside the still picture of 07-sky.js: a deep colour
