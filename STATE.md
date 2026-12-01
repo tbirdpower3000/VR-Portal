@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.71.0, v1 engine 1.20.0. Sixteen tiles: six games, six tools, four of the home's own.
+- Home and v2 engine 2.72.0, v1 engine 1.20.0. Sixteen tiles: six games, six tools, four of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -56,6 +56,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Hand-printed words in Paper (2.68.0) | Settings > Style until Paper | Can the names and the window words be read as easily as before | 2026-12-01 | waiting |  |
 | Notebook style (2.70.0) | Settings > Style until Notebook | Does it look like your own drawing; are the pen signs clear enough at a glance; do the holes show the room | 2026-12-01 | waiting |  |
 | Notebook scene (2.71.0) | Surroundings > Scene until Notebook, dial to Sky | Does it feel like standing in your drawing; are the lines sharp; any stutter or slow start | 2026-12-01 | waiting |  |
+| Moving boat and gulls (2.72.0) | Notebook scene | Is the motion calm and pleasant; can the gulls be seen; any stutter | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -116,3 +117,4 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 - 2026-12-01: 2.70.0: Notebook style from the owner's notebook drawings (ruled page, holes, pen gone over twice, hatching; VRE.pen)
 - 2026-12-01: 2.71.0: Notebook scene (30-inkworld.js): the owner's drawing to stand in, in pen on a ruled page all round
+- 2026-12-01: 2.72.0: in the Notebook scene the boat rocks and drifts and the gulls fly (separate pen drawings carried by the sky)

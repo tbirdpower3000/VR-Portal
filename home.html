@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.71.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.72.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -151,7 +151,7 @@
   const INKW = VRE.inkWorld || { names: [], label: () => '' }; /* (2.71.0: the owner's drawing as a scene to stand in; an older engine has none) */
   const SCENE = { names: ['sky'].concat(BACK.names, HALL.names, INKW.names), kind: (n) => (HALL.names.indexOf(n) >= 0 ? HALL : INKW.names.indexOf(n) >= 0 ? INKW : BACK), now: VRE.store.get('vrHomeBackdrop', 'sky'), mats: {}, still: null, ticks: 0,
     label: () => 'Scene: ' + (SCENE.now === 'sky' ? 'Sky' : SCENE.kind(SCENE.now) === HALL ? HALL.label(SCENE.now) : SCENE.kind(SCENE.now) === INKW ? INKW.label(SCENE.now) : 'Waves, ' + BACK.label(SCENE.now)),
-    apply() { if (SCENE.names.indexOf(SCENE.now) < 0) SCENE.now = 'sky'; const sky = pass.sky; SCENE.still = SCENE.still || sky.material; const m = SCENE.now === 'sky' ? SCENE.still : SCENE.mats[SCENE.now] || (SCENE.mats[SCENE.now] = SCENE.kind(SCENE.now).make(SCENE.now)); if (sky.material !== m) { sky.material = m; pass.set(pass.value); } /* (set again, so the new material takes the dial's opacity) */ },
+    apply() { if (SCENE.names.indexOf(SCENE.now) < 0) SCENE.now = 'sky'; const sky = pass.sky; SCENE.still = SCENE.still || sky.material; const m = SCENE.now === 'sky' ? SCENE.still : SCENE.mats[SCENE.now] || (SCENE.mats[SCENE.now] = SCENE.kind(SCENE.now).make(SCENE.now)); if (sky.material !== m) { sky.material = m; pass.set(pass.value); } /* (set again, so the new material takes the dial's opacity) */ if (INKW.attach) INKW.attach(sky, SCENE.now === 'notebook'); /* (2.72.0: the boat and gulls come and go with the Notebook scene) */ },
     next() { SCENE.now = SCENE.names[(SCENE.names.indexOf(SCENE.now) + 1) % SCENE.names.length]; VRE.store.set('vrHomeBackdrop', SCENE.now); SCENE.apply(); return SCENE.now; },
     tick(now) { if (SCENE.now !== 'sky' && pass.sky.visible && pass.sky.material.uniforms) { SCENE.ticks++; SCENE.kind(SCENE.now).update(pass.sky.material, now); } } };
   const APPS = {

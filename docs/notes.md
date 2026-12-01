@@ -1500,3 +1500,9 @@ The owner, of their notebook drawing: "can we also make a scene based off this".
 Grade: 92% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear half until the phone).
 
 After the push GitHub's full set stopped with an error: its scene check pressed Scene five times expecting to be back at Sky and then on the first Waves palette; with a sixth scene it landed on Sky, which has no clock. The check now steps six scenes and names the Notebook. Full set 250 of 250 here. Lesson: a new scene or style changes what the full set counts; run the full set before pushing one, even when the quick set is green.
+
+## 1 Dec 2026: 2.72.0, the boat and the gulls move
+
+The owner: "can the gulls and boat move in the scene". Taken out of the 4096 band and drawn as pictures of their own (a 512 boat with paper filled inside hull and sail; two 128 by 64 gull frames), on flat squares 50 m out, faced at the head. They are children of the sky sphere (so hidden with it when the dial goes to the room), the group scaled by the sky's inverse to undo its mirror. `VRE.inkWorld.attach(sky, on)` is called from the home's SCENE.apply; `update(m, ms)` moves them each picture while the scene is in view. Boat: across 10 + 0.4 t degrees, up -6.8 + 0.12 sin(1.1 t), roll 2.2 sin(0.8 t) about the waterline. Gulls: drift 0.9 to 1.4 degrees a second either way, 4 degrees of loop, 1.5 of rise and fall; a flapping spell when sin(0.4 t) > 0.2, two frames at about a sixth of a second. Nine extra small draws while the scene shows. Quick 46 of 46, full 250 of 250; the new check failed with the moving switched off.
+
+Grade: 90% (asked 20, safe 20, smooth 12, body 10, owner 10, clear 5, rules 5, house 10; smooth is short of full until the phone shows the scene at its pace; clear half until seen through the lenses).
