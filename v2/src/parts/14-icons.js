@@ -27,10 +27,11 @@
       walker(x) { C(x, 0, -26, 13); L(x, [[-12, -8], [-12, 40], [12, 40], [12, -8]], true); L(x, [[-12, -2], [-40, -12]]); L(x, [[12, -2], [40, -12]]); },
       gear(x) { C(x, 0, 0, 13); C(x, 0, 0, 29); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8, c = Math.cos(a), s = Math.sin(a); L(x, [[c * 31, s * 31], [c * 43, s * 43]]); } },
       screens(x) { const box = (a, b, w, h) => L(x, [[a, b], [a + w, b], [a + w, b + h], [a, b + h]], true); box(-44, -26, 50, 36); box(-2, -14, 46, 34); L(x, [[18, 20], [18, 32]]); L(x, [[4, 34], [32, 34]]); }, /* (2.56.0: two screens, one before the other: the Second screen) */
+      boat(x) { L(x, [[-44, 20], [44, 20], [32, 40], [-32, 40]], true); L(x, [[-6, 20], [-6, -44]]); x.beginPath(); x.moveTo(-2, -40); x.quadraticCurveTo(22, -8, 34, 12); x.lineTo(-2, 12); x.closePath(); x.stroke(); }, /* (2.73.0: a sailing boat, hull, mast and filled sail: the Sailing game) */
       home(x) { L(x, [[-40, 0], [0, -38], [40, 0]]); L(x, [[-28, -8], [-28, 38], [28, 38], [28, -8]]); L(x, [[-9, 38], [-9, 12], [9, 12], [9, 38]]); },
     };
     const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', blocks: 'bricks', birds: 'bird', settings: 'gear', home: 'home', screen: 'screens' };
-    const BY_NAME = [[/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/zombie|siege/i, 'walker'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler']];
+    const BY_NAME = [[/sail|boat/i, 'boat'], [/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/zombie|siege/i, 'walker'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler']];
     VRE.icons = {
       names: Object.keys(DRAW),
       keyOf(app) { if (!app) return ''; if (app.app && BY_APP[app.app]) return BY_APP[app.app]; const hit = BY_NAME.find((r) => r[0].test(app.name || '')); return hit ? hit[1] : ''; },

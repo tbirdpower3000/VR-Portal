@@ -28,9 +28,9 @@
     const lay = () => {
       W.moving = Math.abs(W.to - W.pos) > 0.04;
       for (let k = 0; k < n; k++) {
-        const d = wrap(k - W.pos), a = Math.abs(d), s = Math.max(0, 1 - a * 0.9), seen = s > 0.12, mid = -d * TURN, row = W.rows[k], front = a < 0.5, down = Math.ceil(row.length / ACROSS);
+        const d = wrap(k - W.pos), a = Math.abs(d), s = Math.max(0, 1 - a * 0.9), seen = s > 0.12, mid = -d * TURN, row = W.rows[k], front = a < 0.5, AC = Math.max(ACROSS, Math.ceil(row.length / 2)), down = Math.ceil(row.length / AC); /* (2.73.0: a section of more than six takes as many across as keeps it to two rows, so the gap between them stays at eye level: seven games, four across) */
         for (let j = 0; j < row.length; j++) { const ic = row[j]; ic.holder.visible = seen; ic.target.off = !(front && !W.moving); if (!seen) continue;
-          const r = Math.floor(j / ACROSS), inRow = Math.min(ACROSS, row.length - r * ACROSS), c = j - r * ACROSS, z = BIG * (0.55 + 0.45 * s);
+          const r = Math.floor(j / AC), inRow = Math.min(AC, row.length - r * AC), c = j - r * AC, z = BIG * (0.55 + 0.45 * s);
           K.put(ic, (c - (inRow - 1) / 2) * K.STEP * z, mid + ((down - 1) / 2 - r) * K.ROW * z); ic.holder.scale.setScalar(z); ic.holder.updateMatrixWorld(true);
           if (!front || W.moving) { ic.mesh.material.color.setScalar(0.42 + 0.5 * s); ic.dim = true; } else if (ic.dim) { ic.mesh.material.color.setScalar(0.92); ic.dim = false; } }
         const h = headOf(k);

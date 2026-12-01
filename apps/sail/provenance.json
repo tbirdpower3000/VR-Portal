@@ -1,0 +1,43 @@
+{
+  "schema": "vr-portal-provenance/1",
+  "app": "sail",
+  "version": "v0.1.0",
+  "author": "Claude",
+  "tag": "CLAUDE-SAIL",
+  "created": "2026-12-01",
+  "baseline": {
+    "repo": "tbirdpower3000/VR-Portal",
+    "sha": "7088390fd30360dec727c7c2c8d3b94202c8a544",
+    "engine": "v2 2.73.0 (needs VRE.pen, VRE.inkWorld, VRE.type: 2.71.0 or later; the boat sign on its tile is 2.73.0)"
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "d3d2cd78b14fd3e92780ede90a98b7ba54347d7d8597d59cd46cf27de858b70d"
+    },
+    {
+      "path": "index.html",
+      "sha256": "cd81475a0df86ecae1761cb111c5771c7efe8d530856cde7f050955dc1146939"
+    },
+    {
+      "path": "test/run-tests.cjs",
+      "sha256": "47791fdb03911e17628f4d7997d601e73a229e37364fa79929055c491fc9c727"
+    }
+  ],
+  "tests": {
+    "command": "node apps/sail/test/run-tests.cjs",
+    "needs": "node 18+, playwright with Chromium"
+  },
+  "deps": [
+    {
+      "name": "three.js",
+      "version": "r128",
+      "how": "CDN (cdnjs), as the other games",
+      "license": "MIT"
+    }
+  ],
+  "qc": {
+    "status": "game checks 10/10 in a desktop browser, 2026-12-01",
+    "phone": "UNKNOWN"
+  }
+}

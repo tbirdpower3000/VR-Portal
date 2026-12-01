@@ -43,6 +43,7 @@
     },
     { "name": "Blocks", "icon": "🧱", "kind": "window", "app": "blocks", "color": "#8a4a2b", "about": "Build with blocks: look and pinch.", "group": "games" },
     { "name": "Zombie Siege", "icon": "🧟", "kind": "page", "url": "../Zombie-Siege-VR/", "color": "#2f5a3a", "about": "Hold off waves of zombies. Aim by looking.", "inside": true, "group": "games" },
+    { "name": "Sailing", "icon": "⛵", "kind": "page", "url": "apps/sail/", "color": "#2f6f8f", "about": "Sail an open sea drawn in pen.", "inside": true, "group": "games" },
     {
       "name": "Video",
       "icon": "▶",

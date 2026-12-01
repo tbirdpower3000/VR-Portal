@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.72.0, v1 engine 1.20.0. Sixteen tiles: six games, six tools, four of the home's own.
+- Home and v2 engine 2.73.0, v1 engine 1.20.0. Seventeen tiles: seven games, six tools, four of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -58,6 +58,8 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Notebook scene (2.71.0) | Surroundings > Scene until Notebook, dial to Sky | Does it feel like standing in your drawing; are the lines sharp; any stutter or slow start | 2026-12-01 | waiting |  |
 | Moving boat and gulls (2.72.0) | Notebook scene | Is the motion calm and pleasant; can the gulls be seen; any stutter | 2026-12-01 | waiting |  |
 | Fruit Slicer v0.24: Both hands with the hands apart | Fruit Slicer, Both hands | Does each hand keep its blade when the hands are apart; do cuts still register (a blade's speed is now taken from every other look) | 2026-12-01 | waiting |  |
+| Moving boat and gulls (2.72.0) | Notebook scene | Is the motion calm and pleasant; can the gulls be seen; any stutter | 2026-12-01 | good | "it run good" (2026-12-01; said just after the boat and gulls were made to move, taken to mean them; how it looked not said) |
+| Sailing (2.73.0) | Games > Sailing | Comfortable while moving (any queasiness); does the boat follow the look well; is the wind clear; does the water look like the pen seas; any stutter | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -124,3 +126,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 1 Dec: Fruit Slicer v0.24 pushed (Both hands follows with lookApart; found by tests/hands.test.cjs, now 22 checks). Speed-dependent counts in the quick set and the hand checks loosened after a red run on GitHub (13 looks where 16 asked). The other session's Water check also went red once on that run (still: 0): watch it
 - 2026-12-01: 1 Dec: the owner paused deliberate breaks (taking a fix out to prove a check): CLAUDE.md rule 4 and the grader's hard stop 2 say so. The owner asked to look into flow simulations: options put to them, nothing built
 
+- 2026-12-01: owner: "it run good" (after 2.72.0, the moving boat and gulls); asked for an open-world sailing game from the Notebook scene
+- 2026-12-01: 2.73.0: Sailing (apps/sail), an open-world game on the owner's pen-drawn sea; the home holds seven tiles to a row

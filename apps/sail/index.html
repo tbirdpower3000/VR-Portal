@@ -1,0 +1,368 @@
+<!doctype html>
+<!-- @author Claude | @tag CLAUDE-SAIL | @created 2026-12-01 | @baseline VR-Portal 7088390fd30360dec727c7c2c8d3b94202c8a544 -->
+<!-- CLAUDE-SAIL: Sailing. An open sea drawn in pen on a ruled page, from the owner's notebook drawings: sail a small
+     boat by looking where you want to go, find bottles with notes in them, chart the islands. For a phone in a Google
+     Cardboard viewer. Runs on its own page, or inside the VR Portal home ("inside": true), on engine v2 2.73.0 or later. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#f4f0e6" />
+<meta name="description" content="Sailing: an open sea drawn in pen, for a phone in a Google Cardboard viewer." />
+<title>Sailing</title>
+<style>
+  :root { --paper: #f4f0e6; --panel: #fbf8f1; --ink: #26262f; --muted: #6b6a73; --rule: #c9d6e4; --margin: #d6625c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  [hidden] { display: none !important; }
+  main { max-width: 620px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  h2 { margin: 22px 0 8px; font-size: 1.05rem; }
+  p { margin: 7px 0; }
+  .muted { color: var(--muted); font-size: 0.92rem; }
+  .card { margin-top: 12px; padding: 14px 14px 14px 26px; background: var(--panel) repeating-linear-gradient(to bottom, transparent 0 27px, var(--rule) 27px 28px); border: 1px solid var(--rule); border-left: 3px solid var(--margin); border-radius: 6px; }
+  label.opt { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; }
+  label.opt input[type=checkbox] { margin-top: 5px; }
+  button { font: 700 1rem system-ui, sans-serif; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 8px; padding: 9px 14px; }
+  button.primary { width: 100%; margin-top: 14px; padding: 14px; color: var(--paper); background: var(--ink); font-size: 1.1rem; }
+  button:disabled { opacity: 0.5; }
+  #vr { position: fixed; inset: 0; background: #000; touch-action: none; }
+  #view { position: absolute; left: 50%; top: 50%; overflow: hidden; }
+  #vr canvas { display: block; width: 100%; height: 100%; }
+  #mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(0, 0, 0, 0.35); }
+  #leave { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 0.75rem; padding: 4px 10px; opacity: 0.55; }
+  #turn { position: fixed; inset: 0; z-index: 10; background: rgba(244, 240, 230, 0.96); display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 1.15rem; }
+</style>
+</head>
+<body>
+<main id="setup">
+  <h1>Sailing <span id="ver" class="muted"></span></h1>
+  <p class="muted">A small boat on an open sea drawn in pen. For a phone in a Google Cardboard viewer.</p>
+  <p id="backHome" hidden><a href="../../home.html">Back to the VR Portal home</a></p>
+  <div class="card">
+    <label class="opt"><input type="checkbox" id="sound" checked /><span><b>Sound</b><br /><span class="muted">On an iPhone the ring switch must be on.</span></span></label>
+    <label class="opt"><input type="checkbox" id="lensOn" checked /><span><b>Fit the picture to the lenses</b><br /><span class="muted">Shapes and places each eye's picture for a Google Cardboard (2015) viewer.</span></span></label>
+    <label class="opt" for="lensSize"><span style="flex:1"><b>Picture size</b> <output id="lensSizeO">100%</output><br /><input type="range" id="lensSize" min="80" max="125" step="1" value="100" style="width:100%" /></span></label>
+    <button class="primary" id="go">Set sail</button>
+    <p class="muted" id="status" role="status"></p>
+  </div>
+  <h2>How to sail</h2>
+  <p class="muted">Look where you want to go and the boat turns to follow. The little flag at the top of the mast shows where the wind is going. Straight into the wind the sail flaps and the boat stops: turn away from it. Across the wind is fastest. The viewer's button lowers and raises the sail.</p>
+  <p class="muted">A gull circling low over the water marks a bottle: sail up to it to read the note inside. Sail near an island to put it on your chart. The sea is the same every time, and the boat is where you left it.</p>
+  <h2>Your voyage</h2>
+  <p class="muted" id="log">Not yet sailed.</p>
+  <p><button id="fresh">Start again from the harbour</button></p>
+  <p class="muted">Nothing is sent anywhere: your voyage is kept in this browser only.</p>
+</main>
+<div id="vr" hidden>
+  <div id="view">
+    <div id="mid" hidden></div>
+    <button id="leave">Exit</button>
+  </div>
+</div>
+<div id="turn" hidden><div style="font-size:3rem">📱↻</div><div>Turn the phone sideways and put it in the viewer.</div><button id="turnExit">Back</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../v2/vr-engine.js?v=2.73.0"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const VERSION = '0.1.0';
+  $('ver').textContent = 'v' + VERSION;
+  const say = (t) => { $('status').textContent = t; };
+  // CLAUDE-SAIL: the engine must be there, and new enough to have the pen, the ink sky and the hand-printed letters
+  if (!window.VRE || !window.THREE) { say('The VR engine could not be loaded. Check the connection and reload.'); $('go').disabled = true; return; }
+  if (!VRE.head || !VRE.eyes || !VRE.homeStart || !VRE.screen || !VRE.lens || !VRE.pen || !VRE.inkWorld || !VRE.type) { say('This phone is holding an older copy of the VR engine. Reload the page in a minute or two.'); $('go').disabled = true; return; }
+
+  const Q = new URLSearchParams(location.search), D = Math.PI / 180;
+  const TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  const STEREO = Q.has('stereo') ? Q.get('stereo') !== '0' : TOUCH;
+  const store = VRE.store;
+  const PAPER = 'rgb(244,240,230)', INK = 'rgba(38,38,48,0.92)';
+
+  // ---------- CLAUDE-SAIL: the numbers of the sea ----------
+  const EYE = 1.1;              /* your eyes above the water, sitting in a small boat */
+  const TOP = 3.2;              /* the fastest the boat goes, in metres a second: about six knots, gentle on the eyes */
+  const TURN = 20 * D;          /* the fastest it turns, a second */
+  const STEER = 75 * D;         /* look within this of the bow and the boat turns to follow; look further round and it holds its course */
+  const ISLE_CELL = 360, BOTTLE_CELL = 170; /* the sea is laid out in squares this many metres across: an island in some, a bottle in each */
+  const NEAR = 2;               /* squares each way kept ready round the boat */
+  const ISLE_R = 20;            /* an island's shore, from its middle */
+  const CHART = 75, PICK = 7;   /* how near an island must be come to chart it, and a bottle to pick it up */
+  const S = { on: false, w: 1, h: 1, ready: true, stream: null, x: 0, z: 0, hdg: 0, spd: 0, turn: 0, sail: true, wind: 0, t: 0, irons: 0, hinted: {}, dist: 0, note: null, noteUntil: 0 };
+
+  // ---------- CLAUDE-SAIL: the same sea every time: numbers from a square's place ----------
+  const hash = (i, j, k) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k | 0, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const KINDS = ['arch', 'palm', 'light'];
+  const NAMES = ['Gull', 'Quill', 'Nib', 'Margin', 'Doodle', 'Blot', 'Sketch', 'Pencil', 'Scribble', 'Ruled', 'Inkwell', 'Folio', 'Crease', 'Spiral', 'Smudge', 'Eraser'];
+  const SUFFIX = { arch: 'Rock', palm: 'Isle', light: 'Light' };
+  const islandAt = (i, j) => { if (hash(i, j, 1) > 0.5) return null; const x = i * ISLE_CELL + 70 + hash(i, j, 2) * (ISLE_CELL - 140), z = j * ISLE_CELL + 70 + hash(i, j, 3) * (ISLE_CELL - 140); if (Math.hypot(x, z) < 140) return null; /* (none at the harbour) */ const kind = KINDS[Math.floor(hash(i, j, 4) * 3)]; return { key: i + ',' + j, x, z, kind, name: NAMES[Math.floor(hash(i, j, 5) * NAMES.length)] + ' ' + SUFFIX[kind] }; };
+  const nearIsland = (x, z) => { const i0 = Math.floor(x / ISLE_CELL), j0 = Math.floor(z / ISLE_CELL); let best = null; for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) { const s = islandAt(i, j); if (s) { const d = Math.hypot(s.x - x, s.z - z); if (!best || d < best.d) best = { s, d }; } } return best; };
+  const NOTES = ['Look where you want to go.', 'Paper due?', 'The gulls know the way.', 'Across the wind is fastest.', 'Draw what you see.', 'Wish you were here.', 'Turn away from the wind.', 'Keep the horizon level.', 'A cloud is a slow thought.', 'The margin is the harbour.', 'Somewhere a lighthouse is waiting.', 'Every line can be gone over twice.'];
+  const bottleAt = (i, j) => { if (i === 0 && j === -1) return { key: '0,-1', x: 0, z: -45, note: NOTES[0] }; /* (the first one, just ahead of the harbour) */ const x = i * BOTTLE_CELL + 25 + hash(i, j, 11) * (BOTTLE_CELL - 50), z = j * BOTTLE_CELL + 25 + hash(i, j, 12) * (BOTTLE_CELL - 50); const n = nearIsland(x, z); if (n && n.d < ISLE_R + 25) return null; if (Math.hypot(x, z) < 30) return null; return { key: i + ',' + j, x, z, note: NOTES[1 + Math.floor(hash(i, j, 13) * (NOTES.length - 1))] }; };
+  const got = new Set(store.get('sailBottles', [])), charted = new Set(store.get('sailCharted', []));
+
+  // ---------- CLAUDE-SAIL: the drawing surface, the two eyes and the lens fitting: all the engine's ----------
+  const { renderer, perf, pace } = VRE.screen(() => S.on);
+  renderer.autoClear = false;
+  $('view').insertBefore(renderer.domElement, $('view').firstChild);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(78, 1, 0.05, 2000);
+  scene.add(camera);
+  const stereo = new THREE.StereoCamera();
+  stereo.aspect = 0.5; stereo.eyeSep = 0.064;
+  const { lens, lensRender } = VRE.lens({ renderer, scene, camera, stereo });
+  scene.children.forEach((o) => { if (o.isLight) o.visible = false; }); /* (everything here is flat ink and paper: no light is wanted) */
+
+  // ---------- CLAUDE-SAIL: drawing in pen, as the owner draws ----------
+  const pic = (w, h, fn, seed) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.lineCap = 'round'; x.lineJoin = 'round'; fn(x, VRE.pen(x, seed || 'sail ' + w + 'x' + h, { amp: 2 })); const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; };
+  const shape = (x, p, pts, w, fill, closed) => { if (fill) { x.fillStyle = PAPER; x.beginPath(); pts.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); x.fill(); } p.strokeStyle = INK; p.lineWidth = w || 5; p.beginPath(); pts.forEach((q, i) => (i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]))); if (closed !== false && fill) p.closePath(); p.stroke(); };
+  const hatch = (x, p, x0, x1, yTop, yBot, gap, alpha) => { p.strokeStyle = 'rgba(38,38,48,' + (alpha || 0.55) + ')'; p.lineWidth = 3; for (let xx = x0; xx < x1; xx += gap + Math.random() * gap * 0.6) { p.beginPath(); p.moveTo(xx, yBot); p.lineTo(xx + (yBot - yTop) * 0.5, yTop + Math.random() * (yBot - yTop) * 0.3); p.stroke(); } };
+  // islands: 512 by 320, the waterline 300 down
+  const ISLE_TEX = {
+    arch: () => pic(512, 320, (x, p) => { const pts = [[40, 300], [70, 190], [150, 80], [260, 50], [370, 90], [440, 190], [470, 300]]; shape(x, p, pts, 6, true); x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.moveTo(190, 302); x.quadraticCurveTo(250, 170, 320, 302); x.fill(); x.restore(); p.lineWidth = 5; p.beginPath(); p.moveTo(190, 300); p.quadraticCurveTo(250, 170, 320, 300); p.stroke(); hatch(x, p, 60, 180, 150, 296, 20); hatch(x, p, 330, 440, 160, 296, 22); }, 'arch'),
+    palm: () => pic(512, 320, (x, p) => { shape(x, p, [[20, 300], [90, 240], [200, 215], [330, 222], [440, 250], [495, 300]], 6, true); hatch(x, p, 60, 450, 235, 296, 26, 0.45); p.lineWidth = 6; p.beginPath(); p.moveTo(250, 222); p.quadraticCurveTo(232, 140, 268, 60); p.stroke(); [[-1, 0.2], [-0.6, -0.5], [0.2, -0.7], [0.8, -0.3], [1, 0.3]].forEach((k) => { p.lineWidth = 4.5; p.beginPath(); p.moveTo(268, 62); p.quadraticCurveTo(268 + k[0] * 50, 62 + k[1] * 60 - 20, 268 + k[0] * 95, 62 + k[1] * 40 + 40); p.stroke(); }); }, 'palm'),
+    light: () => pic(512, 320, (x, p) => { shape(x, p, [[90, 300], [130, 250], [250, 232], [380, 250], [420, 300]], 6, true); hatch(x, p, 120, 400, 248, 296, 22, 0.45); shape(x, p, [[225, 240], [235, 90], [275, 90], [285, 240]], 5, true); [[200, 0.25], [150, 0.5]].forEach((k) => { p.lineWidth = 4; p.beginPath(); p.moveTo(228 + (240 - k[0]) * 0.07, k[0]); p.lineTo(282 - (240 - k[0]) * 0.07, k[0]); p.stroke(); }); shape(x, p, [[230, 90], [240, 55], [270, 55], [280, 90]], 5, true); p.lineWidth = 4; p.beginPath(); p.moveTo(228, 55); p.lineTo(255, 35); p.lineTo(282, 55); p.stroke();
+      p.lineWidth = 3; [[-1, -0.2], [-1, 0.15], [1, -0.2], [1, 0.15]].forEach((k) => { for (let s = 0; s < 4; s++) { const a = 70 + s * 30; p.beginPath(); p.moveTo(255 + k[0] * a, 70 + k[1] * a); p.lineTo(255 + k[0] * (a + 16), 70 + k[1] * (a + 16)); p.stroke(); } }); /* (the light's beams in dashes, like the cube's motion lines on the facing page) */ }, 'light'),
+  };
+  const isleTex = {}; const texFor = (k) => isleTex[k] || (isleTex[k] = ISLE_TEX[k]());
+  const bottleTex = pic(64, 128, (x, p) => { shape(x, p, [[22, 120], [18, 70], [26, 48], [27, 26], [37, 26], [38, 48], [46, 70], [42, 120]], 4, true); p.lineWidth = 3; p.beginPath(); p.moveTo(25, 20); p.lineTo(39, 20); p.lineTo(38, 28); p.lineTo(26, 28); p.closePath(); p.stroke(); p.beginPath(); p.moveTo(26, 82); p.lineTo(38, 78); p.lineTo(38, 104); p.lineTo(26, 108); p.closePath(); p.stroke(); }, 'bottle');
+  const gullTex = [false, true].map((up) => pic(128, 64, (x, p) => { const s = 46, gx = 64, gy = 40, lift = up ? 0.55 : 0.18, tip = up ? 0.2 : 0.05; p.strokeStyle = INK; p.lineWidth = 5; p.beginPath(); p.moveTo(gx - s, gy - s * tip); p.quadraticCurveTo(gx - s * 0.5, gy - s * lift * 1.4, gx, gy); p.stroke(); p.beginPath(); p.moveTo(gx, gy); p.quadraticCurveTo(gx + s * 0.5, gy - s * lift * 1.4, gx + s, gy - s * tip); p.stroke(); }, 'gull' + up));
+
+  // ---------- CLAUDE-SAIL: the sky: the owner's ruled page and pen clouds, from the engine's Notebook scene ----------
+  const skyMat = VRE.inkWorld.make('notebook'); skyMat.transparent = false; skyMat.uniforms.uOpacity.value = 1;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 48, 24), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+
+  // ---------- CLAUDE-SAIL: the sea, drawn the way an engraver draws waves ----------
+  // (0.1.0, after the owner's pictures of pen-drawn seas: "can we make the water more like this".) Rows of waves roll
+  // towards you. Each wave is a crest line that rises and falls along its length and breaks off in pieces, as a pen
+  // lifts; under each crest, on its near side, a band of fine parallel strokes shades the face of the wave, close
+  // together at the crest and thinning out towards the trough; between the waves, plain paper and a few short dashes.
+  // Worked out for each point of the water by the graphics chip, in the sea's own place, so the waves pass as you
+  // sail. The strokes give way to crest lines alone with distance, then to paper: fine far lines crawl as the head turns.
+  const seaMat = new THREE.ShaderMaterial({
+    uniforms: { uOff: { value: new THREE.Vector2() }, uTime: { value: 0 } },
+    vertexShader: 'uniform vec2 uOff; varying vec2 vW; varying float vD; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xz + uOff; vD = length(wp.xz); gl_Position = projectionMatrix * viewMatrix * wp; }',
+    fragmentShader: [
+      'precision highp float;',
+      'uniform float uTime; uniform vec2 uOff; varying vec2 vW; varying float vD;',
+      'float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'void main() {',
+      '  vec2 w = vW;',
+      '  float SP = 3.0, roll = uTime * 0.7, D = max(vD, 0.5);',
+      /* (a line lying flat on the water looks thinner the further off it is, by the square of the distance: so a
+         crest's width across the water grows with that, to stay about a pixel; a stroke's width along the water
+         grows only with the distance) */
+      '  float thz = max(0.02, 0.0011 * D * D), thx = max(0.012, 0.0016 * D);',
+      '  float r0 = floor((w.y - roll) / SP), ink = 0.0, nearW = smoothstep(34.0, 22.0, D);',
+      '  for (int k = -1; k <= 1; k++) {',
+      '    float r = r0 + float(k), h = hash(vec2(r, 3.7)), h2 = hash(vec2(r, 9.1));',
+      '    float ph = w.x * 0.21 + h * 6.28 + uTime * 0.35;',
+      '    float zc = r * SP + roll + 1.1 * sin(ph) + 0.45 * sin(w.x * 0.63 + h2 * 6.28);',
+      '    float dz = w.y - zc;',                           /* (negative: on the near side of this crest, its face) */
+      '    float seg = smoothstep(0.05, 0.25, 0.5 + 0.5 * sin(w.x * 0.17 + h * 40.0) * cos(w.x * 0.07 + h2 * 20.0));', /* (the crest comes in pieces, as a pen lifts) */
+      '    float peak = 0.55 + 0.45 * sin(ph);',
+      '    ink = max(ink, smoothstep(thz * 1.2, thz * 0.35, abs(dz)) * seg * nearW * mix(1.0, 0.45, smoothstep(10.0, 16.0, D)));',
+      '    float face = -dz, depth = 0.35 + 1.0 * peak;',
+      '    if (face > 0.0 && face < depth) {',
+      '      float gap = 0.13, u = (w.x - dz * 0.6) / gap, sd = abs(fract(u) - 0.5) * gap;', /* (fine strokes, slanting down the wave's face) */
+      '      float keep = step(0.12, hash(vec2(floor(u), r)));',
+      '      float len = depth * (0.35 + 0.65 * hash(vec2(floor(u), r + 5.0)));', /* (each its own length: close under the crest, thinning out below) */
+      '      ink = max(ink, smoothstep(thx, thx * 0.3, sd) * keep * step(face, len) * seg * smoothstep(15.0, 10.0, D) * smoothstep(2.6, 4.5, D) * 0.85);', /* (near the boat, where you look down onto the water; further off, the waves stand up: below) */
+      '    }',
+      '  }',
+      /* (beyond the waves, towards the horizon: a few loose dashes, laid out by how far below the horizon they are seen
+         and which way, so they keep their size on the screen and never crawl) */
+      '  vec2 rel = w - uOff; float q = 1.1 / D, az = atan(rel.x, -rel.y);',
+      '  float band = q * 160.0, bi = floor(band), bf = abs(fract(band) - 0.5);',
+      '  float dash = step(0.62, hash(vec2(floor(az * 26.0 + hash(vec2(bi, 1.0)) * 9.0), bi)));',
+      '  float farW = smoothstep(18.0, 32.0, D) * smoothstep(900.0, 250.0, D);',
+      '  ink = max(ink, smoothstep(0.09, 0.03, bf) * dash * farW * 0.75);',
+      '  gl_FragColor = vec4(mix(vec3(0.957, 0.941, 0.902), vec3(0.15, 0.15, 0.19), ink), 1.0);',
+      '}'].join('\n'),
+  });
+  // ---------- CLAUDE-SAIL: waves standing on the water, each a small pen drawing, as an engraver draws them ----------
+  // Seen from a small boat, a drawing laid flat on the water is squashed to nothing; the drawn seas the owner showed
+  // are seen side-on. So each wave near the boat is a drawing of its own standing on the water: a crest that rises to
+  // a curl, fine strokes down its face (close under the crest, thinning out), a flick or two of spray. Four shapes,
+  // set about the sea from its squares (the same sea every time), turned to face you, rising and settling slowly;
+  // at the edge of the field they sink away rather than vanish. Four draws in all.
+  const WAVE_SHAPES = [[[150, 60, 1], [390, 90, 0]], [[110, 95, 0], [330, 45, 1]], [[260, 80, 0]], [[90, 70, 1], [270, 100, 0], [430, 65, 1]]]; /* (each a row of swell: its crests, where across, how high (from the top of 160), and whether it curls over) */
+  const waveTex = WAVE_SHAPES.map((crests, n) => pic(512, 160, (x, p) => {
+    const base = 150, pts = [];
+    for (let i = 0; i <= 64; i++) { const xx = 4 + (i / 64) * 504; let y = base - 6 - 4 * Math.sin(i * 0.7 + n); crests.forEach((k) => { const d = xx - k[0], w = d < 0 ? 110 : 55; y = Math.min(y, base - (base - k[1]) * Math.exp(-(d * d) / (w * w))); }); pts.push([xx, y]); } /* (the swell rises slowly to each crest on its far side and falls steeply on the near) */
+    x.fillStyle = PAPER; x.beginPath(); x.moveTo(4, base + 8); pts.forEach((q) => x.lineTo(q[0], q[1])); x.lineTo(508, base + 8); x.closePath(); x.fill(); /* (paper under the line: a wave hides the one behind it) */
+    // the face: even strokes slanting down the near side, longest under the crest, drawn with a steady hand
+    x.strokeStyle = 'rgba(38,38,48,0.78)'; x.lineCap = 'round';
+    for (let i = 1; i < 64; i++) { const q = pts[i], h = base - q[1]; if (h < 10) continue;
+      for (let m = 0; m < 2; m++) { const xx = q[0] + m * 4, len = h * (0.35 + 0.45 * ((Math.sin(i * 2.3 + m * 1.7 + n) + 1) / 2)); x.lineWidth = 2.2 - m * 0.6; x.beginPath(); x.moveTo(xx, q[1] + 5); x.quadraticCurveTo(xx - 2, q[1] + 5 + len * 0.5, xx - 7, q[1] + 5 + len); x.stroke(); } }
+    // the crest line in pen, and, where it curls over, the curl and a flick of spray
+    p.strokeStyle = INK; p.lineWidth = 4; p.beginPath(); pts.forEach((q, i) => (i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]))); p.stroke();
+    crests.forEach((k) => { if (!k[2]) return; const cx = k[0] + 4, cy = k[1] + 1; p.lineWidth = 3.5; p.beginPath(); p.moveTo(cx, cy); p.quadraticCurveTo(cx + 36, cy - 8, cx + 28, cy + 20); p.quadraticCurveTo(cx + 18, cy + 32, cx + 6, cy + 22); p.stroke();
+      x.fillStyle = INK; for (let s2 = 0; s2 < 5; s2++) { const a = -0.5 - s2 * 0.4, d = 22 + s2 * 6; x.beginPath(); x.arc(cx + 26 + Math.cos(a) * d, cy + Math.sin(a) * d * 0.6, 2, 0, 7); x.fill(); } });
+    // a few loose dashes on the flat between the crests, as in the drawings
+    p.strokeStyle = 'rgba(38,38,48,0.6)'; p.lineWidth = 2.5; for (let i = 0; i < 4; i++) { const xx = 30 + ((i * 131 + n * 57) % 440); p.beginPath(); p.moveTo(xx, base - 2); p.lineTo(xx + 18 + (i % 2) * 14, base - 3); p.stroke(); }
+  }, 'wave' + n));
+  const WAVE_CELL = 4, WAVE_R = 40, WAVE_MAX = 130; /* (rows of waves close together out to 46 m; beyond, the dashes on the flat water) */
+  const waveSets = waveTex.map((t, n) => { const g = new THREE.PlaneGeometry(1, 160 / 512); g.translate(0, (160 / 512) * (0.5 - 152 / 160) * -1, 0); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.45 }), WAVE_MAX); /* (cut out, not see-through: each wave's paper hides only what is truly behind it, whatever order they are drawn in) */ m.renderOrder = 0; m.frustumCulled = false; m.count = 0; scene.add(m); return m; });
+  const wM = new THREE.Matrix4(), wQ = new THREE.Quaternion(), wS = new THREE.Vector3(), wP = new THREE.Vector3(), wY = new THREE.Vector3(0, 1, 0);
+  function waves(t) {
+    const n = [0, 0, 0, 0], i0 = Math.floor(S.x / WAVE_CELL), j0 = Math.floor(S.z / WAVE_CELL), R = Math.ceil(WAVE_R / WAVE_CELL);
+    for (let i = i0 - R; i <= i0 + R; i++) for (let j = j0 - R; j <= j0 + R; j++) {
+      if (hash(i, j, 21) > 0.8) continue;
+      const kind = Math.floor(hash(i, j, 22) * 4), set = waveSets[kind]; if (n[kind] >= WAVE_MAX) continue;
+      const drift = t * 0.6; /* (the waves roll slowly, as the strokes on the water do) */
+      const wx = i * WAVE_CELL + hash(i, j, 23) * WAVE_CELL, wz = j * WAVE_CELL + hash(i, j, 24) * WAVE_CELL + ((drift + hash(i, j, 26) * WAVE_CELL) % WAVE_CELL) - WAVE_CELL / 2;
+      const dx = wx - S.x, dz = wz - S.z, d = Math.hypot(dx, dz); if (d > WAVE_R || d < 9) continue;
+      const life = 0.75 + 0.25 * Math.sin(t * (0.5 + hash(i, j, 25) * 0.4) + i * 1.3 + j); /* (each rises and settles on its own slow beat) */
+      const sink = Math.min(1, (WAVE_R - d) / 14) * Math.min(1, (d - 9) / 4); /* (near the boat the water is drawn flat, seen from above: the standing waves begin ten metres out) */ /* (at the field's edge, and right by the boat, it sinks away) */
+      const w = 7 + hash(i, j, 27) * 5; /* (seven to twelve metres along: rows that overlap) */
+      wP.set(dx, -EYE, dz); wQ.setFromAxisAngle(wY, Math.atan2(-dx, -dz)); wS.set(w, w * 0.27 * life * sink, 1); /* (up to a metre tall: below your eyes, so nearer waves stand lower in the view, row on row) */ wM.compose(wP, wQ, wS); set.setMatrixAt(n[kind]++, wM);
+    }
+    waveSets.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; });
+    return n[0] + n[1] + n[2] + n[3];
+  }
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(1200, 72), seaMat); sea.rotation.x = -Math.PI / 2; sea.position.y = -EYE; scene.add(sea);
+
+  // ---------- CLAUDE-SAIL: your boat: the deck and bow ahead of you, the mast, the sail and the flag at its top ----------
+  const boat = new THREE.Group(); scene.add(boat);
+  const hull = new THREE.Group(); hull.position.x = -0.32; boat.add(hull); /* (you sit beside the middle of the boat, as in a dinghy: the mast and sail stand ahead and a little to your left, leaving the way ahead clear) */
+  const deckTex = pic(256, 512, (x, p) => { const hull = [[128, 8], [190, 120], [222, 300], [214, 500], [42, 500], [34, 300], [66, 120]]; shape(x, p, hull, 3.5, true); p.lineWidth = 2; p.strokeStyle = 'rgba(38,38,48,0.5)'; [70, 128, 186].forEach((px) => { p.beginPath(); p.moveTo(px, 150); p.lineTo(px, 495); p.stroke(); }); p.strokeStyle = INK; p.lineWidth = 4; p.beginPath(); p.arc(128, 255, 10, 0, Math.PI * 2); p.stroke(); }, 'deck');
+  const deck = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.6), new THREE.MeshBasicMaterial({ map: deckTex, transparent: true, depthWrite: false })); deck.rotation.x = -Math.PI / 2; deck.position.set(0, -0.62, -1.4); hull.add(deck);
+  const inkMat = new THREE.MeshBasicMaterial({ color: 0x26262f, transparent: true }); /* (with the see-through things, so the notes, drawn after, lie over it) */
+  const MAST_Z = -1.95, MAST_TOP = 4.2, BOOM_Y = -0.3, BOOM = 1.05;
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, MAST_TOP + 0.62, 6), inkMat); mast.position.set(0, (MAST_TOP - 0.62) / 2, MAST_Z); hull.add(mast);
+  const sailTex = pic(256, 512, (x, p) => { const pts = [[16, 8], [16, 500], [240, 500]]; x.fillStyle = 'rgba(250,247,238,0.93)'; x.beginPath(); x.moveTo(16, 8); x.quadraticCurveTo(170, 230, 240, 500); x.lineTo(16, 500); x.closePath(); x.fill(); p.strokeStyle = INK; p.lineWidth = 4; p.beginPath(); p.moveTo(16, 8); p.lineTo(16, 500); p.lineTo(240, 500); p.stroke(); p.beginPath(); p.moveTo(16, 8); p.quadraticCurveTo(170, 230, 240, 500); p.stroke(); p.lineWidth = 3; p.strokeStyle = 'rgba(38,38,48,0.45)'; [[16, 200, 120, 230], [16, 330, 170, 360]].forEach((k) => { p.beginPath(); p.moveTo(k[0], k[1]); p.quadraticCurveTo((k[0] + k[2]) / 2, k[1] + 30, k[2], k[3]); p.stroke(); }); }, 'sail');
+  const sailGeo = new THREE.PlaneGeometry(BOOM, MAST_TOP - BOOM_Y); sailGeo.translate(BOOM / 2, (MAST_TOP - BOOM_Y) / 2, 0); sailGeo.rotateY(-Math.PI / 2); /* (the sail lies from the mast aft, towards you, and swings about the mast) */
+  const sailPivot = new THREE.Group(); sailPivot.position.set(0, BOOM_Y, MAST_Z); hull.add(sailPivot);
+  const sail = new THREE.Mesh(sailGeo, new THREE.MeshBasicMaterial({ map: sailTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })); sailPivot.add(sail);
+  const flagGeo = new THREE.PlaneGeometry(0.5, 0.14); flagGeo.translate(0.25, 0, 0); flagGeo.rotateY(-Math.PI / 2);
+  const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: 0xc0493f, side: THREE.DoubleSide })); flag.position.set(0, MAST_TOP - 0.15, MAST_Z); hull.add(flag); /* (the one red thing: the wind's flag, as the margin is the one red line on the page) */
+
+  // ---------- CLAUDE-SAIL: words, hand-printed on paper: the tag on the deck, and a note held up ahead ----------
+  const paperSign = (w, h, mw, mh) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const m = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); m.renderOrder = 40; /* (drawn last of all, over the deck, the mast and the sail) */ m.userData = { c, t, last: '' }; return m; };
+  const writeOn = (m, lines, px) => { const key = lines.join('|'); if (m.userData.last === key) return; m.userData.last = key; const c = m.userData.c, x = c.getContext('2d'); x.fillStyle = 'rgb(247,243,232)'; x.fillRect(0, 0, c.width, c.height); x.strokeStyle = 'rgba(110,145,185,0.5)'; x.lineWidth = 2; for (let y = 40; y < c.height - 8; y += 34) { x.beginPath(); x.moveTo(6, y); x.lineTo(c.width - 6, y); x.stroke(); } x.strokeStyle = 'rgba(214,92,86,0.6)'; x.beginPath(); x.moveTo(40, 6); x.lineTo(40, c.height - 6); x.stroke(); x.strokeStyle = INK; x.lineWidth = 3; x.strokeRect(6, 6, c.width - 12, c.height - 12); x.fillStyle = '#23232e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (px || 64) + 'px ' + (VRE.type.hand.loaded ? VRE.type.hand.stack : VRE.type.stack); lines.forEach((l, i) => x.fillText(l, c.width / 2 + 16, (c.height * (i + 0.5)) / lines.length)); m.userData.t.needsUpdate = true; };
+  const tag = paperSign(512, 128, 0.62, 0.155); tag.position.set(0, -0.55, -0.85); tag.rotation.x = -1.0; boat.add(tag); /* (on the deck before you: 4 degrees tall letters, looked down at) */
+  const note = paperSign(1024, 320, 1.7, 0.53); note.position.set(0, 0.3, -3.0); note.visible = false; boat.add(note); /* (held up ahead: letters about 3 degrees tall) */
+  const showNote = (lines, ms, now) => { writeOn(note, lines, 84); note.visible = true; S.noteUntil = now + (ms || 4000); };
+
+  // ---------- CLAUDE-SAIL: what is near: islands, bottles and their gulls, made as they come into reach ----------
+  const live = new Map(); /* key -> { kind: 'isle' | 'bottle', obj, mesh, gulls } */
+  const fade = (m, d, far) => { m.material.opacity = Math.max(0, Math.min(1, (far - d) / 120)); m.visible = m.material.opacity > 0.01; };
+  const isleMesh = (s) => { const w = 64, h = (w * 320) / 512, geo = new THREE.PlaneGeometry(w, h); geo.translate(0, h * (0.5 - 300 / 320) * -1, 0); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: texFor(s.kind), transparent: true, depthWrite: false })); m.renderOrder = 1; scene.add(m); return m; };
+  const gullGeo = new THREE.PlaneGeometry(2.6, 1.3), bottleGeo = new THREE.PlaneGeometry(0.55, 1.1);
+  const bottleMesh = () => { const m = new THREE.Mesh(bottleGeo, new THREE.MeshBasicMaterial({ map: bottleTex, transparent: true, depthWrite: false })); m.renderOrder = 2; scene.add(m); const gulls = [0, 1, 2].map(() => { const g = new THREE.Mesh(gullGeo, new THREE.MeshBasicMaterial({ map: gullTex[0], transparent: true, depthWrite: false, side: THREE.DoubleSide })); g.renderOrder = 3; scene.add(g); return g; }); return { m, gulls }; };
+  const drop = (k) => { const e = live.get(k); if (!e) return; [e.mesh].concat(e.gulls || []).forEach((m) => { scene.remove(m); m.material.dispose(); if (m.geometry !== gullGeo && m.geometry !== bottleGeo) m.geometry.dispose(); }); live.delete(k); };
+  const refresh = () => {
+    const want = new Set();
+    const ii = Math.floor(S.x / ISLE_CELL), jj = Math.floor(S.z / ISLE_CELL);
+    for (let i = ii - NEAR; i <= ii + NEAR; i++) for (let j = jj - NEAR; j <= jj + NEAR; j++) { const s = islandAt(i, j); if (!s) continue; const k = 'i' + s.key; want.add(k); if (!live.has(k)) live.set(k, { kind: 'isle', obj: s, mesh: isleMesh(s) }); }
+    const bi = Math.floor(S.x / BOTTLE_CELL), bj = Math.floor(S.z / BOTTLE_CELL);
+    for (let i = bi - NEAR; i <= bi + NEAR; i++) for (let j = bj - NEAR; j <= bj + NEAR; j++) { const b = bottleAt(i, j); if (!b || got.has(b.key)) continue; const k = 'b' + b.key; want.add(k); if (!live.has(k)) { const bm = bottleMesh(); live.set(k, { kind: 'bottle', obj: b, mesh: bm.m, gulls: bm.gulls }); } }
+    Array.from(live.keys()).forEach((k) => { if (!want.has(k)) drop(k); });
+  };
+
+  // ---------- CLAUDE-SAIL: sound: the engine's ----------
+  const sound = VRE.sound(camera), snd = sound.snd;
+  const tone = (type, f0, f1, dur, gain, delay) => { if (!snd.on || !sound.ac) return; try { sound.sndInit(); sound.tone(type, f0, f1, dur, gain, 0, delay); } catch (e) {} };
+  const chime = () => { tone('sine', 660, 660, 0.25, 0.07); tone('sine', 880, 880, 0.35, 0.06, 0.12); tone('sine', 1320, 1320, 0.5, 0.04, 0.24); };
+
+  // ---------- CLAUDE-SAIL: the head, the view, the viewer's button ----------
+  const head = VRE.head({ camera, el: renderer.domElement, onTurn: () => resize(), onTap: () => press() });
+  function resize() { const f = head.fit($('view'), renderer); S.w = f.w; S.h = f.h; S.ready = f.ready; $('turn').hidden = !(S.on && STEREO && !f.ready); camera.aspect = (STEREO ? f.w / 2 : f.w) / f.h; camera.updateProjectionMatrix(); }
+  function press() { if (!S.on) return; S.sail = !S.sail; tone('triangle', S.sail ? 330 : 440, S.sail ? 440 : 330, 0.15, 0.06); showNote([S.sail ? 'Sail up' : 'Sail down'], 1200, performance.now()); }
+
+  // ---------- CLAUDE-SAIL: sailing ----------
+  const WIND0 = Math.PI / 2; /* (the wind comes from your right as you leave the harbour: the boat moves at once, straight towards the first bottle) */
+  const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  // how fast the boat goes for the angle between where it points and where the wind comes from: nothing straight into
+  // it (the sail flaps), the most across it, a little less with the wind behind
+  const polar = (a) => { a = Math.abs(a); return a < 0.6 ? 0.04 : a < 0.95 ? 0.04 + ((a - 0.6) / 0.35) * 0.76 : a < 2.0 ? 0.8 + 0.2 * Math.sin(((a - 0.95) / 1.05) * Math.PI * 0.5) : 1 - ((a - 2.0) / (Math.PI - 2.0)) * 0.25; };
+  const fwd = new THREE.Vector3();
+  let last = 0, kept = 0, lastRefresh = 0;
+  function save() { store.set('sailBottles', Array.from(got)); store.set('sailCharted', Array.from(charted)); store.set('sailBoat', { x: +S.x.toFixed(1), z: +S.z.toFixed(1), hdg: +S.hdg.toFixed(3), dist: Math.round(S.dist) }); }
+  function frame(now) {
+    if (!S.on) return;
+    requestAnimationFrame(frame);
+    const gap = now - last, dt = Math.min(0.05, gap / 1000 || 0.016); last = now; S.t += dt;
+    pace(now, gap);
+    head.apply();
+    // the wind comes from one quarter, swinging slowly a little either way over minutes
+    S.wind = WIND0 + 0.35 * Math.sin(S.t / 95) + 0.15 * Math.sin(S.t / 41);
+    // steering: the bow eases round towards where you look, while you look ahead or to the side
+    camera.getWorldDirection(fwd); const look = Math.atan2(fwd.x, -fwd.z), off = wrap(look - S.hdg);
+    const want = Math.abs(off) < STEER ? Math.max(-TURN, Math.min(TURN, off * 1.1)) * (S.spd > 0.3 ? 1 : 0.5) : 0;
+    S.turn += (want - S.turn) * Math.min(1, dt * 2.5); S.hdg = wrap(S.hdg + S.turn * dt);
+    // speed: from the wind's angle and the sail, eased in and out over a couple of seconds
+    const rel = wrap(S.wind - S.hdg), p = polar(rel); let target = S.sail ? TOP * p : 0;
+    const n = nearIsland(S.x, S.z); let toward = 0;
+    if (n && n.d < ISLE_R + 30) { toward = Math.sin(S.hdg) * ((n.s.x - S.x) / n.d) - Math.cos(S.hdg) * ((n.s.z - S.z) / n.d); if (toward > 0) target *= Math.max(0, Math.min(1, (n.d - ISLE_R - 3) / 27)); } /* (heading for an island's shore, the boat slows from 30 m out and comes to rest just off it) */
+    S.spd += (target - S.spd) * Math.min(1, dt / (target < S.spd ? 1.1 : 2.2)); /* (slows faster than it gathers way, as a boat does) */
+    S.x += Math.sin(S.hdg) * S.spd * dt; S.z -= Math.cos(S.hdg) * S.spd * dt; S.dist += S.spd * dt;
+    if (n) { const d2 = Math.hypot(S.x - n.s.x, S.z - n.s.z); if (d2 < ISLE_R + 2) { const k = (ISLE_R + 2) / d2; S.x = n.s.x + (S.x - n.s.x) * k; S.z = n.s.z + (S.z - n.s.z) * k; S.spd = Math.min(S.spd, 0.3); } } /* (never on the island: held off its shore, free to turn away) */
+    // the boat itself: it points where it goes; the sail swings out away from the wind, and flaps when too close to it
+    boat.rotation.y = -S.hdg;
+    const irons = S.sail && Math.abs(rel) < 0.6;
+    const boom = Math.max(0.12, Math.min(1.35, (Math.abs(rel) - 0.35) * 0.6)) * -Math.sign(rel || 1);
+    sailPivot.rotation.y = boom + (irons ? 0.18 * Math.sin(S.t * 13) : 0);
+    sail.scale.set(1, S.sail ? 1 : 0.12, 1); sail.position.y = 0;
+    flag.rotation.y = -rel + 0.12 * Math.sin(S.t * 9);
+    S.irons = irons ? S.irons + dt : 0;
+    if (S.irons > 3 && !S.hinted.irons) { S.hinted.irons = true; showNote(['Too close to the wind:', 'turn away from it'], 4500, now); }
+    // the sea and the things on it move past you
+    seaMat.uniforms.uOff.value.set(S.x, S.z); seaMat.uniforms.uTime.value = S.t; S.waves = waves(S.t);
+    if (now - lastRefresh > 500) { lastRefresh = now; refresh(); }
+    live.forEach((e, k) => {
+      const o = e.obj, dx = o.x - S.x, dz = o.z - S.z, d = Math.hypot(dx, dz);
+      if (e.kind === 'isle') { e.mesh.position.set(dx, -EYE, dz); e.mesh.rotation.y = Math.atan2(-dx, -dz); fade(e.mesh, d, 650);
+        if (d < CHART && !charted.has(o.key)) { charted.add(o.key); chime(); showNote(['Charted:', o.name], 4000, now); save(); } }
+      else { const bob = 0.08 * Math.sin(S.t * 1.7 + o.x); e.mesh.position.set(dx, -EYE + 0.35 + bob, dz); e.mesh.rotation.set(0, Math.atan2(-dx, -dz), 0.15 * Math.sin(S.t * 1.3 + o.z)); fade(e.mesh, d, 330);
+        e.gulls.forEach((g, i) => { const a = S.t * 0.5 + (i * 2 * Math.PI) / 3, r = 5 + i; g.position.set(dx + Math.cos(a) * r, -EYE + 9 + i * 1.5 + Math.sin(S.t + i) * 0.5, dz + Math.sin(a) * r); g.lookAt(0, g.position.y, 0); const f = Math.sin(S.t * 7 + i * 2) > 0 && Math.sin(S.t * 0.6 + i) > 0 ? 1 : 0; if (g.material.map !== gullTex[f]) { g.material.map = gullTex[f]; g.material.needsUpdate = true; } fade(g, d, 520); });
+        if (d < PICK) { got.add(o.key); drop(k); chime(); showNote(['A note in a bottle:', o.note], 5000, now); save(); } }
+    });
+    if (note.visible && now > S.noteUntil) note.visible = false;
+    writeOn(tag, ['Bottles ' + got.size + '    Islands ' + charted.size], 58);
+    if (now - kept > 5000) { kept = now; save(); }
+    VRE.eyes({ renderer, scene, camera, stereo, lens, lensRender, both: STEREO }, S.w, S.h);
+  }
+
+  // ---------- CLAUDE-SAIL: start and stop ----------
+  let wake = null;
+  async function start() {
+    if (S.on) return;
+    snd.on = $('sound').checked; store.set('sailSound', snd.on); /* (the lens choices are the engine's, kept for every game) */
+    say('Setting sail…');
+    sound.wake();
+    if ((await head.ask()) === 'refused') say('Motion was not allowed, so drag the picture to look around.'); else say('');
+    await VRE.type.ready;
+    const b = store.get('sailBoat', null);
+    if (b && isFinite(b.x) && isFinite(b.z)) { S.x = b.x; S.z = b.z; S.hdg = b.hdg || 0; S.dist = b.dist || 0; } else { S.x = 0; S.z = 0; S.hdg = 0; S.dist = 0; }
+    S.spd = 0; S.turn = 0; S.sail = true; S.t = 0; S.hinted = {};
+    $('setup').hidden = true; $('vr').hidden = false; $('mid').hidden = !STEREO;
+    S.on = true; resize();
+    try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    refresh(); last = performance.now(); kept = last;
+    showNote(got.size || charted.size ? ['Welcome back', 'Bottles ' + got.size + ', islands ' + charted.size] : ['Look where you want to go', 'and the boat follows'], 5000, last);
+    requestAnimationFrame(frame);
+    if (VRE.host && VRE.host.ready) VRE.host.ready(); /* (inside the VR Portal home: the game is on) */
+  }
+  function stop() {
+    if (S.on) save();
+    S.on = false; $('vr').hidden = true; $('turn').hidden = true; $('setup').hidden = false;
+    try { if (wake) wake.release(); } catch (e) {}
+    wake = null; drawLog();
+  }
+  function drawLog() { const b = store.get('sailBoat', null); $('log').textContent = b ? 'Sailed ' + (b.dist >= 1000 ? (b.dist / 1000).toFixed(1) + ' km' : (b.dist || 0) + ' m') + '. Bottles found: ' + got.size + '. Islands charted: ' + charted.size + '.' : 'Not yet sailed.'; }
+  $('fresh').onclick = () => { if (!confirm('Start again from the harbour? Your bottles and chart are forgotten.')) return; got.clear(); charted.clear(); store.set('sailBottles', []); store.set('sailCharted', []); store.set('sailBoat', null); live.forEach((e, k) => drop(k)); drawLog(); };
+  $('sound').checked = store.get('sailSound', true) !== false;
+  $('go').onclick = start;
+  VRE.homeStart(start);
+  $('leave').onclick = VRE.exitTo(stop, S);
+  $('turnExit').onclick = stop;
+  addEventListener('resize', resize);
+  drawLog();
+  window.__sail = { S, head, live, got, charted, islandAt, bottleAt, nearIsland, refresh, polar, sea, sky, boat, note, tag, VERSION }; /* (for the checks) */
+})();
+</script>
+</body>
+</html>

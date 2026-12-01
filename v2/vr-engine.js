@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.72.0', v2: true };
+  const VRE = { version: '2.73.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -3593,10 +3593,11 @@
       walker(x) { C(x, 0, -26, 13); L(x, [[-12, -8], [-12, 40], [12, 40], [12, -8]], true); L(x, [[-12, -2], [-40, -12]]); L(x, [[12, -2], [40, -12]]); },
       gear(x) { C(x, 0, 0, 13); C(x, 0, 0, 29); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8, c = Math.cos(a), s = Math.sin(a); L(x, [[c * 31, s * 31], [c * 43, s * 43]]); } },
       screens(x) { const box = (a, b, w, h) => L(x, [[a, b], [a + w, b], [a + w, b + h], [a, b + h]], true); box(-44, -26, 50, 36); box(-2, -14, 46, 34); L(x, [[18, 20], [18, 32]]); L(x, [[4, 34], [32, 34]]); }, /* (2.56.0: two screens, one before the other: the Second screen) */
+      boat(x) { L(x, [[-44, 20], [44, 20], [32, 40], [-32, 40]], true); L(x, [[-6, 20], [-6, -44]]); x.beginPath(); x.moveTo(-2, -40); x.quadraticCurveTo(22, -8, 34, 12); x.lineTo(-2, 12); x.closePath(); x.stroke(); }, /* (2.73.0: a sailing boat, hull, mast and filled sail: the Sailing game) */
       home(x) { L(x, [[-40, 0], [0, -38], [40, 0]]); L(x, [[-28, -8], [-28, 38], [28, 38], [28, -8]]); L(x, [[-9, 38], [-9, 12], [9, 12], [9, 38]]); },
     };
     const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', blocks: 'bricks', birds: 'bird', settings: 'gear', home: 'home', screen: 'screens' };
-    const BY_NAME = [[/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/zombie|siege/i, 'walker'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler']];
+    const BY_NAME = [[/sail|boat/i, 'boat'], [/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/zombie|siege/i, 'walker'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler']];
     VRE.icons = {
       names: Object.keys(DRAW),
       keyOf(app) { if (!app) return ''; if (app.app && BY_APP[app.app]) return BY_APP[app.app]; const hit = BY_NAME.find((r) => r[0].test(app.name || '')); return hit ? hit[1] : ''; },
@@ -3748,8 +3749,8 @@
     const LEFT = -(5 * STEP + 2 * GAP) / 2, C = { cont: LEFT + STEP / 2 };
     C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-1.5 * STEP, -0.5 * STEP, 0.5 * STEP, 1.5 * STEP]; /* (2.56.0: four, the Second screen among them; centred, so the middle of the bar is between two) */
     // rows: two, or three when a panel has a fifth or sixth tile (then the wall is taller, and still centred on level)
-    const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = most > 4 ? 3 : 2;
-    const TOPW = TOP + (NR === 3 ? ROW / 2 : 0); /* (three rows are set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
+    const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = Math.min(4, Math.max(2, Math.ceil(most / 2))); /* (2.73.0: as many rows as the fuller panel needs, two across: four for seven games) */
+    const TOPW = TOP + (NR % 2 ? ROW / 2 : 0); /* (an odd number of rows is set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
     const rowsY = Array.from({ length: NR }, (_, r) => TOPW + ((NR - 1) / 2 - r) * ROW), HEAD_Y = rowsY[0] + ROW / 2 + 2.6 * D, BAR_Y = rowsY[NR - 1] - ROW / 2 - 5.2 * D - ROW / 2;
     const W = { on: false, extras: new THREE.Group(), recent: null, places: [], moved: 0 };
     W.extras.visible = false; home.group.add(W.extras);
@@ -4558,9 +4559,9 @@
     const lay = () => {
       W.moving = Math.abs(W.to - W.pos) > 0.04;
       for (let k = 0; k < n; k++) {
-        const d = wrap(k - W.pos), a = Math.abs(d), s = Math.max(0, 1 - a * 0.9), seen = s > 0.12, mid = -d * TURN, row = W.rows[k], front = a < 0.5, down = Math.ceil(row.length / ACROSS);
+        const d = wrap(k - W.pos), a = Math.abs(d), s = Math.max(0, 1 - a * 0.9), seen = s > 0.12, mid = -d * TURN, row = W.rows[k], front = a < 0.5, AC = Math.max(ACROSS, Math.ceil(row.length / 2)), down = Math.ceil(row.length / AC); /* (2.73.0: a section of more than six takes as many across as keeps it to two rows, so the gap between them stays at eye level: seven games, four across) */
         for (let j = 0; j < row.length; j++) { const ic = row[j]; ic.holder.visible = seen; ic.target.off = !(front && !W.moving); if (!seen) continue;
-          const r = Math.floor(j / ACROSS), inRow = Math.min(ACROSS, row.length - r * ACROSS), c = j - r * ACROSS, z = BIG * (0.55 + 0.45 * s);
+          const r = Math.floor(j / AC), inRow = Math.min(AC, row.length - r * AC), c = j - r * AC, z = BIG * (0.55 + 0.45 * s);
           K.put(ic, (c - (inRow - 1) / 2) * K.STEP * z, mid + ((down - 1) / 2 - r) * K.ROW * z); ic.holder.scale.setScalar(z); ic.holder.updateMatrixWorld(true);
           if (!front || W.moving) { ic.mesh.material.color.setScalar(0.42 + 0.5 * s); ic.dim = true; } else if (ic.dim) { ic.mesh.material.color.setScalar(0.92); ic.dim = false; } }
         const h = headOf(k);

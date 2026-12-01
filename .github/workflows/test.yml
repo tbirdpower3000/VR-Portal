@@ -23,6 +23,8 @@ jobs:
         run: node scripts/build-v2.cjs --check
       - name: The quick set (the most important checks, the ones run before every push)
         run: node tests/quick.test.cjs
+      - name: Sailing's own checks (apps/sail)
+        run: node apps/sail/test/run-tests.cjs
       - name: Run the checks
         run: node tests/engine.test.cjs --out test-output
       - name: Run the v2 checks

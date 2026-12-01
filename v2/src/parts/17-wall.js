@@ -17,8 +17,8 @@
     const LEFT = -(5 * STEP + 2 * GAP) / 2, C = { cont: LEFT + STEP / 2 };
     C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-1.5 * STEP, -0.5 * STEP, 0.5 * STEP, 1.5 * STEP]; /* (2.56.0: four, the Second screen among them; centred, so the middle of the bar is between two) */
     // rows: two, or three when a panel has a fifth or sixth tile (then the wall is taller, and still centred on level)
-    const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = most > 4 ? 3 : 2;
-    const TOPW = TOP + (NR === 3 ? ROW / 2 : 0); /* (three rows are set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
+    const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = Math.min(4, Math.max(2, Math.ceil(most / 2))); /* (2.73.0: as many rows as the fuller panel needs, two across: four for seven games) */
+    const TOPW = TOP + (NR % 2 ? ROW / 2 : 0); /* (an odd number of rows is set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
     const rowsY = Array.from({ length: NR }, (_, r) => TOPW + ((NR - 1) / 2 - r) * ROW), HEAD_Y = rowsY[0] + ROW / 2 + 2.6 * D, BAR_Y = rowsY[NR - 1] - ROW / 2 - 5.2 * D - ROW / 2;
     const W = { on: false, extras: new THREE.Group(), recent: null, places: [], moved: 0 };
     W.extras.visible = false; home.group.add(W.extras);

@@ -1,0 +1,36 @@
+<!-- @author Claude | @tag CLAUDE-SAIL | @created 2026-12-01 | @baseline VR-Portal 7088390fd30360dec727c7c2c8d3b94202c8a544 -->
+# Sailing
+
+A small boat on an open sea drawn in pen on a ruled page, for a phone in a Google Cardboard viewer. Part of VR Portal:
+it opens from the home's Sailing tile, or on its own at `apps/sail/`.
+
+## How to sail
+
+- **Look where you want to go** and the boat turns to follow. Look round behind you and it holds its course.
+- **The wind** comes from one quarter and swings slowly. The red flag at the masthead streams away from it. Straight
+  into the wind the sail flaps and the boat stops; across it is fastest.
+- **The viewer's button** lowers and raises the sail.
+- **Bottles:** a gull circling low over the water marks one. Sail up to it to read the note inside.
+- **Islands:** sail near one to put it on your chart.
+
+The sea is the same every time, and the boat is where you left it. Nothing is sent anywhere: the voyage is kept in
+this browser only.
+
+## Comfort
+
+The view turns only when your head does; the boat follows your look, gently, at no more than 20 degrees a second,
+and goes no faster than about six knots, gathering and losing way smoothly. The horizon stays level, the boat's bow
+and mast stay before you, and it comes to rest before an island's shore, never with a jolt.
+
+## Checks
+
+```bash
+node apps/sail/test/run-tests.cjs
+```
+
+Run in a desktop browser with a stand-in head; not a phone test.
+
+## Versions
+
+- **0.1.0** (1 Dec 2026): the first sailing: steering by looking, wind and sail, bottles with notes, islands to chart,
+  the voyage kept.

@@ -86,6 +86,16 @@ plate's gradient turns its hue a little (warmer at the top, cooler at the foot: 
 
 Something that moves (Water) is a small shader square over a still picture, made only while its style is on.
 
+## 6b. Drawing water in pen (from Sailing, 1 Dec 2026)
+
+Seen from a seat in a small boat, eyes a metre above the water:
+- A line lying flat on the water thins on the screen with the square of its distance: size it so, or it breaks into dots.
+- Near (to about 14 m) you look down onto the water: draw on it (crest lines, fine strokes down their faces).
+- Further off, waves stand up: draw them side-on, crest, hatched face, a curl and spray, well below eye height,
+  or every crest lines up along the horizon. Give them paper behind the line and the depth test (cut out), so a near
+  wave is never wiped by a far one drawn after it.
+- Towards the horizon: a few loose dashes laid out by angle, never fine lines.
+
 ## 7. What makes a game look indie or AAA on this phone
 
 What sells quality here is not polygons. In order of what it buys for what it costs:

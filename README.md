@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.72.0, v1 engine 1.20.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.73.0, v1 engine 1.20.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -13,7 +13,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 - **A home screen you stand inside.** Tiles float around you, your own room shows through the rear camera, and
   windows open in the space in front of you. You aim with your head and choose with a pinch, the viewer's button, or
   by resting your aim on a tile.
-- **Games and worlds.** Skeet VR, Fruit Slicer VR, Zombie Siege VR, Blocks, the Planetary Modeling Atlas and a Sky viewer open from the home
+- **Games and worlds.** Skeet VR, Fruit Slicer VR, Zombie Siege VR, Sailing, Blocks, the Planetary Modeling Atlas and a Sky viewer open from the home
   without leaving the viewer and without asking for the camera again.
 - **Tools.** A video screen, a paint sheet, a room measure, an object finder, a bird tracker and a 3D model viewer that shows any
   project's parts, pulled apart and labelled.
@@ -40,6 +40,7 @@ On an iPhone, switch Low Power Mode off first: with it on, the picture runs at h
 | Games | Skeet VR | Clay targets, aimed with a finger or by looking. |
 | | Fruit Slicer VR | Slice thrown fruit with one hand, both hands, or your gaze. |
 | | Zombie Siege | Hold off waves of zombies coming from in front. Aim by looking. |
+| | Sailing | An open sea drawn in pen: sail by looking, find bottles with notes, chart islands. |
 | | Planetary Atlas | The Solar System and its worlds as globes and maps. |
 | | Sky | The real night sky, with constellations where you look. |
 | | Blocks | Free building on a table: look where a block should go and pinch. |
@@ -67,11 +68,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.73.0** (1 Dec 2026): Sailing, an open-world game on a sea drawn in pen, joins the games.
 - **2.72.0** (1 Dec 2026): in the Notebook scene the boat rocks and drifts and the gulls fly.
 - **2.71.0** (1 Dec 2026): a Notebook scene: stand inside a pen drawing of the sea, a boat, clouds and gulls on a ruled page.
 - **2.70.0** (1 Dec 2026): a Notebook style: ruled pages with punched holes, and signs drawn in pen, gone over twice, with hatched shading.
 - **2.69.0** (1 Dec 2026): a game opened from the home can follow two hands held apart, as the home does.
-- **2.68.0** (1 Dec 2026): the Paper style's words are hand-printed.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 
