@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.73.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.74.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -109,6 +109,7 @@
       'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : SCENE.kind(SCENE.now) === INKW ? 'Notebook (a drawing that stays put)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
       'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
       'Blocks: ' + (BLOCKS.opened ? 'opened ' + BLOCKS.opened + ' times; ' + BLOCKS.b.placed + ' placed, ' + BLOCKS.b.removed + ' removed, ' + BLOCKS.b.undone + ' undone; ' + BLOCKS.b.count() + ' on the table' : 'not used'),
+      'Flow: ' + (FLOW.f ? (() => { const i = FLOW.f.info(); return 'turned on ' + FLOW.used + ' times' + (i.made ? '; last: cut ' + i.axis + ', slice ' + (i.pos + 1) + ' of 7, wind ' + ['low', 'medium', 'high'][i.speed] + ', ' + i.solid + ' squares solid of ' + i.grid + ', ' + i.steps + ' steps a picture taking ' + i.ms + ' ms, begun again ' + i.resets + ' times' + (i.err ? ' (' + i.err + ')' : '') : ''); })() : 'not in this engine'),
       '3D viewer: ' + (MODELS.opened ? 'opened ' + MODELS.opened + ' times; the model was turned by hand ' + (MODELS.v ? MODELS.v.turned : 0) + ' times; ' + MODELS.list.length + ' models listed, showing ' + MODELS.list[MODELS.i].title + (MODELS.err ? ' (' + MODELS.err + ')' : '') : 'not used'),
       'Layout: ' + (LAYOUT.wheel ? 'Wheel (rolled ' + (LAYOUT.wh ? LAYOUT.wh.rolls : 0) + ' rows; in front: ' + (LAYOUT.wh ? LAYOUT.wh.front : '') + ')' : LAYOUT.wall ? 'Wall (Continue: ' + (LAYOUT.recent || 'nothing yet') + ')' : 'Rows'),
       'Style: ' + VRE.style.label + (LOG.styles ? ' (changed ' + LOG.styles + ' times this visit)' : ''),
@@ -343,7 +344,9 @@
       if (!MODELS.v) MODELS.v = VRE.viewer({ scene: sh.scene, camera: sh.camera, pointer: sh.pointer });
       const v = MODELS.v, again = () => { const w = wins.get('models'); if (w) w.redraw(); };
       const row = (y, n) => (id, i, label, fn) => ({ id, x: 40 + i * (1130 / n), y, w: 1130 / n - 10, h: 96, label, select() { fn(); again(); } });
-      const B = row(600, 5), VW = row(706, 4), M3 = row(812, 3);
+      const B = row(600, 5), VW = row(706, 4), M3 = row(812, 3), FL = row(918, 4); /* (FL: the wind tunnel's row, 2.74.0) */
+      if (!FLOW.f && VRE.flow) FLOW.f = VRE.flow(v); const fl = FLOW.f; /* (an engine from before 2.74.0 has no flow: the row is then left out) */
+      const CUTS = { front: 'front', top: 'top', side: 'side' }, WIND = ['low', 'medium', 'high'];
       // the models there are: the one built in, then any listed in models/index.json (each fetched only when shown). Model steps through them.
       MODELS.show = async (i) => {
         const L = MODELS.list; if (MODELS.busy || !L.length) return false; i = ((i % L.length) + L.length) % L.length; const e = L[i];
@@ -357,14 +360,16 @@
       // its measures as a line of words: "158 x 92 x 120 mm", and how it is shown ("life size", or "2.4 times life size")
       MODELS.sizeLine = () => { const d = v.size(), t = v.times(), n = (q) => (q >= 100 ? Math.round(q) : Math.round(q * 10) / 10); return n(d[0]) + ' x ' + n(d[1]) + ' x ' + n(d[2]) + ' ' + v.unit; }; /* (wide, high, deep) */
       MODELS.scaleLine = () => { const t = v.times(); return Math.abs(t - 1) < 0.005 ? 'Shown life size' : 'Shown ' + (t >= 1 ? (Math.round(t * 10) / 10) + ' times life size' : 'at 1 to ' + (Math.round(10 / t) / 10)); };
-      const win = wins.open({ id: 'models', title: '3D viewer', w: 1.2, h: 1.03, onGone() { v.close(); }, onClose() { setTimeout(tidy, 0); },
+      const win = wins.open({ id: 'models', title: '3D viewer', w: 1.2, h: fl ? 1.14 : 1.03, /* (taller by the wind tunnel's row) */ onGone() { FLOW.want = false; if (fl) fl.set(false); v.close(); }, onClose() { setTimeout(tidy, 0); },
         draw(x, W) { const p = v.part(), n = v.model.parts.length, many = MODELS.list.length > 1 ? ' (model ' + (MODELS.i + 1) + ' of ' + MODELS.list.length + ')' : '';
-          wins.text(x, W, MODELS.busy ? ['Fetching ' + MODELS.busy + '...'] : MODELS.err ? [MODELS.err] : !v.on ? ['...'] : p ? [(v.sel + 1) + ' of ' + n + ': ' + p.name, MODELS.sizeLine() + (p.spec ? ' · ' + p.spec : ''), p.desc.length > 74 ? p.desc.slice(0, 72).replace(/\s+\S*$/, '') + '...' : p.desc] : [v.model.title + ': ' + n + (n === 1 ? ' part' : ' parts') + many, MODELS.sizeLine(), MODELS.scaleLine(), 'Pinch on the model and turn your head to turn it.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
+          wins.text(x, W, MODELS.busy ? ['Fetching ' + MODELS.busy + '...'] : MODELS.err ? [MODELS.err] : !v.on ? ['...'] : p ? [(v.sel + 1) + ' of ' + n + ': ' + p.name, MODELS.sizeLine() + (p.spec ? ' · ' + p.spec : ''), p.desc.length > 74 ? p.desc.slice(0, 72).replace(/\s+\S*$/, '') + '...' : p.desc] : [v.model.title + ': ' + n + (n === 1 ? ' part' : ' parts') + many, MODELS.sizeLine(), MODELS.scaleLine(), fl && fl.on ? (fl.err ? 'Flow: ' + fl.err + '.' : 'Flow: a picture of this cut, not a measurement.') : 'Pinch on the model and turn your head to turn it.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
         spots: [
           { id: 'pull', x: 40, y: 500, w: 1120, h: 80, label: () => 'Pull apart ' + Math.round(v.t * 100) + '%', value: () => v.t, slide(f) { v.pull(f); } },
           B('asm', 0, 'Join', () => v.pull(0)), B('exp', 1, 'Apart', () => v.pull(1)), B('prev', 2, '◀ Part', () => v.step(-1)), B('next', 3, 'Part ▶', () => v.step(1)),
           B('turn', 4, () => (v.turn ? 'Turning' : 'Still'), () => v.turning()),
           VW('vfront', 0, 'Front', () => v.view('front')), VW('vtop', 1, 'Top', () => v.view('top')), VW('vside', 2, 'Side', () => v.view('side')), VW('vcorner', 3, 'Corner', () => v.view('corner')),
+          ...(fl ? [FL('flow', 0, () => 'Flow: ' + (fl.on ? 'on' : 'off'), () => { FLOW.want = !fl.on; if (fl.set(FLOW.want)) { FLOW.used++; v.view(CUTS[fl.axis]); } }), /* (a cut through the model stood in a wind tunnel; turned square on to the cut so the whole sheet is seen) */
+            FL('fcut', 1, () => 'Cut: ' + fl.axis, () => { fl.cut(); if (fl.on) v.view(CUTS[fl.axis]); }), FL('fslide', 2, () => 'Slice ' + (fl.pos + 1) + ' of 7', () => fl.slide()), FL('fwind', 3, () => 'Wind: ' + WIND[fl.speed], () => fl.wind())] : []),
           M3('mprev', 0, '◀ Model', () => {}), M3('life', 1, () => (v.lifeOn ? 'Life size: on' : 'Life size: off'), () => { if (!v.life()) { MODELS.err = 'Too big to show life size.'; setTimeout(() => { MODELS.err = ''; again(); }, 2500); } }), M3('mnext', 2, 'Model ▶', () => {}),
         ] });
       win.spec.spots.find((x) => x.id === 'mprev').select = () => MODELS.show(MODELS.i - 1); win.spec.spots.find((x) => x.id === 'mnext').select = () => MODELS.show(MODELS.i + 1);
@@ -460,6 +465,8 @@
      as the tracker's (detMin) and Objects still keeps only its own surer ones. */
   const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6, share: THINGS }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
   const TUNING = { last: '', moves: 0 }; /* (the Tuning window: the slider last touched, and how many times one was moved this visit) */
+  /* The wind tunnel in the 3D viewer (2.74.0): a cut through the model with air flowing past it, worked out as you watch. */
+  const FLOW = { f: null, want: false, used: 0 };
   const MODELS = { v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
@@ -542,6 +549,7 @@
         if (VID.on) placeVideo();
         if (paint.on) paint.update();
         if (MODELS.v && MODELS.v.on) MODELS.v.update(now);
+        if (FLOW.f) { if (FLOW.want && !FLOW.f.on && MODELS.v && MODELS.v.on && !MODELS.v.opening && !MODELS.busy) FLOW.f.set(true); /* (another model was fetched while the tunnel was on: it is stood in the tunnel in its turn) */ FLOW.f.update(now); }
         if (BIRDS.b && BIRDS.b.on) { const pv = pass.view, had = !!BIRDS.b.target, t = BIRDS.b.update(now, sh.vid, { across: pv.across, turn: pv.turn, zoom: pv.zoom }); /* (zoom: the camera's picture is enlarged to fill the view, and the box must be enlarged with it) */ if (t && !had) BIRDS.found++; if (now > BIRDS.drawn || !!t !== had) { BIRDS.drawn = now + 500; const w = wins.get('birds'); if (w) w.redraw(); } }
         if (BLOCKS.b && BLOCKS.b.on) { BLOCKS.b.update(now); if (BLOCKS.b.count() !== BLOCKS.n) { BLOCKS.n = BLOCKS.b.count(); const w = wins.get('blocks'); if (w) w.redraw(); } }
         if (lastNow) {
@@ -612,7 +620,7 @@
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, BLOCKS, BIRDS, TUNING, HANDM, get WATER() { return WATER; } };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, BLOCKS, BIRDS, TUNING, HANDM, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

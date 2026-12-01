@@ -173,6 +173,26 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     return { off, on, back, one }; });
   ok('two hands held apart, with Two hands on: both are found and followed, each in its own part of the picture looked at in turn (with it off, as before, only one is); the one on the right is the hand that picks; the drawn hand shows both; the left hand\'s pinch, made and let go, still goes back (closes the window) without the right hand\'s pinch being touched; and one hand alone stays followed while the rest of the picture is searched now and then for the other', apart.off.hands === 1 && apart.on.hands === 2 && apart.on.seen && apart.on.mainRight && apart.on.turns >= 2 && apart.on.founds >= 1 && apart.on.drawn === 2 && apart.back.before === 1 && apart.back.after === 0 && apart.back.backs === 1 && apart.back.mainBefore === false && apart.back.mainDuring === false && apart.one.hands === 1 && apart.one.seen && apart.one.searches >= 2 && apart.one.found >= 6, /* (counts, not rates: a slower machine makes fewer looks in the same time, and GitHub's made 13 where 16 were asked) */ JSON.stringify(apart));
 
+  // the wind tunnel in the 3D viewer: a cut through the model with a fluid worked out round it
+  const flow = await pg.evaluate(async () => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    window.__fake.on = false; K.wins.closeAll(); K.sh.head.test.look(0, 0); await wait(300);
+    K.APPS.models(); for (let k = 0; k < 40 && !(K.MODELS.v && K.MODELS.v.on && !K.MODELS.busy); k++) await wait(100); await wait(600);
+    const w = K.wins.get('models'), spot = (id) => w.spec.spots.find((x) => x.id === id), label = (id) => { const s = spot(id); return typeof s.label === 'function' ? s.label() : s.label; }, f = K.FLOW.f, v = K.MODELS.v;
+    const out = { has: !!f, off: { on: f.on, label: label('flow'), size: v.root.scale.x } };
+    spot('flow').select(); await wait(4500);
+    const P = f.peek(), at = (x, y) => P.ux[y * P.W + x] / P.wind, cols = []; for (let x = 0; x < P.W; x++) { let n = 0; for (let y = 0; y < P.H; y++) n += P.solid[y * P.W + x]; if (n) cols.push(x); }
+    const x1 = cols.length ? cols[cols.length - 1] : 0, rows = []; for (let y = 0; y < P.H; y++) { let n = 0; for (let x = 0; x < P.W; x++) n += P.solid[y * P.W + x]; if (n) rows.push(y); } const ym = rows.length ? rows[rows.length >> 1] : 32;
+    let smokeFar = 0; for (let y = 1; y < P.H - 1; y++) for (let x = 14; x < P.W - 2; x++) smokeFar += P.dye[y * P.W + x]; /* (smoke more than fourteen squares in from the mouth: it has been carried there) */
+    let bad = 0; for (let k = 0; k < P.ux.length; k += 7) if (!isFinite(P.ux[k]) || Math.abs(P.ux[k]) > 0.5) bad++;
+    out.on = Object.assign(f.info(), { label: label('flow'), size: +v.root.scale.x.toFixed(2), sheet: !!(P.sheet && P.sheet.parent === v.inner && P.sheet.visible), free: +at(4, 3).toFixed(2), wake: +at(Math.min(P.W - 2, x1 + 3), ym).toFixed(2), smokeFar: +smokeFar.toFixed(1), bad, view: v.viewNow, cap: !!w });
+    spot('fcut').select(); await wait(700); out.cut = { axis: f.axis, label: label('fcut'), made: f.info().made, view: v.viewNow, solid: f.info().solid };
+    spot('fslide').select(); spot('fwind').select(); await wait(500); out.moved = { pos: f.pos, slide: label('fslide'), wind: label('fwind'), made: f.info().made };
+    spot('flow').select(); await wait(300); out.offAgain = { on: f.on, size: v.root.scale.x, sheets: v.inner.children.filter((c) => c.isMesh && c.geometry && c.geometry.type === 'PlaneGeometry').length };
+    spot('flow').select(); await wait(500); w.close(); await wait(500); out.closed = { on: f.on, viewer: v.on, want: K.FLOW.want };
+    K.sh.head.test.look(0, 0); await wait(200); return out; });
+  ok('the wind tunnel in the 3D viewer: off until its button is pressed; on, a cut through the model stands in a sheet that moves with the model, shown smaller; the wind blows at its own speed far from the model and is held up behind it; smoke let in at the mouth is carried down the tunnel; nothing in the sums has run away; Cut, Slice and Wind each change it and the cut is made again; off, the sheet is gone and the model is its own size; closing the viewer turns it off', flow.has && flow.off.on === false && flow.off.label === 'Flow: off' && flow.off.size === 1 && flow.on.on && flow.on.label === 'Flow: on' && flow.on.size === 0.6 && flow.on.sheet && flow.on.solid > 20 && flow.on.steps >= 1 && flow.on.free > 0.9 && flow.on.free < 1.1 && flow.on.wake < 0.6 && flow.on.smokeFar > 5 && flow.on.bad === 0 && flow.on.resets === 0 && flow.on.view === 'front' && flow.cut.axis === 'top' && flow.cut.label === 'Cut: top' && flow.cut.made === 2 && flow.cut.view === 'top' && flow.moved.pos === 4 && flow.moved.slide === 'Slice 5 of 7' && flow.moved.wind === 'Wind: high' && flow.moved.made === 3 && flow.offAgain.on === false && flow.offAgain.size === 1 && flow.offAgain.sheets === 0 && flow.closed.on === false && flow.closed.viewer === false && flow.closed.want === false, JSON.stringify(flow));
+
   // the wheel: a third layout, rolled by looking
   const whl = await pg.evaluate(async () => {
     const K = window.__home, L = K.LAYOUT, H = K.home, W = L.wh, wait = (ms) => new Promise((r) => setTimeout(r, ms)), deg = 180 / Math.PI;

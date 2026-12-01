@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.73.0, v1 engine 1.20.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.74.0, v1 engine 1.20.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -68,11 +68,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.74.0** (1 Dec 2026): a wind tunnel in the 3D viewer: a cut through the model with air flowing past it, worked out live.
 - **2.73.0** (1 Dec 2026): Sailing, an open-world game on a sea drawn in pen, joins the games.
 - **2.72.0** (1 Dec 2026): in the Notebook scene the boat rocks and drifts and the gulls fly.
 - **2.71.0** (1 Dec 2026): a Notebook scene: stand inside a pen drawing of the sea, a boat, clouds and gulls on a ruled page.
 - **2.70.0** (1 Dec 2026): a Notebook style: ruled pages with punched holes, and signs drawn in pen, gone over twice, with hatched shading.
-- **2.69.0** (1 Dec 2026): a game opened from the home can follow two hands held apart, as the home does.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 
