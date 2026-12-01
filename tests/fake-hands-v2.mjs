@@ -22,7 +22,7 @@ export const HandLandmarker = {
           (f.hs || []).forEach((h, n) => { const size = (h.size || 0.08) / c.s, x = (h.x - c.l) / c.s, y = (h.y - c.t) / c.s; if (size < 0.1 || x < 0.06 || x > 0.94 || y < 0.06 || y > 0.94) return;
             const lm = Array.from({ length: 21 }, (_, i) => ({ x: x + (((i % 5) - 2) * 0.25 + (i === 9 ? -0.5 : 0)) * size * 0, y: y, z: 0 })); /* (laid out below) */
             for (let i = 0; i < 21; i++) { lm[i].x = x + ((i % 5) - 2) * 0.22 * size; lm[i].y = y + (Math.floor(i / 5) - 1) * 0.22 * size; } lm[9].x = x; lm[9].y = y; lm[0].x = x + (n ? -0.3 : 0.3) * size; lm[0].y = y + 0.6 * size;
-            const w = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 })); w[9] = { x: 0, y: -0.09, z: 0 }; w[8] = { x: -0.02, y: -0.16, z: 0 }; w[4] = h.pinch ? { x: -0.022, y: -0.155, z: 0 } : { x: -0.09, y: -0.1, z: 0 };
+            const w = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 })); w[9] = { x: 0, y: -0.09, z: 0 }; w[8] = { x: -0.02, y: -0.16, z: 0 }; { const c = h.pinch ? 1 : Math.max(0, Math.min(1, h.close || 0)); w[4] = { x: -0.09 + 0.068 * c, y: -0.1 - 0.055 * c, z: 0 }; } /* (close: the thumb part of the way to the finger, 0 to 1, so a check can close it over time as a real one does; pinch is all the way) */
             out.landmarks.push(lm); out.worldLandmarks.push(w); out.handednesses.push([{ categoryName: n ? 'Right' : 'Left', score: 0.9 }]); });
           return out;
         }

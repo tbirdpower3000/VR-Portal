@@ -416,6 +416,14 @@
    "look": "Do pinches register more surely, with fewer false picks; after a few minutes, copy the report: the Pinch lines show your open hand, firm pinch, near misses and flickers",
    "since": "2026-12-01",
    "was": "waiting"
+  },
+  {
+   "id": "zombie-siege-1-5-0-the-steady-shot",
+   "thing": "Zombie Siege 1.5.0: the steady shot",
+   "how": "Zombie Siege, hands as guns (on by default); best judged on the Target range",
+   "look": "Do pinch shots land where you were aiming; does a quick sweep still shoot where the gun points; copy the rounds: each has steady (hit, and hitNow: what the plain aim would have hit)",
+   "since": "2026-12-01",
+   "was": "waiting"
   }
  ]
 }

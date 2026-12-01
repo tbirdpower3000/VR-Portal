@@ -1593,3 +1593,11 @@ Decisions:
 - Not changed: Zombie Siege's own copy (games second: it can move to the shared part once the engine is live).
 Not proven by a deliberate break (paused by the owner). Not tried on a phone.
 Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear is half until the report's pinch lines have been read from a phone).
+
+## 1 Dec 2026: the stand-in hand can close part of the way (tests only)
+
+`tests/fake-hands-v2.mjs`, real mode: a hand's `close` (0 to 1) puts the thumb part of the way to the finger, so a
+check can close the fingers over time as a real pinch does, with the hand drifting meanwhile. `pinch` is still all the
+way. Made for Zombie Siege 1.5.0's steady shot, whose check needs the pinch to knock the hand while it closes. Nothing
+that was there changes: a hand with no `close` is as before. No version change: no page or engine changed.
+Grade: 100% (asked 20, safe 20, house 10; the rest does not apply to a test helper).
