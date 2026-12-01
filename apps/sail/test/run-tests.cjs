@@ -61,6 +61,25 @@ const results = []; const ok = (name, pass, got) => { results.push(pass); consol
   await page.click('#leave'); await wait(300); const log = await page.textContent('#log'); await page.click('#go'); await page.waitForFunction(() => window.__sail.S.on); await wait(300);
   const after = await ev(() => ({ x: window.__sail.S.x, z: window.__sail.S.z, got: window.__sail.got.size, charted: window.__sail.charted.size }));
   ok('Exit and set sail again: the boat is where it was left, with its bottles and its chart; the setup page says so', Math.abs(after.x - before.x) < 1 && Math.abs(after.z - before.z) < 1 && after.got === before.got && after.charted === before.charted && /Bottles found: 1\. Islands charted: 1\./.test(log), JSON.stringify([before, after, log]));
+  // (0.2.0) creatures: each kind shown ahead, looked at, counted once as a first sighting, and gone when its show ends
+  const cre = [];
+  await ev(() => { const W = window.__sail; for (let k = 0; k < 400; k++) { const x = 600 + k * 97, z = -900 - k * 61, n = W.nearIsland(x, z); if (!n || n.d > 300) { W.S.x = x; W.S.z = z; break; } } W.S.hdg = 0; W.refresh(); }); /* (out to open water, clear of islands, for a clear view) */
+  await ev(() => { const W = window.__sail; W.S.wild = false; W.seen.clear(); W.crea.splice(0).forEach((c) => c.parts.forEach((m) => m.parent && m.parent.remove(m))); });
+  for (const kind of ['dolphin', 'whale', 'flyingfish', 'turtle', 'serpent', 'jelly']) {
+    const r = await ev((k) => { const W = window.__sail, S = W.S; S.sail = false; S.spd = 0; const d = { dolphin: 12, whale: 100, flyingfish: 12, turtle: 9, serpent: 170, jelly: 7 }[k], bear = k === 'dolphin' ? 35 : k === 'turtle' ? 60 : 0; const a = S.hdg + bear * Math.PI / 180; const at = [S.x + Math.sin(a) * d, S.z - Math.cos(a) * d]; W.head.test.look(-(S.hdg * 57.29578 + bear), -3); const c = W.spawn(k, k === 'dolphin' ? { side: 1 } : k === 'whale' ? { at, breach: false } : { at }); return { n: c.parts.length, dur: c.dur }; }, kind);
+    await wait(kind === 'whale' ? 2000 : 1500);
+    const s2 = await ev((k) => { const W = window.__sail, c = W.crea.find((q) => q.kind === k); return { live: !!c, counted: !!(c && c.counted), seen: W.seen.has(k), note: W.note.visible && /First sighting/.test(W.note.userData.last) }; }, kind);
+    cre.push(kind + ':' + [r.n, s2.live, s2.counted, s2.seen, s2.note].join('/'));
+    await wait(kind === 'whale' ? 9500 : kind === 'serpent' ? 3500 : 0); /* (the whale's flukes, the serpent's coils, for the picture) */
+    await ev((k) => { const W = window.__sail, c = W.crea.find((q) => q.kind === k); if (!c) return; const m = c.parts.find((q) => q.visible !== false) || c.parts[0]; W.head.test.look(-Math.atan2(m.position.x, -m.position.z) * 57.29578, Math.atan2(m.position.y + 0.5, Math.hypot(m.position.x, m.position.z)) * 57.29578); }, kind); await wait(250); /* (look straight at it) */
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'cre-' + kind + '.png') });
+  }
+  ok('(0.2.0) six creatures (dolphins, a whale, flying fish, a turtle, a sea serpent, jellyfish), each in pen: shown, looked at, counted once, each a first sighting', cre.every((c) => /:\d+\/true\/true\/true\/true$/.test(c)), cre.join(' '));
+  await page.waitForFunction(() => window.__sail.crea.length === 0, null, { timeout: 30000 }).catch(() => {});
+  const gone = await ev(() => ({ left: window.__sail.crea.length, meshes: window.__sail.boat.parent.children.filter((m) => m.material && m.material.map && /dolphin|whale|fluke|back|spout|flyingfish|turtle|serpent|jelly|splash/.test(String(m.material.map.image && m.material.map.image.dataset && m.material.map.image.dataset.k || ''))).length, seen: window.__sail.seen.size, tag: window.__sail.tag.userData.last }));
+  ok('(0.2.0) every show ends and takes its drawings away; the deck tag says Seen 6/6', gone.left === 0 && /Seen 6\/6/.test(gone.tag), JSON.stringify(gone));
+  const dl = await ev(async () => { const W = window.__sail, S = W.S; S.sail = false; S.spd = 0; await new Promise((r) => setTimeout(r, 200)); const before = W.crea.filter((c) => c.kind === 'dolphin').length; return before; });
+  ok('(0.2.0) dolphins come only to a boat under way: none while it lies still', dl === 0, dl);
   const sameSea = await ev(() => { const W = window.__sail; return JSON.stringify([W.islandAt(3, -2), W.bottleAt(4, 5)]) === JSON.stringify([W.islandAt(3, -2), W.bottleAt(4, 5)]); });
   ok('the sea is the same every time: islands and bottles come from their square\'s place, nothing random', sameSea);
   ok('no error on the page, start to finish', errors.length === 0, errors.join(' | '));

@@ -67,7 +67,7 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
   $('ver').textContent = 'v' + VERSION;
   const say = (t) => { $('status').textContent = t; };
   // CLAUDE-SAIL: the engine must be there, and new enough to have the pen, the ink sky and the hand-printed letters
@@ -242,8 +242,8 @@
   // ---------- CLAUDE-SAIL: words, hand-printed on paper: the tag on the deck, and a note held up ahead ----------
   const paperSign = (w, h, mw, mh) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; const m = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); m.renderOrder = 40; /* (drawn last of all, over the deck, the mast and the sail) */ m.userData = { c, t, last: '' }; return m; };
   const writeOn = (m, lines, px) => { const key = lines.join('|'); if (m.userData.last === key) return; m.userData.last = key; const c = m.userData.c, x = c.getContext('2d'); x.fillStyle = 'rgb(247,243,232)'; x.fillRect(0, 0, c.width, c.height); x.strokeStyle = 'rgba(110,145,185,0.5)'; x.lineWidth = 2; for (let y = 40; y < c.height - 8; y += 34) { x.beginPath(); x.moveTo(6, y); x.lineTo(c.width - 6, y); x.stroke(); } x.strokeStyle = 'rgba(214,92,86,0.6)'; x.beginPath(); x.moveTo(40, 6); x.lineTo(40, c.height - 6); x.stroke(); x.strokeStyle = INK; x.lineWidth = 3; x.strokeRect(6, 6, c.width - 12, c.height - 12); x.fillStyle = '#23232e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (px || 64) + 'px ' + (VRE.type.hand.loaded ? VRE.type.hand.stack : VRE.type.stack); lines.forEach((l, i) => x.fillText(l, c.width / 2 + 16, (c.height * (i + 0.5)) / lines.length)); m.userData.t.needsUpdate = true; };
-  const tag = paperSign(512, 128, 0.62, 0.155); tag.position.set(0, -0.55, -0.85); tag.rotation.x = -1.0; boat.add(tag); /* (on the deck before you: 4 degrees tall letters, looked down at) */
-  const note = paperSign(1024, 320, 1.7, 0.53); note.position.set(0, 0.3, -3.0); note.visible = false; boat.add(note); /* (held up ahead: letters about 3 degrees tall) */
+  const tag = paperSign(640, 128, 0.78, 0.156); /* (0.2.0: wider, for the sightings) */ tag.position.set(0, -0.55, -0.85); tag.rotation.x = -1.0; boat.add(tag); /* (on the deck before you: 4 degrees tall letters, looked down at) */
+  const note = paperSign(1024, 320, 1.7, 0.53); note.position.set(0, 0.78, -3.0); note.rotation.x = 0.25; /* (0.2.0: held up above the horizon, so a note never hides what it is about: a creature, a bottle, an island) */ note.visible = false; boat.add(note); /* (held up ahead: letters about 3 degrees tall) */
   const showNote = (lines, ms, now) => { writeOn(note, lines, 84); note.visible = true; S.noteUntil = now + (ms || 4000); };
 
   // ---------- CLAUDE-SAIL: what is near: islands, bottles and their gulls, made as they come into reach ----------
@@ -266,6 +266,80 @@
   const sound = VRE.sound(camera), snd = sound.snd;
   const tone = (type, f0, f1, dur, gain, delay) => { if (!snd.on || !sound.ac) return; try { sound.sndInit(); sound.tone(type, f0, f1, dur, gain, 0, delay); } catch (e) {} };
   const chime = () => { tone('sine', 660, 660, 0.25, 0.07); tone('sine', 880, 880, 0.35, 0.06, 0.12); tone('sine', 1320, 1320, 0.5, 0.04, 0.24); };
+
+  // ---------- CLAUDE-SAIL (0.2.0): creatures, drawn in pen ----------
+  // The owner: "add more creatures ... use web searches for inspiration". From what sailors see: dolphins come to ride
+  // a moving boat's bow wave, for play; whales blow, show their backs, lift their flukes and sink, and now and then
+  // leap clear; flying fish break from the bow and glide away; a turtle puts its head up for a breath. And from the
+  // old sea charts (Olaus Magnus's Carta Marina, 1539, whose sea monsters are mostly whales and one great serpent): a
+  // serpent's coils, far off and seldom. Each is a pen drawing of our own, turned to face you; what goes under the
+  // water is hidden by the water itself. Comfort: nothing comes at your face or flashes; the large ones stay far off,
+  // the near ones to the side; all of them move at a stately pace. Look at one while it is showing and it is counted:
+  // a new kind is a first sighting.
+  const KINDS_SEEN = ['dolphin', 'whale', 'flyingfish', 'turtle', 'serpent', 'jelly'];
+  const NAMES_SEEN = { dolphin: 'Dolphins', whale: 'A whale', flyingfish: 'Flying fish', turtle: 'A sea turtle', serpent: 'A sea serpent', jelly: 'Jellyfish' };
+  const seen = new Set(store.get('sailSeen', []));
+  const CRE_TEX = {
+    dolphin: () => pic(256, 128, (x, p) => { const body = [[20, 70], [60, 52], [120, 44], [175, 48], [214, 60], [236, 66], [214, 72], [175, 82], [120, 86], [60, 82], [36, 76]]; shape(x, p, body, 4, true); p.lineWidth = 3.5; p.beginPath(); p.moveTo(110, 46); p.quadraticCurveTo(122, 22, 140, 16); p.quadraticCurveTo(134, 34, 142, 46); p.stroke(); p.beginPath(); p.moveTo(22, 70); p.lineTo(6, 52); p.moveTo(22, 72); p.lineTo(4, 88); p.stroke(); p.beginPath(); p.moveTo(130, 82); p.lineTo(118, 100); p.stroke(); x.fillStyle = INK; x.beginPath(); x.arc(204, 60, 3, 0, 7); x.fill(); p.lineWidth = 2; p.strokeStyle = 'rgba(38,38,48,0.6)'; for (let i = 0; i < 9; i++) { p.beginPath(); p.moveTo(70 + i * 13, 50); p.lineTo(64 + i * 13, 62); p.stroke(); } }, 'dolphin'),
+    fluke: () => pic(256, 160, (x, p) => { shape(x, p, [[128, 150], [126, 100], [110, 70], [60, 40], [20, 36], [40, 52], [96, 74], [118, 98], [128, 104], [138, 98], [160, 74], [216, 52], [236, 36], [196, 40], [146, 70], [130, 100]], 4.5, true); x.fillStyle = INK; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(40 + i * 22, 60 + (i % 3) * 18, 2.2, 0, 7); x.fill(); } p.lineWidth = 2.5; p.strokeStyle = 'rgba(38,38,48,0.6)'; for (let i = 0; i < 6; i++) { p.beginPath(); p.moveTo(70 + i * 22, 52 + Math.abs(i - 2.5) * 4); p.lineTo(80 + i * 22, 64 + Math.abs(i - 2.5) * 4); p.stroke(); } }, 'fluke'),
+    back: () => pic(512, 128, (x, p) => { shape(x, p, [[20, 120], [90, 70], [200, 44], [300, 40], [360, 46], [372, 30], [392, 48], [470, 80], [500, 120]], 5, true); p.lineWidth = 2.5; p.strokeStyle = 'rgba(38,38,48,0.55)'; for (let i = 0; i < 14; i++) { p.beginPath(); p.moveTo(80 + i * 28, 80 - Math.sin(i / 4) * 10); p.lineTo(72 + i * 28, 104); p.stroke(); } }, 'back'),
+    spout: () => pic(128, 256, (x, p) => { p.lineWidth = 3; [[-0.5, 0.9], [-0.25, 1], [0, 1], [0.25, 1], [0.5, 0.9]].forEach((k) => { for (let s2 = 0; s2 < 6; s2++) { const t0 = s2 / 6, t1 = t0 + 0.09; p.beginPath(); p.moveTo(64 + k[0] * 120 * t0 * t0, 250 - 230 * k[1] * t0); p.lineTo(64 + k[0] * 120 * t1 * t1, 250 - 230 * k[1] * t1); p.stroke(); } }); x.fillStyle = INK; for (let i = 0; i < 12; i++) { const a = -1.9 + i * 0.32; x.beginPath(); x.arc(64 + Math.cos(a) * 52, 40 + Math.sin(a) * 30, 2.2, 0, 7); x.fill(); } }, 'spout'),
+    leap: () => pic(512, 200, (x, p) => { shape(x, p, [[30, 110], [80, 70], [180, 50], [300, 52], [400, 70], [470, 96], [490, 110], [460, 128], [380, 150], [260, 160], [140, 150], [60, 132]], 5, true); p.lineWidth = 4; p.beginPath(); p.moveTo(30, 110); p.lineTo(4, 80); p.moveTo(30, 112); p.lineTo(6, 146); p.stroke(); p.beginPath(); p.moveTo(300, 150); p.quadraticCurveTo(320, 192, 268, 196); p.stroke(); p.lineWidth = 2.5; p.strokeStyle = 'rgba(38,38,48,0.6)'; for (let i = 0; i < 11; i++) { p.beginPath(); p.moveTo(150 + i * 26, 132); p.lineTo(160 + i * 26, 156); p.stroke(); } x.fillStyle = INK; x.beginPath(); x.arc(450, 100, 3.5, 0, 7); x.fill(); }, 'leap'),
+    flyingfish: () => pic(128, 64, (x, p) => { shape(x, p, [[12, 34], [40, 28], [92, 28], [118, 32], [92, 38], [40, 40]], 3, true); p.lineWidth = 3; p.beginPath(); p.moveTo(60, 30); p.lineTo(40, 6); p.lineTo(84, 26); p.stroke(); p.beginPath(); p.moveTo(60, 38); p.lineTo(46, 58); p.lineTo(82, 40); p.stroke(); p.beginPath(); p.moveTo(14, 34); p.lineTo(2, 24); p.moveTo(14, 36); p.lineTo(2, 46); p.stroke(); }, 'flyingfish'),
+    turtle: () => pic(256, 128, (x, p) => { shape(x, p, [[40, 120], [60, 70], [110, 48], [160, 50], [200, 76], [214, 120]], 4.5, true); p.lineWidth = 3; [[90, 64, 108, 110], [128, 52, 128, 112], [168, 62, 150, 112]].forEach((k) => { p.beginPath(); p.moveTo(k[0], k[1]); p.lineTo(k[2], k[3]); p.stroke(); }); p.lineWidth = 4; p.beginPath(); p.moveTo(206, 90); p.quadraticCurveTo(230, 70, 244, 74); p.quadraticCurveTo(252, 86, 236, 96); p.quadraticCurveTo(220, 100, 210, 104); p.stroke(); x.fillStyle = INK; x.beginPath(); x.arc(240, 80, 2.6, 0, 7); x.fill(); }, 'turtle'),
+    serpent: () => pic(512, 192, (x, p) => { p.strokeStyle = INK; p.lineWidth = 5; [[60, 120], [200, 140], [340, 130]].forEach((k, i) => { const w = k[1] / 2; x.fillStyle = PAPER; x.beginPath(); x.moveTo(k[0], 186); x.quadraticCurveTo(k[0] + w, 186 - k[1] * (0.9 - i * 0.1), k[0] + k[1], 186); x.fill(); p.beginPath(); p.moveTo(k[0], 186); p.quadraticCurveTo(k[0] + w, 186 - k[1] * (0.9 - i * 0.1), k[0] + k[1], 186); p.stroke(); p.lineWidth = 2.4; for (let s2 = 1; s2 < 7; s2++) { const t = s2 / 7, xx = k[0] + k[1] * t, yy = 186 - 2 * k[1] * (0.9 - i * 0.1) * t * (1 - t) * 0.95; p.beginPath(); p.arc(xx, yy + 10, 7, 3.4, 6.0); p.stroke(); } p.lineWidth = 5; }); /* (three coils, scaled, as on the old charts) */
+      shape(x, p, [[470, 186], [478, 110], [492, 78], [506, 70], [508, 90], [496, 96], [488, 120], [486, 186]], 4.5, true); p.lineWidth = 3; for (let i = 0; i < 5; i++) { p.beginPath(); p.moveTo(470 - i * 4, 100 + i * 10); p.lineTo(452 - i * 4, 92 + i * 10); p.stroke(); } x.fillStyle = INK; x.beginPath(); x.arc(500, 80, 2.6, 0, 7); x.fill(); }, 'serpent'),
+    jelly: () => pic(128, 160, (x, p) => { shape(x, p, [[20, 60], [30, 30], [64, 14], [98, 30], [108, 60], [64, 54]], 3.5, true); p.lineWidth = 2.4; p.strokeStyle = 'rgba(38,38,48,0.7)'; for (let i = 0; i < 6; i++) { const x0 = 30 + i * 14; p.beginPath(); p.moveTo(x0, 58); p.quadraticCurveTo(x0 + 10 * Math.sin(i), 100, x0 - 4, 150); p.stroke(); } }, 'jelly'),
+    splash: () => pic(128, 96, (x, p) => { p.lineWidth = 3; [[-1, 0.7], [-0.5, 1], [0, 1.1], [0.5, 1], [1, 0.7]].forEach((k) => { p.beginPath(); p.moveTo(64 + k[0] * 10, 92); p.quadraticCurveTo(64 + k[0] * 30, 92 - 60 * k[1], 64 + k[0] * 48, 92 - 40 * k[1]); p.stroke(); }); x.fillStyle = INK; for (let i = 0; i < 10; i++) { x.beginPath(); x.arc(64 + (i - 4.5) * 11, 30 + (i % 3) * 12, 2.2, 0, 7); x.fill(); } }, 'splash'),
+  };
+  const creTex = {}; const ctex = (k) => creTex[k] || (creTex[k] = CRE_TEX[k]());
+  const creMat = {}; const cmat = (k) => creMat[k] || (creMat[k] = new THREE.MeshBasicMaterial({ map: ctex(k), transparent: true, depthWrite: false }));
+  const sprite = (k, w, h, foot) => { const g = new THREE.PlaneGeometry(w, h); if (foot != null) g.translate(0, foot * h - h / 2, 0); /* (foot: where on the drawing, from its top (0) to its foot (1), it sits at the place given) */ const m = new THREE.Mesh(g, cmat(k)); m.renderOrder = 3; m.frustumCulled = false; scene.add(m); return m; };
+  const crea = []; /* (the shows going on: each { kind, at: world x and z, t0, dur, parts, step(t) }) */
+  const dirOf = (yawDeg) => [Math.sin((yawDeg * Math.PI) / 180), -Math.cos((yawDeg * Math.PI) / 180)];
+  const face = (m, wx, y, wz, flip, tilt) => { const dx = wx - S.x, dz = wz - S.z; m.position.set(dx, y, dz); m.rotation.set(0, Math.atan2(-dx, -dz), 0); m.rotateZ(tilt || 0); m.scale.x = flip ? -1 : 1; };
+  const WATER = -EYE, rnd = (a, b) => a + Math.random() * (b - a);
+  // where to put a show: at a bearing from the bow (degrees, + to the right), so many metres off
+  const spot = (bearing, dist) => { const d = dirOf(S.hdg * 57.29578 + bearing); return [S.x + d[0] * dist, S.z + d[1] * dist]; };
+  const SHOWS = {
+    dolphin(o) { const side = o.side || (Math.random() < 0.5 ? -1 : 1), n = 3, parts = []; for (let i = 0; i < n; i++) parts.push({ m: sprite('dolphin', 2.6, 1.3, 0.5), ph: i * 0.7, off: 2.6 + i * 1.1, ahead: 5 + i * 1.6 }); /* (riding the bow wave: ahead of the boat and just to one side, where you see them leap) */
+      return { dur: 20, parts: parts.map((q) => q.m), step(t, c) { parts.forEach((q) => { const per = 2.2, u = ((t + q.ph) % per) / per, arc = Math.sin(u * Math.PI), out = Math.min(1, t / 2) * Math.min(1, (c.dur - t) / 2); const d = dirOf(S.hdg * 57.29578), sx = -d[1] * side, sz = d[0] * side; const along = q.ahead + (u - 0.5) * 3.2 - (1 - out) * 6; const wx = S.x + d[0] * along + sx * (q.off + (1 - out) * 6), wz = S.z + d[1] * along + sz * (q.off + (1 - out) * 6); face(q.m, wx, WATER + arc * 0.9 - 0.25, wz, side < 0, (0.5 - u) * 1.2 * (side < 0 ? -1 : 1)); }); } }; }, /* (alongside the bow, keeping pace, each leaping in its own time; they come in from the side and go away to it) */
+    whale(o) { const at = o.at || spot(rnd(-50, 50), rnd(70, 120)), breach = o.breach != null ? o.breach : Math.random() < 0.25; const flip = Math.random() < 0.5;
+      if (breach) { const body = sprite('leap', 34, 13.3, 0.5), spl = sprite('splash', 20, 15, 1); /* (drawn large, as the old charts drew them: at that distance a real one is a speck) */ spl.visible = false; return { at, dur: 9, parts: [body, spl], step(t) { const u = Math.min(1, t / 3.2), y = WATER + Math.sin(u * Math.PI) * 12 - 6.5; face(body, at[0], y, at[1], flip, (0.6 - u) * 1.3 * (flip ? -1 : 1)); spl.visible = t > 2.6 && t < 6; face(spl, at[0], WATER, at[1], false, 0); spl.scale.y = Math.max(0.01, 1 - Math.abs(t - 3.6) / 2.4); } }; }
+      const spout = sprite('spout', 6, 12, 1), back = sprite('back', 26, 6.5, 1), fluke = sprite('fluke', 12, 7.5, 1);
+      return { at, dur: 16, parts: [spout, back, fluke], step(t) { const sp = (t > 0.5 && t < 2.5) || (t > 4 && t < 6); spout.visible = sp; face(spout, at[0], WATER + 0.2, at[1], false, 0); spout.scale.y = sp ? Math.min(1, ((t > 4 ? t - 4 : t - 0.5)) * 2) : 0.01;
+        const bt = (t - 3) / 6, bu = Math.max(0, Math.min(1, bt)); face(back, at[0], WATER - 6.5 + Math.sin(bu * Math.PI) * 2.2, at[1], flip, 0); back.visible = bt > 0 && bt < 1;
+        const ft = (t - 9.5) / 5, fu = Math.max(0, Math.min(1, ft)); face(fluke, at[0] + 6, WATER - 7.5 + Math.sin(fu * Math.PI) * 6.6, at[1], flip, 0); fluke.visible = ft > 0 && ft < 1; } }; }, /* (blows twice, rolls its back, lifts its flukes and sinks) */
+    flyingfish(o) { const base = o.at || spot(rnd(-35, 35), rnd(10, 16)), dir = S.hdg * 57.29578 + rnd(-40, 40), d = dirOf(dir), parts = []; for (let i = 0; i < 4; i++) parts.push({ m: sprite('flyingfish', 0.9, 0.45, 0.5), dx: rnd(-2, 2), dz: rnd(-2, 2), lag: i * 0.25 });
+      const right = Math.sin(((dir - S.hdg * 57.29578) * Math.PI) / 180) > 0; /* (seen from the side, facing the way they glide) */
+      return { at: base, dur: 4.5, parts: parts.map((q) => q.m), step(t) { parts.forEach((q) => { const u = Math.max(0, Math.min(1, (t - q.lag) / 3.2)), along = u * 32, wx = base[0] + q.dx + d[0] * along, wz = base[1] + q.dz + d[1] * along; face(q.m, wx, WATER + Math.sin(u * Math.PI) * 0.7 + 0.05, wz, !right, 0); q.m.visible = u > 0 && u < 1; }); } }; }, /* (a little school breaks from the water and glides away) */
+    turtle(o) { const at = o.at || spot(rnd(50, 80) * (Math.random() < 0.5 ? -1 : 1), rnd(7, 12)), m = sprite('turtle', 1.4, 0.7, 0.85), flip = Math.random() < 0.5;
+      return { at, dur: 7, parts: [m], step(t) { const u = Math.min(1, t / 1.5) * Math.min(1, (7 - t) / 1.5); face(m, at[0], WATER - 0.55 + u * 0.5 + 0.03 * Math.sin(t * 2), at[1], flip, 0.08 * Math.sin(t * 1.3)); } }; }, /* (its head up for a breath, beside the boat, and down again) */
+    serpent(o) { const at = o.at || spot(rnd(-50, 50), rnd(140, 200)), m = sprite('serpent', 56, 21, 1), flip = Math.random() < 0.5;
+      return { at, dur: 14, parts: [m], step(t, c) { const u = Math.min(1, t / 3) * Math.min(1, (c.dur - t) / 3), d = dirOf(S.hdg * 57.29578 + 90), drift = (t - 7) * 1.6 * (flip ? -1 : 1); face(m, at[0] + d[0] * drift, WATER - 21 + u * 21, at[1] + d[1] * drift, flip, 0); } }; }, /* (coils far off, as on the old charts; seldom) */
+    jelly(o) { const parts = []; for (let i = 0; i < 4; i++) { const at = spot(rnd(-70, 70), rnd(5, 11)); parts.push({ m: sprite('jelly', 0.7, 0.875, 0.5), at, ph: rnd(0, 6) }); }
+      return { dur: 12, parts: parts.map((q) => q.m), step(t, c) { const u = Math.min(1, t / 2) * Math.min(1, (c.dur - t) / 2); parts.forEach((q) => face(q.m, q.at[0], WATER - 0.65 + u * 0.45 + 0.06 * Math.sin(t * 1.6 + q.ph), q.at[1], false, 0)); } }; }, /* (bells just under the surface, near the boat, in calm moments) */
+  };
+  const NEXT = { dolphin: [35, 80], whale: [55, 110], flyingfish: [25, 55], turtle: [45, 90], serpent: [200, 320], jelly: [40, 80] }; /* (seconds between one show of a kind and the next) */
+  const due = {}; const plan = (k, t) => { due[k] = t + rnd(NEXT[k][0], NEXT[k][1]); };
+  function spawn(kind, o, t) { const make = SHOWS[kind]; if (!make) return null; const c = make(o || {}); c.kind = kind; c.t0 = t != null ? t : S.t; crea.push(c); c.step(0, c); return c; }
+  const look = new THREE.Vector3(), toward = new THREE.Vector3();
+  function creatures(t, now) {
+    KINDS_SEEN.forEach((k) => { if (due[k] == null) plan(k, t - NEXT[k][0] * 0.6); });
+    if (S.wild === false) KINDS_SEEN.forEach((k) => { due[k] = t + 1e6; }); /* (for the checks: no shows but those asked for) */
+    if (!crea.some((c) => c.kind === 'dolphin') && t > due.dolphin && S.spd > 1.8) { spawn('dolphin', {}, t); plan('dolphin', t); } /* (they come to a boat that is moving) */
+    if (t > due.whale) { spawn('whale', {}, t); plan('whale', t); }
+    if (t > due.flyingfish && S.spd > 1.5) { spawn('flyingfish', {}, t); plan('flyingfish', t); }
+    if (t > due.turtle) { spawn('turtle', {}, t); plan('turtle', t); }
+    if (t > due.serpent) { spawn('serpent', {}, t); plan('serpent', t); }
+    if (t > due.jelly && S.spd < 1.2) { spawn('jelly', {}, t); plan('jelly', t); } /* (seen when the boat is slow or still) */
+    camera.getWorldDirection(look);
+    for (let i = crea.length - 1; i >= 0; i--) { const c = crea[i], u = t - c.t0;
+      if (u > c.dur) { c.parts.forEach((m) => { scene.remove(m); m.geometry.dispose(); }); crea.splice(i, 1); continue; } /* (the drawings are kept for the next show; each one's shape is let go) */
+      c.step(u, c);
+      if (!c.counted) { if (c.parts.some((m) => m.visible !== false && look.angleTo(toward.copy(m.position).normalize()) < 0.55)) { /* (any part of it in sight counts: a pod, a school, a bloom) */ c.counted = true; S.sightings = (S.sightings || 0) + 1; if (!seen.has(c.kind)) { seen.add(c.kind); store.set('sailSeen', Array.from(seen)); chime(); showNote(['First sighting:', NAMES_SEEN[c.kind]], 4000, now); } } } /* (looked at, within about 30 degrees, while it shows) */
+    }
+  }
 
   // ---------- CLAUDE-SAIL: the head, the view, the viewer's button ----------
   const head = VRE.head({ camera, el: renderer.domElement, onTurn: () => resize(), onTap: () => press() });
@@ -320,8 +394,9 @@
         e.gulls.forEach((g, i) => { const a = S.t * 0.5 + (i * 2 * Math.PI) / 3, r = 5 + i; g.position.set(dx + Math.cos(a) * r, -EYE + 9 + i * 1.5 + Math.sin(S.t + i) * 0.5, dz + Math.sin(a) * r); g.lookAt(0, g.position.y, 0); const f = Math.sin(S.t * 7 + i * 2) > 0 && Math.sin(S.t * 0.6 + i) > 0 ? 1 : 0; if (g.material.map !== gullTex[f]) { g.material.map = gullTex[f]; g.material.needsUpdate = true; } fade(g, d, 520); });
         if (d < PICK) { got.add(o.key); drop(k); chime(); showNote(['A note in a bottle:', o.note], 5000, now); save(); } }
     });
+    creatures(S.t, now);
     if (note.visible && now > S.noteUntil) note.visible = false;
-    writeOn(tag, ['Bottles ' + got.size + '    Islands ' + charted.size], 58);
+    writeOn(tag, ['Bottles ' + got.size + '   Islands ' + charted.size + '   Seen ' + seen.size + '/6'], 46);
     if (now - kept > 5000) { kept = now; save(); }
     VRE.eyes({ renderer, scene, camera, stereo, lens, lensRender, both: STEREO }, S.w, S.h);
   }
@@ -337,7 +412,7 @@
     await VRE.type.ready;
     const b = store.get('sailBoat', null);
     if (b && isFinite(b.x) && isFinite(b.z)) { S.x = b.x; S.z = b.z; S.hdg = b.hdg || 0; S.dist = b.dist || 0; } else { S.x = 0; S.z = 0; S.hdg = 0; S.dist = 0; }
-    S.spd = 0; S.turn = 0; S.sail = true; S.t = 0; S.hinted = {};
+    S.spd = 0; S.turn = 0; S.sail = true; S.t = 0; S.hinted = {}; crea.splice(0).forEach((c) => c.parts.forEach((m) => scene.remove(m))); KINDS_SEEN.forEach((k) => { due[k] = null; });
     $('setup').hidden = true; $('vr').hidden = false; $('mid').hidden = !STEREO;
     S.on = true; resize();
     try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
@@ -352,8 +427,8 @@
     try { if (wake) wake.release(); } catch (e) {}
     wake = null; drawLog();
   }
-  function drawLog() { const b = store.get('sailBoat', null); $('log').textContent = b ? 'Sailed ' + (b.dist >= 1000 ? (b.dist / 1000).toFixed(1) + ' km' : (b.dist || 0) + ' m') + '. Bottles found: ' + got.size + '. Islands charted: ' + charted.size + '.' : 'Not yet sailed.'; }
-  $('fresh').onclick = () => { if (!confirm('Start again from the harbour? Your bottles and chart are forgotten.')) return; got.clear(); charted.clear(); store.set('sailBottles', []); store.set('sailCharted', []); store.set('sailBoat', null); live.forEach((e, k) => drop(k)); drawLog(); };
+  function drawLog() { const b = store.get('sailBoat', null); $('log').textContent = b ? 'Sailed ' + (b.dist >= 1000 ? (b.dist / 1000).toFixed(1) + ' km' : (b.dist || 0) + ' m') + '. Bottles found: ' + got.size + '. Islands charted: ' + charted.size + '. Creatures seen: ' + seen.size + ' of 6.' : 'Not yet sailed.'; }
+  $('fresh').onclick = () => { if (!confirm('Start again from the harbour? Your bottles and chart are forgotten.')) return; got.clear(); charted.clear(); seen.clear(); store.set('sailSeen', []); store.set('sailBottles', []); store.set('sailCharted', []); store.set('sailBoat', null); live.forEach((e, k) => drop(k)); drawLog(); };
   $('sound').checked = store.get('sailSound', true) !== false;
   $('go').onclick = start;
   VRE.homeStart(start);
@@ -361,7 +436,7 @@
   $('turnExit').onclick = stop;
   addEventListener('resize', resize);
   drawLog();
-  window.__sail = { S, head, live, got, charted, islandAt, bottleAt, nearIsland, refresh, polar, sea, sky, boat, note, tag, VERSION }; /* (for the checks) */
+  window.__sail = { S, head, live, got, charted, seen, crea, spawn,  islandAt, bottleAt, nearIsland, refresh, polar, sea, sky, boat, note, tag, VERSION }; /* (for the checks) */
 })();
 </script>
 </body>

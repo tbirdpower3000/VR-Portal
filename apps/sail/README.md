@@ -12,6 +12,10 @@ it opens from the home's Sailing tile, or on its own at `apps/sail/`.
 - **The viewer's button** lowers and raises the sail.
 - **Bottles:** a gull circling low over the water marks one. Sail up to it to read the note inside.
 - **Islands:** sail near one to put it on your chart.
+- **Creatures:** dolphins come to ride the bow of a boat under way; a whale blows, shows its back and lifts its
+  flukes, or leaps clear far off; flying fish glide away from the bow; a turtle comes up for a breath; jellyfish drift
+  near a boat at rest; and, seldom, a sea serpent's coils, after the sea monsters of the old charts. Look at one to
+  count the sighting.
 
 The sea is the same every time, and the boat is where you left it. Nothing is sent anywhere: the voyage is kept in
 this browser only.
@@ -32,5 +36,6 @@ Run in a desktop browser with a stand-in head; not a phone test.
 
 ## Versions
 
+- **0.2.0** (1 Dec 2026): six creatures in pen, with sightings counted; notes held up above the horizon.
 - **0.1.0** (1 Dec 2026): the first sailing: steering by looking, wind and sail, bottles with notes, islands to chart,
   the voyage kept.

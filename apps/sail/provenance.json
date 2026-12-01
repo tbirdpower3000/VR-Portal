@@ -1,7 +1,7 @@
 {
   "schema": "vr-portal-provenance/1",
   "app": "sail",
-  "version": "v0.1.0",
+  "version": "v0.2.0",
   "author": "Claude",
   "tag": "CLAUDE-SAIL",
   "created": "2026-12-01",
@@ -13,15 +13,15 @@
   "files": [
     {
       "path": "README.md",
-      "sha256": "d3d2cd78b14fd3e92780ede90a98b7ba54347d7d8597d59cd46cf27de858b70d"
+      "sha256": "5df7bcc320f50a4cff93f18fc1754d5cdca30038b1a9d8f14e89543cc8a92e7f"
     },
     {
       "path": "index.html",
-      "sha256": "cd81475a0df86ecae1761cb111c5771c7efe8d530856cde7f050955dc1146939"
+      "sha256": "5a1c29e345ea63e20f3b20caedf898960f7d2010f965258abcb1591e2303d4e9"
     },
     {
       "path": "test/run-tests.cjs",
-      "sha256": "47791fdb03911e17628f4d7997d601e73a229e37364fa79929055c491fc9c727"
+      "sha256": "c6e96eecafd531310d46fb3a96934cbbf9b55fce6d736ceb066486e4fccba51d"
     }
   ],
   "tests": {
@@ -37,7 +37,7 @@
     }
   ],
   "qc": {
-    "status": "game checks 10/10 in a desktop browser, 2026-12-01",
+    "status": "game checks 13/13 in a desktop browser, 2026-12-01",
     "phone": "UNKNOWN"
   }
 }

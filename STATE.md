@@ -78,6 +78,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Quick pinch (2.84.0) | Settings > Tuning > Quick pinch: on (works in Zombie Siege too) | Do quick pinches count that used to be missed, especially with two hands apart; any shots or picks you did not mean | 2026-12-01 | waiting |  |
 | Thumb clue for left and right (2.85.0) | Settings > Show my hand (the drawn hand uses it); hold out each hand, and both, and cross them | Does each drawn hand keep its own colour more often; copy the report: the Drawn hand line's thumb share should be above 0.5 | 2026-12-01 | waiting |  |
 | Heating run in the 3D viewer (2.86.0) | 3D viewer > Model until an 'HVAC detailed' one > Heating run (between the Model buttons): Heat, Time, Air | Can the coloured slice and moving points be read through the lenses; is it smooth while Time plays (the report's Simulation line); does the warm air at the ceiling make sense | 2026-12-01 | waiting |  |
+| Sailing 0.2.0: creatures | Sailing, sail a while (dolphins come when under way; jellyfish when still) | Are they easy to spot; is anything startling; does the first-sighting note help | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -161,3 +162,4 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 2.86.0: heating run in the 3D viewer (VRE.sim, part 35): temperature slice, moving air, time, for the four detailed HVAC models
 - 2026-12-01: 1 Dec: phone report (engine 2.80.0, 113 s, Sky scene, Zombie Siege 66 s hand found 64%, two hands in view 23%): owner asked why the graphics chip was not used; it is (the line counted only camera-picture uploads, skipped under Sky). Report line reworded, 2.87.0.
 
+- 2026-12-01: Sailing 0.2.0: six pen-drawn creatures (dolphins, whale, flying fish, turtle, jellyfish, sea serpent), sightings counted
