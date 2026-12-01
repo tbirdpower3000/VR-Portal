@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.70.0, v1 engine 1.20.0. Sixteen tiles: six games, six tools, four of the home's own.
+- Home and v2 engine 2.71.0, v1 engine 1.20.0. Sixteen tiles: six games, six tools, four of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -55,6 +55,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Water burst on opening (2.67.0) | Style: Water, then open any tile | Does the water fill the window's space and drain smoothly; pleasant or too much; any stutter | 2026-12-01 | waiting |  |
 | Hand-printed words in Paper (2.68.0) | Settings > Style until Paper | Can the names and the window words be read as easily as before | 2026-12-01 | waiting |  |
 | Notebook style (2.70.0) | Settings > Style until Notebook | Does it look like your own drawing; are the pen signs clear enough at a glance; do the holes show the room | 2026-12-01 | waiting |  |
+| Notebook scene (2.71.0) | Surroundings > Scene until Notebook, dial to Sky | Does it feel like standing in your drawing; are the lines sharp; any stutter or slow start | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -112,3 +113,4 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 1 Dec: owner: two hands does not work with both in view in Zombie Siege. Cause: the game's Both hands looked only round the first hand. 2.69.0 lends lookApart to a game; Zombie Siege 1.3.1 uses it (old code reproduced as one gun with a stand-in that behaves like the real finder)
 
 - 2026-12-01: 2.70.0: Notebook style from the owner's notebook drawings (ruled page, holes, pen gone over twice, hatching; VRE.pen)
+- 2026-12-01: 2.71.0: Notebook scene (30-inkworld.js): the owner's drawing to stand in, in pen on a ruled page all round

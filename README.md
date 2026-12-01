@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.70.0, v1 engine 1.20.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.71.0, v1 engine 1.20.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -67,11 +67,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.71.0** (1 Dec 2026): a Notebook scene: stand inside a pen drawing of the sea, a boat, clouds and gulls on a ruled page.
 - **2.70.0** (1 Dec 2026): a Notebook style: ruled pages with punched holes, and signs drawn in pen, gone over twice, with hatched shading.
 - **2.69.0** (1 Dec 2026): a game opened from the home can follow two hands held apart, as the home does.
 - **2.68.0** (1 Dec 2026): the Paper style's words are hand-printed.
 - **2.67.0** (1 Dec 2026): in Water, a tile's water bursts out and fills the space the next window opens into; a game's card shows its badge.
-- **2.66.0** (30 Nov 2026): a Water style: each sign in a sealed glass vial of water that sloshes as you turn and ripples when aimed at.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 
