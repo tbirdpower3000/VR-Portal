@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.77.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.78.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -110,6 +110,7 @@
       'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
       'Blocks: ' + (BLOCKS.opened ? 'opened ' + BLOCKS.opened + ' times; ' + BLOCKS.b.placed + ' placed, ' + BLOCKS.b.removed + ' removed, ' + BLOCKS.b.undone + ' undone; ' + BLOCKS.b.count() + ' on the table' : 'not used'),
       TRYOUT.t ? TRYOUT.t.line() : 'Try-out: not opened',
+      'Workbench: ' + (BENCH.on ? 'on' : 'off') + '; parts picked from the list ' + BENCH.picks + ' times; dimensions on the model ' + (BENCH.dims ? 'on' : 'off') + ', switched ' + BENCH.toggles + ' times' + (BENCH.d && BENCH.d.now ? '; measuring ' + BENCH.d.now.what + ': ' + BENCH.d.now.words.join(' x ') : ''),
       'Site: layers changed ' + SITE.layers + ' times, air shown ' + SITE.airs + ' times' + (SITE.s && SITE.s.now ? '; layer shown: ' + SITE.s.now : ''),
       'Flow: ' + (FLOW.f ? (() => { const i = FLOW.f.info(); return 'turned on ' + FLOW.used + ' times' + (i.made ? '; last: cut ' + i.axis + ', slice ' + (i.pos + 1) + ' of 7, wind ' + ['low', 'medium', 'high'][i.speed] + ', ' + i.solid + ' squares solid of ' + i.grid + ', ' + i.steps + ' steps a picture taking ' + i.ms + ' ms, begun again ' + i.resets + ' times' + (i.err ? ' (' + i.err + ')' : '') : ''); })() : 'not in this engine'),
       '3D viewer: ' + (MODELS.opened ? 'opened ' + MODELS.opened + ' times; the model was turned by hand ' + (MODELS.v ? MODELS.v.turned : 0) + ' times; ' + MODELS.list.length + ' models listed, showing ' + MODELS.list[MODELS.i].title + (MODELS.err ? ' (' + MODELS.err + ')' : '') : 'not used'),
@@ -365,8 +366,11 @@
       if (!MODELS.v) MODELS.v = VRE.viewer({ scene: sh.scene, camera: sh.camera, pointer: sh.pointer });
       const v = MODELS.v, again = () => { const w = wins.get('models'); if (w) w.redraw(); };
       const row = (y, n) => (id, i, label, fn) => ({ id, x: 40 + i * (1130 / n), y, w: 1130 / n - 10, h: 96, label, select() { fn(); again(); } });
-      const B = row(600, 5), VW = row(706, 4), M3 = row(812, 3), FL = row(918, 4); /* (FL: the wind tunnel's row, 2.74.0) */
-      if (!SITE.s && VRE.site) SITE.s = VRE.site(v); const st = SITE.s; const SR = row(1024, 2); /* (2.77.0, a building's systems: one layer at a time, and the air shown moving; an engine from before has no such row) */
+      const TOP = row(600, 2), TAB = row(706, 5), SUB = (n) => row(812, n); /* (the models; the menus' names; and the row beneath, which holds the buttons of the menu that is open) */
+      const MENU = MODELS.menu, IN = (m, sp) => Object.assign(sp, { hide: () => MENU.now !== m }), TABS = [['view', 'View'], ['parts', 'Parts'], ['measure', 'Measure'], ['flow', 'Flow'], ['systems', 'Systems']];
+      const LIFE = () => { if (!v.life()) { MODELS.err = 'Too big to show life size.'; setTimeout(() => { MODELS.err = ''; again(); }, 2500); } }, FLOWSEL = () => { FLOW.want = !fl.on; if (fl.set(FLOW.want)) { FLOW.used++; v.view(CUTS[fl.axis]); } };
+      if (!SITE.s && VRE.site) SITE.s = VRE.site(v); const st = SITE.s; 
+      if (!BENCH.d && VRE.dims) BENCH.d = VRE.dims(v, { camera: sh.camera }); /* (2.78.0: its measures drawn on the model) */ /* (2.77.0, a building's systems: one layer at a time, and the air shown moving; an engine from before has no such row) */
       if (!FLOW.f && VRE.flow) FLOW.f = VRE.flow(v); const fl = FLOW.f; /* (an engine from before 2.74.0 has no flow: the row is then left out) */
       const CUTS = { front: 'front', top: 'top', side: 'side' }, WIND = ['low', 'medium', 'high'];
       // the models there are: the one built in, then any listed in models/index.json (each fetched only when shown). Model steps through them.
@@ -382,21 +386,45 @@
       // its measures as a line of words: "158 x 92 x 120 mm", and how it is shown ("life size", or "2.4 times life size")
       MODELS.sizeLine = () => { const d = v.size(), t = v.times(), n = (q) => (q >= 100 ? Math.round(q) : Math.round(q * 10) / 10); return n(d[0]) + ' x ' + n(d[1]) + ' x ' + n(d[2]) + ' ' + v.unit; }; /* (wide, high, deep) */
       MODELS.scaleLine = () => { const t = v.times(); return Math.abs(t - 1) < 0.005 ? 'Shown life size' : 'Shown ' + (t >= 1 ? (Math.round(t * 10) / 10) + ' times life size' : 'at 1 to ' + (Math.round(10 / t) / 10)); };
-      const win = wins.open({ id: 'models', title: '3D viewer', w: 1.2, h: (fl ? 1.14 : 1.03) + (st ? 0.11 : 0), /* (taller by the wind tunnel's row, and by the layers' row) */ onGone() { FLOW.want = false; if (fl) fl.set(false); v.close(); }, onClose() { setTimeout(tidy, 0); },
+      const win = wins.open({ id: 'models', title: '3D viewer', w: 1.2, h: 1.03, /* (2.78.0: the size it had before the wind tunnel and the layers each added a row: their buttons are in menus now) */ onGone() { FLOW.want = false; if (fl) fl.set(false); BENCH.shut(); if (BENCH.d) BENCH.d.set(false); v.close(); }, onClose() { setTimeout(tidy, 0); },
         draw(x, W) { const p = v.part(), n = v.model.parts.length, many = MODELS.list.length > 1 ? ' (model ' + (MODELS.i + 1) + ' of ' + MODELS.list.length + ')' : '';
           wins.text(x, W, MODELS.busy ? ['Fetching ' + MODELS.busy + '...'] : MODELS.err ? [MODELS.err] : !v.on ? ['...'] : p ? [(v.sel + 1) + ' of ' + n + ': ' + p.name, MODELS.sizeLine() + (p.spec ? ' · ' + p.spec : ''), st && st.docs(p) ? 'Manuals: ' + st.docs(p) : p.desc.length > 74 ? p.desc.slice(0, 72).replace(/\s+\S*$/, '') + '...' : p.desc] : [v.model.title + ': ' + n + (n === 1 ? ' part' : ' parts') + many, MODELS.sizeLine(), MODELS.scaleLine(), fl && fl.on ? (fl.err ? 'Flow: ' + fl.err + '.' : 'Flow: a picture of this cut, not a measurement.') : 'Pinch on the model and turn your head to turn it.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
         spots: [
           { id: 'pull', x: 40, y: 500, w: 1120, h: 80, label: () => 'Pull apart ' + Math.round(v.t * 100) + '%', value: () => v.t, slide(f) { v.pull(f); } },
-          B('asm', 0, 'Join', () => v.pull(0)), B('exp', 1, 'Apart', () => v.pull(1)), B('prev', 2, '◀ Part', () => v.step(-1)), B('next', 3, 'Part ▶', () => v.step(1)),
-          B('turn', 4, () => (v.turn ? 'Turning' : 'Still'), () => v.turning()),
-          VW('vfront', 0, 'Front', () => v.view('front')), VW('vtop', 1, 'Top', () => v.view('top')), VW('vside', 2, 'Side', () => v.view('side')), VW('vcorner', 3, 'Corner', () => v.view('corner')),
-          ...(fl ? [FL('flow', 0, () => 'Flow: ' + (fl.on ? 'on' : 'off'), () => { FLOW.want = !fl.on; if (fl.set(FLOW.want)) { FLOW.used++; v.view(CUTS[fl.axis]); } }), /* (a cut through the model stood in a wind tunnel; turned square on to the cut so the whole sheet is seen) */
-            FL('fcut', 1, () => 'Cut: ' + fl.axis, () => { fl.cut(); if (fl.on) v.view(CUTS[fl.axis]); }), FL('fslide', 2, () => 'Slice ' + (fl.pos + 1) + ' of 7', () => fl.slide()), FL('fwind', 3, () => 'Wind: ' + WIND[fl.speed], () => fl.wind())] : []),
-          ...(st ? [SR('slayer', 0, () => { const L = st.layers(); return !L.length ? 'Layers: none' : 'Layer: ' + (st.now || 'all'); }, () => { if (st.layers().length) { st.layer(); SITE.layers++; } }),
-            SR('sair', 1, () => (v.model && v.model.air && v.model.air.length ? 'Air and water: ' + (st.airOn ? 'moving' : 'off') : 'Air and water: none'), () => { if (st.air()) SITE.airs++; })] : []),
-          M3('mprev', 0, '◀ Model', () => {}), M3('life', 1, () => (v.lifeOn ? 'Life size: on' : 'Life size: off'), () => { if (!v.life()) { MODELS.err = 'Too big to show life size.'; setTimeout(() => { MODELS.err = ''; again(); }, 2500); } }), M3('mnext', 2, 'Model ▶', () => {}),
+          TOP('mprev', 0, '\u25C0 Model', () => {}), TOP('mnext', 1, 'Model \u25B6', () => {}),
+          // the menus (2.78.0; the owner: "de clutter the 3-d model ui, hide some functions in sub button menus"): one row of five names, and beneath it only the buttons of the one that is open
+          ...TABS.map((m, k) => TAB('menu-' + m[0], k, () => (MENU.now === m[0] ? '\u25CF ' : '') + m[1], () => { MENU.now = m[0]; MENU.used++; })),
+          IN('view', SUB(5)('vfront', 0, 'Front', () => v.view('front'))), IN('view', SUB(5)('vtop', 1, 'Top', () => v.view('top'))), IN('view', SUB(5)('vside', 2, 'Side', () => v.view('side'))), IN('view', SUB(5)('vcorner', 3, 'Corner', () => v.view('corner'))),
+          IN('view', SUB(5)('turn', 4, () => (v.turn ? 'Turning' : 'Still'), () => v.turning())),
+          IN('parts', SUB(4)('prev', 0, '\u25C0 Part', () => v.step(-1))), IN('parts', SUB(4)('next', 1, 'Part \u25B6', () => v.step(1))), IN('parts', SUB(4)('asm', 2, 'Join', () => v.pull(0))), IN('parts', SUB(4)('exp', 3, 'Apart', () => v.pull(1))),
+          IN('measure', SUB(3)('dimsb', 0, () => 'Dimensions: ' + (BENCH.d && BENCH.d.on ? 'on' : 'off'), () => { if (BENCH.d) { BENCH.dims = BENCH.d.set(); VRE.store.set('vrHomeDims', BENCH.dims); BENCH.toggles++; BENCH.again(); } })),
+          IN('measure', SUB(3)('life', 1, () => (v.lifeOn ? 'Life size: on' : 'Life size: off'), LIFE)),
+          IN('measure', SUB(3)('bench', 2, () => 'Bench: ' + (BENCH.on ? 'on' : 'off'), () => { BENCH.on = !BENCH.on; VRE.store.set('vrHomeBench', BENCH.on); if (BENCH.on) BENCH.open(); else BENCH.shut(); })),
+          ...(fl ? [IN('flow', SUB(4)('flow', 0, () => 'Flow: ' + (fl.on ? 'on' : 'off'), FLOWSEL)), /* (a cut through the model stood in a wind tunnel; turned square on to the cut so the whole sheet is seen) */
+            IN('flow', SUB(4)('fcut', 1, () => 'Cut: ' + fl.axis, () => { fl.cut(); if (fl.on) v.view(CUTS[fl.axis]); })), IN('flow', SUB(4)('fslide', 2, () => 'Slice ' + (fl.pos + 1) + ' of 7', () => fl.slide())), IN('flow', SUB(4)('fwind', 3, () => 'Wind: ' + WIND[fl.speed], () => fl.wind()))] : []),
+          ...(st ? [IN('systems', SUB(2)('slayer', 0, () => { const L = st.layers(); return !L.length ? 'Layers: none' : 'Layer: ' + (st.now || 'all'); }, () => { if (st.layers().length) { st.layer(); SITE.layers++; } })),
+            IN('systems', SUB(2)('sair', 1, () => (v.model && v.model.air && v.model.air.length ? 'Paths: ' + (st.airOn ? 'moving' : 'off') : 'Paths: none'), () => { if (st.air()) SITE.airs++; }))] : []), /* (the routes of the air, the water and the refrigerant, shown moving) */
         ] });
       win.spec.spots.find((x) => x.id === 'mprev').select = () => MODELS.show(MODELS.i - 1); win.spec.spots.find((x) => x.id === 'mnext').select = () => MODELS.show(MODELS.i + 1);
+      // ---- the workbench (2.78.0; the owner's sketch): the parts in a list to the left of the model, and the current model's measures in a
+      // strip beneath it, where its measures can also be put on the model itself. Each is a window of its own, so each can be moved or closed.
+      { const D2 = Math.PI / 180, PER = 7, cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trim() + '\u2026' : s), n1 = (q) => (q >= 100 ? Math.round(q) : Math.round(q * 10) / 10), size = (d) => n1(d[0]) + ' x ' + n1(d[1]) + ' x ' + n1(d[2]) + ' ' + v.unit, rowY = (k) => 16 + k * 104;
+        BENCH.again = () => { ['parts', 'measures'].forEach((id) => { const w = wins.get(id); if (w) w.redraw(); }); };
+        BENCH.shut = () => { ['parts', 'measures'].forEach((id) => { const w = wins.get(id); if (w) w.close(); }); BENCH.forModel = null; };
+        BENCH.list = () => { const old = wins.get('parts'); if (old) old.close(); if (!v.on || !v.model) return; BENCH.forModel = v.model; BENCH.page = 0;
+          const n = v.model.parts.length, pages = Math.ceil(n / PER), shown = Math.min(PER, n), at = (k) => BENCH.page * PER + k;
+          const spots = [{ id: 'part-all', x: 30, y: rowY(0), w: 440, h: 92, label: () => (v.sel < 0 ? '\u25CF ' : '') + 'All parts', select() { v.pick(-1); BENCH.again(); again(); } }];
+          for (let k = 0; k < shown; k++) spots.push({ id: 'part-' + k, x: 30, y: rowY(k + 1), w: 440, h: 92, label: () => { const p = v.model && v.model.parts[at(k)]; return p ? (v.sel === at(k) ? '\u25CF ' : '') + cut(p.name, 17) : '\u2014'; }, select() { if (v.model && v.model.parts[at(k)]) { v.pick(v.sel === at(k) ? -1 : at(k)); BENCH.picks++; BENCH.again(); again(); } } }); /* (picked again, a part is let go: all of them) */
+          if (pages > 1) spots.push({ id: 'part-more', x: 30, y: rowY(shown + 1), w: 440, h: 92, label: () => 'More \u25B6  ' + (BENCH.page + 1) + ' of ' + pages, select() { BENCH.page = (BENCH.page + 1) % pages; BENCH.again(); } });
+          const pw = wins.open({ id: 'parts', title: 'Parts', w: 0.5, h: (rowY(shown + (pages > 1 ? 2 : 1)) + 110) / 1000, draw() {}, spots });
+          pw.yaw = v.place.yaw - 36 * D2; pw.pitch = 2 * D2; pw.s = 1; wins.place(pw); };
+        BENCH.strip = () => { if (wins.get('measures')) return;
+          const mw = wins.open({ id: 'measures', title: 'Current model', w: 1.2, h: 0.42,
+            draw(x, W) { const p = v.on ? v.part() : null; wins.text(x, W, !v.on || !v.dims ? ['...'] : ['Whole: ' + size(v.dims.all), p ? cut(p.name, 24) + ': ' + size(v.dims.parts[p.id]) : MODELS.scaleLine()], { px: 60, y: 10, x: 40, w: W - 80 }); },
+            spots: [{ id: 'dims', x: 40, y: 190, w: 540, h: 96, label: () => 'Dimensions: ' + (BENCH.d && BENCH.d.on ? 'on' : 'off'), select() { if (!BENCH.d) return; BENCH.dims = BENCH.d.set(); VRE.store.set('vrHomeDims', BENCH.dims); BENCH.toggles++; BENCH.again(); } }] });
+          mw.yaw = v.place.yaw; mw.pitch = -30 * D2; mw.s = 1; wins.place(mw); };
+        BENCH.open = () => { if (!BENCH.on || !wins.get('models') || !v.on) return; if (BENCH.forModel !== v.model || !wins.get('parts')) BENCH.list(); BENCH.strip(); if (BENCH.d && BENCH.d.on !== BENCH.dims) BENCH.d.set(BENCH.dims); };
+      }
       // the window stands to the right of the model, turned to face you, so both are in view at once
       { const D2 = Math.PI / 180; win.yaw = v.place.yaw + 40 * D2; win.pitch = -4 * D2; win.s = 1; wins.place(win); } /* (full size: at 0.85 its words were 1.7 degrees tall, under the 2.3 the home keeps to) */
       return win;
@@ -491,9 +519,11 @@
   const TUNING = { last: '', moves: 0 }; /* (the Tuning window: the slider last touched, and how many times one was moved this visit) */
   /* The wind tunnel in the 3D viewer (2.74.0): a cut through the model with air flowing past it, worked out as you watch. */
   const FLOW = { f: null, want: false, used: 0 };
+  /* The workbench round the 3D viewer (2.78.0): a list of parts at the left, the current model's measures beneath, and those measures on the model. */
+  const BENCH = { on: VRE.store.get('vrHomeBench', true) !== false, dims: VRE.store.get('vrHomeDims', true) !== false, d: null, page: 0, picks: 0, toggles: 0, forModel: null, stamp: '', open: null, shut() {}, again() {} };
   const SITE = { s: null, layers: 0, airs: 0 }; /* (a building's systems in the 3D viewer: layers and moving air, 2.77.0) */
   const TRYOUT = { t: null, asked: false, state: '', made: '', answers: 0 }; /* (Settings > Try-out, 2.75.0) */
-  const MODELS = { v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
+  const MODELS = { menu: { now: 'view', used: 0 }, v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
   const FLOOR = { on: VRE.store.get('vrHomeFloor', false) }; let floor = null; /* (the floor's lines of equal distance: a thing to try, so off until switched on in Settings) */
   const ROOM = Object.assign({ on: false, h: 1.2, pts: [], posts: [] }, VRE.store.get('vrRoom', {}), { on: false, posts: [] }); // (room measure: eye height in metres, and the corners marked)
   const paint = VRE.paint({ onChange: () => { if (tidy) tidy(); }, view: () => (pass ? pass.view : null) }); /* (view: what the camera's picture covers, for a brush that sits on the finger as seen) */ // (a sheet to draw on: all of it is in the engine)
@@ -584,6 +614,8 @@
         if (paint.on) paint.update();
         if (MODELS.v && MODELS.v.on) MODELS.v.update(now);
         if (SITE.s) SITE.s.update(now);
+        if (BENCH.d) BENCH.d.update(); /* (the measures on the model: drawn again when what is measured changes; their figures face you) */
+        if (BENCH.open && wins.get('models') && MODELS.v && MODELS.v.on && !MODELS.v.opening && !MODELS.busy) { const v = MODELS.v, s = (v.name || '') + '|' + v.sel + '|' + v.lifeOn + '|' + v.scale.toFixed(7); if (BENCH.on && (BENCH.forModel !== v.model || (!wins.get('parts') && BENCH.forModel === null))) BENCH.open(); if (s !== BENCH.stamp) { BENCH.stamp = s; BENCH.again(); } } /* (the workbench follows the model: another model, and its list is made again; another part picked, and its words are) */
         if (FLOW.f) { if (FLOW.want && !FLOW.f.on && MODELS.v && MODELS.v.on && !MODELS.v.opening && !MODELS.busy) FLOW.f.set(true); /* (another model was fetched while the tunnel was on: it is stood in the tunnel in its turn) */ FLOW.f.update(now); }
         if (BIRDS.b && BIRDS.b.on) { const pv = pass.view, had = !!BIRDS.b.target, t = BIRDS.b.update(now, sh.vid, { across: pv.across, turn: pv.turn, zoom: pv.zoom }); /* (zoom: the camera's picture is enlarged to fill the view, and the box must be enlarged with it) */ if (t && !had) BIRDS.found++; if (now > BIRDS.drawn || !!t !== had) { BIRDS.drawn = now + 500; const w = wins.get('birds'); if (w) w.redraw(); } }
         if (BLOCKS.b && BLOCKS.b.on) { BLOCKS.b.update(now); if (BLOCKS.b.count() !== BLOCKS.n) { BLOCKS.n = BLOCKS.b.count(); const w = wins.get('blocks'); if (w) w.redraw(); } }
@@ -655,7 +687,7 @@
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, BLOCKS, BIRDS, TUNING, HANDM, get WATER() { return WATER; } };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, BENCH, BLOCKS, BIRDS, TUNING, HANDM, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

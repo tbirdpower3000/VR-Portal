@@ -37,7 +37,7 @@
       inner.updateMatrixWorld(true); INV.copy(inner.matrixWorld).invert();
       // the model's measures in its own units, from its triangles as they now stand (pulled apart or not; one part or all)
       const meshes = []; box.makeEmpty();
-      inner.traverse((m) => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position || m === sheet) return; let p = m, seen = true; while (p && p !== inner) { if (!p.visible) seen = false; p = p.parent; } if (!seen) return; M.multiplyMatrices(INV, m.matrixWorld); const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(M); box.union(b); meshes.push([m, M.clone()]); });
+      (viewer.model ? viewer.model.parts.map((p) => viewer.groups[p.id]) : []).forEach((grp) => grp && grp.traverse((m) => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position || m === sheet) return; /* (2.78.0: the model's own parts only; the measures and the moving dots drawn on it are not part of its shape) */ let p = m, seen = true; while (p && p !== inner) { if (!p.visible) seen = false; p = p.parent; } if (!seen) return; M.multiplyMatrices(INV, m.matrixWorld); const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(M); box.union(b); meshes.push([m, M.clone()]); }));
       if (!meshes.length || box.isEmpty()) return false;
       const lo = box.min.toArray(), hi = box.max.toArray(), eu = hi[iu] - lo[iu], ev = hi[iv] - lo[iv], ew = hi[iw] - lo[iw];
       const cell = Math.max((eu * 2.6) / W, (ev * 1.7) / H, 1e-9), w0 = lo[iw] + ew * (0.04 + 0.92 * (F.pos / (SLIDES - 1))); /* (the tunnel is two and a half times as long as the model and not quite twice as high; the cut never lies exactly on a face) */

@@ -1557,3 +1557,17 @@ The owner asked to look into a companion for the trades that works in VR (bluepr
 No new tile: a building's system is a model in the 3D viewer, which already picks, measures, pulls apart and (2.74.0) blows a wind past. The site part adds only what a tradesperson needs beyond that: one layer at a time, and the route of the air and water shown moving. The paths are part of the model's description, so a real job's file says where its own air goes. What it does not do, and the changelog says so: calculate anything (no loads, no pressures, no flows), open a manual (the viewer cannot show a web page; the documents are listed, and the examples have none), or read Blender's files yet. Those, a blueprint sheet on the second screen, and life-size walking are the next steps. On a job site a phone in a viewer blocks the sight: this is for planning and briefing; the same file should also show flat on a phone.
 
 Grade: 86% (asked 15, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; asked is three quarters: an example house stands in for the owner's plans; clear is half until read through the lenses).
+
+## 1 Dec 2026: 2.78.0, the workbench, dimensions on the model, and menus in the 3D viewer
+
+The owner's sketch (a list at the left, the model, "current model dimensions" beneath) was offered back as three
+directions; they chose A and asked for the dimensions on the model, switchable, and then for the viewer's buttons to
+be put into sub-menus. Decisions:
+- The lines are a part of their own (`34-dims.js`), fed only by the viewer's bounding boxes, so they can be taken out whole.
+- The whole model is measured only while joined: pulled apart, its box is not a size anyone wants.
+- Menus are not a new kind of window: a spot may say `hide`, and the five groups share one row. Every spot kept its id, so the existing checks press the same buttons.
+- Gold stays for "what you aim at" and for the measure lines; the open menu is marked with a dot, not a colour.
+- The wind tunnel slices only the model's part groups (found when the lines were counted as solid and the slice came back empty).
+- Product engineer: the bench is on to begin with because it replaces nothing and Bench puts it away; Dimensions is its own button so it can be judged apart.
+Not proven by a deliberate break (paused by the owner). Not tried on a phone.
+Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear is half until read through the lenses).

@@ -46,6 +46,7 @@
       x.save(); x.translate(0, 84);
       if (w.spec.draw) w.spec.draw(x, W, H - 84, w);
       (w.spec.spots || []).forEach((sp) => { // the parts of the window that can be picked
+        if (sp.hide && sp.hide(w)) return; /* (2.78.0: a part put away for now, as the buttons of a menu that is not the one open: not drawn, and not picked) */
         const hot = w.hot === sp;
         rr(x, sp.x, sp.y, sp.w, sp.h, Math.min(30, T.rad, sp.h / 2));
         x.fillStyle = hot ? T.hot[0] : T.spot[0]; x.fill();
@@ -62,7 +63,7 @@
           x.fillStyle = on ? '#10141f' : T.ink; x.beginPath(); x.arc(on ? tx + tw - th / 2 : tx + th / 2, ty + th / 2, th / 2 - 7, 0, 7); x.fill();
           x.fillStyle = T.ink; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = F(500, 52); const room = sp.w - tw - 62, nw = x.measureText(sp.name || '').width; if (nw > room) x.font = F(500, Math.max(40, Math.floor((52 * room) / nw))); /* (a name too long is set smaller, never squeezed sideways) */ x.fillText(sp.name || '', sp.x + 24, sp.y + sp.h / 2 + 2);
         }
-        if (sp.label && !sp.toggle) { x.fillStyle = T.ink; x.font = F(600, 52); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(typeof sp.label === 'function' ? sp.label(w) : sp.label, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
+        if (sp.label && !sp.toggle) { x.fillStyle = T.ink; x.font = F(600, 52); x.textAlign = 'center'; x.textBaseline = 'middle'; const words = typeof sp.label === 'function' ? sp.label(w) : sp.label, room = sp.w - 22, wide = sp.slide ? 0 : x.measureText(words).width; if (wide > room) x.font = F(600, Math.max(42, Math.floor((52 * room) / wide))); /* (2.78.0: words too long for their button are set smaller, never run over its edge) */ x.fillText(words, sp.x + sp.w / 2, sp.y + sp.h / 2 + (sp.slide ? -sp.h / 2 - 34 : 3)); }
       });
       x.restore();
       w.tex.needsUpdate = true;
@@ -70,7 +71,7 @@
     function spotAt(w, hit) { // the part of the window under the ring, from where the ring is on the panel
       if (!hit) return null;
       const px = (hit.x / w.w + 0.5) * w.c.width, py = (0.5 - hit.y / w.h) * w.c.height - 84;
-      return (w.spec.spots || []).find((sp) => px >= sp.x && px <= sp.x + sp.w && py >= sp.y && py <= sp.y + sp.h) || null;
+      return (w.spec.spots || []).find((sp) => !(sp.hide && sp.hide(w)) && px >= sp.x && px <= sp.x + sp.w && py >= sp.y && py <= sp.y + sp.h) || null;
     }
     const frac = (w, sp, hit) => Math.max(0, Math.min(1, ((hit.x / w.w + 0.5) * w.c.width - sp.x - 6) / (sp.w - 12)));
     function close(w, quiet) {
