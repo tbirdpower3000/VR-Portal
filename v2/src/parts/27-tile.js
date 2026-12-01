@@ -24,9 +24,10 @@
         x.save(); x.globalCompositeOperation = 'destination-out'; B.rr(B.a, B.b, B.w, B.h, B.r); x.fillStyle = '#000'; x.fill(); x.restore(); /* (only what falls outside the tile is kept: a see-through tile stays as see-through as it was) */
       },
       under(x, app, T, B, badgeY) {
-        const Y = L(T); if (!Y.grain && !Y.glow && !Y.vignette && !Y.lip && !Y.wash) return;
+        const Y = L(T); if (!Y.grain && !Y.glow && !Y.vignette && !Y.lip && !Y.wash && !Y.ruled) return;
         x.save(); B.rr(B.a, B.b, B.w, B.h, B.r); x.clip();
         if (Y.grain) { const rnd = seeded(app.name), n = Math.round(B.w * B.h * 0.012); for (let i = 0; i < n; i++) { const v = rnd() < 0.5; x.fillStyle = v ? 'rgba(255,255,255,' + Y.grain + ')' : 'rgba(0,0,0,' + Y.grain + ')'; x.fillRect(B.a + rnd() * B.w, B.b + rnd() * B.h, 2, 2); } }
+        if (Y.ruled && VRE.notebook) { x.restore(); VRE.notebook.ruled(x, B); x.save(); B.rr(B.a, B.b, B.w, B.h, B.r); x.clip(); } /* (2.70.0: a ruled page: 29-notebook.js) */
         if (Y.wash) { const ws = x.createLinearGradient(0, B.b + B.h * 0.25, 0, B.b + B.h); ws.addColorStop(0, VRE.tone(app.color, 0.55, 0.45, 0)); ws.addColorStop(1, VRE.tone(app.color, 0.55, 0.45, Y.wash, -12)); x.fillStyle = ws; x.fillRect(B.a, B.b, B.w, B.h); } /* (2.65.0: the app's colour pooling towards the foot of its tile, so tile and badge are one piece) */
         if (Y.glow) { const cx = B.a + B.w / 2, gl = x.createRadialGradient(cx, badgeY, 10, cx, badgeY, B.w * 0.42); gl.addColorStop(0, VRE.styleTint(app, Y.glow)); gl.addColorStop(1, VRE.styleTint(app, 0)); x.fillStyle = gl; x.fillRect(B.a, B.b, B.w, B.h); }
         if (Y.vignette) { const cx = B.a + B.w / 2, cy = B.b + B.h * 0.42, vg = x.createRadialGradient(cx, cy, B.h * 0.35, cx, cy, B.w * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + Y.vignette + ')'); x.fillStyle = vg; x.fillRect(B.a, B.b, B.w, B.h); }
@@ -35,6 +36,7 @@
       },
       over(x, T, B) {
         if (x.canvas) x.canvas.layers = Object.keys(L(T)).filter((k) => L(T)[k]).join(); /* (which layers the picture has: for the checks) */
+        if (L(T).holes && VRE.notebook) VRE.notebook.holes(x, B); /* (2.70.0: holes punched through the page) */
         const s = L(T).spec; if (!s) return;
         x.save(); B.rr(B.a, B.b, B.w, B.h, B.r); x.clip();
         const sp = x.createLinearGradient(B.a, 0, B.a + B.w, 0); sp.addColorStop(0, 'rgba(255,255,255,0)'); sp.addColorStop(0.3, 'rgba(255,255,255,' + s + ')'); sp.addColorStop(0.7, 'rgba(255,255,255,' + s + ')'); sp.addColorStop(1, 'rgba(255,255,255,0)');

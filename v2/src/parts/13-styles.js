@@ -51,6 +51,12 @@
       water: { label: 'Water',
         tile: { layers: { contact: 0.5, grain: 0.03, glow: 0.24, vignette: 0.3, lip: 0.3, spec: 0.6, wash: 0.22 }, badge: { vial: true, size: 156 }, rad: 70, shadow: ['rgba(0,0,0,0.5)', 20, 7, 'rgba(8,13,26,0.35)'], body: () => ['rgba(30,52,82,0.55)', 'rgba(6,14,28,0.66)'], sheen: 0.14, rim: ['rgba(200,230,255,0.75)', 'rgba(200,230,255,0.25)', 'rgba(200,230,255,0.14)'], rimW: 4, disc: (app) => app.color, discHi: 0.3, discRing: W(0.4), glyph: '#ffffff', text: '#ffffff', textShadow: 'rgba(0,0,0,0.55)', outline: ['#fff3d6', 'rgba(255,216,138,0.9)'] },
         win: { rad: 46, body: ['rgba(30,52,82,0.88)', 'rgba(6,14,28,0.92)'], sheen: 0.12, rim: ['rgba(200,230,255,0.62)', 'rgba(200,230,255,0.22)', 'rgba(200,230,255,0.14)'], ink: '#e9f3ff', rule: 'rgba(233,243,255,0.16)', spot: [W(0.10), 'rgba(233,243,255,0.35)'], hot: ['rgba(255,216,138,0.26)', '#ffd88a'] } },
+      // notebook (2.70.0): from the owner's own drawings in a ruled spiral notebook: the page ruled in pale blue with a red
+      // margin and punched holes; each sign drawn in a ballpoint ink of its app's hue, gone over twice, wobbling and
+      // running on past its ends, shaded by loose hatching (29-notebook.js); the words hand-printed
+      notebook: { label: 'Notebook', hand: true,
+        tile: { layers: { contact: 0.3, grain: 0.05, vignette: 0.06, ruled: 1, holes: 1 }, badge: { notebook: true, size: 150, glyphW: 7 }, nameShift: 34, rad: 12, shadow: ['rgba(0,0,0,0.42)', 18, 7, 'rgba(0,0,0,0.10)'], body: () => ['rgba(247,243,232,0.97)', 'rgba(236,231,217,0.97)'], sheen: 0, rim: ['rgba(255,255,255,0.7)', 'rgba(200,192,175,0.6)', 'rgba(170,160,140,0.7)'], rimW: 2, disc: (app) => app.color, discHi: 0, discRing: null, glyph: '#2a2a35', text: '#23232e', textShadow: 'rgba(255,255,255,0)', outline: ['#c98a12', 'rgba(201,138,18,0.8)'] },
+        win: { rad: 20, body: ['rgba(40,44,56,0.95)', 'rgba(24,27,36,0.96)'], sheen: 0.04, rim: ['rgba(247,243,232,0.8)', 'rgba(247,243,232,0.35)', 'rgba(247,243,232,0.25)'], ink: '#f4f0e6', rule: 'rgba(150,180,215,0.35)', spot: ['rgba(247,243,232,0.10)', 'rgba(247,243,232,0.42)'], hot: ['rgba(255,216,138,0.26)', '#ffd88a'] } },
     };
     VRE.styleNames = Object.keys(VRE.styles);
     const kept = store.get('vrStyle', 'glass');

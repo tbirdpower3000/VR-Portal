@@ -41,7 +41,7 @@
         x.fillText(nm, 300, IN + CH * 0.81); x.shadowColor = 'transparent'; if (VRE.type) VRE.type.track(x, 0);
         return VRE.sharp(new THREE.CanvasTexture(c));
       }
-      if (T.badge && VRE.badge) VRE.badge.draw(x, app, 300, 108, T.badge.size || 156, T.badge); /* (2.62.0: the sign as a badge in layers, standing off the tile: 26-badge.js) */
+      if (T.badge && VRE.badge) VRE.badge.draw(x, app, 300 + (T.nameShift || 0), 108, T.badge.size || 156, T.badge); /* (2.62.0: the sign as a badge in layers, standing off the tile: 26-badge.js) */
       else {
         x.fillStyle = T.disc(app); x.beginPath(); x.arc(300, 116, 72, 0, 7); x.fill();
         if (T.discHi) { const hi = x.createRadialGradient(276, 88, 6, 300, 116, 72); hi.addColorStop(0, 'rgba(255,255,255,' + T.discHi + ')'); hi.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hi; x.fill(); }
@@ -51,14 +51,14 @@
       }
       x.fillStyle = T.text; x.textAlign = 'center'; x.textBaseline = 'middle';
       /* the name, in a size that fits: never squeezed sideways (a long single word is set smaller, down to 60) */
-      const FACE = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW = CW - 56, WT = VRE.type && VRE.type.hand && VRE.type.hand.on ? '400 ' : '600 '; /* (2.68.0: the hand face's one weight) */ /* (names in semibold: the heaviest weight filled in and ran together through the lenses) */
+      const FACE = VRE.type ? VRE.type.stack : 'system-ui, sans-serif', AW = CW - 56 - (T.nameShift || 0) * 2, NX = 300 + (T.nameShift || 0) /* (2.70.0: a page with a margin writes its name to the right of it) */, WT = VRE.type && VRE.type.hand && VRE.type.hand.on ? '400 ' : '600 '; /* (2.68.0: the hand face's one weight) */ /* (names in semibold: the heaviest weight filled in and ran together through the lenses) */
       x.font = WT + '84px ' + FACE;
       const words = app.name.split(' '); let l1 = '', l2 = '';
       words.forEach((wd) => { if (!l2 && x.measureText((l1 + ' ' + wd).trim()).width < AW) l1 = (l1 + ' ' + wd).trim(); else l2 = (l2 + ' ' + wd).trim(); });
       const widest = Math.max(x.measureText(l1).width, x.measureText(l2).width), px = Math.max(60, Math.min(84, Math.floor((84 * AW) / Math.max(1, widest))));
       c.fit = px; c.face = WT + FACE; x.font = WT + px + 'px ' + FACE;
       x.shadowColor = T.textShadow; x.shadowBlur = 8; x.shadowOffsetY = 2;
-      x.fillText(l1, 300, l2 ? 252 : 292, AW + 30); if (l2) x.fillText(l2, 300, 252 + px * 1.06, AW + 30);
+      x.fillText(l1, NX, l2 ? 252 : 292, AW + 30); if (l2) x.fillText(l2, NX, 252 + px * 1.06, AW + 30);
       x.shadowColor = 'transparent';
       return VRE.sharp(new THREE.CanvasTexture(c));
     };

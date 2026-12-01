@@ -74,6 +74,7 @@ A tile is 15 by 10.5 degrees and its picture 600 by 420, so 40 pixels of the pic
 | Colour | frosted white plate on the coloured tile |
 | Plain | flat plate, no shadow, no gloss: the cheapest and the highest contrast |
 | Studio | no plate; the large sign with a tinted halo and its own shadow |
+| Notebook | the owner's own way of drawing (from their notebook, 1 Dec 2026): ruled page, red margin, punched holes; each line gone over twice, wobbling and running on past its end; closed shapes overlap where they meet; shade by loose uneven diagonal hatching, never a flat fill; ink in one coloured pen per sign, no plates. Draw through `VRE.pen` |
 | Water | a sealed glass vial; live water in the app's colour (28-water.js), sloshing with the head |
 
 A new style says what its badge is in `VRE.styles[..].tile.badge`, and which ground layers it takes in

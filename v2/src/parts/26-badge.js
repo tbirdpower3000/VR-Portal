@@ -61,6 +61,7 @@
     };
     const draw = (x, app, cx, cy, S, B) => {
       B = B || {};
+      if (B.notebook && VRE.notebook) return VRE.notebook.badge(x, app, cx, cy, S, B); /* (2.70.0: the Notebook style, drawn as the owner draws: 29-notebook.js) */
       if (B.vial && VRE.water) return VRE.water.drawVial(x, app, cx, cy, S, B); /* (2.66.0: the Water style's sealed vial: 28-water.js) */
       if (B.sketch) { const key = sketch(x, app, cx, cy, S, B); if (x.canvas) { x.canvas.badge = key; x.canvas.sketch = true; } return key; }
       const h = S / 2, a = cx - h, b = cy - h, R = S * (B.round != null ? B.round : 0.3), D = B.plate ? B.depth || 0 : 0, tint = VRE.styleTint(app);
