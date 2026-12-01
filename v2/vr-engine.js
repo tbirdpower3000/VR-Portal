@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.68.0', v2: true };
+  const VRE = { version: '2.69.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -2743,6 +2743,7 @@
               roiAfter(lm, all) { if (both) hands.roi.two = true; hands.roiAfter(lm, both ? all : null); if (lm) lastAt = { x: lm[9].x, y: lm[9].y }; dev.saw(lm, 'game', took); } }; // (the dev view is told what each look found, whoever asked for it)
             Object.defineProperty(L, 'lm', { get() { return real() ? { detectForVideo: (src) => look(src, both), close() {} } : null; } });
             Object.defineProperty(L, 'looks', { get: () => lent.looks });
+            if (both && hands.lookApart) { L.apart = hands.apart; L.lookApart = (time, now, rightFirst) => { lent.looks++; const t0 = performance.now(); try { const r = hands.lookApart(stamp(), now, rightFirst); counted(r.all.length); dev.saw(r.fresh ? r.main : null, 'game', performance.now() - t0); return r; } finally { took = performance.now() - t0; } }; } /* (two hands wherever they are, lent too: a game with a thing for each hand finds them apart as the home does; this page's own clock, as for every look) */
             return L;
           };
           lent = { looks: 0 };

@@ -108,3 +108,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-11-30: 2.65.0 and 2.66.0: tile ground in layers and colours blended (27-tile.js); Water style, sealed vials of reactive water (28-water.js)
 - 2026-12-01: 2.67.0: in Water a tile's water bursts and fills the space the next window opens into; the game's card wears the badge
 - 2026-12-01: 2.68.0: Paper's words hand-printed (Patrick Hand); the two-hands quick check made to wait for the hand (GitHub was red twice on 2.67.0, green after)
+- 2026-12-01: 1 Dec: owner: two hands does not work with both in view in Zombie Siege. Cause: the game's Both hands looked only round the first hand. 2.69.0 lends lookApart to a game; Zombie Siege 1.3.1 uses it (old code reproduced as one gun with a stand-in that behaves like the real finder)
+
