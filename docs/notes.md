@@ -1661,3 +1661,13 @@ first (Blender 4.3 run headless, no add-on), then brought in:
   shows alone, the air or water moves (49 to 77 dots), every per-material colour kept, walls see-through, documents
   listed, no page error. Not proven by a deliberate break (paused by the owner). Not tried on a phone.
 Grade: 85% (asked 20, safe 20, smooth 7.5, owner 10, clear 5, house 10; body and rules do not apply; smooth and clear are half until the models are seen and timed on a phone).
+## 1 Dec 2026: 2.84.0 (v1 1.23.0), Quick pinch
+
+Research idea 9. In `VRE.pinchSense`: `fast` = the gap fell 2.5 palm-lengths a second or more since a sighting under
+150 ms before; with `timed`, a closing pinch flips on that one sighting. The 45 ms clock rule was written, then
+removed: the check showed it never acted alone (a second sighting is needed to see the time pass, and the two-look
+rule already flips on it). Tuning gained a row (h 1.26) for the switch; the full set's Tuning check expects it.
+Risk as the research gave it: one wild sighting that looks like a fast close fires once; the hand guard's jump
+test refuses most such sightings first.
+Grade: 92% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear is half until the switch's words are read through the lenses).
+

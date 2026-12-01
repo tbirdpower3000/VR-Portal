@@ -31,7 +31,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.22.0' };
+  const VRE = { version: '1.23.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1438,6 +1438,7 @@
   //   p.levels                   { on, off, learnt }: where it closes and opens now
   //   VRE.pinchSense.info(side)  the figures for the report;  VRE.pinchSense.lines()  one line for each hand seen
   //   VRE.pinchSense.levels(side) where that hand closes and opens now
+  //   VRE.pinchTimedOn()         the Quick pinch switch (1.23.0): a pinch seen closing fast is believed at once
   //   VRE.pinchLearnOn()         the saved switch;  VRE.pinchRatio(points, tilt)  the gap of one sighting
   const PD3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
   VRE.pinchRatio = (p, tilt) => {
@@ -1447,6 +1448,14 @@
     return tip / Math.max(1e-6, (PD3(p[0], p[9]) + 1.35 * PD3(p[5], p[17])) / 2);
   };
   VRE.pinchLearnOn = () => !!VRE.store.get('vrPinchLearnOn', false);
+  // (1.23.0) Quick pinch, its own switch (vrPinchTimed), off to begin with. A pinch had to be seen on two looks running:
+  // with the hands apart each hand is looked at every other time, so that cost about four looks, and a quick pinch
+  // could fall between them. Switched on, a closing pinch is believed at once when the fingers were seen closing fast
+  // (2.5 palm-lengths a second or more since the last sighting, now below the closing level). Letting go keeps the
+  // two-look rule, so a held drag is not dropped. (The research also offered "closed for 45 ms by the clock": left out,
+  // as time can only be seen to pass on a second sighting, which the two-look rule already takes.) (Closing speed as
+  // the sign of a pinch's start: Qiu et al. 2026, a study of bare-hand pinches.)
+  VRE.pinchTimedOn = () => !!VRE.store.get('vrPinchTimed', false);
   const PINCH_MEM = { hands: null, stats: {} };
   const pinchHand = (side) => {
     if (!PINCH_MEM.hands) { const v = VRE.store.get('vrPinchHands', null); PINCH_MEM.hands = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
@@ -1470,6 +1479,8 @@
   VRE.pinchSense = function (opts) {
     const o = Object.assign({ twice: 2, coast: 200, near: 0.08 }, opts || {}), side = o.side || '';
     const wantLearn = () => !!side && (typeof o.learn === 'function' ? o.learn() : o.learn == null ? VRE.pinchLearnOn() : !!o.learn);
+    const wantTimed = () => (typeof o.timed === 'function' ? o.timed() : o.timed == null ? !!side && VRE.pinchTimedOn() : !!o.timed);
+    let lastR = null, lastT = 0, saysT = 0;
     let pinch = false, n = 0, ratio = 1, lostAt = 0, openSeen = false, onAt = 0, dip = Infinity, minIn = Infinity, flicks = [], last = null;
     const S = side ? pinchStat(side) : null, H = side ? pinchHand(side) : null;
     const api = {
@@ -1481,7 +1492,7 @@
         if (!pts) {
           if (pinch && o.coast > 0) { lostAt = lostAt || now; if (now - lostAt <= o.coast) return true; }
           if (pinch && S) S.lost++;
-          pinch = false; n = 0; lostAt = 0; openSeen = false; dip = Infinity; minIn = Infinity; return false;
+          pinch = false; n = 0; lostAt = 0; openSeen = false; dip = Infinity; minIn = Infinity; lastR = null; saysT = 0; return false;
         }
         lostAt = 0;
         const learn = wantLearn(), L = (last = pinchLevels(side, learn)), tilt = VRE.pinchRatio(pts, true);
@@ -1497,9 +1508,12 @@
         }
         if (!pinch && ratio > L.off) openSeen = true;
         const says = pinch ? !(ratio > L.off) : ratio < L.on;
-        if (says === pinch) { n = 0; return pinch; }
-        if (++n < o.twice) return pinch;
-        n = 0;
+        const fast = lastR != null && now - lastT < 150 && (lastR - ratio) / Math.max(0.001, (now - lastT) / 1000) >= 2.5; lastR = ratio; lastT = now;
+        if (says === pinch) { n = 0; saysT = 0; return pinch; }
+        if (!saysT) saysT = now;
+        const quick = says && !pinch && wantTimed() && fast; /* (quick pinch: seen closing fast) */
+        if (++n < o.twice && !quick) return pinch;
+        n = 0; saysT = 0;
         if (says && !openSeen) { if (S && !api._carried) { S.carried++; api._carried = true; } if (learn) return pinch; } /* (a hand that came into view already closed: counted; learning, it must open first) */
         api._carried = false;
         pinch = says;
@@ -1519,7 +1533,7 @@
         }
         return pinch;
       },
-      reset() { pinch = false; n = 0; lostAt = 0; openSeen = false; dip = Infinity; minIn = Infinity; },
+      reset() { pinch = false; n = 0; lostAt = 0; openSeen = false; dip = Infinity; minIn = Infinity; lastR = null; saysT = 0; },
     };
     return api;
   };

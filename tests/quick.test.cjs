@@ -239,6 +239,19 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     pin.flick.flickers === 3 && pin.flick.widened === 1 && pin.flick.after.learnt && pin.flick.after.on === 0.38 && pin.flick.after.off === 0.62 && /* (learnt: open 0.8, firm 0.2, so it closes at 0.40; widened once, 0.02 sooner) */
     pin.carried.learnFirst === false && pin.carried.learnThen === true && pin.carried.plain === true && pin.carried.counted === 1 &&
     pin.sw.l0 === 'Pinch learns: off' && pin.sw.l1 === 'Pinch learns: on' && pin.sw.kept === true && pin.sw.fits && /^Pinch learning: on/.test(pin.report.learning) && /learnt, closes below 0\.\d+/.test(pin.report.hand) && /3 near misses/.test(pin.report.hand), JSON.stringify(pin));
+  // (2.84.0) Quick pinch: a closing pinch believed at once when seen closing fast; one closed sighting at normal speed is still refused; off, as before
+  const qp = await pg.evaluate(() => {
+    const pts = (r) => { const a = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 })); a[9] = { x: 0, y: 1, z: 0 }; a[17] = { x: 1 / 1.35, y: 0, z: 0 }; a[4] = { x: 0.5, y: 0.5, z: 0 }; a[8] = { x: 0.5 + r, y: 0.5, z: 0 }; return a; };
+    const run = (timed, seq) => { const p = VRE.pinchSense({ timed, learn: false }); return seq.map(([r, t]) => +p.feed(r == null ? null : pts(r), t)).join(''); };
+    return {
+      fastOn: run(true, [[0.9, 1000], [0.9, 1033], [0.1, 1066]]), fastOff: run(false, [[0.9, 1000], [0.9, 1033], [0.1, 1066]]),
+      slowOn: run(true, [[0.9, 1000], [0.4, 1033], [0.33, 1066], [0.28, 1099], [0.27, 1120], [0.26, 1150]]),
+      oneOn: run(true, [[0.9, 1000], [0.38, 1033], [0.32, 1066], [0.28, 1099], [0.6, 1132], [0.9, 1165]]),
+      apartOn: run(true, [[0.9, 1000], [0.9, 1066], [0.15, 1132], [0.9, 1198], [0.9, 1264]]), apartOff: run(false, [[0.9, 1000], [0.9, 1066], [0.15, 1132], [0.9, 1198], [0.9, 1264]]),
+      held: run(true, [[0.9, 1000], [0.1, 1033], [0.1, 1066], [0.9, 1099], [0.1, 1132], [0.9, 1165], [0.9, 1198]]) };
+  });
+  ok('Quick pinch (2.84.0): on, fingers seen closing fast count at once, and a slow close takes two looks as before; one closed sighting at normal speed is still refused; a quick pinch seen once, as with the hands apart, is caught where the two-look rule misses it; letting go still takes two looks; off, as before',
+    qp.fastOn === '001' && qp.fastOff === '000' && qp.slowOn === '000011' && qp.oneOn === '000000' && qp.apartOn === '00110' && qp.apartOff === '00000' && qp.held === '0111110', JSON.stringify(qp));
   // the arm's effort (2.80.0): a hand held low scores under one held high, a hand held further out scores more, a still hand travels nowhere, time with no hand is counted, and the report has the line
   const eff = await pg.evaluate(() => {
     const hand = (x, y, s) => Array.from({ length: 21 }, (_, i) => ({ x: x + (i === 0 ? 0 : 0), y: i === 0 ? y + s : y, z: 0 })), o = { pitch: 0, across: 68, aspect: 0.75 };
