@@ -408,6 +408,14 @@
    "look": "Is it less cluttered; is anything now hard to find; are the menu names big enough to pick",
    "since": "2026-12-01",
    "was": "waiting"
+  },
+  {
+   "id": "pinch-learns-my-hand-2-79-0",
+   "thing": "Pinch learns my hand (2.79.0)",
+   "how": "Settings > Tuning > Pinch learns: on",
+   "look": "Do pinches register more surely, with fewer false picks; after a few minutes, copy the report: the Pinch lines show your open hand, firm pinch, near misses and flickers",
+   "since": "2026-12-01",
+   "was": "waiting"
   }
  ]
 }

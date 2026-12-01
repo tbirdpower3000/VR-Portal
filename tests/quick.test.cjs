@@ -193,6 +193,41 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     K.sh.head.test.look(0, 0); await wait(200); return out; });
   ok('the wind tunnel in the 3D viewer: off until its button is pressed; on, a cut through the model stands in a sheet that moves with the model, shown smaller; the wind blows at its own speed far from the model and is held up behind it; smoke let in at the mouth is carried down the tunnel; nothing in the sums has run away; Cut, Slice and Wind each change it and the cut is made again; off, the sheet is gone and the model is its own size; closing the viewer turns it off', flow.has && flow.off.on === false && flow.off.label === 'Flow: off' && flow.off.size === 1 && flow.on.on && flow.on.label === 'Flow: on' && flow.on.size === 0.6 && flow.on.sheet && flow.on.solid > 20 && flow.on.steps >= 1 && flow.on.free > 0.7 && flow.on.free < 1.25 && /* (near the wind's own speed; it is still settling when looked at, and how far it has got depends on the machine: GitHub's read 0.86) */ flow.on.wake < 0.6 && flow.on.smokeFar > 5 && flow.on.bad === 0 && flow.on.resets === 0 && flow.on.view === 'front' && flow.cut.axis === 'top' && flow.cut.label === 'Cut: top' && flow.cut.made === 2 && flow.cut.view === 'top' && flow.moved.pos === 4 && flow.moved.slide === 'Slice 5 of 7' && flow.moved.wind === 'Wind: high' && flow.moved.made === 3 && flow.offAgain.on === false && flow.offAgain.size === 1 && flow.offAgain.sheets === 0 && flow.closed.on === false && flow.closed.viewer === false && flow.closed.want === false, JSON.stringify(flow));
 
+  // the pinch, measured and learnt (2.79.0): off, exactly the old rule; on, it meets a hand whose pinch fell short, widens a flickering one, and waits for a hand that came in closed to open
+  const pin = await pg.evaluate(async () => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), P = VRE.pinchSense, was = { on: VRE.store.get('vrPinchLearnOn', null), hands: VRE.store.get('vrPinchHands', null) };
+    const pts = (r) => { const a = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 })); a[9] = { x: 0, y: 1, z: 0 }; a[17] = { x: 1 / 1.35, y: 0, z: 0 }; a[4] = { x: 0.5, y: 0.5, z: 0 }; a[8] = { x: 0.5 + r, y: 0.5, z: 0 }; return a; };
+    const out = {}; let t = 1000; const run = (p, seq) => seq.map((r) => +p.feed(r == null ? null : pts(r), (t += 33)));
+    // off: the old rule, written out again here, against the part, over a long run of open, closed, near and lost sightings
+    const old = { on: false, n: 0, lostAt: 0 }, oldFeed = (r, now) => { if (r == null) { if (old.on) { old.lostAt = old.lostAt || now; if (now - old.lostAt <= 200) return true; } old.on = false; old.n = 0; old.lostAt = 0; return false; } old.lostAt = 0; const says = old.on ? !(r > 0.48) : r < 0.3; if (says === old.on) old.n = 0; else if (++old.n >= 2) { old.on = says; old.n = 0; } return old.on; };
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); const seq = Array.from({ length: 400 }, () => { const u = rnd(); return u < 0.08 ? null : u < 0.3 ? 0.1 + rnd() * 0.25 : u < 0.5 ? 0.28 + rnd() * 0.24 : 0.5 + rnd() * 0.5; });
+    const a = VRE.pinchSense({ side: 'qOff', learn: false }); let same = 0; seq.forEach((r) => { const now = (t += 33); if (+a.feed(r == null ? null : pts(r), now) === +oldFeed(r, now)) same++; });
+    out.off = { same, of: seq.length, levels: a.levels, pinches: P.info('qOff').pinches };
+    const v = VRE.pinch({ coast: 0 }); out.plain = { levels: v.levels, kept: !Object.keys(VRE.store.get('vrPinchHands', {}) || {}).includes('') }; /* (no side: the plain rule, nothing kept) */
+    // a hand whose firm pinch only reaches 0.34: three near misses, then it is met
+    const b = VRE.pinchSense({ side: 'qNear', learn: true }), shy = [0.8, 0.8, 0.8, 0.34, 0.34, 0.34, 0.8, 0.8, 0.8];
+    const before = run(b, shy).some(Boolean); run(b, shy); run(b, shy); const i1 = P.info('qNear'); const after = run(b, [0.8, 0.8, 0.34, 0.34, 0.34]).some(Boolean);
+    out.near = { before, after, near: i1.near, firm: i1.firm, open: i1.open, levels: b.levels, saved: ((VRE.store.get('vrPinchHands', {}) || {}).qNear || {}).mins };
+    // a hand that flickers: three quick pinches inside ten seconds widen the gap
+    const c = VRE.pinchSense({ side: 'qFlick', learn: true }), flick = [0.8, 0.8, 0.2, 0.2, 0.6, 0.6, 0.8, 0.8];
+    run(c, flick); run(c, flick); const l2 = c.levels; run(c, flick); const i3 = P.info('qFlick');
+    out.flick = { flickers: i3.flickers, widened: i3.widened, before: l2, after: c.levels };
+    // a hand that comes into view already closed: learning, nothing until it has opened; not learning, as before, and counted
+    const d = VRE.pinchSense({ side: 'qIn', learn: true }), e = VRE.pinchSense({ side: 'qIn2', learn: false });
+    out.carried = { learnFirst: run(d, [null, 0.1, 0.1, 0.1]).some(Boolean), learnThen: run(d, [0.8, 0.8, 0.1, 0.1]).some(Boolean), plain: run(e, [null, 0.1, 0.1, 0.1]).some(Boolean), counted: P.info('qIn2').carried };
+    // the switch in Tuning, and the report
+    VRE.store.set('vrPinchLearnOn', false); K.APPS.tuning(); await wait(300); const w = K.wins.get('tuning'), s = w.spec.spots.find((x) => x.id === 'tune-pinch'), lab = () => s.label();
+    const l0 = lab(); s.select(); await wait(100); out.sw = { l0, l1: lab(), kept: VRE.store.get('vrPinchLearnOn', null), fits: s.y + s.h <= Math.round(w.spec.h * 1000) - 90 && s.x + s.w <= Math.round(w.spec.w * 1000) };
+    K.report(); const rep = document.getElementById('report').textContent; out.report = { learning: (rep.match(/^Pinch learning:[^\n]*/m) || [''])[0], hand: (rep.match(/^Pinch, qNear:[^\n]*/m) || [''])[0] };
+    s.select(); w.close(); await wait(300);
+    P.forget(); if (was.on == null) localStorage.removeItem('vrPinchLearnOn'); else VRE.store.set('vrPinchLearnOn', was.on); if (was.hands == null) localStorage.removeItem('vrPinchHands'); else VRE.store.set('vrPinchHands', was.hands);
+    return out; });
+  ok('the pinch, measured and learnt: switched off it decides exactly as the old fixed rule did (400 sightings, lost ones too); switched on, a hand whose pinch only reached 0.34 is met after three near misses, a pinch that flickers three times widens the gap, and a hand that came into view closed must open first; what it learns is kept on the phone; the switch is in Tuning, and the report gives each hand\'s figures',
+    pin.off.same === pin.off.of && pin.off.levels.on === 0.3 && pin.off.levels.off === 0.48 && pin.off.pinches > 5 && pin.plain.levels.on === 0.3 && pin.plain.kept &&
+    pin.near.before === false && pin.near.near === 3 && pin.near.firm === 0.34 && pin.near.after === true && pin.near.levels.learnt && pin.near.levels.on > 0.34 && pin.near.levels.on <= 0.42 && Array.isArray(pin.near.saved) && pin.near.saved.length === 3 &&
+    pin.flick.flickers === 3 && pin.flick.widened === 1 && pin.flick.after.learnt && pin.flick.after.on === 0.38 && pin.flick.after.off === 0.62 && /* (learnt: open 0.8, firm 0.2, so it closes at 0.40; widened once, 0.02 sooner) */
+    pin.carried.learnFirst === false && pin.carried.learnThen === true && pin.carried.plain === true && pin.carried.counted === 1 &&
+    pin.sw.l0 === 'Pinch learns: off' && pin.sw.l1 === 'Pinch learns: on' && pin.sw.kept === true && pin.sw.fits && /^Pinch learning: on/.test(pin.report.learning) && /learnt, closes below 0\.\d+/.test(pin.report.hand) && /3 near misses/.test(pin.report.hand), JSON.stringify(pin));
   // the workbench round the 3D viewer: a list of parts, the current model's measures, and those measures on the model
   const bench = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), B = K.BENCH;

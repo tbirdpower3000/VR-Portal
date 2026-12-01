@@ -1571,3 +1571,25 @@ be put into sub-menus. Decisions:
 - Product engineer: the bench is on to begin with because it replaces nothing and Bench puts it away; Dimensions is its own button so it can be judged apart.
 Not proven by a deliberate break (paused by the owner). Not tried on a phone.
 Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear is half until read through the lenses).
+
+## 1 Dec 2026: 2.79.0 (v1 1.21.0), the pinch measured and learnt
+
+Asked: "improve the data and recognition of pinches, use lessons from prior builds or hand control games".
+What was there: one fixed rule, copied in the home (02-pinch.js), Zombie Siege (`pinchFeed`) and the drawn hand
+(24-hand.js); nothing about pinches in the report. What earlier builds had learnt:
+- Atlas (HandState): a per-hand open reference and firm reference (median of the last five firmest points), closing
+  two thirds of the way and letting go a third of the way; three flickers in ten seconds widen the gap; the cursor
+  follows the knuckles so a pinch does not knock it.
+- Hand Hub (core/pinch.js, tracker.js): a tilt-proof measure (two bones for the hand's size, world points); a
+  calibration step; a "deliberate" pinch only after the hand was open.
+- The research bot (this day, NOVEL.md in the session's scratchpad): fire where the gun pointed before the pinch
+  began (in a 2026 paper, 72% of bare-hand misses were the pinch knocking the aim); judge the pinch by time and
+  closing speed rather than "seen twice". Neither is built yet: the first is a game change, the second wants data.
+Decisions:
+- One rule, in v1 (new part, so v1 only grows), used by v2's VRE.pinch; a page with no `side` gets the plain rule.
+- Data always; learning behind a switch (Tuning > Pinch learns), off to begin with, as the product engineer's rule says.
+- No calibration step: it learns as you go, so nothing new to do. It starts from what it has already measured.
+- Near misses count as firm points, so a hand that never reached 0.30 is met; the closing level is held at 0.42 at most.
+- Not changed: Zombie Siege's own copy (games second: it can move to the shared part once the engine is live).
+Not proven by a deliberate break (paused by the owner). Not tried on a phone.
+Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear is half until the report's pinch lines have been read from a phone).

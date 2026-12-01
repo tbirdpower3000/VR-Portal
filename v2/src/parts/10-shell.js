@@ -50,7 +50,7 @@
     // lent the finder to, and counted before a game is handed only its one hand): hand.count is the latest answer,
     // hand.tally how many looks found none, one and two.
     const counted = (n) => { hand.count = Math.min(2, n | 0); hand.tally[hand.count]++; };
-    const pinch = VRE.pinch(), gate = VRE.lookGate({ max: 30, slowMax: 20 }), guard = VRE.handGuard();
+    const pinch = VRE.pinch({ side: 'main' }), gate = VRE.lookGate({ max: 30, slowMax: 20 }), guard = VRE.handGuard();
     let hands = null, cam = null, wake = null, last = 0;
     const head = VRE.head({ camera, el: renderer.domElement, onTurn: layout, onTap: () => { if (S.on) pointer.press(); } });
     const pointer = VRE.pointer({ camera, sound, allowDwell: o.dwell !== false, onRecenter: () => { head.recenter(); note('Straight ahead set', 1200); }, onPick: (t, hit) => o.onPick && o.onPick(t, hit, sh) });
@@ -208,7 +208,7 @@
     // were when the second pinch closed; pull them apart to make a thing larger, bring them together to make it
     // smaller. A stretch takes the pinch away from the ring, so nothing is picked or dragged by it, and the picking
     // hand must open before it can pick again.
-    const two = { seen: false, pinch: false, stretch: false, hold: false, used: false, t0: 0, d0: 0, ratio: 1, backs: 0, stretches: 0 }, pinch2 = VRE.pinch();
+    const two = { seen: false, pinch: false, stretch: false, hold: false, used: false, t0: 0, d0: 0, ratio: 1, backs: 0, stretches: 0 }, pinch2 = VRE.pinch({ side: 'other' });
     const twoOn = () => !!(o.twoHands && o.twoHands());
     function twoStep(now, all, pi, res, stale) { /* (stale: the other hand was not looked at this time, so its pinch is as it was: the same sighting is never counted twice) */
       const on = twoOn() && all.length === 2 && !!all[pi], was = two.pinch, oi = 1 - pi;

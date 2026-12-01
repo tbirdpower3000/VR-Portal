@@ -44,8 +44,9 @@
             way.set(dx, dy, -1).multiplyScalar(DIST * (1 + Math.max(-0.3, Math.min(0.3, (p.z || 0) * 0.6 * DRAWN)))); /* (z: a point nearer the camera than the wrist is drawn a little nearer) */
             if (hd.fresh) hd.pts[j].copy(way); else hd.pts[j].lerp(way, ease); }
           hd.fresh = false; hd.t = now;
-          const w = worlds && worlds[i] && worlds[i].length >= 21 ? worlds[i] : lm, gap = d3(w[4], w[8]) / Math.max(1e-6, d3(w[0], w[9])); /* (measured in the hand's own space when the finder gives it, as the home's pinch is) */
-          hd.pinch = hd.pinch ? gap < 0.48 : gap < 0.3; /* (the home's own two thresholds, so the gold comes and goes when a pinch does) */
+          const w = worlds && worlds[i] && worlds[i].length >= 21 ? worlds[i] : lm, learn = !!(VRE.pinchLearnOn && VRE.pinchLearnOn()), gap = learn ? VRE.pinchRatio(w, true) : d3(w[4], w[8]) / Math.max(1e-6, d3(w[0], w[9])); /* (measured in the hand's own space when the finder gives it, as the home's pinch is) */
+          const lv = learn ? VRE.pinchSense.levels('main') : { on: 0.3, off: 0.48 }; /* (the home's own two levels, so the gold comes and goes when a pinch does: learnt ones when Pinch learns my hand is on, 2.79.0) */
+          hd.pinch = hd.pinch ? gap < lv.off : gap < lv.on;
         }
         const on = now - hd.t < LIVE;
         hd.g.visible = on; if (!on) { hd.fresh = true; hd.pinch = false; continue; }
