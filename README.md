@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.86.0, v1 engine 1.24.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.87.0, v1 engine 1.24.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -68,11 +68,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.87.0** (1 Dec 2026): the report says plainly that everything is drawn on the graphics chip.
 - **2.86.0** (1 Dec 2026): the 3D viewer can play a heating run worked out beforehand in the four detailed heating systems: the warmth of the air as a coloured slice, the air moving, over twenty minutes.
 - **2.85.0** (1 Dec 2026): a fourth clue to which hand is which, the side the thumb is on, in the home's hand tracking.
 - **2.84.0** (1 Dec 2026): Quick pinch, an option in Tuning: a pinch seen closing fast counts at once.
 - **2.83.0** (1 Dec 2026): detailed versions of the four heating and cooling systems in the 3D viewer, with a converter that turns Blender scenes and common 3D files into viewer models.
-- **2.82.0** (1 Dec 2026): Rest adds up, an option in Tuning: resting the view on a tile builds up, so a small wobble no longer starts it again.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

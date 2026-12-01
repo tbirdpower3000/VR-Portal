@@ -1699,3 +1699,11 @@ time plays (phone). Known flaky, not this change: the Notebook boat's rock check
 Blender rebuilds list a part's triangles in a different order; the shapes are identical, so the part files were kept.
 Quick set 57/57 alone. Not proven by a deliberate break (paused). Not tried on a phone.
 Grade: 85% (asked 20, safe 20, smooth 7.5, owner 10, clear 5, house 10; body and rules do not apply; smooth and clear are half until seen and timed on a phone).
+
+## 1 Dec 2026: 2.87.0, the graphics chip line
+
+The owner read "the room was sent to the graphics chip 0 times" as the chip not being used. The count is of uploads
+of the camera's picture for the see-through background (08-passthrough.js, `P.sent`), skipped while a scene covers the
+room (the Sky scene that run). Reworded; nothing else changed. A measure that misleads is worse than none.
+Grade: 100% (asked 20, safe 20, clear 10, house 10; the rest does not apply to a report's words).
+

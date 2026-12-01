@@ -159,4 +159,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 1 Dec: version clash with another session's 2.83.0 (HVAC detailed models, Blender converter): Quick pinch renumbered 2.84.0.
 - 2026-12-01: 1 Dec: 2.84.0 red on GitHub: the wind tunnel's smoke check (4.4 < 5 after 4.5 s, only 4 steps on the slower machine). Check now waits up to 8 s more for the smoke; fixed in 2.85.0.
 - 2026-12-01: 2.86.0: heating run in the 3D viewer (VRE.sim, part 35): temperature slice, moving air, time, for the four detailed HVAC models
+- 2026-12-01: 1 Dec: phone report (engine 2.80.0, 113 s, Sky scene, Zombie Siege 66 s hand found 64%, two hands in view 23%): owner asked why the graphics chip was not used; it is (the line counted only camera-picture uploads, skipped under Sky). Report line reworded, 2.87.0.
 
