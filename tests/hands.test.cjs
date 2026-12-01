@@ -75,9 +75,9 @@ const PLACES = [[0.5, 0.5], [0.24, 0.7], [0.76, 0.7], [0.26, 0.3], [0.74, 0.3]];
   const judge = (m, where) => {
     ok(where + ': one hand at arm\'s length is found wherever it is held (the middle, and towards each corner) within two and a half seconds, in the right place, and then kept', m.places.every((p) => p.first >= 0 && p.first <= 2500 && p.kept >= 70 && p.off < 0.06 && p.errs === 0), JSON.stringify(m.places));
     ok(where + ': a hand moving across the picture is followed all the way', m.moving.kept >= 70 && m.moving.endX > 0.66, JSON.stringify(m.moving));
-    ok(where + ': two hands held near each other are both followed by lookApart, wherever the last hand left the part of the picture being looked at', m.near.both >= 85 && m.near.looks > 15, JSON.stringify(m.near));
+    ok(where + ': two hands held near each other are both followed by lookApart, wherever the last hand left the part of the picture being looked at', m.near.both >= 85 && m.near.looks > 6, JSON.stringify(m.near));
     ok(where + ': two hands held apart are both followed by lookApart, and with one taken away the other is still followed and is not counted as two', m.apart.has && m.apart.both >= 85 && m.oneLeft.found >= 60 && m.oneLeft.both <= 10, JSON.stringify([m.apart, m.oneLeft]));
-    note(where + ': two hands followed the first way (roiAfter with both, as Fruit Slicer\'s Both hands did): both seen in ' + m.nearOld.both + '% of looks when near each other and ' + m.apartOld.both + '% when apart. A known limit, not a failure: that way looks only round one hand, so it depends on luck. A page that wants two hands should use lookApart.');
+    note(where + ': two hands followed the first way (roiAfter with both, as Fruit Slicer\'s Both hands did until v0.24): both seen in ' + m.nearOld.both + '% of looks when near each other and ' + m.apartOld.both + '% when apart. A known limit, not a failure: that way looks only round one hand, so it depends on luck. A page that wants two hands should use lookApart.');
   };
   const mOwn = await measure(own, (v) => own.evaluate((v) => Object.assign(window.__fake, v), v), 'own');
   judge(mOwn, 'on a page of its own');
@@ -128,14 +128,14 @@ const PLACES = [[0.5, 0.5], [0.24, 0.7], [0.76, 0.7], [0.26, 0.3], [0.74, 0.3]];
     if (prep) await prep(pg);
     return pg;
   };
-  const roiCrop = "window.__fake.cropOf = (src) => { const K = window.__skeet || window.__fruitVR, rs = [K.roi, K.roi2, K.hands2 && K.hands2.roi].filter(Boolean); for (const r of rs) if (src === r.cv) return { l: r.lUsed, t: r.tUsed, s: r.sUsed }; return { l: 0, t: 0, s: 1 }; };";
+  const roiCrop = "window.__fake.cropOf = (src) => { const K = window.__skeet || window.__fruitVR, rs = [K.roi, K.roi2, K.hands2 && K.hands2.roi].filter(Boolean), ap = K.apart2; if (ap && src === ap.cv) return ap.crop; for (const r of rs) if (src === r.cv) return { l: r.lUsed, t: r.tUsed, s: r.sUsed }; return { l: 0, t: 0, s: 1 }; };";
   const sightings = async (pg, ms) => { const a = await pg.evaluate(() => { const K = window.__skeet || window.__fruitVR; return K.roi.found; }); await pg.waitForTimeout(ms); const b = await pg.evaluate(() => { const K = window.__skeet || window.__fruitVR; return K.roi.found; }); return b - a; };
   if (GAMES.skeet) {
     const pg = await gamePage('skeet', async (p) => { if (await p.$('#practice')) await p.setChecked('#practice', false); });
     await pg.evaluate(roiCrop); await pg.evaluate(() => Object.assign(window.__fake, { on: true, hs: [{ x: 0.62, y: 0.6 }] }));
     await pg.click('#go'); await pg.waitForFunction(() => window.__skeet.S.phase === 'wait' || window.__skeet.S.phase === 'play', null, { timeout: 20000 }); await pg.waitForTimeout(2500);
     const a = await sightings(pg, 2000); await pg.evaluate(() => Object.assign(window.__fake, { hs: [{ x: 0.3, y: 0.35 }] })); await pg.waitForTimeout(2500); const b = await sightings(pg, 2000);
-    ok('Skeet VR, finger gun: a hand at arm\'s length is found and followed, and found again after it moves to another part of the picture', a >= 20 && b >= 20 && pg.errors.length === 0, JSON.stringify({ a, b, errs: pg.errors }));
+    ok('Skeet VR, finger gun: a hand at arm\'s length is found and followed, and found again after it moves to another part of the picture', a >= 8 && b >= 8 && pg.errors.length === 0, JSON.stringify({ a, b, errs: pg.errors })); /* (counts over two seconds: eight is a hand followed even on a slow machine; none is a hand lost) */
     await pg.context().close();
   } else note('Skeet VR is not beside this checkout: its hand check was not run');
   if (GAMES.fruit) {
@@ -143,15 +143,16 @@ const PLACES = [[0.5, 0.5], [0.24, 0.7], [0.76, 0.7], [0.26, 0.3], [0.74, 0.3]];
     await pg.evaluate(roiCrop); await pg.evaluate(() => Object.assign(window.__fake, { on: true, hs: [{ x: 0.62, y: 0.6 }] }));
     await pg.click('#go'); await pg.waitForFunction(() => window.__fruitVR.S.phase === 'wait' || window.__fruitVR.S.phase === 'play', null, { timeout: 20000 }); await pg.waitForTimeout(2500);
     const a = await sightings(pg, 2000); await pg.evaluate(() => Object.assign(window.__fake, { hs: [{ x: 0.3, y: 0.35 }] })); await pg.waitForTimeout(2500); const b = await sightings(pg, 2000);
-    ok('Fruit Slicer VR, my hand: a hand at arm\'s length is found and followed, and found again after it moves to another part of the picture', a >= 20 && b >= 20 && pg.errors.length === 0, JSON.stringify({ a, b, errs: pg.errors }));
+    ok('Fruit Slicer VR, my hand: a hand at arm\'s length is found and followed, and found again after it moves to another part of the picture', a >= 8 && b >= 8 && pg.errors.length === 0, JSON.stringify({ a, b, errs: pg.errors })); /* (counts over two seconds: eight is a hand followed even on a slow machine; none is a hand lost) */
     await pg.context().close();
     pg = await gamePage('fruit', async (p) => { await p.check('input[value=hands2]'); });
     await pg.evaluate(roiCrop); await pg.evaluate(() => Object.assign(window.__fake, { on: true, hs: [{ x: 0.58, y: 0.6 }, { x: 0.42, y: 0.62 }] }));
     await pg.click('#go'); await pg.waitForFunction(() => window.__fruitVR.S.phase === 'wait' || window.__fruitVR.S.phase === 'play', null, { timeout: 20000 }); await pg.waitForTimeout(2500);
     const both = async (ms) => { let n = 0, k = 0; const end = Date.now() + ms; while (Date.now() < end) { k++; if (await pg.evaluate(() => { const r = window.__fruitVR.roi2; return !!r && r.count === 2; })) n++; await pg.waitForTimeout(50); } return pct(n, k); };
-    const near = await both(2000); await pg.evaluate(() => Object.assign(window.__fake, { hs: [{ x: 0.74, y: 0.6 }, { x: 0.26, y: 0.62 }] })); await pg.waitForTimeout(2000); const apart = await both(2000);
+    const near = await both(2000); await pg.evaluate(() => Object.assign(window.__fake, { hs: [{ x: 0.74, y: 0.6 }, { x: 0.26, y: 0.62 }] })); await pg.waitForTimeout(2500); const apart = await both(2000);
+    const blades = await pg.evaluate(() => { const K = window.__fruitVR; return { one: !!K.blade.ok, two: !!K.blade2.ok, ver: K.VERSION, way: !!(K.roi2 && window.__fake) }; });
     ok('Fruit Slicer VR, both hands: two hands held near each other are both followed', near >= 60 && pg.errors.length === 0, JSON.stringify({ near, errs: pg.errors }));
-    note('Fruit Slicer VR, both hands, held apart: both seen in ' + apart + '% of looks. A known limit until the game uses lookApart, as Zombie Siege does.');
+    ok('Fruit Slicer VR, both hands: two hands held apart are both followed, and each has its blade (v0.24: it follows them with lookApart)', apart >= 70 && blades.one && blades.two && pg.errors.length === 0, JSON.stringify({ apart, blades, errs: pg.errors }));
     await pg.context().close();
   } else note('Fruit Slicer VR is not beside this checkout: its hand checks were not run');
   if (GAMES.zombie) {

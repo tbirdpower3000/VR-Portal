@@ -1516,3 +1516,9 @@ On its first run it found something not yet reported: the first way of following
 Three faults broken on purpose and each seen to turn a check red: the home not lending the search; no look ever spent searching; the part looked at never stepping round the picture.
 
 Grade: 90% (asked 20, safe 20, owner 10, clear 10, house 10; checks only, so smooth, body and rules do not apply: 70 of 78 taken as of 100).
+
+## 1 Dec 2026: Fruit Slicer v0.24, and the hand checks made a little harder and a little more patient
+
+The limit the hand checks found (the first way of following two hands depends on where the looked-at part was left) is put right in the one game that used it: Fruit Slicer v0.24's Both hands follows with `lookApart`. Its note in `tests/hands.test.cjs` is now a check (22 in all), seen to fail with the game's change taken out. Two of the quick set's counts and three of the hand checks' were per-second counts with thresholds a slow machine could miss (GitHub's made 13 looks where 16 were asked, with everything right): they now ask for what the behaviour needs, not for a rate. While that proof was running the session's worker was restarted, leaving Fruit Slicer's page with the fix taken out, uncommitted; it was restored from the copy kept for the purpose and its sum checked before anything else was done. That is what the kept copy and the sum are for.
+
+Grade: 90% (asked 20, safe 20, owner 10, clear 10, house 10; checks only).

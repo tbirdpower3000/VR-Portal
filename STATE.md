@@ -57,6 +57,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Notebook style (2.70.0) | Settings > Style until Notebook | Does it look like your own drawing; are the pen signs clear enough at a glance; do the holes show the room | 2026-12-01 | waiting |  |
 | Notebook scene (2.71.0) | Surroundings > Scene until Notebook, dial to Sky | Does it feel like standing in your drawing; are the lines sharp; any stutter or slow start | 2026-12-01 | waiting |  |
 | Moving boat and gulls (2.72.0) | Notebook scene | Is the motion calm and pleasant; can the gulls be seen; any stutter | 2026-12-01 | waiting |  |
+| Fruit Slicer v0.24: Both hands with the hands apart | Fruit Slicer, Both hands | Does each hand keep its blade when the hands are apart; do cuts still register (a blade's speed is now taken from every other look) | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -120,4 +121,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 2.72.0: in the Notebook scene the boat rocks and drifts and the gulls fly (separate pen drawings carried by the sky)
 - 2026-12-01: 1 Dec: owner confirmed on the phone that two hands work in Zombie Siege from its own page; not through the home. Inside-home check added (passes with 2.69+). Zombie Siege 1.3.2 shows 'Reload home: 2 guns' when the home lends no lookApart. Next: the owner reloads the home and tries again; if still one gun, read the round's record (oldHome, apart)
 - 2026-12-01: 1 Dec: tests/hands.test.cjs added (21 checks, hands as the phone finds them: own page, lent by the home, each game), run on GitHub. First run found: the first way of following two hands (roiAfter with both) depends on where the looked-at part was left; Fruit Slicer Both hands still uses it and should move to lookApart
+- 2026-12-01: 1 Dec: Fruit Slicer v0.24 pushed (Both hands follows with lookApart; found by tests/hands.test.cjs, now 22 checks). Speed-dependent counts in the quick set and the hand checks loosened after a red run on GitHub (13 looks where 16 asked). The other session's Water check also went red once on that run (still: 0): watch it
 
