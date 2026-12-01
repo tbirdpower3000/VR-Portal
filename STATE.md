@@ -61,6 +61,8 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Moving boat and gulls (2.72.0) | Notebook scene | Is the motion calm and pleasant; can the gulls be seen; any stutter | 2026-12-01 | good | "it run good" (2026-12-01; said just after the boat and gulls were made to move, taken to mean them; how it looked not said) |
 | Sailing (2.73.0) | Games > Sailing | Comfortable while moving (any queasiness); does the boat follow the look well; is the wind clear; does the water look like the pen seas; any stutter | 2026-12-01 | waiting |  |
 | The wind tunnel in the 3D viewer (2.74.0) | 3D viewer, Flow (then Cut, Slice, Wind) | Do the smoke lines and the wake read through the lenses; is it smooth (the report's Flow line: steps a picture and ms); is six tenths size right | 2026-12-01 | waiting |  |
+| Try-out (2.75.0) | Settings > Try-out | Is it an easy way to go through the list; are the words readable; is anything on the list unclear | 2026-12-01 | waiting |  |
+| Zombie Siege 1.4.0: the target range | Zombie Siege start page: Target range; or in the viewer, look at the sign off to the right for two seconds | Is it good practice for the hand gun; are the targets a fair size and time; does the sign switch when wanted and never by accident | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -131,4 +133,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 2.73.0: Sailing (apps/sail), an open-world game on the owner's pen-drawn sea; the home holds seven tiles to a row
 - 2026-12-01: 1 Dec: 2.74.0 the wind tunnel in the 3D viewer (VRE.flow, part 31): a live lattice-Boltzmann slice through the model with smoke lines; a picture, not a measurement. Check run, not proven by a break (paused)
 - 2026-12-01: 1 Dec: 2.75.0 Try-out (Settings > Try-out; VRE.tryout part 32; tryout.json written from STATE.md; state.cjs answers reads the report's line back). Target range in Zombie Siege is next
+- 2026-12-01: 1 Dec: Zombie Siege 1.4.0 pushed (target range: a minute of pop-up targets, scored by nearness to the middle; a sign to switch). 2.75.0 Try-out pushed
 

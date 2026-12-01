@@ -352,6 +352,22 @@
    "look": "Do the smoke lines and the wake read through the lenses; is it smooth (the report's Flow line: steps a picture and ms); is six tenths size right",
    "since": "2026-12-01",
    "was": "waiting"
+  },
+  {
+   "id": "try-out-2-75-0",
+   "thing": "Try-out (2.75.0)",
+   "how": "Settings > Try-out",
+   "look": "Is it an easy way to go through the list; are the words readable; is anything on the list unclear",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "zombie-siege-1-4-0-the-target-range",
+   "thing": "Zombie Siege 1.4.0: the target range",
+   "how": "Zombie Siege start page: Target range; or in the viewer, look at the sign off to the right for two seconds",
+   "look": "Is it good practice for the hand gun; are the targets a fair size and time; does the sign switch when wanted and never by accident",
+   "since": "2026-12-01",
+   "was": "waiting"
   }
  ]
 }
