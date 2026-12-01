@@ -79,6 +79,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Thumb clue for left and right (2.85.0) | Settings > Show my hand (the drawn hand uses it); hold out each hand, and both, and cross them | Does each drawn hand keep its own colour more often; copy the report: the Drawn hand line's thumb share should be above 0.5 | 2026-12-01 | waiting |  |
 | Heating run in the 3D viewer (2.86.0) | 3D viewer > Model until an 'HVAC detailed' one > Heating run (between the Model buttons): Heat, Time, Air | Can the coloured slice and moving points be read through the lenses; is it smooth while Time plays (the report's Simulation line); does the warm air at the ceiling make sense | 2026-12-01 | waiting |  |
 | Sailing 0.2.0: creatures | Sailing, sail a while (dolphins come when under way; jellyfish when still) | Are they easy to spot; is anything startling; does the first-sighting note help | 2026-12-01 | waiting |  |
+| Zombie Siege 1.8.0: the new look | Open Zombie Siege | Blocky zombies with shadows, falling over when stopped; the lifelike sea, sand and clouds: how it looks in the lenses; still smooth (the sea is new work for the phone) | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -163,3 +164,4 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 1 Dec: phone report (engine 2.80.0, 113 s, Sky scene, Zombie Siege 66 s hand found 64%, two hands in view 23%): owner asked why the graphics chip was not used; it is (the line counted only camera-picture uploads, skipped under Sky). Report line reworded, 2.87.0.
 
 - 2026-12-01: Sailing 0.2.0: six pen-drawn creatures (dolphins, whale, flying fish, turtle, jellyfish, sea serpent), sightings counted
+- 2026-12-01: Zombie Siege VR 1.8.0 pushed: blocky zombies (shaded, shadows, falls) in a lifelike beach (sea shader, fine sand, noise clouds), chosen by the owner
