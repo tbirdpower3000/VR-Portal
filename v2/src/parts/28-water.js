@@ -10,7 +10,11 @@
   // look up or down and it bobs; rest the ring on a tile and its water rises a little and rings out in ripples.
   // The squares are children of the tiles, so they follow every layout, lift and drag. They exist only in the Water
   // style; in every other style there is nothing to draw and update() returns at once.
-  //   const water = VRE.water(home);  each frame: water.update(now, camera, tilesShown)
+  // (2.67.0; the owner: "could we make the tile with the water burst and fill the bigger space as we open into the next
+  // thing".) Open a tile in Water and its vial splashes, and a sheet of its water bursts out of the vial with a
+  // rippling edge, fills the space the window or card opens into, then drains away downwards to show it: about nine
+  // tenths of a second in all. It covers that space only, never the whole view, and it is no target for the ring.
+  //   const water = VRE.water(home);  each frame: water.update(now, camera, tilesShown)   on opening: water.burst(app)
   {
     const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
     const FRAG = [
@@ -39,6 +43,31 @@
       '  float rim = smoothstep(-0.025, 0.0, d);',
       '  col = mix(col, vec3(1.0), glint * 0.55 + rim * 0.35);',
       '  a = max(a, glint * 0.45 + rim * 0.5);',
+      '  gl_FragColor = vec4(col, a);',
+      '}',
+    ].join('\n');
+    // the burst: a sheet of the app's water that floods out from the vial and then drains away
+    const FLOOD = [
+      'precision mediump float;',
+      'uniform vec3 uCol; uniform float uTime, uFill, uDrain, uAsp; uniform vec2 uOrg;',
+      'varying vec2 vUv;',
+      'float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }',
+      'void main() {',
+      '  vec2 p = (vUv - 0.5) * vec2(uAsp, 1.0);',
+      '  float sheet = box(p, vec2(uAsp * 0.5 - 0.01, 0.49), 0.08);',
+      '  if (sheet > 0.0) discard;',
+      '  vec2 q = p - uOrg; float r = length(q), ang = atan(q.y, q.x);',
+      '  float edge = uFill * (uAsp + 0.6) * (1.0 + 0.07 * sin(ang * 7.0 + uTime * 6.0) + 0.05 * sin(ang * 13.0 - uTime * 9.0));',
+      '  float inside = smoothstep(edge, edge - 0.035, r);',
+      '  float lvl = 0.52 - uDrain * 1.15 + 0.025 * sin(p.x * 9.0 + uTime * 5.0) + 0.012 * sin(p.x * 23.0 - uTime * 7.0);',
+      '  float below = smoothstep(lvl + 0.008, lvl - 0.008, p.y);',
+      '  float depth = clamp((lvl - p.y) / 1.0, 0.0, 1.0);',
+      '  vec3 col = mix(mix(uCol, vec3(1.0), 0.35), uCol * 0.6, depth);',
+      '  float c = sin(p.x * 14.0 + uTime * 1.7 + sin(p.y * 8.0 + uTime)) * sin(p.y * 12.0 - uTime * 2.1 + p.x * 5.0);',
+      '  col += 0.09 * smoothstep(0.55, 1.0, c);',
+      '  float foam = smoothstep(0.03, 0.0, abs(r - edge + 0.015)) * (1.0 - step(0.999, uFill)) + smoothstep(0.02, 0.0, abs(p.y - lvl)) * step(0.001, uDrain);',
+      '  col = mix(col, vec3(1.0), foam * 0.7);',
+      '  float a = inside * below * 0.82 + foam * inside * below * 0.15;',
       '  gl_FragColor = vec4(col, a);',
       '}',
     ].join('\n');
@@ -71,7 +100,41 @@
         W.made = true;
       };
       const show = (on) => { W.on = on; W.items.forEach((it) => { it.m.visible = on; }); };
+      const FW = 1.3, FH = 0.85; /* (the space filled when no window opens: in metres, where the tile was) */
+      const scene = () => home.group.parent, tmp = new THREE.Vector3();
+      W.burst = (app, newest) => { /* (newest: a function giving the window opened last, so the water can fill that window's space) */
+        if (VRE.styleName !== 'water') return false;
+        const it = W.items.find((x) => x.ic.app === app) || W.items.find((x) => x.ic.app.name === (app && app.name)); if (!it) return false;
+        if (W.flood) { scene().remove(W.flood.m); W.flood.m.material.dispose(); }
+        it.rip = 2; it.lvl = 0.9; /* (the vial itself splashes) */
+        const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FLOOD, transparent: true, depthTest: false, depthWrite: false,
+          uniforms: { uCol: { value: it.m.material.uniforms.uCol.value.clone() }, uTime: { value: 0 }, uFill: { value: 0 }, uDrain: { value: 0 }, uAsp: { value: FW / FH }, uOrg: { value: new THREE.Vector2(0, 0.08) } } });
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.renderOrder = 60; m.userData.flood = true; m.scale.set(FW, FH, 1);
+        it.ic.mesh.getWorldPosition(tmp); tmp.multiplyScalar(Math.max(0.5, (tmp.length() - 0.12) / tmp.length())); m.position.copy(tmp); m.lookAt(0, 0, 0);
+        const vial = new THREE.Vector3(); it.m.getWorldPosition(vial);
+        const before = newest ? newest() : null;
+        scene().add(m); W.flood = { m, t0: 0, vial, newest, before, placed: false }; W.bursts = (W.bursts || 0) + 1; place(W.flood);
+        return true;
+      };
+      // the sheet goes where the next thing opened (a window or a card), at its size, a little in front of it; with no
+      // new window (a page, Paint) it stays where the tile was. The flood starts from where the vial is.
+      const place = (F) => {
+        const w = F.newest && !F.placed ? F.newest() : null;
+        if (w && w !== F.before && w.g) { w.g.updateMatrixWorld(true); const s = w.g.scale.x; w.g.getWorldPosition(tmp); tmp.multiplyScalar(Math.max(0.4, (tmp.length() - 0.05) / tmp.length())); F.m.position.copy(tmp); F.m.lookAt(0, 0, 0); F.m.scale.set(w.w * s * 1.04, w.h * s * 1.04, 1); F.placed = true; }
+        F.m.updateMatrixWorld(true); const v = F.m.worldToLocal(F.vial.clone()), u = F.m.material.uniforms;
+        u.uAsp.value = F.m.scale.x / F.m.scale.y; u.uOrg.value.set(Math.max(-0.9, Math.min(0.9, v.x * u.uAsp.value)), Math.max(-0.7, Math.min(0.7, v.y)));
+      };
+      const ease = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+      const flow = (now) => { /* (the burst runs whether or not the tiles are shown: they step aside as the window opens) */
+        const F = W.flood; if (!F) return;
+        if (!F.t0) F.t0 = now;
+        if (!F.placed && now - F.t0 < 250) place(F); /* (a window opens a frame or two after the pick) */
+        const t = (now - F.t0) / 1000, u = F.m.material.uniforms;
+        u.uTime.value = t; u.uFill.value = ease(t / 0.32); u.uDrain.value = ease((t - 0.38) / 0.5);
+        if (t > 0.92) { scene().remove(F.m); F.m.geometry.dispose(); F.m.material.dispose(); W.flood = null; }
+      };
       W.update = (now, camera, shown) => {
+        flow(now);
         const want = VRE.styleName === 'water' && shown !== false;
         if (!want) { if (W.on) show(false); W.yaw = null; return; }
         if (!W.made) make();
@@ -93,6 +156,7 @@
         });
       };
       Object.defineProperty(W, 'shown', { get: () => W.on });
+      Object.defineProperty(W, 'bursting', { get: () => !!W.flood });
       return W;
     };
     VRE.water.drawVial = drawVial;

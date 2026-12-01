@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.66.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.67.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -481,8 +481,9 @@
     let host = ''; try { host = new URL(url, location.href).host; } catch (e) {}
     const w = wins.open({ id: 'card', title: app.name, w: 1.0, h: 0.56,
       draw(x, W) {
-        x.fillStyle = app.color; x.beginPath(); x.arc(110, 110, 72, 0, 7); x.fill();
-        x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 110, 116);
+        if (VRE.badge && VRE.style.tile.badge) { x.save(); VRE.badge.draw(x, app, 110, 112, 150, VRE.style.tile.badge); x.restore(); } /* (2.67.0: the game's card wears the same badge as its tile, in the style in use) */
+        else { x.fillStyle = app.color; x.beginPath(); x.arc(110, 110, 72, 0, 7); x.fill();
+        x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (/[\u0000-\u00ff]/.test(app.icon[0]) ? '700 84px ' : '84px ') + 'system-ui, sans-serif'; x.fillText(app.icon, 110, 116); }
         wins.text(x, W, [app.about || (app.inside ? 'Runs right here.' : 'Opens as its own page.')], { x: 220, w: W - 250, y: 16, px: 56 });
       },
       spots: [
@@ -572,7 +573,7 @@
     const dock = VRE.home({ scene: sh.scene, pointer: sh.pointer, pitch: -33, apps: VRE.readApps([{ name: 'Home', icon: '⌂', kind: 'window', app: 'home', color: '#7a5c1e' }]).apps, onWindow() { if (SCREEN && SCREEN.on) wins.list.slice().forEach((w) => { if (SCREEN.slotOf(w) < 0) w.close(); }); else wins.closeAll(); paint.close(); tidy(); } }); /* (2.56.0: Home leaves the windows on the second screen) */
     dock.show(false);
     dockFade = (shown) => dock.show(shown && wins.list.length > 0);
-    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', groupRow: 6, /* (six to a row: the tools are six) */ pitch: -5.8, /* (set so that level, where the ring begins, falls on the heading between the games and the tools: 2.3 degrees clear above and below, whatever the number of tiles in a row) */ onOpen: (app) => { if (app.app !== 'settings' && app.app !== 'recenter') LAYOUT.opened(app); }, groups: [{ id: 'games', label: 'Games' }, { id: 'tools', label: 'Tools' }, { id: 'home', label: 'Home' }], /* (like tiles together, each set under its own heading) */ onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
+    home = VRE.home({ scene: sh.scene, pointer: sh.pointer, apps: list.apps, shape: 'tile', movable: true, key: 'vrHomeOrder', groupRow: 6, /* (six to a row: the tools are six) */ pitch: -5.8, /* (set so that level, where the ring begins, falls on the heading between the games and the tools: 2.3 degrees clear above and below, whatever the number of tiles in a row) */ onOpen: (app) => { if (WATER) WATER.burst(app, () => wins.list[wins.list.length - 1]); /* (2.67.0: in Water, the vial bursts and floods the space the next thing opens into) */ if (app.app !== 'settings' && app.app !== 'recenter') LAYOUT.opened(app); }, groups: [{ id: 'games', label: 'Games' }, { id: 'tools', label: 'Tools' }, { id: 'home', label: 'Home' }], /* (like tiles together, each set under its own heading) */ onWindow: openApp, onPage: (url, app) => (app.direct ? openPage(app, url) : pageCard(app, url)),
       onMoved(ic, other) { LOG.moves = (LOG.moves || 0) + 1; sh.note(other ? [ic.app.name, 'swapped with ' + other.app.name] : [ic.app.name, 'put back'], 1100); if (sh.sound.ac && sh.sound.snd.on) sh.sound.tone('sine', 660, 880, 0.08, 0.12, { x: ic.holder.position.x, y: ic.holder.position.y, z: ic.holder.position.z }); } });
     // the second screen: to the right of the tiles the first time it goes up (their right-hand column, and a screen's half and a little more)
     SCREEN = VRE.secondScreen({ scene: sh.scene, pointer: sh.pointer, wins, at: () => (home.icons.length ? Math.max(...home.icons.map((i) => i.yaw)) : 0) + (60 * Math.PI) / 180, onChange: () => setTimeout(tidy, 0) });

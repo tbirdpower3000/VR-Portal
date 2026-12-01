@@ -231,9 +231,16 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     VRE.setStyle('water'); K.home.restyle(); await wait(300); out.water = live(); out.vials = K.home.icons.filter((i) => i.mesh.material.map.image.vial).length; out.still = Math.abs(K.WATER.tilt);
     for (let a = 0; a <= 30; a += 3) { K.sh.head.test.look(a, 0); await wait(16); } await wait(60); out.slosh = Math.abs(K.WATER.tilt);
     await wait(3500); out.settled = Math.abs(K.WATER.tilt); K.sh.head.test.look(0, 0);
+    /* (2.67.0) opening a tile bursts its water into the space the window opens into, then it drains and is gone; the game's card wears the badge */
+    const b0 = K.WATER.bursts || 0; K.home.icons.find((i) => i.app.app === 'settings').target.on.select(); await wait(120);
+    const fl = K.sh.scene.children.find((c) => c.userData && c.userData.flood), sw2 = K.wins.get('settings');
+    out.burst = { n: (K.WATER.bursts || 0) - b0, on: K.WATER.bursting, fits: !!(fl && sw2 && Math.abs(fl.scale.x - sw2.w * sw2.g.scale.x * 1.04) < 1e-3) };
+    await wait(1200); out.burst.gone = !K.WATER.bursting && !K.sh.scene.children.some((c) => c.userData && c.userData.flood); out.burst.win = !!K.wins.get('settings'); K.wins.get('settings').close(); await wait(400);
+    const game = K.home.icons.find((i) => i.app.kind === 'page'); game.target.on.select(); await wait(300); const card = K.wins.get('card'); out.burst.card = card ? card.c.badge || '' : 'no card'; if (card) card.close(); await wait(300);
     VRE.setStyle(st0); K.home.restyle(); await wait(200); out.after = live(); return out;
   });
   ok('(2.66.0) Water: every tile is a vial of live water, in that style only; a turn of the head sloshes it and it settles again', wa.glass === 0 && wa.water === apps.length && wa.vials === apps.length && wa.still < 0.02 && wa.slosh > 0.05 && wa.settled < 0.02 && wa.after === 0, JSON.stringify(wa));
+  ok('(2.67.0) in Water, opening a tile bursts its water to fill the window that opens, then it drains and is gone, the window left open; a game\'s card wears its badge', wa.burst.n === 1 && wa.burst.on && wa.burst.fits && wa.burst.gone && wa.burst.win && !!wa.burst.card && wa.burst.card !== 'no card', JSON.stringify(wa.burst));
   ok('(2.63.0) on Paper every tile\'s badge is drawn by hand, and in no other look', sw.sketched.every((t) => (t.startsWith('paper=') ? +t.split('=')[1] === apps.length : t.endsWith('=0'))), sw.sketched.join(' '));
   ok('every scene can be chosen, round to the first again: ' + sw.scenes.join(', '), sw.scenes.length >= 4 && sw.sceneBack && /hangar:ShaderMaterial/.test(sw.scenes.join()), JSON.stringify(sw.scenes));
   ok('in every scene Paint opens and is seen: nothing shown is solid, so the scene behind is not drawn over it', sw.solid.length >= 4 && sw.solid.every((x) => /:0$/.test(x)), JSON.stringify(sw.solid));
