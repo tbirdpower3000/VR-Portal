@@ -70,6 +70,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Menus in the 3D viewer (2.78.0) | 3D viewer: View, Parts, Measure, Flow, Systems; the open menu's buttons are beneath | Is it less cluttered; is anything now hard to find; are the menu names big enough to pick | 2026-12-01 | waiting |  |
 | Pinch learns my hand (2.79.0) | Settings > Tuning > Pinch learns: on | Do pinches register more surely, with fewer false picks; after a few minutes, copy the report: the Pinch lines show your open hand, firm pinch, near misses and flickers | 2026-12-01 | waiting |  |
 | Zombie Siege 1.5.0: the steady shot | Zombie Siege, hands as guns (on by default); best judged on the Target range | Do pinch shots land where you were aiming; does a quick sweep still shoot where the gun points; copy the rounds: each has steady (hit, and hitNow: what the plain aim would have hit) | 2026-12-01 | waiting |  |
+| Arm effort in the report (2.80.0) | Nothing to switch on: copy the home's report | Does the Arm effort figure go up when you hold your arm higher or further out, and down when you rest it low with the head tipped down | 2026-12-01 | waiting |  |
 
 ## Known and open
 

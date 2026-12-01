@@ -1601,3 +1601,18 @@ check can close the fingers over time as a real pinch does, with the hand drifti
 way. Made for Zombie Siege 1.5.0's steady shot, whose check needs the pinch to knock the hand while it closes. Nothing
 that was there changes: a hand with no `close` is as before. No version change: no page or engine changed.
 Grade: 100% (asked 20, safe 20, house 10; the rest does not apply to a test helper).
+
+## 1 Dec 2026: 2.80.0 (v1 1.22.0), the arm's effort
+
+The research bot's first-ranked idea (NOVEL.md idea 5). Sources as it gave them: Hincapie-Ramos et al., CHI 2014,
+"Consumed Endurance" (abstract only, unverified figures); Liu, Nancel, Vogel, UIST 2015, "Gunslinger" (abstract only).
+Decisions:
+- Height in the room, not in the picture: the head's pitch plus the hand's place in the picture's height (the
+  passthrough's `across` times the picture's aspect). 55 degrees below eye level or more: 0; at eye level: 1.
+- Reach from palm size against this hand's own nearest (a slowly forgotten maximum), not a guessed distance.
+- Score = 75% height, 25% reach; time-weighted, each look's time capped at a quarter second.
+- First finding from the arithmetic, not from a phone: with the head level a hand in view is within about 25 degrees
+  of eye level, so the camera only sees a raised arm; a lower arm needs the head tipped down.
+- The home counts its own time only; Zombie Siege gets its own figure next (games second).
+Not proven by a deliberate break (paused by the owner). Not tried on a phone.
+Grade: 90% (asked 20, safe 20, smooth 15, body 5, owner 10, clear 5, rules 5, house 10; body and clear are half until the figure is read from a phone and seen to follow the arm).

@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.79.0', v2: true };
+  const VRE = { version: '2.80.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1540,6 +1540,49 @@
   VRE.pinchSense.levels = (side) => pinchLevels(side || 'main', VRE.pinchLearnOn()); /* (where a hand closes and opens now: the drawn hand goes gold by the same rule) */
   VRE.pinchSense.forget = () => { PINCH_MEM.hands = {}; PINCH_MEM.stats = {}; pinchSave(); };
 
+  // ---------- the arm's effort (1.22.0) ----------
+  // Nothing said whether a change was kinder to the shoulder. This turns what the camera already sees into one figure:
+  // how high the hand is held in the room (from where it is in the picture and where the head points: at eye level the
+  // arm is raised to the shoulder; far below it, the arm hangs), and how far out it reaches (a hand that looks smaller
+  // than this hand's nearest is further from the body). Each sighting scores 0 (low and near) to 100 (at eye level and
+  // stretched out): three quarters height, a quarter reach. The meter adds up time, and the path the hand travels.
+  // It sees the hand, not the shoulder: an arm raised by bending the elbow reads as one raised from the shoulder. It is
+  // an index to compare two versions on the same person, not a measure of fatigue. (A study of mid-air arms, CHI 2014,
+  // "Consumed Endurance", found the least effort with the arm bent and working midway down: low here.)
+  //   const ef = VRE.effort()
+  //   ef.feed(hands, now, { pitch, across, aspect })   each look: hands, a list of 21 points each across and down the
+  //                                     camera picture (0..1), empty when none; pitch, where the head points (radians, up
+  //                                     is positive); across, the picture's width in degrees; aspect, its height / width
+  //   ef.get()   { secs, handSecs, score, highPct, travel }    ef.line()   the report's words    ef.reset()
+  VRE.effort = function () {
+    const E = {};
+    let last = 0, near = 0, px = null, py = 0, pt = 0, secs = 0, handSecs = 0, sum = 0, high = 0, travel = 0, looks = 0;
+    E.feed = (hands, now, o) => {
+      o = o || {};
+      const dt = last ? Math.min(0.25, Math.max(0, (now - last) / 1000)) : 0; last = now; secs += dt; looks++;
+      if (!hands || !hands.length) return null;
+      const aspect = o.aspect > 0 ? o.aspect : 0.75, vfov = (o.across > 0 ? o.across : 68) * aspect * D, pitch = o.pitch || 0;
+      let best = -1, bx = 0, by = 0;
+      for (const p of hands) {
+        if (!p || p.length < 21) continue;
+        const el = pitch + (0.5 - p[9].y) * vfov, h = Math.max(0, Math.min(1, (el / D + 55) / 55)); /* (55 degrees or more below eye level: 0; at eye level: 1) */
+        const size = Math.hypot((p[9].x - p[0].x) / aspect, p[9].y - p[0].y); /* (wrist to knuckle, in picture heights) */
+        near = Math.max(near * 0.9995, size); /* (this hand's nearest, let go of slowly) */
+        const r = near > 0 ? Math.max(0, Math.min(1, (1 - size / near) / 0.6)) : 0, e = 100 * (0.75 * h + 0.25 * r);
+        if (e > best) { best = e; bx = p[9].x / aspect; by = p[9].y; E.h = h; }
+      }
+      if (best < 0) return null;
+      handSecs += dt; sum += best * dt; if (E.h > 0.6) high += dt;
+      if (px != null && now - pt < 300) travel += Math.hypot(bx - px, by - py);
+      px = bx; py = by; pt = now;
+      return best;
+    };
+    E.get = () => ({ secs: Math.round(secs), handSecs: Math.round(handSecs), score: handSecs ? Math.round(sum / handSecs) : 0, highPct: handSecs ? Math.round((100 * high) / handSecs) : 0, travel: handSecs ? +((travel * 60) / handSecs).toFixed(1) : 0, looks });
+    E.line = () => { const g = E.get(); return 'Arm effort: ' + g.score + ' of 100 with a hand in view (' + g.handSecs + ' s of ' + g.secs + '); held high (within 22 degrees of eye level) ' + g.highPct + '% of that; travel ' + g.travel + ' picture-heights a minute'; };
+    E.reset = () => { last = 0; px = null; secs = handSecs = sum = high = travel = looks = 0; };
+    return E;
+  };
+
   // ---------- sound ----------
   // Every sound is made from tones and filtered noise, so there are no sound files to download. Sounds are placed left
   // or right to match where things are. wake() must be called from a button press, which is when a browser allows sound.
@@ -2147,7 +2190,7 @@
       if (why) { skipped.push({ index: i, name: e && e.name, why }); try { console.warn('apps.json: entry ' + i + ' left out (' + why + ')'); } catch (x) {} return; }
       // options (2.76.0): a game's own choices, shown on its card so they are made before it starts. Each is kept in the phone's storage under
       // the name the game itself reads: { key, label, default } is a switch (on or off); with choices: [[value, words], ...] it is one of a few.
-      const options = (Array.isArray(e.options) ? e.options : []).filter((q) => q && typeof q.key === 'string' && /^[A-Za-z][A-Za-z0-9]{2,40}$/.test(q.key) && typeof q.label === 'string' && q.label.trim()).slice(0, 4).map((q) => {
+      const options = (Array.isArray(e.options) ? e.options : []).filter((q) => q && typeof q.key === 'string' && /^[A-Za-z][A-Za-z0-9]{2,40}$/.test(q.key) && typeof q.label === 'string' && q.label.trim()).slice(0, 6).map((q) => { /* (at most six: three rows of two; four until 2.80.0) */
         const choices = Array.isArray(q.choices) ? q.choices.filter((c) => Array.isArray(c) && typeof c[0] === 'string' && c[0].length <= 20 && typeof c[1] === 'string' && c[1].trim()).slice(0, 4).map((c) => [c[0], c[1].trim().slice(0, 18)]) : null;
         return choices && choices.length > 1 ? { key: q.key, label: q.label.trim().slice(0, 14), choices, def: choices.some((c) => c[0] === q.default) ? q.default : choices[0][0] } : { key: q.key, label: q.label.trim().slice(0, 18), def: q.default === true }; });
       apps.push({ options, direct: e.direct === true, /* direct: picked, it opens at once, with no card first */ inside: e.inside === true, about: typeof e.about === 'string' ? e.about.trim().slice(0, 90) : '', name: e.name.trim().slice(0, 24), icon: typeof e.icon === 'string' && e.icon ? [...e.icon].slice(0, 2).join('') : e.name.trim()[0].toUpperCase(), kind: e.kind, url: e.url, app: e.app, color: /^#[0-9a-f]{6}$/i.test(e.color || '') ? e.color : '#35507a', group: typeof e.group === 'string' && /^[a-z]{1,12}$/.test(e.group) ? e.group : '' /* (group: which set of tiles it sits with on a home that groups them; left out, a page goes with the games and a window with the tools) */ });

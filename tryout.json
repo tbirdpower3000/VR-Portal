@@ -424,6 +424,14 @@
    "look": "Do pinch shots land where you were aiming; does a quick sweep still shoot where the gun points; copy the rounds: each has steady (hit, and hitNow: what the plain aim would have hit)",
    "since": "2026-12-01",
    "was": "waiting"
+  },
+  {
+   "id": "arm-effort-in-the-report-2-80-0",
+   "thing": "Arm effort in the report (2.80.0)",
+   "how": "Nothing to switch on: copy the home's report",
+   "look": "Does the Arm effort figure go up when you hold your arm higher or further out, and down when you rest it low with the head tipped down",
+   "since": "2026-12-01",
+   "was": "waiting"
   }
  ]
 }

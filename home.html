@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.79.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.80.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -127,6 +127,7 @@
       (() => { const t = sh.hand.tally, n = t[0] + t[1] + t[2], p = (k) => (n ? Math.round((100 * t[k]) / n) : 0); return 'Hands in view (home and games together, ' + n + ' looks): none ' + p(0) + '%, one ' + p(1) + '%, two ' + p(2) + '%'; })(),
       'Hand finder: ' + (sh.S.hands ? (sh.handControl() ? '' : 'switched off at home; ') + (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a hand was in sight ' + (LOG.frames ? Math.round((100 * LOG.seenFrames) / LOG.frames) : 0) + '% of the time; a look takes ' + (sh.hand.lookMs || 0).toFixed(0) + ' ms; camera reopened ' + (sh.S.camRestarts || 0) + ' times' : 'off'),
       'Picking: ' + (LOG.moves || 0) + ' tiles moved, ' + LOG.picks + ' picks, ' + LOG.misses + ' pinches or presses on nothing; windows open at exit: ' + wins.list.map((w) => w.id).join(', ') || 'none',
+      EFFORT.e ? EFFORT.e.line() + ' (home only)' : 'Arm effort: no hand seen',
       'Pinch learning: ' + (VRE.pinchLearnOn && VRE.pinchLearnOn() ? 'on' : 'off') + ' (Tuning; switched ' + TUNING.pinchFlips + ' times this visit)', /* (2.79.0: what each hand's pinches were like, and where the rule closes and opens) */
       ...(VRE.pinchSense && VRE.pinchSense.lines ? VRE.pinchSense.lines() : []),
       'Games run inside: ' + (LOG.games.length ? LOG.games.map((g) => g.name + ' (ready in ' + g.readyMs + ' ms, ' + g.secs + ' s, looked ' + g.looks + ' times, hand found in ' + g.foundPct + '%)').join('; ') : 'none'),
@@ -519,6 +520,7 @@
      same recogniser as Objects, borrowed: one on the phone, not two (2.53.0, the QC review). Objects' recogniser takes sightings as faint
      as the tracker's (detMin) and Objects still keeps only its own surer ones. */
   const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6, share: THINGS }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
+  const EFFORT = { e: null, at: -1, f: new THREE.Vector3() }; /* (the arm's effort in the home, 2.80.0: VRE.effort, fed each new look) */
   const TUNING = { last: '', moves: 0, pinch: false, pinchFlips: 0 }; /* (the Tuning window: the slider last touched, and how many times one was moved this visit) */
   /* The wind tunnel in the 3D viewer (2.74.0): a cut through the model with air flowing past it, worked out as you watch. */
   const FLOW = { f: null, want: false, used: 0 };
@@ -603,6 +605,7 @@
           if (!HANDM.tr || HANDM.face !== face) { HANDM.key = face ? 'vrHandLearnFront' : 'vrHandLearn'; HANDM.tr = VRE.handTracks({ mirrored: face, learn: true, learned: VRE.store.get(HANDM.key, null) }); HANDM.face = face; HANDM.kept = now; } /* (2.61.0: the tracks grade themselves and what they learn is kept on the phone, under a name the games use too) */
           if (now - (HANDM.kept || 0) > 15000 && HANDM.tr.looks !== HANDM.keptAt) { HANDM.kept = now; HANDM.keptAt = HANDM.tr.looks; VRE.store.set(HANDM.key, HANDM.tr.learned()); } /* (a front camera is a mirror: every clue is read the other way round) */
           if (show && H.allAt !== HANDM.at) { HANDM.at = H.allAt; const T = HANDM.tr.feed(H.all, H.allAt, H.handed), P = HANDM.pair, W = HANDM.worlds; [T.L, T.R].forEach((c, n) => { P[n] = c.ok ? H.all[c.i] : null; W[n] = c.ok ? (H.worlds || [])[c.i] : null; if (c.ok) HANDM.sure[n] += (c.sure - HANDM.sure[n]) * 0.05; }); }
+          if (VRE.effort && !sh.S.game && (H.allAt !== EFFORT.at || now - (H.allAt || 0) >= 300)) { EFFORT.at = H.allAt; if (!EFFORT.e) EFFORT.e = VRE.effort(); sh.camera.getWorldDirection(EFFORT.f); EFFORT.e.feed(H.all && now - (H.allAt || 0) < 300 ? H.all : null, now, { pitch: Math.asin(Math.max(-1, Math.min(1, EFFORT.f.y))), across: pass.view.across * ((pass.view.zoom > 0) ? pass.view.zoom : 1), aspect: v.videoWidth ? v.videoHeight / v.videoWidth : 0.75 }); } /* (2.80.0: the arm's effort, from each new look; with no hand for 0.3 s, each picture counts as time with none. Not while a game runs: it keeps its own) */
           HANDM.m.update(show ? HANDM.pair : null, pass.view, v.videoWidth ? v.videoHeight / v.videoWidth : 0.75, now, HANDM.worlds); if (!show && HANDM.m.shown) { HANDM.m.hide(); HANDM.pair[0] = HANDM.pair[1] = null; } } /* (the drawn hand: only with the tiles up, never over a game or a window's work) */
         if (WATER) WATER.update(now, sh.camera, !!(home && home.shown) && !sh.S.game); /* (2.66.0: the Water style's vials: nothing is done in any other style) */
         if (LAYOUT.wh && LAYOUT.wh.on) { sh.camera.getWorldDirection(thingF); const dtW = Math.min(0.1, (now - (LAYOUT.t || now)) / 1000); LAYOUT.t = now; LAYOUT.wh.update(now, dtW, Math.asin(Math.max(-1, Math.min(1, thingF.y))), !!(home && home.shown) && !sh.S.game && wins.list.length === 0 && Math.abs(Math.atan2(thingF.x, -thingF.z)) < 1.1); } /* (the wheel is rolled by looking at the row above or below, and only while the tiles are what is in front) */

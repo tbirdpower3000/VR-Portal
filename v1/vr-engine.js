@@ -21,6 +21,7 @@
 //   VRE.fileStore()      large data files kept in the phone's own store after the first download
 //   VRE.recorder()       keeps what the hand finder saw during play (points, no picture), for tuning against a real hand
 //   VRE.pinchSense()     the pinch: measured for each hand, and learnt from it when switched on (1.21.0)
+//   VRE.effort()         how hard the arm worked: height, reach and travel of the hand, as one figure (1.22.0)
 //   VRE.sound()          tones and noise, placed left or right
 // It is a plain script with no build step. three.js must be loaded before it. Each game loads this file from the
 // folder v1. Additions that leave existing parts working as they did (1.1, 1.2, ...) are made here in place and reach
@@ -30,7 +31,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.21.0' };
+  const VRE = { version: '1.22.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1535,6 +1536,49 @@
   });
   VRE.pinchSense.levels = (side) => pinchLevels(side || 'main', VRE.pinchLearnOn()); /* (where a hand closes and opens now: the drawn hand goes gold by the same rule) */
   VRE.pinchSense.forget = () => { PINCH_MEM.hands = {}; PINCH_MEM.stats = {}; pinchSave(); };
+
+  // ---------- the arm's effort (1.22.0) ----------
+  // Nothing said whether a change was kinder to the shoulder. This turns what the camera already sees into one figure:
+  // how high the hand is held in the room (from where it is in the picture and where the head points: at eye level the
+  // arm is raised to the shoulder; far below it, the arm hangs), and how far out it reaches (a hand that looks smaller
+  // than this hand's nearest is further from the body). Each sighting scores 0 (low and near) to 100 (at eye level and
+  // stretched out): three quarters height, a quarter reach. The meter adds up time, and the path the hand travels.
+  // It sees the hand, not the shoulder: an arm raised by bending the elbow reads as one raised from the shoulder. It is
+  // an index to compare two versions on the same person, not a measure of fatigue. (A study of mid-air arms, CHI 2014,
+  // "Consumed Endurance", found the least effort with the arm bent and working midway down: low here.)
+  //   const ef = VRE.effort()
+  //   ef.feed(hands, now, { pitch, across, aspect })   each look: hands, a list of 21 points each across and down the
+  //                                     camera picture (0..1), empty when none; pitch, where the head points (radians, up
+  //                                     is positive); across, the picture's width in degrees; aspect, its height / width
+  //   ef.get()   { secs, handSecs, score, highPct, travel }    ef.line()   the report's words    ef.reset()
+  VRE.effort = function () {
+    const E = {};
+    let last = 0, near = 0, px = null, py = 0, pt = 0, secs = 0, handSecs = 0, sum = 0, high = 0, travel = 0, looks = 0;
+    E.feed = (hands, now, o) => {
+      o = o || {};
+      const dt = last ? Math.min(0.25, Math.max(0, (now - last) / 1000)) : 0; last = now; secs += dt; looks++;
+      if (!hands || !hands.length) return null;
+      const aspect = o.aspect > 0 ? o.aspect : 0.75, vfov = (o.across > 0 ? o.across : 68) * aspect * D, pitch = o.pitch || 0;
+      let best = -1, bx = 0, by = 0;
+      for (const p of hands) {
+        if (!p || p.length < 21) continue;
+        const el = pitch + (0.5 - p[9].y) * vfov, h = Math.max(0, Math.min(1, (el / D + 55) / 55)); /* (55 degrees or more below eye level: 0; at eye level: 1) */
+        const size = Math.hypot((p[9].x - p[0].x) / aspect, p[9].y - p[0].y); /* (wrist to knuckle, in picture heights) */
+        near = Math.max(near * 0.9995, size); /* (this hand's nearest, let go of slowly) */
+        const r = near > 0 ? Math.max(0, Math.min(1, (1 - size / near) / 0.6)) : 0, e = 100 * (0.75 * h + 0.25 * r);
+        if (e > best) { best = e; bx = p[9].x / aspect; by = p[9].y; E.h = h; }
+      }
+      if (best < 0) return null;
+      handSecs += dt; sum += best * dt; if (E.h > 0.6) high += dt;
+      if (px != null && now - pt < 300) travel += Math.hypot(bx - px, by - py);
+      px = bx; py = by; pt = now;
+      return best;
+    };
+    E.get = () => ({ secs: Math.round(secs), handSecs: Math.round(handSecs), score: handSecs ? Math.round(sum / handSecs) : 0, highPct: handSecs ? Math.round((100 * high) / handSecs) : 0, travel: handSecs ? +((travel * 60) / handSecs).toFixed(1) : 0, looks });
+    E.line = () => { const g = E.get(); return 'Arm effort: ' + g.score + ' of 100 with a hand in view (' + g.handSecs + ' s of ' + g.secs + '); held high (within 22 degrees of eye level) ' + g.highPct + '% of that; travel ' + g.travel + ' picture-heights a minute'; };
+    E.reset = () => { last = 0; px = null; secs = handSecs = sum = high = travel = looks = 0; };
+    return E;
+  };
 
   // ---------- sound ----------
   // Every sound is made from tones and filtered noise, so there are no sound files to download. Sounds are placed left
