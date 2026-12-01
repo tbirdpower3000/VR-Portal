@@ -448,6 +448,14 @@
    "look": "Can you rest your arm lower or to the side and still aim well; does the aim ever creep; compare Arm effort in the rounds' records with it on and off",
    "since": "2026-12-01",
    "was": "waiting"
+  },
+  {
+   "id": "rest-adds-up-2-82-0",
+   "thing": "Rest adds up (2.82.0)",
+   "how": "Settings > Tuning > Rest adds up: on (with no hand in view, rest the ring)",
+   "look": "Do tiles open more surely when your head sways a little; does anything open that you did not mean to",
+   "since": "2026-12-01",
+   "was": "waiting"
   }
  ]
 }

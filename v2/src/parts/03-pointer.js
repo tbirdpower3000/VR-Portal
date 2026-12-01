@@ -17,7 +17,7 @@
   //   pointer.handView = () => ({ across, w, h, turn })   what the camera's picture covers (the home sets it)
   VRE.pointer = function (o) {
     const camera = o.camera;
-    const HOLD_MS = 800, EMPTY_HOLD_MS = 1000, DRAG_DEG = 2.5, NO_HAND_MS = 3000, DWELL_MS = 1000, STICK = 1.15;
+    const HOLD_MS = 800, EMPTY_HOLD_MS = 1000, DRAG_DEG = 2.5, NO_HAND_MS = 3000, DWELL_MS = 1000, STICK = 1.15, BELIEF_TAU = 0.6;
     // Four of these can be changed on the phone (the home's Tuning window, VRE.tune, a later part): each is asked for
     // at the moment it is used, and is the number written here when nothing was changed or that part is not there.
     const tuned = (key, normal) => (VRE.tune ? VRE.tune.get(key) : normal), holdMs = () => tuned('hold', HOLD_MS), dwellMs = () => tuned('rest', DWELL_MS), approachDeg = () => tuned('brought', APPROACH_DEG), handGain = () => tuned('move', HAND_GAIN);
@@ -42,7 +42,7 @@
     };
     const P = {
       targets: [], hover: null, hit: null, lock: null, lockHit: null, down: false, drag: false, held: false, t0: 0,
-      mode: 'pinch', lastSeen: -1e9, dwellOn: null, dwellT: 0, spent: null, cool: 0, carry: null, fill: 0, seen: false,
+      mode: 'pinch', lastSeen: -1e9, dwellOn: null, dwellT: 0, beliefOn: false, belief: [], beliefT: 0, spent: null, cool: 0, carry: null, fill: 0, seen: false,
       picks: 0, misses: 0,
     };
     const fwd = new THREE.Vector3(), f0 = new THREE.Vector3(), org = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), inv = new THREE.Matrix4();
@@ -129,7 +129,9 @@
     const api = {
       state: P, ring,
       // the view has jumped of itself: what the ring was brought to is forgotten, and nothing is armed for ms
-      settle(ms) { P.armedT = null; P.armed = false; P.dwellOn = null; P.fromT = 0; P.noArm = performance.now() + (ms || 1500); },
+      settle(ms) { P.armedT = null; P.armed = false; P.dwellOn = null; P.fromT = 0; P.belief.length = 0; P.noArm = performance.now() + (ms || 1500); },
+      // (2.82.0) rest by belief: off, a rest starts again whenever the ring leaves the thing; on, it adds up (see the rest block)
+      belief(on) { if (on != null) { P.beliefOn = !!on; P.belief.length = 0; } return !!P.beliefOn; },
       add(t) { t.on = t.on || {}; if (t.hh == null) t.hh = t.hw; P.targets.push(t); return t; },
       remove(t) { const i = P.targets.indexOf(t); if (i >= 0) P.targets.splice(i, 1); if (P.hover === t) setHover(null); if (P.lock === t) { P.lock = null; P.down = false; } if (P.carry === t) P.carry = null; },
       // how many degrees of the view a target covers (its smaller side), from where the camera is
@@ -198,6 +200,29 @@
             if (fwd.angleTo(stillRef) / D > 1.2) { stillRef.copy(fwd); stillSince = now; }
             P.fill = Math.min(1, (now - stillSince) / dwellMs());
             if (now - stillSince >= dwellMs()) { if (P.carry.on.dragEnd) P.carry.on.dragEnd(); P.carry = null; P.cool = now + 1200; }
+          } else if (P.beliefOn) {
+            // (2.82.0, from the hand-control research: adding up the evidence for each thing over a rest picked more
+            // surely and sooner than a timer that starts again, in a study of resting the eyes on targets, GI 2021.)
+            // Each thing rested on keeps a belief: the thing under the ring adds to it as it stays, and every belief
+            // fades (over BELIEF_TAU seconds). The pick comes when a belief reaches the level that a steady rest reaches
+            // in exactly the Rest to pick time, so a steady rest picks when it always did, and a wobble off the thing for
+            // a moment costs a little, not the whole rest. It grows only on a thing that is armed (brought there by a
+            // turn of the head), as before: a still head opens nothing.
+            const B = P.belief, dt = Math.min(0.1, Math.max(0, (now - (P.beliefT || now)) / 1000)), fade = Math.exp(-dt / BELIEF_TAU), z = zoneNow(); P.beliefT = now;
+            for (let i = B.length - 1; i >= 0; i--) { B[i].v *= fade; if (B[i].v < 0.004 || !shown(B[i].t.object)) B.splice(i, 1); }
+            if (P.hover && P.armed && P.hover.dwell !== false && (P.hover !== P.spent || z !== P.spentZone) && now > P.cool) {
+              let b = null; for (let i = 0; i < B.length; i++) if (B[i].t === P.hover && B[i].zone === z) b = B[i];
+              if (!b && B.length < 8) { b = { t: P.hover, zone: z, v: 0 }; B.push(b); }
+              if (b) b.v += dt;
+            }
+            const mark = BELIEF_TAU * (1 - Math.exp(-dwellMs() / 1000 / BELIEF_TAU)); let lead = null; for (let i = 0; i < B.length; i++) if (!lead || B[i].v > lead.v) lead = B[i];
+            P.fill = lead && lead.t === P.hover ? Math.min(1, lead.v / mark) : 0;
+            if (lead && lead.v >= mark && lead.t === P.hover && lead.zone === z) {
+              const t = P.hover; B.length = 0;
+              P.spent = t; P.spentZone = z; P.cool = now + 600; P.beliefPicks = (P.beliefPicks || 0) + 1;
+              if (t.on.drag && !t.on.select) { P.carry = t; begin(); stillRef.copy(fwd); stillSince = now; if (t.on.dragStart) t.on.dragStart(); }
+              else pick(t, P.hit);
+            }
           } else if (P.hover && P.armed && P.hover.dwell !== false && (P.hover !== P.spent || zoneNow() !== P.spentZone) && now > P.cool) {
             if (P.dwellOn !== P.hover || zoneNow() !== P.dwellZone) { P.dwellOn = P.hover; P.dwellZone = zoneNow(); P.dwellT = now; } /* (a rest is on one part of a thing: moving to another part of the same window starts a new one) */
             P.fill = Math.min(1, (now - P.dwellT) / dwellMs());

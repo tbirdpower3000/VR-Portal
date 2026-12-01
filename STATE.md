@@ -73,6 +73,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Arm effort in the report (2.80.0) | Nothing to switch on: copy the home's report | Does the Arm effort figure go up when you hold your arm higher or further out, and down when you rest it low with the head tipped down | 2026-12-01 | waiting |  |
 | Zombie Siege 1.6.0: Forgiving shots | Zombie Siege start page or its card in the home: Forgiving shots (off unless chosen); compare on the Target range | Does it feel fairer or like cheating; on the range, do Hits go up while Middle stays about the same; each round's record has effort | 2026-12-01 | waiting |  |
 | Zombie Siege 1.7.0: Aim from where my hand rests | Zombie Siege start page, or Aim from rest on its card in the home (off unless chosen) | Can you rest your arm lower or to the side and still aim well; does the aim ever creep; compare Arm effort in the rounds' records with it on and off | 2026-12-01 | waiting |  |
+| Rest adds up (2.82.0) | Settings > Tuning > Rest adds up: on (with no hand in view, rest the ring) | Do tiles open more surely when your head sways a little; does anything open that you did not mean to | 2026-12-01 | waiting |  |
 
 ## Known and open
 

@@ -1627,3 +1627,15 @@ judged once the first half has been tried. Each new behaviour that changes how a
 begin with; each round's record has what is needed to compare (steady, helped, rest, effort).
 Grade: 100% for this home change (asked 20, safe 20, house 10; the rest does not apply to a card's label).
 
+## 1 Dec 2026: 2.82.0, Rest adds up
+
+Research idea 10 (NOVEL.md). In `03-pointer.js`, a new branch of the rest block, taken only while the pointer's
+`belief` is on (Tuning > Rest adds up, kept as vrRestBelief). Beliefs per thing and part (zone), fading with a time
+constant of 0.6 s; the mark is 0.6 x (1 - e^(-rest/0.6)) seconds, which a steady rest reaches at exactly the Rest to
+pick time. Only an armed thing gains (the approach rule of 2.44.1 and 2.53.0 is unchanged), and the pick waits until
+the leader is the thing under the ring. The research's weighting by how central the ring is (1 in the middle, 0.4 at
+the edge) was left out: the pointer's hits carry no reliable place within every kind of thing; a later step.
+Checks: the quick set's new wobble check (off: never; on: opens; steady: the usual second), and the full set (250)
+because the pointer changed. Not proven by a deliberate break (paused by the owner). Not tried on a phone.
+Grade: 91% (asked 15, safe 20, smooth 15, body 10, owner 10, clear 10, rules 5, house 10; asked is three quarters: the centre weighting is left out).
+
