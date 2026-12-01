@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.84.0', v2: true };
+  const VRE = { version: '2.85.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -940,9 +940,17 @@
     const T = { L: mk('L'), R: mk('R'), looks: 0, both: 0, swaps: 0 };
     // what it has learnt by marking itself (only with { learn: true }): the three ways of carrying a track forward
     // and the miss of each; each clue's share of looks it was right, and how many were marked; the label's sense
-    const LEARN = !!o.learn, BASE = { lean: 0.45, label: 0.35, side: 0.2 }, CARRIES = [1, 0.5, 0];
-    const G = { miss: [0.02, 0.02, 0.02], best: 0, n: 0, right: { lean: 0.75, label: 0.75, side: 0.75 }, seen: { lean: 0, label: 0, side: 0 }, turn: 1 };
-    if (LEARN && o.learned && typeof o.learned === 'object') { const L = o.learned; if (Array.isArray(L.miss) && L.miss.length === 3 && L.miss.every((x) => x >= 0 && x < 1)) { G.miss = L.miss.slice(); G.best = G.miss.indexOf(Math.min.apply(null, G.miss)); } ['lean', 'label', 'side'].forEach((k) => { if (L.right && L.right[k] >= 0 && L.right[k] <= 1) G.right[k] = L.right[k]; if (L.seen && L.seen[k] >= 0) G.seen[k] = Math.min(400, L.seen[k]); }); if (L.turn === -1) G.turn = -1; if (L.n >= 0) G.n = L.n; }
+    const LEARN = !!o.learn, BASE = { lean: 0.45, label: 0.35, side: 0.2, thumb: 0.3 }, CARRIES = [1, 0.5, 0];
+    // (1.24.0) a fourth clue, only with { thumb: true }: which side of the hand the thumb is on. Seen from the back, a
+    // right hand's thumb is on the left and a left hand's on the right: the sign of the turn from the wrist-to-index-
+    // knuckle line to the wrist-to-little-finger-knuckle line. Which face of the hand is toward the camera is not known,
+    // so, like the finder's label, it is marked against the other clues, turned round if it is steadily the opposite,
+    // and loses its say if it is no better than a coin. It reads from one look, where the arm's lean fails (a hand
+    // pointed straight ahead) and the label assumes a mirrored picture. Without the option nothing here changes.
+    const THUMB = !!o.thumb;
+    const G = { miss: [0.02, 0.02, 0.02], best: 0, n: 0, right: { lean: 0.75, label: 0.75, side: 0.75 }, seen: { lean: 0, label: 0, side: 0 }, turn: 1, thumbTurn: 1 };
+    if (THUMB) { G.right.thumb = 0.75; G.seen.thumb = 0; }
+    if (LEARN && o.learned && typeof o.learned === 'object') { const L = o.learned; if (Array.isArray(L.miss) && L.miss.length === 3 && L.miss.every((x) => x >= 0 && x < 1)) { G.miss = L.miss.slice(); G.best = G.miss.indexOf(Math.min.apply(null, G.miss)); } (THUMB ? ['lean', 'label', 'side', 'thumb'] : ['lean', 'label', 'side']).forEach((k) => { if (L.right && L.right[k] >= 0 && L.right[k] <= 1) G.right[k] = L.right[k]; if (L.seen && L.seen[k] >= 0) G.seen[k] = Math.min(400, L.seen[k]); }); if (L.turn === -1) G.turn = -1; if (THUMB && L.thumbTurn === -1) G.thumbTurn = -1; if (L.n >= 0) G.n = L.n; }
     const weight = (k) => (!LEARN || G.seen[k] < 40 ? BASE[k] : BASE[k] * (0.25 + 0.75 * cl((G.right[k] - 0.5) * 2.5, 0, 1))); /* (not until forty looks have been marked; a clue right three looks in four or less has lost most of its say) */
     const mark = (k, own, rest) => { if (Math.abs(rest) < 0.5 || Math.abs(own) < 0.2) return; G.right[k] += ((own * rest > 0 ? 1 : 0) - G.right[k]) * 0.04; G.seen[k]++; }; /* (marked only when the other clues are plain) */
     // how much a sighting looks like a right hand (1) or a left (-1): the clues there are, weighed
@@ -954,7 +962,15 @@
         if (lab != null) mark('lean', lean == null ? 0 : lean, (BASE.label * lab * G.turn + BASE.side * side) / (BASE.label + BASE.side));
         if (lab != null && lean != null) { mark('label', lab * G.turn, (BASE.lean * lean + BASE.side * side) / (BASE.lean + BASE.side)); if (G.seen.label >= 40 && G.right.label < 0.3) { G.turn = -G.turn; G.right.label = 1 - G.right.label; G.turned = (G.turned || 0) + 1; } } /* (steadily the opposite of the arm and the side together: its sense is turned round) */
       }
+      let thumbSay = null;
+      if (THUMB) { /* (the thumb's side: see THUMB above) */
+        const ax = h[5] && h[0] ? h[5].x - h[0].x : 0, ay = h[5] && h[0] ? h[5].y - h[0].y : 0, bx = h[17] && h[0] ? h[17].x - h[0].x : 0, by = h[17] && h[0] ? h[17].y - h[0].y : 0, nn = Math.hypot(ax, ay) * Math.hypot(bx, by);
+        const th = nn > 1e-9 ? cl(((ax * by - ay * bx) / nn) * 2, -1, 1) * FLIP : null;
+        if (th != null && LEARN) { const others = lab != null && lean != null ? (BASE.lean * lean + BASE.label * lab * G.turn + BASE.side * side) / (BASE.lean + BASE.label + BASE.side) : lean != null ? (BASE.lean * lean + BASE.side * side) / (BASE.lean + BASE.side) : 0; mark('thumb', th * G.thumbTurn, others); if (G.seen.thumb >= 40 && G.right.thumb < 0.3) { G.thumbTurn = -G.thumbTurn; G.right.thumb = 1 - G.right.thumb; } }
+        if (th != null) thumbSay = th * (LEARN ? G.thumbTurn : 1);
+      }
       let sum = weight('side') * side, w = weight('side');
+      if (thumbSay != null) { sum += weight('thumb') * thumbSay; w += weight('thumb'); }
       if (lean != null) { sum += weight('lean') * lean; w += weight('lean'); }
       if (lab != null) { sum += weight('label') * lab * (LEARN ? G.turn : 1); w += weight('label'); }
       return sum / w;
@@ -996,9 +1012,9 @@
       return T;
     };
     T.who = (i) => (T.L.ok && T.L.i === i ? 'L' : T.R.ok && T.R.i === i ? 'R' : '');
-    T.grade = () => { const ks = ['lean', 'label', 'side'].filter((k) => G.seen[k] >= 10), share = ks.length ? ks.reduce((s, k) => s + Math.max(G.right[k], 0.5), 0) / ks.length : 0.75, miss = G.miss[G.best];
-      return { score: Math.round(100 * (0.5 * (1 - Math.min(1, miss / 0.04)) + 0.5 * cl((share - 0.5) * 2, 0, 1))), looks: G.n, miss: +miss.toFixed(4), carry: CARRIES[G.best], clues: { lean: +G.right.lean.toFixed(2), label: +G.right.label.toFixed(2), side: +G.right.side.toFixed(2) }, marked: Object.assign({}, G.seen), turned: G.turn < 0, learning: LEARN }; };
-    T.learned = () => ({ miss: G.miss.map((x) => +x.toFixed(5)), right: Object.assign({}, G.right), seen: Object.assign({}, G.seen), turn: G.turn, n: G.n });
+    T.grade = () => { const ks = (THUMB ? ['lean', 'label', 'side', 'thumb'] : ['lean', 'label', 'side']).filter((k) => G.seen[k] >= 10), share = ks.length ? ks.reduce((s, k) => s + Math.max(G.right[k], 0.5), 0) / ks.length : 0.75, miss = G.miss[G.best];
+      return Object.assign({ score: Math.round(100 * (0.5 * (1 - Math.min(1, miss / 0.04)) + 0.5 * cl((share - 0.5) * 2, 0, 1))), looks: G.n, miss: +miss.toFixed(4), carry: CARRIES[G.best], clues: Object.assign({ lean: +G.right.lean.toFixed(2), label: +G.right.label.toFixed(2), side: +G.right.side.toFixed(2) }, THUMB ? { thumb: +G.right.thumb.toFixed(2) } : {}), marked: Object.assign({}, G.seen), turned: G.turn < 0, learning: LEARN }, THUMB ? { thumbTurned: G.thumbTurn < 0 } : {}); };
+    T.learned = () => Object.assign({ miss: G.miss.map((x) => +x.toFixed(5)), right: Object.assign({}, G.right), seen: Object.assign({}, G.seen), turn: G.turn, n: G.n }, THUMB ? { thumbTurn: G.thumbTurn } : {});
     T.reset = () => { [T.L, T.R].forEach((c) => { c.ok = false; c.t = -1e9; c.vu = c.vv = 0; c.says = 0; c.wrong = 0; c.sure = 0; }); };
     return T;
   };

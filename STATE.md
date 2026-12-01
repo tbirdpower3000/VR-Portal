@@ -76,6 +76,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Rest adds up (2.82.0) | Settings > Tuning > Rest adds up: on (with no hand in view, rest the ring) | Do tiles open more surely when your head sways a little; does anything open that you did not mean to | 2026-12-01 | waiting |  |
 | HVAC detailed models (2.83.0) | 3D viewer > Model until an 'HVAC detailed' one (the last four); the Systems menu for Layer and Paths | Does the extra detail help tell the equipment apart; is anything too small to read in the lenses; any stutter with these models up (the report's pictures a second) | 2026-12-01 | waiting |  |
 | Quick pinch (2.84.0) | Settings > Tuning > Quick pinch: on (works in Zombie Siege too) | Do quick pinches count that used to be missed, especially with two hands apart; any shots or picks you did not mean | 2026-12-01 | waiting |  |
+| Thumb clue for left and right (2.85.0) | Settings > Show my hand (the drawn hand uses it); hold out each hand, and both, and cross them | Does each drawn hand keep its own colour more often; copy the report: the Drawn hand line's thumb share should be above 0.5 | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -155,4 +156,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 1 Dec: phone report (engine 2.78.0, 528 s in the room, no errors, 50 pictures a second, 29% late, worst 311 ms). Used, no word yet: 3D viewer (2 opens, HVAC heat pump, layers 7x), Dimensions switched 8x in 2 opens (ask: in the way?), wheel 54 rows and 70 picks, Paper style, Notebook scene, Paint 18 strokes by hand, drawn hand, Zombie Siege 128 s (hand found 63%), Fruit Slicer 13 s. Two hands: 3 stretches, second hand found 29x; hand tracks both-in 0, sure L 0.11 R 0.27 (crossing untested). Gestures on, none held. Home found a hand in 22% of looks with a hand in sight 19%: not a fault. Not reached: Workbench, Flow, Try-out, Second screen, Objects. Items left waiting for the owner's own answer.
 - 2026-12-01: 2.83.0: four detailed HVAC models from Blender (models/hvac-detailed) and scripts/blender_to_model.py, a converter from Blender scenes and common 3D files to viewer models; engine code unchanged
 - 2026-12-01: 1 Dec: version clash with another session's 2.83.0 (HVAC detailed models, Blender converter): Quick pinch renumbered 2.84.0.
+- 2026-12-01: 1 Dec: 2.84.0 red on GitHub: the wind tunnel's smoke check (4.4 < 5 after 4.5 s, only 4 steps on the slower machine). Check now waits up to 8 s more for the smoke; fixed in 2.85.0.
 

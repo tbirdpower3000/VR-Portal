@@ -192,6 +192,7 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     const w = K.wins.get('models'), spot = (id) => w.spec.spots.find((x) => x.id === id), label = (id) => { const s = spot(id); return typeof s.label === 'function' ? s.label() : s.label; }, f = K.FLOW.f, v = K.MODELS.v;
     const out = { has: !!f, off: { on: f.on, label: label('flow'), size: v.root.scale.x } };
     spot('flow').select(); await wait(4500);
+    { const far = () => { const Q = f.peek(); let s = 0; for (let y = 1; y < Q.H - 1; y++) for (let x = 14; x < Q.W - 2; x++) s += Q.dye[y * Q.W + x]; return s; }; for (let k = 0; k < 16 && far() < 6; k++) await wait(500); } /* (a slower machine works fewer steps a second: wait, up to eight seconds more, for the smoke to be carried as far as it is here; on GitHub, 2.84.0's run had it at 4.4 after 4.5 s) */
     const P = f.peek(), at = (x, y) => P.ux[y * P.W + x] / P.wind, cols = []; for (let x = 0; x < P.W; x++) { let n = 0; for (let y = 0; y < P.H; y++) n += P.solid[y * P.W + x]; if (n) cols.push(x); }
     const x1 = cols.length ? cols[cols.length - 1] : 0, rows = []; for (let y = 0; y < P.H; y++) { let n = 0; for (let x = 0; x < P.W; x++) n += P.solid[y * P.W + x]; if (n) rows.push(y); } const ym = rows.length ? rows[rows.length >> 1] : 32;
     let smokeFar = 0; for (let y = 1; y < P.H - 1; y++) for (let x = 14; x < P.W - 2; x++) smokeFar += P.dye[y * P.W + x]; /* (smoke more than fourteen squares in from the mouth: it has been carried there) */
@@ -252,6 +253,15 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   });
   ok('Quick pinch (2.84.0): on, fingers seen closing fast count at once, and a slow close takes two looks as before; one closed sighting at normal speed is still refused; a quick pinch seen once, as with the hands apart, is caught where the two-look rule misses it; letting go still takes two looks; off, as before',
     qp.fastOn === '001' && qp.fastOff === '000' && qp.slowOn === '000011' && qp.oneOn === '000000' && qp.apartOn === '00110' && qp.apartOff === '00000' && qp.held === '0111110', JSON.stringify(qp));
+  // (2.85.0, v1 1.24.0) the thumb's side as a fourth clue to left and right, only when asked for
+  const th = await pg.evaluate(() => {
+    const hand = (u) => { const a = Array.from({ length: 21 }, () => ({ x: u, y: 0.6, z: 0 })); a[0] = { x: u, y: 0.8, z: 0 }; a[9] = { x: u, y: 0.6, z: 0 }; a[5] = { x: u - 0.05, y: 0.6, z: 0 }; a[17] = { x: u + 0.08, y: 0.62, z: 0 }; return a; }; /* (a right hand seen from the back, pointed straight ahead: no lean) */
+    const who = (opts) => { const T = VRE.handTracks(opts); T.feed([hand(0.3)], 1000, []); return T.R.ok ? 'R' : T.L.ok ? 'L' : '-'; };
+    const plain = VRE.handTracks({ learn: true }), withT = VRE.handTracks({ learn: true, thumb: true });
+    return { without: who({}), withThumb: who({ thumb: true }), mirrored: who({ thumb: true, mirrored: true }), plainKeys: Object.keys(plain.learned()).join() + '|' + Object.keys(plain.grade().clues).join(), thumbKeys: Object.keys(withT.learned()).join() + '|' + Object.keys(withT.grade().clues).join() };
+  });
+  ok('the thumb\'s side as a clue (v1 1.24.0): a right hand pointed straight ahead, held on the left of the picture, is known as the right with the thumb clue, where without it its place calls it the left; in a mirrored picture the clue turns too; without the option the tracks learn and report exactly the keys they did',
+    th.without === 'L' && th.withThumb === 'R' && th.mirrored === 'L' && th.plainKeys === 'miss,right,seen,turn,n|lean,label,side' && th.thumbKeys === 'miss,right,seen,turn,n,thumbTurn|lean,label,side,thumb', JSON.stringify(th));
   // the arm's effort (2.80.0): a hand held low scores under one held high, a hand held further out scores more, a still hand travels nowhere, time with no hand is counted, and the report has the line
   const eff = await pg.evaluate(() => {
     const hand = (x, y, s) => Array.from({ length: 21 }, (_, i) => ({ x: x + (i === 0 ? 0 : 0), y: i === 0 ? y + s : y, z: 0 })), o = { pitch: 0, across: 68, aspect: 0.75 };

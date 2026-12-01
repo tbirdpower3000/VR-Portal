@@ -1671,3 +1671,14 @@ Risk as the research gave it: one wild sighting that looks like a fast close fir
 test refuses most such sightings first.
 Grade: 92% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear is half until the switch's words are read through the lenses).
 
+## 1 Dec 2026: 2.85.0 (v1 1.24.0), the thumb's side
+
+Research idea 8. The cross product of (wrist to index knuckle) and (wrist to little-finger knuckle) in the picture,
+normalised, times 2, clamped: + for a right hand seen from the back (times FLIP for a mirrored picture). Weight 0.3
+beside lean 0.45, label 0.35, side 0.2; marked against the other three together and turned round after 40 marks
+steadily wrong, as the label is. Opt-in (`thumb: true`) because v1 only grows: without it, the tracks' answers, their
+grade and what they learn are unchanged (the quick check compares the keys). The home asks for it; Zombie Siege can
+follow in its next version. Risk: a palm turned up flips the clue; the self-grading covers a steady habit, not one that
+changes within a round, and the half-second hand-over rule stays.
+Grade: 90% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 5; clear is half until the report's thumb share is read from a phone; house half: the game does not use it yet).
+
