@@ -64,7 +64,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Known and open
 
-- The second hand drops out when the hands are far apart (an idea, looking at alternate halves of the picture, is not built).
+- (Put right 30 Nov to 1 Dec, 2.64.0 and after: the second hand held apart is now looked for in its own part of the picture; to be confirmed on the phone.)
 - On the wall layout a tile's name is 1.4 to 1.9 degrees tall, under the 2.3 the rows keep to.
 - The microscope kit's pieces are named by shape ("Plate 1"); their real names, materials and how they go together wait on the owner.
 - The site deploys whether or not the checks pass. Changing that wants the owner's word.
@@ -130,4 +130,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: owner: "it run good" (after 2.72.0, the moving boat and gulls); asked for an open-world sailing game from the Notebook scene
 - 2026-12-01: 2.73.0: Sailing (apps/sail), an open-world game on the owner's pen-drawn sea; the home holds seven tiles to a row
 - 2026-12-01: 1 Dec: 2.74.0 the wind tunnel in the 3D viewer (VRE.flow, part 31): a live lattice-Boltzmann slice through the model with smoke lines; a picture, not a measurement. Check run, not proven by a break (paused)
+- 2026-12-01: 1 Dec: 2.75.0 Try-out (Settings > Try-out; VRE.tryout part 32; tryout.json written from STATE.md; state.cjs answers reads the report's line back). Target range in Zombie Siege is next
 

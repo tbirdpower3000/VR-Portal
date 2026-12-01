@@ -1537,3 +1537,9 @@ Grade: 86% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, rules 5, 
 GitHub's machine is slower than the test rig here, and two of the quick set's checks asked for a figure at a fixed moment. The wind tunnel's: the wind far from the model within a tenth of its own speed (it read 0.86, the flow still settling); now between 0.7 and 1.25. The Water style's, written by another session: the slosh after a turn of the head above 0.05 (it read 0.048 and 0.040 on two runs, against 0.0001 settled); now above 0.02. Neither was a fault in what is shown. For whoever writes the next check: ask for what the behaviour needs, with room for a machine half as fast.
 
 Grade: 95% (checks only).
+
+## 1 Dec 2026: 2.75.0, Try-out
+
+Asked to go through the app and suggest improvements, the first suggestion was not a feature: forty-four things were waiting to be tried on the phone and none had been judged since the tag of 28 Nov. The owner chose it (and the target range). Try-out is a window from Settings (a tile would have meant a fifth of the home's own, which the wall and the wheel lay out as four). The engine's part keeps only the list and the answers; the list is written from STATE.md by `state.cjs` whenever the memory is saved, and `state.cjs answers "<the report's line>"` reads the owner's verdicts back in. So the loop is closed without anyone retyping anything: memory, to the phone, to the report, to memory.
+
+Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 5, clear 5, rules 5, house 10; owner is half: it is one more thing to learn, though it exists to save effort; clear is half until read through the lenses).

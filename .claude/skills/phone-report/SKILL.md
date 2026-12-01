@@ -45,3 +45,13 @@ run it through `tests/hand-report.cjs`. A fix judged only against the stand-in i
 
 Never claim a thing helped that the owner has not tried. Never put a report, or anything from it that names a
 device or a person, into the repository.
+
+## The Try-out line (2.75.0)
+
+A report from the home may carry a line beginning `Try-out: answered N of M :: keep: ... | tune: ... | remove: ...`: the owner's own verdicts, given in the viewer (Settings > Try-out). Record them before anything else, word for word after the `::`:
+
+```bash
+node .claude/skills/project-state/state.cjs answers "keep: a; b | tune: c | remove: d"
+```
+
+That sets each thing's verdict in STATE.md and writes `tryout.json` afresh, so answered things leave the owner's list. Commit both. Then act: a `tune` wants one plain question about what was wrong; a `remove` means the button and the code come out.

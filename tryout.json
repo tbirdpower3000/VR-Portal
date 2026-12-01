@@ -1,0 +1,357 @@
+{
+ "made": "2026-12-01",
+ "list": [
+  {
+   "id": "glass-look-and-the-other-styles",
+   "thing": "Glass look and the other styles",
+   "how": "Settings > Style",
+   "look": "which styles to keep; is Studio readable",
+   "since": "2026-11-29",
+   "was": "waiting"
+  },
+  {
+   "id": "tiles-in-groups-settings-as-switches",
+   "thing": "Tiles in groups, Settings as switches",
+   "how": "on by default",
+   "look": "is anything hard to find or to read",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "wall-layout",
+   "thing": "Wall layout",
+   "how": "Settings > Layout",
+   "look": "are the tile names big enough on the wall",
+   "since": "2026-11-30",
+   "was": "unclear"
+  },
+  {
+   "id": "waves-scene",
+   "thing": "Waves scene",
+   "how": "Surroundings > Scene",
+   "look": "calm or distracting; any stutter",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "hangar-scene",
+   "thing": "Hangar scene",
+   "how": "Surroundings > Scene",
+   "look": "bright enough; do far lines stay calm when the head turns",
+   "since": "2026-11-30",
+   "was": "unclear"
+  },
+  {
+   "id": "floor-lines",
+   "thing": "Floor lines",
+   "how": "Settings > Floor lines",
+   "look": "do they help judge distance",
+   "since": "2026-11-29",
+   "was": "waiting"
+  },
+  {
+   "id": "depth",
+   "thing": "Depth",
+   "how": "Settings > Depth",
+   "look": "does it feel more like a room",
+   "since": "2026-11-29",
+   "was": "unclear"
+  },
+  {
+   "id": "gestures",
+   "thing": "Gestures",
+   "how": "Settings > Gestures",
+   "look": "are hand shapes read rightly, lights on",
+   "since": "2026-11-29",
+   "was": "waiting"
+  },
+  {
+   "id": "two-hands",
+   "thing": "Two hands",
+   "how": "Settings > Two hands",
+   "look": "does the second hand stay found",
+   "since": "2026-11-29",
+   "was": "tune"
+  },
+  {
+   "id": "finger-brush",
+   "thing": "Finger brush",
+   "how": "Settings > Finger brush",
+   "look": "steadier than the hand brush?",
+   "since": "2026-11-29",
+   "was": "waiting"
+  },
+  {
+   "id": "window-handles",
+   "thing": "Window handles",
+   "how": "any window",
+   "look": "can a window be moved and sized by pinch (2.54.0: now by moving the hand too)",
+   "since": "2026-11-29",
+   "was": "unclear"
+  },
+  {
+   "id": "objects",
+   "thing": "Objects",
+   "how": "Objects tile",
+   "look": "does it name things in the room",
+   "since": "2026-11-29",
+   "was": "waiting"
+  },
+  {
+   "id": "3d-viewer",
+   "thing": "3D viewer",
+   "how": "3D viewer tile",
+   "look": "easy to turn; words big enough; Front really front",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "robotic-microscope-models",
+   "thing": "Robotic microscope models",
+   "how": "3D viewer > Model",
+   "look": "is each piece right; does the tray of 22 slow the picture",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "blocks",
+   "thing": "Blocks",
+   "how": "Blocks tile",
+   "look": "placing exact at the far side; neck comfortable",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "bird-tracker",
+   "thing": "Bird tracker",
+   "how": "Bird tracker tile",
+   "look": "does it find a real bird; stutter; is the ring believable",
+   "since": "2026-11-30",
+   "was": "unclear"
+  },
+  {
+   "id": "sky-viewer-0-4-0",
+   "thing": "Sky viewer 0.4.0",
+   "how": "Sky tile",
+   "look": "constellations only where you look",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "xr-and-lidar-probe",
+   "thing": "XR and LiDAR probe",
+   "how": "xr.html in an XR browser",
+   "look": "what the browser offers; paste its report",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "microscope-assembled",
+   "thing": "Microscope, assembled",
+   "how": "3D viewer > Model (the sixth)",
+   "look": "is each piece where it belongs; which unplaced pieces go where",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "second-screen-2-56-0",
+   "thing": "Second screen (2.56.0)",
+   "how": "Second screen tile (Home group)",
+   "look": "is it too far to the right; can windows be read on it; does Gather here and moving it by its button make sense",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "moving-by-hand-2-54-0",
+   "thing": "Moving by hand (2.54.0)",
+   "how": "any window's bar or corner; a model in the 3D viewer",
+   "look": "pinch, move the hand low: does the window follow; does the corner size it; is Hand move (Tuning) too much or too little",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "rest-to-pick-switch-2-54-0",
+   "thing": "Rest to pick switch (2.54.0)",
+   "how": "Settings > Rest to pick",
+   "look": "with it off, does nothing open by itself; is a pinch or the button enough",
+   "since": "2026-11-30",
+   "was": "unclear"
+  },
+  {
+   "id": "paint-in-a-scene-2-54-0",
+   "thing": "Paint in a scene (2.54.0)",
+   "how": "Surroundings > a scene, then Paint",
+   "look": "the sheet shows",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "slow-turn-onto-a-tile-2-53-0",
+   "thing": "Slow turn onto a tile (2.53.0)",
+   "how": "no hand in view; turn slowly onto a tile and rest",
+   "look": "does a slow turn open it; does a still head open nothing by itself",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "tuning-window",
+   "thing": "Tuning window",
+   "how": "Settings > Tuning",
+   "look": "can a slider be set by head; which values feel right (they show in the report)",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "zombie-siege-vr",
+   "thing": "Zombie Siege VR",
+   "how": "home > Zombie Siege tile, or its own page",
+   "look": "does a held aim hit far zombies; is the pace right; does it open from the home and come back",
+   "since": "2026-11-30",
+   "was": "unclear"
+  },
+  {
+   "id": "zombie-siege-1-2-0-hands-as-guns-two-hands-two-guns",
+   "thing": "Zombie Siege 1.2.0: hands as guns, two hands two guns",
+   "how": "Open Zombie Siege (tile, or its own page); Use your hands and Your hands are guns are on by default",
+   "look": "Does a gun appear for each hand held out, does it follow the hand steadily, does a pinch fire it; is it smooth; are the arms comfortable held low",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "zombie-siege-1-2-0-the-island-and-the-early-console-look",
+   "thing": "Zombie Siege 1.2.0: the island and the early-console look",
+   "how": "Open Zombie Siege",
+   "look": "Zombies rising out of the sea, pixel paint on sand and sea, blocky zombies at a person's height: how it looks in the lenses",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "the-drawn-hand-over-the-tiles-2-58-0",
+   "thing": "The drawn hand over the tiles (2.58.0)",
+   "how": "On by default; Settings, Show my hand",
+   "look": "Is your hand drawn where it is, in the atlas's style, and does it follow; does it get in the way of the tiles; does it cost smoothness (the report's Drawn hand line)",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "hand-tracks-left-and-right-told-apart-by-the-arm-1-18-0-2-59",
+   "thing": "Hand tracks: left and right told apart by the arm (1.18.0, 2.59.0)",
+   "how": "Home, tiles up, hold out one hand then both: left is drawn green-tinted, right blue",
+   "look": "Is each hand the right colour, does it stay so when a hand reaches across or comes back into view; the report's Drawn hand line (handed over N times, how sure left and right: a negative figure means the finder's labels are the other way round from what was assumed)",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "the-tile-wheel-layout-2-60-0",
+   "thing": "The tile wheel layout (2.60.0)",
+   "how": "Settings, Layout: press until it says Wheel",
+   "look": "Are the tiles a good size; is looking up or down at a section's name a comfortable way to roll it, or too far; does it ever roll or pick when not meant",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "zombie-siege-1-3-0-both-hands-two-guns",
+   "thing": "Zombie Siege 1.3.0: Both hands, two guns",
+   "how": "Zombie Siege's own start page: tick Both hands: two guns",
+   "look": "Does each hand get its own gun and keep it; is it still smooth with two hands followed",
+   "since": "2026-11-30",
+   "was": "tune"
+  },
+  {
+   "id": "layered-badges-on-the-tiles-2-62-0",
+   "thing": "Layered badges on the tiles (2.62.0)",
+   "how": "on in every style; Settings > Style to see each",
+   "look": "Do the signs read at a glance; does the badge look raised off the tile; is any sign unclear (which)",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "hand-drawn-paper-signs-2-63-0",
+   "thing": "Hand-drawn Paper signs (2.63.0)",
+   "how": "Settings > Style until Paper",
+   "look": "Does it look drawn by a hand; compare with the owner's own drawings (a photo of one wanted)",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "tile-layers-and-blended-colour-2-65-0",
+   "thing": "Tile layers and blended colour (2.65.0)",
+   "how": "on in every style but Plain",
+   "look": "Do the tiles look richer; is anything muddy or harder to read; does the room still show through Glass",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "water-style-2-66-0",
+   "thing": "Water style (2.66.0)",
+   "how": "Settings > Style until Water",
+   "look": "Does the water slosh when you turn and settle; ripple when aimed at; any stutter (the report's pictures a second with Water on)",
+   "since": "2026-11-30",
+   "was": "waiting"
+  },
+  {
+   "id": "water-burst-on-opening-2-67-0",
+   "thing": "Water burst on opening (2.67.0)",
+   "how": "Style: Water, then open any tile",
+   "look": "Does the water fill the window's space and drain smoothly; pleasant or too much; any stutter",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "hand-printed-words-in-paper-2-68-0",
+   "thing": "Hand-printed words in Paper (2.68.0)",
+   "how": "Settings > Style until Paper",
+   "look": "Can the names and the window words be read as easily as before",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "notebook-style-2-70-0",
+   "thing": "Notebook style (2.70.0)",
+   "how": "Settings > Style until Notebook",
+   "look": "Does it look like your own drawing; are the pen signs clear enough at a glance; do the holes show the room",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "notebook-scene-2-71-0",
+   "thing": "Notebook scene (2.71.0)",
+   "how": "Surroundings > Scene until Notebook, dial to Sky",
+   "look": "Does it feel like standing in your drawing; are the lines sharp; any stutter or slow start",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "moving-boat-and-gulls-2-72-0",
+   "thing": "Moving boat and gulls (2.72.0)",
+   "how": "Notebook scene",
+   "look": "Is the motion calm and pleasant; can the gulls be seen; any stutter",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "fruit-slicer-v0-24-both-hands-with-the-hands-apart",
+   "thing": "Fruit Slicer v0.24: Both hands with the hands apart",
+   "how": "Fruit Slicer, Both hands",
+   "look": "Does each hand keep its blade when the hands are apart; do cuts still register (a blade's speed is now taken from every other look)",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "sailing-2-73-0",
+   "thing": "Sailing (2.73.0)",
+   "how": "Games > Sailing",
+   "look": "Comfortable while moving (any queasiness); does the boat follow the look well; is the wind clear; does the water look like the pen seas; any stutter",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "the-wind-tunnel-in-the-3d-viewer-2-74-0",
+   "thing": "The wind tunnel in the 3D viewer (2.74.0)",
+   "how": "3D viewer, Flow (then Cut, Slice, Wind)",
+   "look": "Do the smoke lines and the wake read through the lenses; is it smooth (the report's Flow line: steps a picture and ms); is six tenths size right",
+   "since": "2026-12-01",
+   "was": "waiting"
+  }
+ ]
+}
