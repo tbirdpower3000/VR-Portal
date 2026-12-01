@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.85.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.86.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -112,6 +112,7 @@
       TRYOUT.t ? TRYOUT.t.line() : 'Try-out: not opened',
       'Workbench: ' + (BENCH.on ? 'on' : 'off') + '; parts picked from the list ' + BENCH.picks + ' times; dimensions on the model ' + (BENCH.dims ? 'on' : 'off') + ', switched ' + BENCH.toggles + ' times' + (BENCH.d && BENCH.d.now ? '; measuring ' + BENCH.d.now.what + ': ' + BENCH.d.now.words.join(' x ') : ''),
       'Site: layers changed ' + SITE.layers + ' times, air shown ' + SITE.airs + ' times' + (SITE.s && SITE.s.now ? '; layer shown: ' + SITE.s.now : ''),
+      'Simulation: heat slice changed ' + SIM.slices + ' times, time played ' + SIM.plays + ' times, air moving ' + SIM.airs + ' times' + (SIM.s && SIM.s.data ? '; on show: ' + (SIM.s.kind || 'no slice') + (SIM.s.airOn ? ' and the air' : '') + ' at ' + SIM.s.clock() : '') + (SIM.s && SIM.s.err ? '; could not show: ' + SIM.s.err : '') + (SIM.ms.n ? '; its share of a picture ' + (SIM.ms.sum / SIM.ms.n).toFixed(2) + ' ms on average, at most ' + SIM.ms.max.toFixed(1) + ' ms' : ''),
       'Flow: ' + (FLOW.f ? (() => { const i = FLOW.f.info(); return 'turned on ' + FLOW.used + ' times' + (i.made ? '; last: cut ' + i.axis + ', slice ' + (i.pos + 1) + ' of 7, wind ' + ['low', 'medium', 'high'][i.speed] + ', ' + i.solid + ' squares solid of ' + i.grid + ', ' + i.steps + ' steps a picture taking ' + i.ms + ' ms, begun again ' + i.resets + ' times' + (i.err ? ' (' + i.err + ')' : '') : ''); })() : 'not in this engine'),
       '3D viewer: ' + (MODELS.opened ? 'opened ' + MODELS.opened + ' times; the model was turned by hand ' + (MODELS.v ? MODELS.v.turned : 0) + ' times; ' + MODELS.list.length + ' models listed, showing ' + MODELS.list[MODELS.i].title + (MODELS.err ? ' (' + MODELS.err + ')' : '') : 'not used'),
       'Layout: ' + (LAYOUT.wheel ? 'Wheel (rolled ' + (LAYOUT.wh ? LAYOUT.wh.rolls : 0) + ' rows; in front: ' + (LAYOUT.wh ? LAYOUT.wh.front : '') + ')' : LAYOUT.wall ? 'Wall (Continue: ' + (LAYOUT.recent || 'nothing yet') + ')' : 'Rows'),
@@ -376,7 +377,12 @@
       const TOP = row(600, 2), TAB = row(706, 5), SUB = (n) => row(812, n); /* (the models; the menus' names; and the row beneath, which holds the buttons of the menu that is open) */
       const MENU = MODELS.menu, IN = (m, sp) => Object.assign(sp, { hide: () => MENU.now !== m }), TABS = [['view', 'View'], ['parts', 'Parts'], ['measure', 'Measure'], ['flow', 'Flow'], ['systems', 'Systems']];
       const LIFE = () => { if (!v.life()) { MODELS.err = 'Too big to show life size.'; setTimeout(() => { MODELS.err = ''; again(); }, 2500); } }, FLOWSEL = () => { FLOW.want = !fl.on; if (fl.set(FLOW.want)) { FLOW.used++; v.view(CUTS[fl.axis]); } };
-      if (!SITE.s && VRE.site) SITE.s = VRE.site(v); const st = SITE.s; 
+      if (!SITE.s && VRE.site) SITE.s = VRE.site(v); const st = SITE.s;
+      if (!SIM.s && VRE.sim) SIM.s = VRE.sim(v); const sm = SIM.s; /* (an engine from before 2.84.0 has no simulation: its buttons are then left out) */
+      const HAS = () => !!(sm && v.on && sm.has()), RUN = (sp) => Object.assign(sp, { hide: () => MENU.now !== 'heat' || !HAS() }); /* (the heating run's own row: shown while its menu is open, on a model that has one) */
+      const WIDE = (sp, k) => Object.defineProperties(sp, { x: { get: () => (HAS() ? 40 + k * (1130 / 3) : 40 + (k / 2) * (1130 / 2)), enumerable: true, configurable: true }, w: { get: () => (HAS() ? 1130 / 3 - 10 : 1130 / 2 - 10), enumerable: true, configurable: true } }); /* (the Model buttons make room for Heating run) */
+      const SIMLINE = () => { if (!sm || !sm.has() || !(sm.kind || sm.airOn)) return ''; if (sm.err) return 'Simulation: ' + sm.err + '.'; if (!sm.data) return 'Fetching the simulation...'; const R = sm.rooms().map((r) => r.c), on = sm.running();
+        return sm.clock() + ' of ' + sm.data.m.minutes + ' min, ' + sm.data.m.outdoor + ' C outside: ' + (on.length ? on.join(', ') + ' on' : 'heating off') + (R.length ? '; rooms ' + Math.min(...R).toFixed(1) + ' to ' + Math.max(...R).toFixed(1) + ' C' : ''); }; /* (what the slice shows, in words: the time, what is heating, the rooms' range) */
       if (!BENCH.d && VRE.dims) BENCH.d = VRE.dims(v, { camera: sh.camera }); /* (2.78.0: its measures drawn on the model) */ /* (2.77.0, a building's systems: one layer at a time, and the air shown moving; an engine from before has no such row) */
       if (!FLOW.f && VRE.flow) FLOW.f = VRE.flow(v); const fl = FLOW.f; /* (an engine from before 2.74.0 has no flow: the row is then left out) */
       const CUTS = { front: 'front', top: 'top', side: 'side' }, WIND = ['low', 'medium', 'high'];
@@ -395,10 +401,10 @@
       MODELS.scaleLine = () => { const t = v.times(); return Math.abs(t - 1) < 0.005 ? 'Shown life size' : 'Shown ' + (t >= 1 ? (Math.round(t * 10) / 10) + ' times life size' : 'at 1 to ' + (Math.round(10 / t) / 10)); };
       const win = wins.open({ id: 'models', title: '3D viewer', w: 1.2, h: 1.03, /* (2.78.0: the size it had before the wind tunnel and the layers each added a row: their buttons are in menus now) */ onGone() { FLOW.want = false; if (fl) fl.set(false); BENCH.shut(); if (BENCH.d) BENCH.d.set(false); v.close(); }, onClose() { setTimeout(tidy, 0); },
         draw(x, W) { const p = v.part(), n = v.model.parts.length, many = MODELS.list.length > 1 ? ' (model ' + (MODELS.i + 1) + ' of ' + MODELS.list.length + ')' : '';
-          wins.text(x, W, MODELS.busy ? ['Fetching ' + MODELS.busy + '...'] : MODELS.err ? [MODELS.err] : !v.on ? ['...'] : p ? [(v.sel + 1) + ' of ' + n + ': ' + p.name, MODELS.sizeLine() + (p.spec ? ' · ' + p.spec : ''), st && st.docs(p) ? 'Manuals: ' + st.docs(p) : p.desc.length > 74 ? p.desc.slice(0, 72).replace(/\s+\S*$/, '') + '...' : p.desc] : [v.model.title + ': ' + n + (n === 1 ? ' part' : ' parts') + many, MODELS.sizeLine(), MODELS.scaleLine(), fl && fl.on ? (fl.err ? 'Flow: ' + fl.err + '.' : 'Flow: a picture of this cut, not a measurement.') : 'Pinch on the model and turn your head to turn it.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
+          wins.text(x, W, MODELS.busy ? ['Fetching ' + MODELS.busy + '...'] : MODELS.err ? [MODELS.err] : !v.on ? ['...'] : p ? [(v.sel + 1) + ' of ' + n + ': ' + p.name, MODELS.sizeLine() + (p.spec ? ' · ' + p.spec : ''), st && st.docs(p) ? 'Manuals: ' + st.docs(p) : p.desc.length > 74 ? p.desc.slice(0, 72).replace(/\s+\S*$/, '') + '...' : p.desc] : [v.model.title + ': ' + n + (n === 1 ? ' part' : ' parts') + many, MODELS.sizeLine(), MODELS.scaleLine(), fl && fl.on ? (fl.err ? 'Flow: ' + fl.err + '.' : 'Flow: a picture of this cut, not a measurement.') : SIMLINE() || 'Pinch on the model and turn your head to turn it.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
         spots: [
           { id: 'pull', x: 40, y: 500, w: 1120, h: 80, label: () => 'Pull apart ' + Math.round(v.t * 100) + '%', value: () => v.t, slide(f) { v.pull(f); } },
-          TOP('mprev', 0, '\u25C0 Model', () => {}), TOP('mnext', 1, 'Model \u25B6', () => {}),
+          WIDE(TOP('mprev', 0, '\u25C0 Model', () => {}), 0), WIDE(TOP('mnext', 1, 'Model \u25B6', () => {}), 2), /* (two across; three when the model has a heating run, Heating run between them) */
           // the menus (2.78.0; the owner: "de clutter the 3-d model ui, hide some functions in sub button menus"): one row of five names, and beneath it only the buttons of the one that is open
           ...TABS.map((m, k) => TAB('menu-' + m[0], k, () => (MENU.now === m[0] ? '\u25CF ' : '') + m[1], () => { MENU.now = m[0]; MENU.used++; })),
           IN('view', SUB(5)('vfront', 0, 'Front', () => v.view('front'))), IN('view', SUB(5)('vtop', 1, 'Top', () => v.view('top'))), IN('view', SUB(5)('vside', 2, 'Side', () => v.view('side'))), IN('view', SUB(5)('vcorner', 3, 'Corner', () => v.view('corner'))),
@@ -411,6 +417,11 @@
             IN('flow', SUB(4)('fcut', 1, () => 'Cut: ' + fl.axis, () => { fl.cut(); if (fl.on) v.view(CUTS[fl.axis]); })), IN('flow', SUB(4)('fslide', 2, () => 'Slice ' + (fl.pos + 1) + ' of 7', () => fl.slide())), IN('flow', SUB(4)('fwind', 3, () => 'Wind: ' + WIND[fl.speed], () => fl.wind()))] : []),
           ...(st ? [IN('systems', SUB(2)('slayer', 0, () => { const L = st.layers(); return !L.length ? 'Layers: none' : 'Layer: ' + (st.now || 'all'); }, () => { if (st.layers().length) { st.layer(); SITE.layers++; } })),
             IN('systems', SUB(2)('sair', 1, () => (v.model && v.model.air && v.model.air.length ? 'Paths: ' + (st.airOn ? 'moving' : 'off') : 'Paths: none'), () => { if (st.air()) SITE.airs++; }))] : []), /* (the routes of the air, the water and the refrigerant, shown moving) */
+          // (2.84.0) the heating run worked out beforehand, in a row of its own (opened by Heating run, which a model with a run has between the Model buttons): Heat goes round off, floor, head height, along the rooms; Time plays the twenty minutes; Air sets points moving with the air
+          ...(sm ? [RUN(SUB(3)('sheat', 0, () => 'Heat: ' + ({ '': 'off', floor: 'floor', head: 'head', along: 'along' })[sm.kind], () => { SIM.slices++; sm.slice().then(again); })),
+            RUN(SUB(3)('stime', 1, () => (sm.playing ? '❚❚ ' : '▶ ') + sm.clock(), () => { SIM.plays++; if (sm.data && (sm.kind || sm.airOn)) sm.play(); else sm.slice(sm.kind || 'head').then(() => { if (sm.data) sm.play(true); again(); }); })), /* (Time with nothing on show puts the head-height slice up first: a clock alone shows nothing) */
+            RUN(SUB(3)('sflow', 2, () => 'Air: ' + (sm.airOn ? 'moving' : 'still'), () => { SIM.airs++; sm.air().then(again); })),
+            { id: 'mheat', y: 600, h: 96, hide: () => !HAS(), label: () => (MENU.now === 'heat' ? '● ' : '') + 'Heating run', select() { MENU.now = 'heat'; MENU.used++; again(); }, get x() { return 40 + 1130 / 3; }, get w() { return 1130 / 3 - 10; } }] : []),
         ] });
       win.spec.spots.find((x) => x.id === 'mprev').select = () => MODELS.show(MODELS.i - 1); win.spec.spots.find((x) => x.id === 'mnext').select = () => MODELS.show(MODELS.i + 1);
       // ---- the workbench (2.78.0; the owner's sketch): the parts in a list to the left of the model, and the current model's measures in a
@@ -529,6 +540,7 @@
   const FLOW = { f: null, want: false, used: 0 };
   /* The workbench round the 3D viewer (2.78.0): a list of parts at the left, the current model's measures beneath, and those measures on the model. */
   const BENCH = { on: VRE.store.get('vrHomeBench', true) !== false, dims: VRE.store.get('vrHomeDims', true) !== false, d: null, page: 0, picks: 0, toggles: 0, forModel: null, stamp: '', open: null, shut() {}, again() {} };
+  const SIM = { s: null, slices: 0, plays: 0, airs: 0, ms: { n: 0, sum: 0, max: 0 } }; /* (2.84.0: a heating run worked out beforehand, shown in the 3D viewer: VRE.sim) */
   const SITE = { s: null, layers: 0, airs: 0 }; /* (a building's systems in the 3D viewer: layers and moving air, 2.77.0) */
   const TRYOUT = { t: null, asked: false, state: '', made: '', answers: 0 }; /* (Settings > Try-out, 2.75.0) */
   const MODELS = { menu: { now: 'view', used: 0 }, v: null, opened: 0, i: 0, list: [{ id: 'headset', title: 'Headset', builtIn: true }], cache: {}, busy: '', err: '', asked: false, ready: null, show: null };
@@ -623,6 +635,7 @@
         if (paint.on) paint.update();
         if (MODELS.v && MODELS.v.on) MODELS.v.update(now);
         if (SITE.s) SITE.s.update(now);
+        if (SIM.s) { const f = SIM.s.f, t0 = performance.now(); SIM.s.update(now); if (SIM.s.kind || SIM.s.airOn) { const ms = performance.now() - t0; SIM.ms.n++; SIM.ms.sum += ms; if (ms > SIM.ms.max) SIM.ms.max = ms; } if (SIM.s.f !== f) { const w = wins.get('models'); if (w) w.redraw(); } } /* (2.84.0: the simulation's slice and air; the window's clock follows its frames; its cost goes in the report) */
         if (BENCH.d) BENCH.d.update(); /* (the measures on the model: drawn again when what is measured changes; their figures face you) */
         if (BENCH.open && wins.get('models') && MODELS.v && MODELS.v.on && !MODELS.v.opening && !MODELS.busy) { const v = MODELS.v, s = (v.name || '') + '|' + v.sel + '|' + v.lifeOn + '|' + v.scale.toFixed(7); if (BENCH.on && (BENCH.forModel !== v.model || (!wins.get('parts') && BENCH.forModel === null))) BENCH.open(); if (s !== BENCH.stamp) { BENCH.stamp = s; BENCH.again(); } } /* (the workbench follows the model: another model, and its list is made again; another part picked, and its words are) */
         if (FLOW.f) { if (FLOW.want && !FLOW.f.on && MODELS.v && MODELS.v.on && !MODELS.v.opening && !MODELS.busy) FLOW.f.set(true); /* (another model was fetched while the tunnel was on: it is stood in the tunnel in its turn) */ FLOW.f.update(now); }
@@ -697,7 +710,7 @@
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, BENCH, BLOCKS, BIRDS, TUNING, HANDM, get WATER() { return WATER; } };
+    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, TUNING, HANDM, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

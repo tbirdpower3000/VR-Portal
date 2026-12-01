@@ -1682,3 +1682,20 @@ follow in its next version. Risk: a palm turned up flips the clue; the self-grad
 changes within a round, and the half-second hand-over rule stays.
 Grade: 90% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 5; clear is half until the report's thumb share is read from a phone; house half: the game does not use it yet).
 
+## 1 Dec 2026: 2.86.0, a heating run in the 3D viewer
+
+The owner: "bring the simulation into the vr view". Product engineer, builder, fractal-symmetry, efficiency and
+art-director skills loaded; QC bot (independent, Sonnet) reviewed. New part `v2/src/parts/35-sim.js` (VRE.sim):
+precomputed data beside each detailed model (`sim.json`, `sim-T.bin` a byte a cell a frame, `sim-U.bin` velocity),
+written by `models/hvac-detailed/sim_hvac.py --frame-s 40` (31 frames, 0.8 MB a model, fetched on first press).
+A Heating run button between the Model buttons (only on a model with a run) opens its own row: Heat (floor, head,
+along), Time (plays 20 min in ~8 s), Air (500 points at the air's real speed). A five-across Systems row was tried
+first and dropped: long layer names ("Layer: emergency heat") would run past their buttons.
+QC findings put right: a failed fetch for an old model no longer unhooks the new one; the error clears on a new try;
+Heat goes back to off when the fetch fails; points never made twice; Time with nothing shown puts the head slice up.
+The quick check covers orientation (the furnace corner clear, its mirror images not), a failed fetch and Time first.
+Rig cost: 0.06 ms of a picture on average, 1 ms at most. Not measured: the window redrawn 4 times a second while
+time plays (phone). Known flaky, not this change: the Notebook boat's rock check samples a sway at two moments.
+Blender rebuilds list a part's triangles in a different order; the shapes are identical, so the part files were kept.
+Quick set 57/57 alone. Not proven by a deliberate break (paused). Not tried on a phone.
+Grade: 85% (asked 20, safe 20, smooth 7.5, owner 10, clear 5, house 10; body and rules do not apply; smooth and clear are half until seen and timed on a phone).

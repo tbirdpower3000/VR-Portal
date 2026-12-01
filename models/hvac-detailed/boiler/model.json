@@ -4,6 +4,7 @@
  "unit": "mm",
  "size": 0.6,
  "note": "An example made for the VR Portal: the detailed version of models/example-hvac, not a real house, and its equipment is not real equipment. Made by models/hvac-detailed/make_hvac.py and scripts/blender_to_model.py: change those, not this.",
+ "sim": "sim.json",
  "parts": [
   {
    "id": "slab",

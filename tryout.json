@@ -480,6 +480,14 @@
    "look": "Does each drawn hand keep its own colour more often; copy the report: the Drawn hand line's thumb share should be above 0.5",
    "since": "2026-12-01",
    "was": "waiting"
+  },
+  {
+   "id": "heating-run-in-the-3d-viewer-2-86-0",
+   "thing": "Heating run in the 3D viewer (2.86.0)",
+   "how": "3D viewer > Model until an 'HVAC detailed' one > Heating run (between the Model buttons): Heat, Time, Air",
+   "look": "Can the coloured slice and moving points be read through the lenses; is it smooth while Time plays (the report's Simulation line); does the warm air at the ceiling make sense",
+   "since": "2026-12-01",
+   "was": "waiting"
   }
  ]
 }

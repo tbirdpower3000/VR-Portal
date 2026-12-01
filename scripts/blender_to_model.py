@@ -192,6 +192,7 @@ def main():
     size = opt.get("size", scene.get("size"))
     if size is not None: model["size"] = max(0.1, min(0.6, float(size)))
     if scene.get("note"): model["note"] = str(scene["note"])
+    if scene.get("sim"): model["sim"] = str(scene["sim"])  # simulation data lying beside the model (the viewer's VRE.sim)
     model["parts"] = parts
     if airs: model["air"] = airs[:24]
     with open(os.path.join(out, "model.json"), "w", encoding="utf-8") as f:

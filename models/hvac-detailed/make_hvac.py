@@ -319,6 +319,7 @@ BUILD = {"central-air": central_air, "heat-pump": heat_pump, "splits": splits, "
 if SYSTEM not in BUILD: sys.exit("system is one of " + ", ".join(BUILD))
 title = BUILD[SYSTEM]()
 scene["id"] = "hvac-detailed-" + SYSTEM; scene["size"] = 0.6; scene["title"] = title
+scene["sim"] = "sim.json"  # written beside the model by sim_hvac.py: python sim_hvac.py <system> <its folder> --frame-s 40
 scene["note"] = ("An example made for the VR Portal: the detailed version of models/example-hvac, not a real house, and its "
                  "equipment is not real equipment. Made by models/hvac-detailed/make_hvac.py and scripts/blender_to_model.py: "
                  "change those, not this.")
