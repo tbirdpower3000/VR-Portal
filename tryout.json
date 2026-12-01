@@ -456,6 +456,14 @@
    "look": "Do tiles open more surely when your head sways a little; does anything open that you did not mean to",
    "since": "2026-12-01",
    "was": "waiting"
+  },
+  {
+   "id": "hvac-detailed-models-2-83-0",
+   "thing": "HVAC detailed models (2.83.0)",
+   "how": "3D viewer > Model until an 'HVAC detailed' one (the last four); the Systems menu for Layer and Paths",
+   "look": "Does the extra detail help tell the equipment apart; is anything too small to read in the lenses; any stutter with these models up (the report's pictures a second)",
+   "since": "2026-12-01",
+   "was": "waiting"
   }
  ]
 }

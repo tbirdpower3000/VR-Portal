@@ -1,0 +1,756 @@
+{
+ "id": "hvac-detailed-heat-pump",
+ "title": "HVAC detailed: heat pump",
+ "unit": "mm",
+ "size": 0.6,
+ "note": "An example made for the VR Portal: the detailed version of models/example-hvac, not a real house, and its equipment is not real equipment. Made by models/hvac-detailed/make_hvac.py and scripts/blender_to_model.py: change those, not this.",
+ "parts": [
+  {
+   "id": "slab",
+   "name": "Floor",
+   "colour": "#8f8a80",
+   "layer": "building",
+   "move": [
+    0.0,
+    -600.0,
+    0.0
+   ],
+   "about": "The floor of a single-storey house, 9 m by 7 m. Shown so the system can be seen in its place.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "stl": "slab.stl",
+     "opacity": 0.55
+    }
+   ]
+  },
+  {
+   "id": "walls",
+   "name": "Outside walls",
+   "colour": "#c9c2b4",
+   "layer": "building",
+   "move": [
+    0.0,
+    0.0,
+    -2500.0
+   ],
+   "about": "The outside walls, 2.4 m high, drawn see-through.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "stl": "walls.stl",
+     "opacity": 0.16
+    }
+   ]
+  },
+  {
+   "id": "inside-walls",
+   "name": "Inside walls",
+   "colour": "#d8d2c6",
+   "layer": "building",
+   "move": [
+    0.0,
+    0.0,
+    -1500.0
+   ],
+   "about": "The walls between the five rooms along the front of the house, drawn faintly. The hall and the utility corner are behind them.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "stl": "inside-walls.stl",
+     "opacity": 0.1
+    }
+   ]
+  },
+  {
+   "id": "air-handler",
+   "name": "Air handler",
+   "colour": "#9aa3ad",
+   "layer": "equipment",
+   "move": [
+    0.0,
+    -300.0,
+    900.0
+   ],
+   "about": "The indoor unit: a blower and a coil in one cabinet. There is no flame: the heat comes from the outdoor unit.",
+   "spec": "3 ton, variable speed (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    },
+    {
+     "title": "Service",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "stl": "air-handler-1.stl"
+    },
+    {
+     "stl": "air-handler-2.stl",
+     "colour": "#8a939d"
+    },
+    {
+     "stl": "air-handler-3.stl",
+     "colour": "#5a626b"
+    },
+    {
+     "stl": "air-handler-4.stl",
+     "colour": "#2b3138"
+    },
+    {
+     "stl": "air-handler-5.stl",
+     "colour": "#f2f2f2"
+    },
+    {
+     "stl": "air-handler-6.stl",
+     "colour": "#b8732e"
+    }
+   ]
+  },
+  {
+   "id": "strips",
+   "name": "Emergency heat strips",
+   "colour": "#6b3a34",
+   "layer": "emergency heat",
+   "move": [
+    0.0,
+    350.0,
+    900.0
+   ],
+   "about": "Electric heating elements in the air handler. They help when it is too cold for the heat pump alone (auxiliary heat), and carry the house by themselves if the outdoor unit fails (emergency heat). They cost far more to run.",
+   "spec": "10 kW, own 60 A circuit (example)",
+   "docs": [
+    {
+     "title": "Wiring diagram",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "stl": "strips-1.stl"
+    },
+    {
+     "stl": "strips-2.stl",
+     "colour": "#40464e"
+    },
+    {
+     "stl": "strips-3.stl",
+     "colour": "#d8463a"
+    },
+    {
+     "stl": "strips-4.stl",
+     "colour": "#2b3138"
+    },
+    {
+     "stl": "strips-5.stl",
+     "colour": "#1b1f24"
+    }
+   ]
+  },
+  {
+   "id": "plenum",
+   "name": "Supply plenum",
+   "colour": "#d9601a",
+   "layer": "supply",
+   "move": [
+    0.0,
+    500.0,
+    600.0
+   ],
+   "about": "The box above the coil that the supply trunk takes off from.",
+   "spec": "sheet metal, insulated",
+   "shapes": [
+    {
+     "stl": "plenum-1.stl"
+    },
+    {
+     "stl": "plenum-2.stl",
+     "colour": "#a84a14"
+    }
+   ]
+  },
+  {
+   "id": "trunk",
+   "name": "Supply trunk",
+   "colour": "#e07a2c",
+   "layer": "supply",
+   "move": [
+    0.0,
+    700.0,
+    0.0
+   ],
+   "about": "The main supply duct, under the ceiling, running the length of the house. It steps down in size after the third branch.",
+   "spec": "400 x 250 mm, then 300 x 250 mm",
+   "shapes": [
+    {
+     "stl": "trunk-1.stl"
+    },
+    {
+     "stl": "trunk-2.stl",
+     "colour": "#b35e1c"
+    }
+   ]
+  },
+  {
+   "id": "branches",
+   "name": "Branch ducts",
+   "colour": "#f0a05a",
+   "layer": "supply",
+   "move": [
+    0.0,
+    500.0,
+    -900.0
+   ],
+   "about": "Five round branches, one to each room's register. Each has a damper at the trunk for balancing.",
+   "spec": "150 mm round, about 110 CFM each (example)",
+   "shapes": [
+    {
+     "stl": "branches-1.stl"
+    },
+    {
+     "stl": "branches-2.stl",
+     "colour": "#c77d3c"
+    },
+    {
+     "stl": "branches-3.stl",
+     "colour": "#d64a2a"
+    },
+    {
+     "stl": "branches-4.stl",
+     "colour": "#2b3138"
+    }
+   ]
+  },
+  {
+   "id": "registers",
+   "name": "Supply registers",
+   "colour": "#c9b48e",
+   "layer": "supply",
+   "move": [
+    0.0,
+    300.0,
+    -1800.0
+   ],
+   "about": "Ceiling registers, one a room, near the outside wall.",
+   "spec": "100 x 300 mm ceiling register",
+   "shapes": [
+    {
+     "stl": "registers-1.stl"
+    },
+    {
+     "stl": "registers-2.stl",
+     "colour": "#f4d9b0"
+    },
+    {
+     "stl": "registers-3.stl",
+     "colour": "#d9c19a"
+    }
+   ]
+  },
+  {
+   "id": "return-grille",
+   "name": "Return grille",
+   "colour": "#8fb5e0",
+   "layer": "return",
+   "move": [
+    900.0,
+    300.0,
+    600.0
+   ],
+   "about": "One central return, in the hall ceiling. The air of the whole house comes back through it.",
+   "spec": "500 x 500 mm",
+   "shapes": [
+    {
+     "stl": "return-grille-1.stl"
+    },
+    {
+     "stl": "return-grille-2.stl",
+     "colour": "#6e98c8"
+    }
+   ]
+  },
+  {
+   "id": "return-duct",
+   "name": "Return duct",
+   "colour": "#4f86b8",
+   "layer": "return",
+   "move": [
+    0.0,
+    600.0,
+    900.0
+   ],
+   "about": "From the grille along the ceiling, then down beside the unit to the filter.",
+   "spec": "500 x 300 mm",
+   "shapes": [
+    {
+     "stl": "return-duct.stl"
+    }
+   ]
+  },
+  {
+   "id": "filter",
+   "name": "Filter",
+   "colour": "#d6cfae",
+   "layer": "equipment",
+   "move": [
+    -500.0,
+    0.0,
+    0.0
+   ],
+   "about": "Slides in at the unit's return side. The size is printed on the frame of the one that is in there.",
+   "spec": "16 x 25 x 4 in (example)",
+   "shapes": [
+    {
+     "stl": "filter-1.stl"
+    },
+    {
+     "stl": "filter-2.stl",
+     "colour": "#e8e2c8"
+    }
+   ]
+  },
+  {
+   "id": "outdoor",
+   "name": "Outdoor unit (heat pump)",
+   "colour": "#7d8794",
+   "layer": "equipment",
+   "move": [
+    -1200.0,
+    0.0,
+    0.0
+   ],
+   "about": "It looks like an air conditioner and is one in summer. In winter a reversing valve runs it backwards, so it takes heat from outside and brings it in. It defrosts itself from time to time.",
+   "spec": "3 ton, with reversing valve (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    },
+    {
+     "title": "Wiring diagram",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "stl": "outdoor-1.stl"
+    },
+    {
+     "stl": "outdoor-2.stl",
+     "colour": "#4a525c"
+    },
+    {
+     "stl": "outdoor-3.stl",
+     "colour": "#b9b4a8"
+    },
+    {
+     "stl": "outdoor-4.stl",
+     "colour": "#9aa3ad"
+    },
+    {
+     "stl": "outdoor-5.stl",
+     "colour": "#3a424c"
+    },
+    {
+     "stl": "outdoor-6.stl",
+     "colour": "#22272d"
+    },
+    {
+     "stl": "outdoor-7.stl",
+     "colour": "#8a9099"
+    },
+    {
+     "stl": "outdoor-8.stl",
+     "colour": "#11151a"
+    },
+    {
+     "stl": "outdoor-9.stl",
+     "colour": "#2b3138"
+    }
+   ]
+  },
+  {
+   "id": "lineset",
+   "name": "Refrigerant lines",
+   "colour": "#2e2e2e",
+   "layer": "refrigerant",
+   "move": [
+    0.0,
+    500.0,
+    -500.0
+   ],
+   "about": "Two copper lines between the outdoor unit and the indoor coil. In heating the large line is the hot one.",
+   "spec": "3/4 in and 3/8 in (example)",
+   "shapes": [
+    {
+     "stl": "lineset-1.stl"
+    },
+    {
+     "stl": "lineset-2.stl",
+     "colour": "#b8732e"
+    },
+    {
+     "stl": "lineset-3.stl",
+     "colour": "#c9a227"
+    }
+   ]
+  },
+  {
+   "id": "drain",
+   "name": "Condensate drain",
+   "colour": "#dfe6ea",
+   "layer": "drain",
+   "move": [
+    0.0,
+    -300.0,
+    700.0
+   ],
+   "about": "Water taken out of the air by the coil runs to a floor drain. It needs a trap and a steady fall.",
+   "spec": "3/4 in PVC",
+   "shapes": [
+    {
+     "stl": "drain-1.stl"
+    },
+    {
+     "stl": "drain-2.stl",
+     "colour": "#6b7279"
+    }
+   ]
+  },
+  {
+   "id": "thermostat",
+   "name": "Thermostat",
+   "colour": "#c8c8c8",
+   "layer": "controls",
+   "move": [
+    0.0,
+    0.0,
+    -700.0
+   ],
+   "about": "A heat pump needs a thermostat made for one. Its emergency heat setting locks the outdoor unit out and runs the strips alone.",
+   "spec": "heat pump type, with an EM HEAT setting (example)",
+   "docs": [
+    {
+     "title": "User guide",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "stl": "thermostat-1.stl",
+     "colour": "#b9b2a4",
+     "opacity": 0.5
+    },
+    {
+     "stl": "thermostat-2.stl"
+    },
+    {
+     "stl": "thermostat-3.stl",
+     "colour": "#f2f2f2"
+    },
+    {
+     "stl": "thermostat-4.stl",
+     "colour": "#1b2a3a"
+    },
+    {
+     "stl": "thermostat-5.stl",
+     "colour": "#9aa3ad"
+    },
+    {
+     "stl": "thermostat-6.stl",
+     "colour": "#d8463a"
+    }
+   ]
+  }
+ ],
+ "air": [
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600.0,
+     700.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     1800.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     -2600.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     -2600.0,
+     2150.0,
+     -1380.0
+    ],
+    [
+     -2600.0,
+     2300.0,
+     -1380.0
+    ],
+    [
+     -2600.0,
+     1700.0,
+     -1380.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600.0,
+     700.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     1800.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     -1100.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     -1100.0,
+     2150.0,
+     -1380.0
+    ],
+    [
+     -1100.0,
+     2300.0,
+     -1380.0
+    ],
+    [
+     -1100.0,
+     1700.0,
+     -1380.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600.0,
+     700.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     1800.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     400.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     400.0,
+     2150.0,
+     -1380.0
+    ],
+    [
+     400.0,
+     2300.0,
+     -1380.0
+    ],
+    [
+     400.0,
+     1700.0,
+     -1380.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600.0,
+     700.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     1800.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     1900.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     1900.0,
+     2150.0,
+     -1380.0
+    ],
+    [
+     1900.0,
+     2300.0,
+     -1380.0
+    ],
+    [
+     1900.0,
+     1700.0,
+     -1380.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600.0,
+     700.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     1800.0,
+     2400.0
+    ],
+    [
+     -3600.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     3200.0,
+     2150.0,
+     2000.0
+    ],
+    [
+     3200.0,
+     2150.0,
+     -1380.0
+    ],
+    [
+     3200.0,
+     2300.0,
+     -1380.0
+    ],
+    [
+     3200.0,
+     1700.0,
+     -1380.0
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     -900.0,
+     1700.0,
+     3000.0
+    ],
+    [
+     -900.0,
+     2330.0,
+     3000.0
+    ],
+    [
+     -900.0,
+     2150.0,
+     3000.0
+    ],
+    [
+     -4100.0,
+     2150.0,
+     3000.0
+    ],
+    [
+     -4100.0,
+     420.0,
+     3000.0
+    ],
+    [
+     -4100.0,
+     420.0,
+     2500.0
+    ],
+    [
+     -3700.0,
+     420.0,
+     2400.0
+    ]
+   ]
+  },
+  {
+   "kind": "refrigerant",
+   "path": [
+    [
+     -4895.0,
+     300.0,
+     2300.0
+    ],
+    [
+     -4700.0,
+     300.0,
+     2300.0
+    ],
+    [
+     -4700.0,
+     1300.0,
+     2300.0
+    ],
+    [
+     -3880.0,
+     1300.0,
+     2300.0
+    ],
+    [
+     -3880.0,
+     1300.0,
+     2380.0
+    ],
+    [
+     -4700.0,
+     1300.0,
+     2380.0
+    ],
+    [
+     -4700.0,
+     300.0,
+     2380.0
+    ],
+    [
+     -4895.0,
+     300.0,
+     2380.0
+    ]
+   ]
+  }
+ ]
+}

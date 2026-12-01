@@ -1,0 +1,432 @@
+{
+ "id": "hvac-detailed-splits",
+ "title": "HVAC detailed: ductless splits",
+ "unit": "mm",
+ "size": 0.6,
+ "note": "An example made for the VR Portal: the detailed version of models/example-hvac, not a real house, and its equipment is not real equipment. Made by models/hvac-detailed/make_hvac.py and scripts/blender_to_model.py: change those, not this.",
+ "parts": [
+  {
+   "id": "slab",
+   "name": "Floor",
+   "colour": "#8f8a80",
+   "layer": "building",
+   "move": [
+    0.0,
+    -600.0,
+    0.0
+   ],
+   "about": "The floor of a single-storey house, 9 m by 7 m. Shown so the system can be seen in its place.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "stl": "slab.stl",
+     "opacity": 0.55
+    }
+   ]
+  },
+  {
+   "id": "walls",
+   "name": "Outside walls",
+   "colour": "#c9c2b4",
+   "layer": "building",
+   "move": [
+    0.0,
+    0.0,
+    -2500.0
+   ],
+   "about": "The outside walls, 2.4 m high, drawn see-through.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "stl": "walls.stl",
+     "opacity": 0.16
+    }
+   ]
+  },
+  {
+   "id": "inside-walls",
+   "name": "Inside walls",
+   "colour": "#d8d2c6",
+   "layer": "building",
+   "move": [
+    0.0,
+    0.0,
+    -1500.0
+   ],
+   "about": "The walls between the five rooms along the front of the house, drawn faintly. The hall and the utility corner are behind them.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "stl": "inside-walls.stl",
+     "opacity": 0.1
+    }
+   ]
+  },
+  {
+   "id": "outdoor",
+   "name": "Outdoor unit (multi-zone)",
+   "colour": "#7d8794",
+   "layer": "equipment",
+   "move": [
+    -1200.0,
+    0.0,
+    0.0
+   ],
+   "about": "One outdoor unit serves all four indoor heads. It heats and cools: there are no ducts and no furnace.",
+   "spec": "36,000 BTU/h, 4 zones (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    },
+    {
+     "title": "Wiring diagram",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "stl": "outdoor-1.stl"
+    },
+    {
+     "stl": "outdoor-2.stl",
+     "colour": "#4a525c"
+    },
+    {
+     "stl": "outdoor-3.stl",
+     "colour": "#b9b4a8"
+    },
+    {
+     "stl": "outdoor-4.stl",
+     "colour": "#9aa3ad"
+    },
+    {
+     "stl": "outdoor-5.stl",
+     "colour": "#3a424c"
+    },
+    {
+     "stl": "outdoor-6.stl",
+     "colour": "#22272d"
+    },
+    {
+     "stl": "outdoor-7.stl",
+     "colour": "#8a9099"
+    },
+    {
+     "stl": "outdoor-8.stl",
+     "colour": "#11151a"
+    },
+    {
+     "stl": "outdoor-9.stl",
+     "colour": "#2b3138"
+    }
+   ]
+  },
+  {
+   "id": "heads",
+   "name": "Indoor heads",
+   "colour": "#f4f4f0",
+   "layer": "equipment",
+   "move": [
+    0.0,
+    300.0,
+    -900.0
+   ],
+   "about": "A wall-mounted head high on the outside wall of each room. It takes room air in at the top and blows it out at the bottom.",
+   "spec": "9,000 BTU/h each (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    },
+    {
+     "title": "User guide",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "stl": "heads-1.stl"
+    },
+    {
+     "stl": "heads-2.stl",
+     "colour": "#c9ccd0"
+    },
+    {
+     "stl": "heads-3.stl",
+     "colour": "#d9dcdf"
+    },
+    {
+     "stl": "heads-4.stl",
+     "colour": "#3a424c"
+    },
+    {
+     "stl": "heads-5.stl",
+     "colour": "#36c46a"
+    }
+   ]
+  },
+  {
+   "id": "linesets",
+   "name": "Refrigerant lines",
+   "colour": "#e6e1d6",
+   "layer": "refrigerant",
+   "move": [
+    0.0,
+    500.0,
+    0.0
+   ],
+   "about": "A pair of insulated copper lines from the outdoor unit to each head, run in the roof space and down the wall, with a cable alongside.",
+   "spec": "1/4 in and 3/8 in to each head (example)",
+   "shapes": [
+    {
+     "stl": "linesets-1.stl"
+    },
+    {
+     "stl": "linesets-2.stl",
+     "colour": "#2e2e2e"
+    },
+    {
+     "stl": "linesets-3.stl",
+     "colour": "#c9a227"
+    }
+   ]
+  },
+  {
+   "id": "drains",
+   "name": "Condensate drains",
+   "colour": "#dfe6ea",
+   "layer": "drain",
+   "move": [
+    0.0,
+    -300.0,
+    -1200.0
+   ],
+   "about": "Each head drains by gravity through the wall behind it. A head on an inside wall would need a pump.",
+   "spec": "5/8 in hose",
+   "shapes": [
+    {
+     "stl": "drains.stl"
+    }
+   ]
+  },
+  {
+   "id": "remotes",
+   "name": "Remote controls",
+   "colour": "#f2f2f2",
+   "layer": "controls",
+   "move": [
+    0.0,
+    0.0,
+    700.0
+   ],
+   "about": "Each head has its own remote and its own set temperature: every room is a zone.",
+   "spec": "one a head",
+   "shapes": [
+    {
+     "stl": "remotes-1.stl"
+    },
+    {
+     "stl": "remotes-2.stl",
+     "colour": "#c9ccd0"
+    },
+    {
+     "stl": "remotes-3.stl",
+     "colour": "#1b2a3a"
+    }
+   ]
+  }
+ ],
+ "air": [
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -2600.0,
+     1930.0,
+     -3200.0
+    ],
+    [
+     -2600.0,
+     1500.0,
+     -2400.0
+    ],
+    [
+     -2600.0,
+     900.0,
+     -900.0
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     -2600.0,
+     1300.0,
+     -700.0
+    ],
+    [
+     -2600.0,
+     2260.0,
+     -2300.0
+    ],
+    [
+     -2600.0,
+     2200.0,
+     -3300.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -600.0,
+     1930.0,
+     -3200.0
+    ],
+    [
+     -600.0,
+     1500.0,
+     -2400.0
+    ],
+    [
+     -600.0,
+     900.0,
+     -900.0
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     -600.0,
+     1300.0,
+     -700.0
+    ],
+    [
+     -600.0,
+     2260.0,
+     -2300.0
+    ],
+    [
+     -600.0,
+     2200.0,
+     -3300.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     1400.0,
+     1930.0,
+     -3200.0
+    ],
+    [
+     1400.0,
+     1500.0,
+     -2400.0
+    ],
+    [
+     1400.0,
+     900.0,
+     -900.0
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     1400.0,
+     1300.0,
+     -700.0
+    ],
+    [
+     1400.0,
+     2260.0,
+     -2300.0
+    ],
+    [
+     1400.0,
+     2200.0,
+     -3300.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     3200.0,
+     1930.0,
+     -3200.0
+    ],
+    [
+     3200.0,
+     1500.0,
+     -2400.0
+    ],
+    [
+     3200.0,
+     900.0,
+     -900.0
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     3200.0,
+     1300.0,
+     -700.0
+    ],
+    [
+     3200.0,
+     2260.0,
+     -2300.0
+    ],
+    [
+     3200.0,
+     2200.0,
+     -3300.0
+    ]
+   ]
+  },
+  {
+   "kind": "refrigerant",
+   "path": [
+    [
+     -4900.0,
+     900.0,
+     2400.0
+    ],
+    [
+     -4420.0,
+     900.0,
+     2400.0
+    ],
+    [
+     -4420.0,
+     2330.0,
+     2400.0
+    ],
+    [
+     -4420.0,
+     2330.0,
+     -3440.0
+    ],
+    [
+     3200.0,
+     2330.0,
+     -3440.0
+    ]
+   ]
+  }
+ ]
+}

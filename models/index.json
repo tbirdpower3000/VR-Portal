@@ -43,5 +43,25 @@
     "id": "example-hvac-boiler",
     "title": "HVAC: boiler and heating coil",
     "url": "example-hvac/boiler.json"
+  },
+  {
+    "id": "hvac-detailed-central-air",
+    "title": "HVAC detailed: central air",
+    "url": "hvac-detailed/central-air/model.json"
+  },
+  {
+    "id": "hvac-detailed-splits",
+    "title": "HVAC detailed: ductless splits",
+    "url": "hvac-detailed/splits/model.json"
+  },
+  {
+    "id": "hvac-detailed-heat-pump",
+    "title": "HVAC detailed: heat pump",
+    "url": "hvac-detailed/heat-pump/model.json"
+  },
+  {
+    "id": "hvac-detailed-boiler",
+    "title": "HVAC detailed: boiler",
+    "url": "hvac-detailed/boiler/model.json"
   }
 ]

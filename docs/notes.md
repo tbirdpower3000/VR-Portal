@@ -1639,3 +1639,25 @@ Checks: the quick set's new wobble check (off: never; on: opens; steady: the usu
 because the pointer changed. Not proven by a deliberate break (paused by the owner). Not tried on a phone.
 Grade: 91% (asked 15, safe 20, smooth 15, body 10, owner 10, clear 10, rules 5, house 10; asked is three quarters: the centre weighting is left out).
 
+## 1 Dec 2026: 2.83.0, the four HVAC systems in detail
+
+Numbered 2.83.0 because two other sessions pushed 2.81.0 (Zombie Siege's card) and 2.82.0 (Rest adds up) while this was being checked; put on top of both, and the full set run again on top of them.
+
+The owner asked for Blender to help the portal import and make models to look at in VR. Done outside the repository
+first (Blender 4.3 run headless, no add-on), then brought in:
+- `models/hvac-detailed/make_hvac.py` builds each of the four example systems as a Blender scene, in the same
+  made-up house and with the same parts, layers, documents and air paths as `models/example-hvac/build.cjs`, with
+  more detail (louvred cabinets, an outdoor unit with fins and a fan grille, dampers, slatted registers, a pleated
+  filter, a drain trap, strips in a rack, heads with vanes, circulators and a rounded tank, slotted baseboards).
+- `scripts/blender_to_model.py` turns a Blender scene (or GLB, FBX, OBJ, PLY, STL, DAE, USD) into a model folder:
+  top-level object = part; one binary STL per material, so a part keeps its colours; material alpha = shape opacity;
+  custom properties id, about, spec, layer, move, docs, order; a curve with an `air` property = a path; turned to y up
+  and into millimetres; thinned to a triangle budget (default 60,000) if needed. The part's colour is that of most of
+  its solid surface.
+- Listed after the four from 2.77.0, titled "HVAC detailed: ...". Triangles: 9,276 central air, 6,616 splits,
+  11,168 heat pump, 6,780 boiler. 162 files, 1.7 MB. No change to the engine's code; version bumped for the listing.
+- Checks: quick set 53/53; full set 250/250 after raising its two counts and its list of titles (the README said
+  one count: corrected). A one-off script opened each detailed model in the home's viewer: no error, every layer
+  shows alone, the air or water moves (49 to 77 dots), every per-material colour kept, walls see-through, documents
+  listed, no page error. Not proven by a deliberate break (paused by the owner). Not tried on a phone.
+Grade: 85% (asked 20, safe 20, smooth 7.5, owner 10, clear 5, house 10; body and rules do not apply; smooth and clear are half until the models are seen and timed on a phone).

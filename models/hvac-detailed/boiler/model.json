@@ -1,0 +1,611 @@
+{
+ "id": "hvac-detailed-boiler",
+ "title": "HVAC detailed: boiler",
+ "unit": "mm",
+ "size": 0.6,
+ "note": "An example made for the VR Portal: the detailed version of models/example-hvac, not a real house, and its equipment is not real equipment. Made by models/hvac-detailed/make_hvac.py and scripts/blender_to_model.py: change those, not this.",
+ "parts": [
+  {
+   "id": "slab",
+   "name": "Floor",
+   "colour": "#8f8a80",
+   "layer": "building",
+   "move": [
+    0.0,
+    -600.0,
+    0.0
+   ],
+   "about": "The floor of a single-storey house, 9 m by 7 m. Shown so the system can be seen in its place.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "stl": "slab.stl",
+     "opacity": 0.55
+    }
+   ]
+  },
+  {
+   "id": "walls",
+   "name": "Outside walls",
+   "colour": "#c9c2b4",
+   "layer": "building",
+   "move": [
+    0.0,
+    0.0,
+    -2500.0
+   ],
+   "about": "The outside walls, 2.4 m high, drawn see-through.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "stl": "walls.stl",
+     "opacity": 0.16
+    }
+   ]
+  },
+  {
+   "id": "inside-walls",
+   "name": "Inside walls",
+   "colour": "#d8d2c6",
+   "layer": "building",
+   "move": [
+    0.0,
+    0.0,
+    -1500.0
+   ],
+   "about": "The walls between the five rooms along the front of the house, drawn faintly. The hall and the utility corner are behind them.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "stl": "inside-walls.stl",
+     "opacity": 0.1
+    }
+   ]
+  },
+  {
+   "id": "boiler",
+   "name": "Boiler",
+   "colour": "#b05a48",
+   "layer": "equipment",
+   "move": [
+    0.0,
+    -300.0,
+    900.0
+   ],
+   "about": "Heats water, not air. The hot water is pumped round the house and gives up its heat in each room.",
+   "spec": "100,000 BTU/h, gas (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    },
+    {
+     "title": "Service",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "stl": "boiler-1.stl"
+    },
+    {
+     "stl": "boiler-2.stl",
+     "colour": "#8e4536"
+    },
+    {
+     "stl": "boiler-3.stl",
+     "colour": "#c9a227"
+    },
+    {
+     "stl": "boiler-4.stl",
+     "colour": "#d64a2a"
+    },
+    {
+     "stl": "boiler-5.stl",
+     "colour": "#1b2a3a"
+    },
+    {
+     "stl": "boiler-6.stl",
+     "colour": "#f2f2f2"
+    },
+    {
+     "stl": "boiler-7.stl",
+     "colour": "#1b1f24"
+    }
+   ]
+  },
+  {
+   "id": "flue",
+   "name": "Flue",
+   "colour": "#e9e9e2",
+   "layer": "venting",
+   "move": [
+    -700.0,
+    400.0,
+    0.0
+   ],
+   "about": "Takes the burnt gas outside. What it is made of depends on the boiler: read the installation instructions.",
+   "spec": "as the maker says",
+   "shapes": [
+    {
+     "stl": "flue-1.stl"
+    },
+    {
+     "stl": "flue-2.stl",
+     "colour": "#9aa3ad"
+    }
+   ]
+  },
+  {
+   "id": "pumps",
+   "name": "Circulators and tank",
+   "colour": "#8f9aa5",
+   "layer": "equipment",
+   "move": [
+    600.0,
+    0.0,
+    600.0
+   ],
+   "about": "A circulator pump for each zone, and an expansion tank that takes up the water's swelling as it heats.",
+   "spec": "2 zones (example)",
+   "shapes": [
+    {
+     "stl": "pumps-1.stl"
+    },
+    {
+     "stl": "pumps-2.stl",
+     "colour": "#3f6f4f"
+    },
+    {
+     "stl": "pumps-3.stl",
+     "colour": "#2f5640"
+    },
+    {
+     "stl": "pumps-4.stl",
+     "colour": "#b8732e"
+    }
+   ]
+  },
+  {
+   "id": "supply-pipe",
+   "name": "Hot water out",
+   "colour": "#d8463a",
+   "layer": "hot water",
+   "move": [
+    0.0,
+    400.0,
+    0.0
+   ],
+   "about": "Hot water from the boiler: to the baseboards along the outside wall, and to the coil in the air handler.",
+   "spec": "3/4 in copper or PEX, about 80 C (example)",
+   "shapes": [
+    {
+     "stl": "supply-pipe.stl"
+    }
+   ]
+  },
+  {
+   "id": "return-pipe",
+   "name": "Cooler water back",
+   "colour": "#4f86b8",
+   "layer": "hot water",
+   "move": [
+    0.0,
+    200.0,
+    0.0
+   ],
+   "about": "The water comes back cooler, having warmed the rooms, to be heated again.",
+   "spec": "3/4 in, about 65 C (example)",
+   "shapes": [
+    {
+     "stl": "return-pipe.stl"
+    }
+   ]
+  },
+  {
+   "id": "baseboards",
+   "name": "Baseboard heaters",
+   "colour": "#e9e2d0",
+   "layer": "hot water",
+   "move": [
+    0.0,
+    200.0,
+    -900.0
+   ],
+   "about": "Zone 1. Finned pipe in a low cover along the outside wall of each room. Room air rises through the fins by itself: no fan.",
+   "spec": "5 lengths, about 1.5 m each",
+   "shapes": [
+    {
+     "stl": "baseboards-1.stl"
+    },
+    {
+     "stl": "baseboards-2.stl",
+     "colour": "#cfc6b0"
+    },
+    {
+     "stl": "baseboards-3.stl",
+     "colour": "#7d7668"
+    }
+   ]
+  },
+  {
+   "id": "hydro-coil",
+   "name": "Heating coil and blower",
+   "colour": "#7fa8c9",
+   "layer": "equipment",
+   "move": [
+    0.0,
+    300.0,
+    900.0
+   ],
+   "about": "Zone 2. A small air handler with a hot-water coil in it: the boiler's water heats air, which a blower sends through a short duct. The same cabinet can take a cooling coil.",
+   "spec": "40,000 BTU/h coil (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "stl": "hydro-coil-1.stl"
+    },
+    {
+     "stl": "hydro-coil-2.stl",
+     "colour": "#6a93b4"
+    },
+    {
+     "stl": "hydro-coil-3.stl",
+     "colour": "#2b3138"
+    }
+   ]
+  },
+  {
+   "id": "coil-duct",
+   "name": "Duct from the coil",
+   "colour": "#e07a2c",
+   "layer": "supply",
+   "move": [
+    0.0,
+    500.0,
+    0.0
+   ],
+   "about": "A short duct from the coil to two registers in the living space.",
+   "spec": "300 x 200 mm",
+   "shapes": [
+    {
+     "stl": "coil-duct-1.stl"
+    },
+    {
+     "stl": "coil-duct-2.stl",
+     "colour": "#c9b48e"
+    },
+    {
+     "stl": "coil-duct-3.stl",
+     "colour": "#f4d9b0"
+    },
+    {
+     "stl": "coil-duct-4.stl",
+     "colour": "#b35e1c"
+    },
+    {
+     "stl": "coil-duct-5.stl",
+     "colour": "#d9c19a"
+    }
+   ]
+  },
+  {
+   "id": "thermostat",
+   "name": "Thermostat",
+   "colour": "#c8c8c8",
+   "layer": "controls",
+   "move": [
+    0.0,
+    0.0,
+    -700.0
+   ],
+   "about": "Each zone has its own thermostat. It starts that zone's circulator; the boiler fires to keep its water hot.",
+   "spec": "one a zone (example)",
+   "docs": [
+    {
+     "title": "User guide",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "stl": "thermostat-1.stl",
+     "colour": "#b9b2a4",
+     "opacity": 0.5
+    },
+    {
+     "stl": "thermostat-2.stl"
+    },
+    {
+     "stl": "thermostat-3.stl",
+     "colour": "#f2f2f2"
+    },
+    {
+     "stl": "thermostat-4.stl",
+     "colour": "#1b2a3a"
+    },
+    {
+     "stl": "thermostat-5.stl",
+     "colour": "#9aa3ad"
+    }
+   ]
+  }
+ ],
+ "air": [
+  {
+   "kind": "hot",
+   "path": [
+    [
+     -3250.0,
+     800.0,
+     2600.0
+    ],
+    [
+     -3250.0,
+     1000.0,
+     2600.0
+    ],
+    [
+     -3250.0,
+     1000.0,
+     2250.0
+    ],
+    [
+     -3250.0,
+     300.0,
+     2250.0
+    ],
+    [
+     -3250.0,
+     300.0,
+     -3300.0
+    ],
+    [
+     3250.0,
+     300.0,
+     -3300.0
+    ]
+   ]
+  },
+  {
+   "kind": "cool",
+   "path": [
+    [
+     3300.0,
+     180.0,
+     -3300.0
+    ],
+    [
+     3300.0,
+     180.0,
+     3000.0
+    ],
+    [
+     -3600.0,
+     180.0,
+     3000.0
+    ],
+    [
+     -3600.0,
+     180.0,
+     2910.0
+    ]
+   ]
+  },
+  {
+   "kind": "hot",
+   "path": [
+    [
+     -3250.0,
+     1000.0,
+     2600.0
+    ],
+    [
+     -3250.0,
+     1000.0,
+     2850.0
+    ],
+    [
+     -3250.0,
+     1200.0,
+     2850.0
+    ],
+    [
+     -360.0,
+     1200.0,
+     2850.0
+    ]
+   ]
+  },
+  {
+   "kind": "cool",
+   "path": [
+    [
+     -360.0,
+     1050.0,
+     2950.0
+    ],
+    [
+     -3300.0,
+     1050.0,
+     2950.0
+    ],
+    [
+     -3300.0,
+     500.0,
+     2950.0
+    ],
+    [
+     -3440.0,
+     500.0,
+     2850.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -100.0,
+     1300.0,
+     2900.0
+    ],
+    [
+     -100.0,
+     2150.0,
+     2900.0
+    ],
+    [
+     1500.0,
+     2150.0,
+     2900.0
+    ],
+    [
+     1500.0,
+     2300.0,
+     2900.0
+    ],
+    [
+     1500.0,
+     1700.0,
+     2900.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -100.0,
+     1300.0,
+     2900.0
+    ],
+    [
+     -100.0,
+     2150.0,
+     2900.0
+    ],
+    [
+     3200.0,
+     2150.0,
+     2900.0
+    ],
+    [
+     3200.0,
+     2300.0,
+     2900.0
+    ],
+    [
+     3200.0,
+     1700.0,
+     2900.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -2600.0,
+     250.0,
+     -3300.0
+    ],
+    [
+     -2600.0,
+     900.0,
+     -3150.0
+    ],
+    [
+     -2600.0,
+     1700.0,
+     -2700.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -1100.0,
+     250.0,
+     -3300.0
+    ],
+    [
+     -1100.0,
+     900.0,
+     -3150.0
+    ],
+    [
+     -1100.0,
+     1700.0,
+     -2700.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     400.0,
+     250.0,
+     -3300.0
+    ],
+    [
+     400.0,
+     900.0,
+     -3150.0
+    ],
+    [
+     400.0,
+     1700.0,
+     -2700.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     1900.0,
+     250.0,
+     -3300.0
+    ],
+    [
+     1900.0,
+     900.0,
+     -3150.0
+    ],
+    [
+     1900.0,
+     1700.0,
+     -2700.0
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     3200.0,
+     250.0,
+     -3300.0
+    ],
+    [
+     3200.0,
+     900.0,
+     -3150.0
+    ],
+    [
+     3200.0,
+     1700.0,
+     -2700.0
+    ]
+   ]
+  }
+ ]
+}

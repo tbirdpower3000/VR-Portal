@@ -7,7 +7,9 @@ The home's *3D viewer* tile shows the model built into the engine, then every mo
 
 1. Make a folder here, say `models/my-thing/`, and put a `model.json` in it (and any print files it uses).
 2. Add one line to `index.json`: `{ "id": "my-thing", "title": "My thing", "url": "my-thing/model.json" }`.
-3. Run the checks (`node tests/engine-v2.test.cjs` counts the models listed: raise that number by one) and push.
+3. Run the checks and push. `tests/engine-v2.test.cjs` knows the list exactly, in one check: raise both its counts
+   (`gm.list.n === …` and `… models listed, showing Modular headset`) by one and add the title, in order, to its list
+   of titles.
 
 The `url` may also point at another project on the same site, for example `"../../Other-Project/model.json"`, so a
 project can keep its model beside its own code. A file on a different site must allow being fetched from this one.
@@ -63,5 +65,12 @@ A model can be a building's heating and cooling as well as a thing to print. Thr
 - on a part, `"layer": "supply"` (any short word): the viewer's **Layer** button shows one layer by itself;
 - on a part, `"docs": [{ "title": "Installation", "confidence": "exact" }]`: what documents there are for a piece of equipment (see the manual-finder skill for the four confidences);
 - on the model, `"air": [{ "kind": "supply", "path": [[x, y, z], ...] }]`: where air, water or refrigerant goes, for the **Air and water** button to show moving. Kinds: `supply`, `return`, `hot`, `cool`, `refrigerant`.
+
+`hvac-detailed/` holds the same four systems modelled in more detail (louvred cabinets, an outdoor unit with fins and
+a fan grille, dampers, slatted registers, a pleated filter, a drain trap). `make_hvac.py` there builds each as a
+Blender scene, and `scripts/blender_to_model.py` turns any Blender scene, or a GLB, FBX, OBJ, STL or USD file, into a
+model folder: each top-level object a part, one print file per material so a part keeps its colours, material alpha
+for see-through shapes, and `layer`, `move`, `about`, `spec` and `docs` taken from the object's custom properties; a
+curve with an `air` property becomes a path. How to run both is at the top of `make_hvac.py`.
 
 `example-hvac/` holds four example systems in one example house (central air, ductless splits, heat pump with emergency heat, boiler and heating coil), written by `node models/example-hvac/build.cjs`. They are made up: not a real house and not real equipment.
