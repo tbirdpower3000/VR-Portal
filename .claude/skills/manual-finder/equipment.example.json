@@ -1,0 +1,20 @@
+{
+  "note": "One entry for each piece of equipment on a site, for the trades companion app. `where` names the object in the 3D model that stands for it, so picking it there brings up its documents. Links are to the maker's own documents wherever they exist; `confidence` is exact, series, likely or not-found, as the manual-finder skill defines them. This file is an example with made-up values: nothing in it is a real unit or a real link.",
+  "equipment": [
+    {
+      "id": "furnace-1",
+      "kind": "gas furnace",
+      "brand": "ExampleBrand",
+      "model": "EX96-080-B",
+      "serial": "",
+      "made": "",
+      "where": "Mechanical room / Furnace",
+      "trade": "hvac",
+      "documents": [
+        { "type": "installation", "title": "Installation instructions", "url": "https://example.com/ex96-installation.pdf", "confidence": "exact", "checked": "2026-12-01" },
+        { "type": "service", "title": "Service manual", "url": "", "confidence": "not-found", "checked": "2026-12-01", "note": "Wiring diagram is printed inside the blower door." }
+      ],
+      "recalls": { "checked": "2026-12-01", "found": [] }
+    }
+  ]
+}

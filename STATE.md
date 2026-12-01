@@ -136,4 +136,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 1 Dec: 2.75.0 Try-out (Settings > Try-out; VRE.tryout part 32; tryout.json written from STATE.md; state.cjs answers reads the report's line back). Target range in Zombie Siege is next
 - 2026-12-01: 1 Dec: Zombie Siege 1.4.0 pushed (target range: a minute of pop-up targets, scored by nearness to the middle; a sign to switch). 2.75.0 Try-out pushed
 - 2026-12-01: 1 Dec: 2.76.0 a game's choices on its card (apps.json options; Zombie Siege four, Fruit Slicer Blade v0.25, Skeet Aim v0.29)
+- 2026-12-01: 1 Dec: manual-finder skill added (finding the right manual for HVAC and household equipment by model number; brand families; confidence; never invent). The owner asked to look into a VR companion app for the trades (blueprints, modelled HVAC, the property; from Blender): a plan was given, nothing built
 

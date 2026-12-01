@@ -22,6 +22,7 @@ what each found. Calling the right one unasked is the job; asking "shall I use t
 | The camera: opening, lending, sharing, stopping; a game asking for it again; black or frozen picture; hand lost after a switch | **camera-handoff-bot** | Before any change that touches a camera, and before adding a game to the home screen |
 | What to build next; is it worth it; planning a feature from an idea; what is waiting to be tried; a report back from the phone | **product-engineer-bot** | Before a new feature is started, and every time a report comes back |
 | How something looks: tiles, icons, styles, colours, a game's art; "make it look better / more polished / more depth" | **art-director**, with **art-sheet** before and after | Before any change to the look, and to show the owner the result in one picture |
+| A manual, wiring diagram, parts list or spec sheet for a furnace, air conditioner, water heater, thermostat or household appliance; a model number or a rating plate | **manual-finder** | Whenever one is asked for, and when filling in a site's equipment list |
 | Running or screenshotting a game | **run-skeet-game**, **run-vr-fruitslicer** | Every game change, before pushing |
 | Where things stand; what is waiting; a fix that failed again | **project-state** | First thing every session; each time something ships behind a button; each failed fix (three strikes) |
 | A report pasted from the phone, or "I tried it" | **phone-report**, then **product-engineer-bot** | Before proposing anything from it |
