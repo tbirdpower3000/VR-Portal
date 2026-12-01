@@ -161,7 +161,7 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     F.on = false; await wait(400); K.wins.closeAll(); sh.head.test.look(0, 38); await wait(300);
     F.cropOf = (src) => (src === H.apart.cv ? H.apart.crop : src === H.roi.cv ? { l: H.roi.lUsed, t: H.roi.tUsed, s: H.roi.sUsed } : { l: 0, t: 0, s: 1 });
     F.real = true; F.hs = [{ x: 0.72, y: 0.5 }, { x: 0.27, y: 0.52 }]; F.on = true; /* (the right hand and the left, nearly half the picture apart) */
-    const was = K.TWOH.on; K.TWOH.on = false; await wait(1500); const off = { hands: sh.hand.all ? sh.hand.all.length : 0, seen: sh.hand.seen };
+    const was = K.TWOH.on; K.TWOH.on = false; await wait(300); for (let t = 0; t < 40 && !(sh.hand.seen && sh.hand.all && sh.hand.all.length); t++) await wait(100); await wait(300); /* (wait for the hand to be found, not a fixed time: on GitHub's busier machine 1.5 s was once not enough) */ const off = { hands: sh.hand.all ? sh.hand.all.length : 0, seen: sh.hand.seen };
     K.TWOH.on = true; await wait(2200); const A = H.apart, on = { hands: sh.hand.all.length, seen: sh.hand.seen, mainRight: sh.hand.all.length === 2 && sh.hand.all[0][9].x > sh.hand.all[1][9].x, turns: A.turns, founds: A.founds, mode: sh.hand.apartMode, drawn: K.HANDM.m ? K.HANDM.m.shown : -1, two: sh.two ? sh.two.seen : null };
     // the left hand's pinch, made and let go, is "back": a window open is closed by it; the right hand's own pinch state is untouched
     sh.head.test.look(0, 38); K.APPS.settings(); await wait(500); const w0 = K.wins.list.length, b0 = K.TWOH.backs, p0 = sh.hand.pinch;
