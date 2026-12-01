@@ -35,6 +35,11 @@ player on their next load. Before pushing:
    its own checks were changed, or the pointer, the shell or the windows were. When `v1/` changes, still run
    `node tests/engine.test.cjs` and each game's driver in gaze and hand modes (they use this checkout's engine when
    it sits beside the game as `../vr-portal`). A fault the quick set missed earns one new check in it.
+   **Hands (1 Dec 2026):** `node tests/hands.test.cjs` (two minutes; GitHub runs it after every push) follows hands as the
+   phone finds them, on a page of its own, lent by the home, and in each game. Run it here whenever the hand finder,
+   the lending of it, or a game's use of hands changes. A check of hands uses the stand-in's real mode (`__fake.real`:
+   a hand has a place and is found only in the part of the picture being looked at); the old mode finds a hand
+   wherever the finder points, and three faults passed it. A page that wants two hands uses `lookApart`.
 3. **Engine first, games second.** Push the engine, wait for its checks and its deploy, then push a game that needs
    the new part. Games refuse to start, with a plain message, if the engine they got is older than they need.
 4. **A check must fail without the fix.** Take the fix out, see the check fail, put it back.

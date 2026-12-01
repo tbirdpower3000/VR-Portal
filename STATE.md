@@ -119,4 +119,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 2.71.0: Notebook scene (30-inkworld.js): the owner's drawing to stand in, in pen on a ruled page all round
 - 2026-12-01: 2.72.0: in the Notebook scene the boat rocks and drifts and the gulls fly (separate pen drawings carried by the sky)
 - 2026-12-01: 1 Dec: owner confirmed on the phone that two hands work in Zombie Siege from its own page; not through the home. Inside-home check added (passes with 2.69+). Zombie Siege 1.3.2 shows 'Reload home: 2 guns' when the home lends no lookApart. Next: the owner reloads the home and tries again; if still one gun, read the round's record (oldHome, apart)
+- 2026-12-01: 1 Dec: tests/hands.test.cjs added (21 checks, hands as the phone finds them: own page, lent by the home, each game), run on GitHub. First run found: the first way of following two hands (roiAfter with both) depends on where the looked-at part was left; Fruit Slicer Both hands still uses it and should move to lookApart
 

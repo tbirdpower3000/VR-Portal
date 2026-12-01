@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- A stand-in for a game, for tests/hands.test.cjs: a page on engine v1 that follows hands the three ways the games
+     do, on its own page or inside the home (where the hand finder is the home's, lent). It only counts what it sees.
+       one    one hand: roiSource, detectForVideo, roiAfter(lm)                        (Skeet, Fruit Slicer, Zombie Siege)
+       two    two hands the first way: pick, roiAfter(lm, all), a cursor for each      (Fruit Slicer's Both hands)
+       apart  two hands wherever they are: lookApart                                   (Zombie Siege's Both hands, the home's Two hands) -->
+<meta charset="utf-8" />
+<title>stand-in borrower</title>
+<body style="margin:0;background:#123;color:#fff;font:20px system-ui">
+<video id="vid" playsinline muted style="width:2px;height:2px"></video>
+<button id="leave" style="position:fixed;left:10px;top:10px">Exit</button>
+<p id="say">starting</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../v1/vr-engine.js"></script>
+<script>
+(async function () {
+  const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14', say = (t) => { document.getElementById('say').textContent = t; };
+  const B = (window.__b = { hosted: !!VRE.host, ready: false, err: '', active: null });
+  const vid = (VRE.host && VRE.host.video) || document.getElementById('vid');
+  try {
+    const cam = VRE.camera({ vid, plainKey: 'vrTestPlain', info: {} }); B.stream = await cam.startCamera();
+    const one = VRE.hands({ vid, MP }), two = VRE.hands({ vid, MP, count: 2 });
+    if (!one.lm) await one.loadHands(); if (!two.lm) await two.loadHands();
+    B.one = one; B.two = two; B.lentOne = !!(VRE.host && one === VRE.host.hands); B.lentTwo = !!(VRE.host && two === VRE.host.hands2); B.hasApart = typeof two.lookApart === 'function';
+    // which part of the picture a look was given, for the stand-in hand finder on this page (inside the home it is the home's finder that is asked)
+    B.cropOf = (src) => { const H = B.active; return H && H.apart && src === H.apart.cv ? H.apart.crop : H && H.roi && src === H.roi.cv ? { l: H.roi.lUsed, t: H.roi.tUsed, s: H.roi.sUsed } : { l: 0, t: 0, s: 1 }; };
+    const cursors = VRE.handCursors({ point: 9 });
+    // follow the hands one way for a while, and say what was seen: looks, looks with a hand, looks with two, and where the first was last
+    B.run = (how, ms) => new Promise((done) => {
+      const H = how === 'one' ? one : two, st = { how, looks: 0, found: 0, both: 0, x: null, y: null, errs: 0, first: -1 }, t0 = performance.now(); let lastVT = -1, last = null;
+      B.active = H; cursors.reset();
+      const step = (now) => {
+        if (now - t0 >= ms) { B.active = H; return done(st); }
+        requestAnimationFrame(step);
+        if (vid.readyState < 2 || vid.currentTime === lastVT) return; lastVT = vid.currentTime;
+        try {
+          let all, lm;
+          if (how === 'apart') { const r = H.lookApart(now, now, false); all = r.all; lm = r.main; }
+          else { const res = H.lm.detectForVideo(H.roiSource(), now); all = (res && res.landmarks) || []; const pi = how === 'two' ? H.pick(all, last) : 0; lm = all[pi]; H.roiAfter(lm, how === 'two' ? all : undefined); if (how === 'two') cursors.feed(all, now); }
+          st.looks++; if (lm) { st.found++; if (st.first < 0) st.first = Math.round(now - t0); st.x = +lm[9].x.toFixed(3); st.y = +lm[9].y.toFixed(3); last = { x: lm[9].x, y: lm[9].y }; } if (all.length > 1) st.both++;
+        } catch (e) { st.errs++; st.err = String(e && e.message); }
+      };
+      requestAnimationFrame(step);
+    });
+    B.ready = true; say('ready');
+    if (VRE.host && VRE.host.ready) VRE.host.ready();
+  } catch (e) { B.err = String(e && e.message); say('error: ' + B.err); }
+  document.getElementById('leave').onclick = () => { if (VRE.host && VRE.host.back) VRE.host.back(); };
+})();
+</script>

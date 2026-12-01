@@ -61,6 +61,9 @@ jobs:
           cd "$GITHUB_WORKSPACE/_games/zombie-siege-vr"
           node .claude/skills/run-zombie-siege/driver.cjs --out "$OUT/zombie"
           node .claude/skills/run-zombie-siege/driver.cjs --inside --out "$OUT/zombie-inside"
+          # hands as the phone finds them: on a page of its own, lent by the home, and in each game (see tests/hands.test.cjs)
+          cd "$GITHUB_WORKSPACE"
+          node tests/hands.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
