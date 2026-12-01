@@ -81,6 +81,8 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - Opening a window from a check without the tiles stepping aside leaves a tile behind the window that takes the ring.
 - When a placing or a look is wrong twice, do not try a third: draw the choices side by side with a letter each and ask which. (The microscope's rail block: three wrong placings, then one sheet, one letter.)
 
+- A new style or scene changes what the full set counts (its tours of styles and scenes): run the full set before pushing one, even when the quick set is green (2.71.0 was red on GitHub for this).
+
 ## Session log
 
 - 2026-11-30: 2.47.0 to 2.51.0: 3D viewer for any project's model, Hangar, quick set of checks, public text made professional, Blocks, viewer measures and views, Bird tracker and its animals, kits and the robotic microscope; five working skills added (project-state, soak-tester, phone-report, ship-gate, feel-tuner).

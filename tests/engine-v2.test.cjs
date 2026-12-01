@@ -898,7 +898,7 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
       K.pass.dark(false); K.pass.set(1); await wait(400);
       out.untouched = [S.ticks, sky.material === still, sky.visible]; /* (Sky chosen and in full view: nothing of Waves has run) */
       const look = () => ({ now: S.now, label: sp.label(), type: sky.material.type, pal: sky.material.userData.backdrop || '', kept: VRE.store.get('vrHomeBackdrop', ''), op: sky.material.opacity, same: sky.material === still, v: K.pass.value });
-      out.steps = []; for (let k = 0; k < 5; k++) { sp.select(); out.steps.push(look()); }
+      out.steps = []; for (let k = 0; k < 6; k++) { sp.select(); out.steps.push(look()); } /* (six scenes since 2.71.0: the Notebook drawing) */
       // the first Waves palette, the dial at "a sky": its time follows the clock
       sp.select(); await frames(); const m = sky.material, u = m.uniforms;
       const a = [u.uTime.value, performance.now(), S.ticks]; await wait(1000); await frames(); const b = [u.uTime.value, performance.now(), S.ticks];
@@ -932,8 +932,8 @@ const results = []; const ok = (name, pass, got) => { results.push({ name, pass:
     });
     const J = JSON.stringify;
     ok('scene: Sky is what the home starts with, nothing is kept until a choice is made, and with Sky in full view nothing of Waves runs', sc.names === 'tide,heather,ember' && sc.first.join() === 'sky,Scene: Sky,MeshBasicMaterial,true,(nothing kept)' && sc.untouched.join() === '0,true,true', J([sc.names, sc.first, sc.untouched]));
-    ok('the Scene button steps Sky, Waves in Tide, Heather and Ember, the Hangar, and back to Sky; each choice is kept on the phone; the dial is left where it was', sc.steps.map((s) => s.now + '/' + s.label + '/' + s.kept).join() === 'tide/Scene: Waves, Tide/tide,heather/Scene: Waves, Heather/heather,ember/Scene: Waves, Ember/ember,hangar/Scene: Hangar/hangar,sky/Scene: Sky/sky' && sc.steps.every((s) => s.v === 1 && s.op === 1) && sc.steps[4].same && sc.back.join() === 'true,sky,1', J(sc.steps) + J(sc.back));
-    ok('with Waves chosen the sphere is drawn by the shader, in the palette named', sc.steps.slice(0, 4).every((s) => s.type === 'ShaderMaterial' && s.pal === s.now && !s.same) && sc.steps[4].type === 'MeshBasicMaterial', J(sc.steps.map((s) => s.type + ' ' + s.pal)));
+    ok('the Scene button steps Sky, Waves in Tide, Heather and Ember, the Hangar, the Notebook drawing, and back to Sky; each choice is kept on the phone; the dial is left where it was', sc.steps.map((s) => s.now + '/' + s.label + '/' + s.kept).join() === 'tide/Scene: Waves, Tide/tide,heather/Scene: Waves, Heather/heather,ember/Scene: Waves, Ember/ember,hangar/Scene: Hangar/hangar,notebook/Scene: Notebook/notebook,sky/Scene: Sky/sky' && sc.steps.every((s) => s.v === 1 && s.op === 1) && sc.steps[5].same && sc.back.join() === 'true,sky,1', J(sc.steps) + J(sc.back));
+    ok('with Waves chosen the sphere is drawn by the shader, in the palette named', sc.steps.slice(0, 5).every((s) => s.type === 'ShaderMaterial' && s.pal === s.now && !s.same) && sc.steps[5].type === 'MeshBasicMaterial', J(sc.steps.map((s) => s.type + ' ' + s.pal)));
     ok('the Surroundings window holds its five old parts and the Scene button inside its sheet, none over another', sc.fit === true, String(sc.fit));
     ok('in view, the time of Waves follows the clock (as many seconds on as the clock says), and the dial fades it in over the room', sc.clock[3] && sc.clock[2] >= 2 && sc.clock[1] > 0.9 && Math.abs(sc.clock[0] - sc.clock[1]) < 0.25 && sc.fade[0] === 0.5 && sc.fade[1] === 0.5, J([sc.clock, sc.fade]));
     ok('with the dial at "your room" Waves is not drawn and its time stands still', sc.room[0] === false && sc.room[1] === 0 && sc.room[2] === 0 && sc.room[3] === true, J(sc.room));
