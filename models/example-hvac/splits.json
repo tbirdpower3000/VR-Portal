@@ -1,0 +1,626 @@
+{
+ "id": "example-hvac-splits",
+ "title": "HVAC: ductless splits",
+ "size": 0.6,
+ "unit": "mm",
+ "note": "An example made for the VR Portal, to show a building's heating and cooling in the 3D viewer: not a real house, and its equipment is not real equipment. Written by models/example-hvac/build.cjs: change that, not this.",
+ "parts": [
+  {
+   "id": "slab",
+   "name": "Floor",
+   "layer": "building",
+   "colour": "#8f8a80",
+   "move": [
+    0,
+    -600,
+    0
+   ],
+   "about": "The floor of a single-storey house, 9 m by 7 m. Shown so the system can be seen in its place.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "box": [
+      9000,
+      120,
+      7000
+     ],
+     "at": [
+      0,
+      -60,
+      0
+     ],
+     "opacity": 0.55
+    }
+   ]
+  },
+  {
+   "id": "walls",
+   "name": "Outside walls",
+   "layer": "building",
+   "colour": "#c9c2b4",
+   "move": [
+    0,
+    0,
+    -2500
+   ],
+   "about": "The outside walls, 2.4 m high, drawn see-through.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "box": [
+      9000,
+      2400,
+      90
+     ],
+     "at": [
+      0,
+      1200,
+      -3500
+     ],
+     "opacity": 0.16
+    },
+    {
+     "box": [
+      9000,
+      2400,
+      90
+     ],
+     "at": [
+      0,
+      1200,
+      3500
+     ],
+     "opacity": 0.16
+    },
+    {
+     "box": [
+      90,
+      2400,
+      7000
+     ],
+     "at": [
+      -4500,
+      1200,
+      0
+     ],
+     "opacity": 0.16
+    },
+    {
+     "box": [
+      90,
+      2400,
+      7000
+     ],
+     "at": [
+      4500,
+      1200,
+      0
+     ],
+     "opacity": 0.16
+    }
+   ]
+  },
+  {
+   "id": "outdoor",
+   "name": "Outdoor unit (multi-zone)",
+   "layer": "equipment",
+   "colour": "#7d8794",
+   "move": [
+    -1200,
+    0,
+    0
+   ],
+   "about": "One outdoor unit serves all four indoor heads. It heats and cools: there are no ducts and no furnace.",
+   "spec": "36,000 BTU/h, 4 zones (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    },
+    {
+     "title": "Wiring diagram",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "box": [
+      800,
+      820,
+      800
+     ],
+     "at": [
+      -5300,
+      470,
+      2400
+     ]
+    },
+    {
+     "box": [
+      1000,
+      60,
+      1000
+     ],
+     "at": [
+      -5300,
+      30,
+      2400
+     ],
+     "colour": "#b9b4a8"
+    },
+    {
+     "cylinder": [
+      300,
+      30,
+      24
+     ],
+     "at": [
+      -5300,
+      895,
+      2400
+     ],
+     "colour": "#3a424c"
+    }
+   ]
+  },
+  {
+   "id": "heads",
+   "name": "Indoor heads",
+   "layer": "equipment",
+   "colour": "#f4f4f0",
+   "move": [
+    0,
+    300,
+    -900
+   ],
+   "about": "A wall-mounted head high on the outside wall of each room. It takes room air in at the top and blows it out at the bottom.",
+   "spec": "9,000 BTU/h each (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    },
+    {
+     "title": "User guide",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "box": [
+      820,
+      290,
+      210
+     ],
+     "at": [
+      -2600,
+      2050,
+      -3340
+     ]
+    },
+    {
+     "box": [
+      820,
+      290,
+      210
+     ],
+     "at": [
+      -600,
+      2050,
+      -3340
+     ]
+    },
+    {
+     "box": [
+      820,
+      290,
+      210
+     ],
+     "at": [
+      1400,
+      2050,
+      -3340
+     ]
+    },
+    {
+     "box": [
+      820,
+      290,
+      210
+     ],
+     "at": [
+      3200,
+      2050,
+      -3340
+     ]
+    }
+   ]
+  },
+  {
+   "id": "linesets",
+   "name": "Refrigerant lines",
+   "layer": "refrigerant",
+   "colour": "#b8732e",
+   "move": [
+    0,
+    500,
+    0
+   ],
+   "about": "A pair of insulated copper lines from the outdoor unit to each head, run in the roof space and down the wall, with a cable alongside.",
+   "spec": "1/4 in and 3/8 in to each head (example)",
+   "shapes": [
+    {
+     "box": [
+      60,
+      60,
+      5900
+     ],
+     "at": [
+      -4420,
+      2330,
+      -550
+     ]
+    },
+    {
+     "box": [
+      7700,
+      60,
+      60
+     ],
+     "at": [
+      -600,
+      2330,
+      -3440
+     ]
+    },
+    {
+     "cylinder": [
+      30,
+      1400,
+      10
+     ],
+     "turn": [
+      0,
+      0,
+      90
+     ],
+     "at": [
+      -4900,
+      900,
+      2400
+     ]
+    },
+    {
+     "cylinder": [
+      30,
+      1430,
+      10
+     ],
+     "at": [
+      -4420,
+      1615,
+      2400
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drains",
+   "name": "Condensate drains",
+   "layer": "drain",
+   "colour": "#dfe6ea",
+   "move": [
+    0,
+    -300,
+    -1200
+   ],
+   "about": "Each head drains by gravity through the wall behind it. A head on an inside wall would need a pump.",
+   "spec": "5/8 in hose",
+   "shapes": [
+    {
+     "cylinder": [
+      10,
+      1700,
+      8
+     ],
+     "at": [
+      -2270,
+      1050,
+      -3560
+     ]
+    },
+    {
+     "cylinder": [
+      10,
+      1700,
+      8
+     ],
+     "at": [
+      -270,
+      1050,
+      -3560
+     ]
+    },
+    {
+     "cylinder": [
+      10,
+      1700,
+      8
+     ],
+     "at": [
+      1730,
+      1050,
+      -3560
+     ]
+    },
+    {
+     "cylinder": [
+      10,
+      1700,
+      8
+     ],
+     "at": [
+      3530,
+      1050,
+      -3560
+     ]
+    }
+   ]
+  },
+  {
+   "id": "remotes",
+   "name": "Remote controls",
+   "layer": "controls",
+   "colour": "#f2f2f2",
+   "move": [
+    0,
+    0,
+    700
+   ],
+   "about": "Each head has its own remote and its own set temperature: every room is a zone.",
+   "spec": "one a head",
+   "shapes": [
+    {
+     "box": [
+      60,
+      150,
+      22
+     ],
+     "at": [
+      -1900,
+      1400,
+      -3440
+     ]
+    },
+    {
+     "box": [
+      60,
+      150,
+      22
+     ],
+     "at": [
+      100,
+      1400,
+      -3440
+     ]
+    },
+    {
+     "box": [
+      60,
+      150,
+      22
+     ],
+     "at": [
+      2100,
+      1400,
+      -3440
+     ]
+    },
+    {
+     "box": [
+      60,
+      150,
+      22
+     ],
+     "at": [
+      3900,
+      1400,
+      -3440
+     ]
+    }
+   ]
+  }
+ ],
+ "air": [
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -2600,
+     1930,
+     -3200
+    ],
+    [
+     -2600,
+     1500,
+     -2400
+    ],
+    [
+     -2600,
+     900,
+     -900
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     -2600,
+     1300,
+     -700
+    ],
+    [
+     -2600,
+     2260,
+     -2300
+    ],
+    [
+     -2600,
+     2200,
+     -3300
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -600,
+     1930,
+     -3200
+    ],
+    [
+     -600,
+     1500,
+     -2400
+    ],
+    [
+     -600,
+     900,
+     -900
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     -600,
+     1300,
+     -700
+    ],
+    [
+     -600,
+     2260,
+     -2300
+    ],
+    [
+     -600,
+     2200,
+     -3300
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     1400,
+     1930,
+     -3200
+    ],
+    [
+     1400,
+     1500,
+     -2400
+    ],
+    [
+     1400,
+     900,
+     -900
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     1400,
+     1300,
+     -700
+    ],
+    [
+     1400,
+     2260,
+     -2300
+    ],
+    [
+     1400,
+     2200,
+     -3300
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     3200,
+     1930,
+     -3200
+    ],
+    [
+     3200,
+     1500,
+     -2400
+    ],
+    [
+     3200,
+     900,
+     -900
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     3200,
+     1300,
+     -700
+    ],
+    [
+     3200,
+     2260,
+     -2300
+    ],
+    [
+     3200,
+     2200,
+     -3300
+    ]
+   ]
+  },
+  {
+   "kind": "refrigerant",
+   "path": [
+    [
+     -4900,
+     900,
+     2400
+    ],
+    [
+     -4420,
+     900,
+     2400
+    ],
+    [
+     -4420,
+     2330,
+     2400
+    ],
+    [
+     -4420,
+     2330,
+     -3440
+    ],
+    [
+     3200,
+     2330,
+     -3440
+    ]
+   ]
+  }
+ ]
+}

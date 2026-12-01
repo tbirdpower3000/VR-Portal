@@ -64,6 +64,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Try-out (2.75.0) | Settings > Try-out | Is it an easy way to go through the list; are the words readable; is anything on the list unclear | 2026-12-01 | waiting |  |
 | Zombie Siege 1.4.0: the target range | Zombie Siege start page: Target range; or in the viewer, look at the sign off to the right for two seconds | Is it good practice for the hand gun; are the targets a fair size and time; does the sign switch when wanted and never by accident | 2026-12-01 | waiting |  |
 | A game's choices on its card in the home (2.76.0) | Pick a game's tile: its choices are above Open | Are the choices easy to read and pick; does the game start the way the card says (Zombie Siege on the range, Fruit Slicer with both hands) | 2026-12-01 | waiting |  |
+| Heating and cooling in the 3D viewer (2.77.0) | 3D viewer, Model until an HVAC one; then Layer, and Air and water | Do the four systems read as what they are; is one layer at a time useful; do the moving dots help; is the model too small to study | 2026-12-01 | waiting |  |
 
 ## Known and open
 
@@ -137,4 +138,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: 1 Dec: Zombie Siege 1.4.0 pushed (target range: a minute of pop-up targets, scored by nearness to the middle; a sign to switch). 2.75.0 Try-out pushed
 - 2026-12-01: 1 Dec: 2.76.0 a game's choices on its card (apps.json options; Zombie Siege four, Fruit Slicer Blade v0.25, Skeet Aim v0.29)
 - 2026-12-01: 1 Dec: manual-finder skill added (finding the right manual for HVAC and household equipment by model number; brand families; confidence; never invent). The owner asked to look into a VR companion app for the trades (blueprints, modelled HVAC, the property; from Blender): a plan was given, nothing built
+- 2026-12-01: 1 Dec: 2.77.0 four example HVAC systems in the 3D viewer (central air, splits, heat pump with emergency heat, boiler and coil), layers and moving air/water (VRE.site part 33). The owner's architecture plans from an earlier chat were not found: ask for them
 

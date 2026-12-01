@@ -376,6 +376,14 @@
    "look": "Are the choices easy to read and pick; does the game start the way the card says (Zombie Siege on the range, Fruit Slicer with both hands)",
    "since": "2026-12-01",
    "was": "waiting"
+  },
+  {
+   "id": "heating-and-cooling-in-the-3d-viewer-2-77-0",
+   "thing": "Heating and cooling in the 3D viewer (2.77.0)",
+   "how": "3D viewer, Model until an HVAC one; then Layer, and Air and water",
+   "look": "Do the four systems read as what they are; is one layer at a time useful; do the moving dots help; is the model too small to study",
+   "since": "2026-12-01",
+   "was": "waiting"
   }
  ]
 }

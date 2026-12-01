@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.76.0', v2: true };
+  const VRE = { version: '2.77.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -3926,8 +3926,12 @@
     const readModel = (spec, base) => {
       if (!spec || !Array.isArray(spec.parts) || !spec.parts.length) throw new Error('a model needs a list of parts');
       const here = base || location.href;
-      const parts = spec.parts.slice(0, 40).map((p, i) => ({ id: String(p.id || 'part' + (i + 1)), name: String(p.name || p.id || 'Part ' + (i + 1)).slice(0, 40), col: hexOf(p.colour || p.color, PALETTE[i % PALETTE.length]), ex: Array.isArray(p.move) ? n3(p.move) : null, desc: String(p.about || p.desc || '').slice(0, 200), spec: String(p.spec || '').slice(0, 80), shapes: Array.isArray(p.shapes) ? p.shapes.slice(0, 200) : [] }));
+      const parts = spec.parts.slice(0, 40).map((p, i) => ({ id: String(p.id || 'part' + (i + 1)), name: String(p.name || p.id || 'Part ' + (i + 1)).slice(0, 40), col: hexOf(p.colour || p.color, PALETTE[i % PALETTE.length]), ex: Array.isArray(p.move) ? n3(p.move) : null, desc: String(p.about || p.desc || '').slice(0, 200), spec: String(p.spec || '').slice(0, 80), shapes: Array.isArray(p.shapes) ? p.shapes.slice(0, 200) : [],
+        /* (2.77.0, for a building's systems: which layer a part belongs to (supply, return, equipment...), and the documents there are for a piece of equipment) */
+        layer: typeof p.layer === 'string' ? p.layer.trim().toLowerCase().replace(/[^a-z0-9 -]/g, '').slice(0, 16) : '', docs: (Array.isArray(p.docs) ? p.docs : []).filter((d) => d && typeof d.title === 'string').slice(0, 5).map((d) => ({ title: d.title.trim().slice(0, 28), confidence: /^(exact|series|likely|not-found)$/.test(d.confidence) ? d.confidence : '' })) }));
       return { id: String(spec.id || ''), kit: !!spec.kit, unit: ['mm', 'cm', 'm', 'in'].indexOf(spec.unit) >= 0 ? spec.unit : 'mm', title: String(spec.title || 'Model').slice(0, 40), scale: +spec.scale > 0 ? Math.min(1, +spec.scale) : 0, size: +spec.size > 0 ? Math.max(0.1, Math.min(0.6, +spec.size)) : 0.42, lift: 0, parts, from: here,
+        /* (2.77.0: where the air goes, for VRE.site: each a kind (supply or return) and the points it passes, in the model's own units) */
+        air: (Array.isArray(spec.air) ? spec.air : []).filter((a) => a && Array.isArray(a.path) && a.path.length > 1).slice(0, 24).map((a) => ({ kind: ['supply', 'return', 'hot', 'cool', 'refrigerant'].indexOf(a.kind) >= 0 ? a.kind : 'supply', path: a.path.slice(0, 12).map((q) => n3(q)) })),
         /* (the print files are fetched together, not one after another: a kit of 22 came in one at a time) */
         async build(add) { const jobs = []; parts.forEach((p) => p.shapes.forEach((sh) => jobs.push(shapeOf(sh, here).then((g) => ({ p, sh, g }), (e) => ({ p, sh, e }))))); const done = await Promise.all(jobs); let bad = null; for (const { p, sh, g, e } of done) { if (e) { bad = bad || e; continue; } if (!g) continue; const at = n3(sh.at), tn = sh.turn ? n3(sh.turn).map((d) => (d * Math.PI) / 180) : null; add(p.id, g, at[0], at[1], at[2], { rot: tn, color: sh.colour || sh.color ? hexOf(sh.colour || sh.color, p.col) : undefined, opacity: isFinite(+sh.opacity) && sh.opacity !== null && sh.opacity !== undefined ? Math.max(0.05, Math.min(1, +sh.opacity)) : undefined }); } if (bad) throw bad; } };
     };
@@ -5283,6 +5287,51 @@
       return 'Try-out: answered ' + T.done + ' of ' + T.list.length + (T.done ? ' :: ' + ['keep', 'tune', 'remove'].filter((k) => by[k].length).map((k) => k + ': ' + by[k].join('; ')).join(' | ') : ''); };
     count();
     return T;
+  };
+  // ---------- site: a building's systems in the 3D viewer, a layer at a time, with the air shown moving ----------
+  // (2.77.0; the owner: a companion for the trades, "lets focus on HVAC".) A house's heating and cooling is a model
+  // like any other in the 3D viewer (the furnace, the coil, the ducts, the registers, the outdoor unit, each a part
+  // that can be picked, measured and pulled apart), with two things a tradesperson needs that a printed part does not:
+  //   layers    each part belongs to one (building, equipment, supply, return, refrigerant...). One layer can be
+  //             shown by itself, the rest put away, so the supply ducts are not lost among the walls.
+  //   the air   the model says where the air goes (from the furnace, along the trunk, out of each register; back
+  //             through the return), and likewise the hot water of a boiler and the refrigerant of a split. Dots
+  //             travel those paths, warm-coloured for supply and blue for return, red and blue for water, so the
+  //             way the system works is seen at a glance. It is a picture of the route, drawn from the model's own
+  //             description: nothing is calculated, and it says nothing of how much air or how fast.
+  //   const st = VRE.site(viewer);     st.layers() -> the layers the model in the viewer has, in the order met
+  //   st.layer(name | '' | undefined)  show one layer ('' all of them; no name: the next)   st.now -> the layer shown
+  //   st.air(on)                       the moving air on or off (true only if the model describes any)
+  //   st.docs(part)                    a line of words for a part's documents: "Installation (exact), Service (not found)"
+  //   st.update(now)                   each picture while the viewer is on
+  // A model with no layers and no air is left exactly as it was: this part does nothing to it.
+  VRE.site = function (viewer) {
+    const S = { now: '', airOn: false, dots: 0, model: null };
+    const PER = 7, SPEED = 0.16; /* (dots on each path; and how much of a path a dot travels in a second) */
+    const paint = { supply: new THREE.MeshBasicMaterial({ color: 0xffb057 }), return: new THREE.MeshBasicMaterial({ color: 0x6fb7ff }), hot: new THREE.MeshBasicMaterial({ color: 0xff5a4a }), cool: new THREE.MeshBasicMaterial({ color: 0x3f8fe0 }), refrigerant: new THREE.MeshBasicMaterial({ color: 0xe0a060 }) }; /* (warm air out, room air back; hot water out, cooler water back; refrigerant) */
+    let group = null, paths = [], ball = null;
+    const fresh = () => { if (S.model === viewer.model) return; S.model = viewer.model; S.now = ''; if (S.airOn) { S.airOn = false; clear(); } }; /* (another model: all its layers, and no air until asked) */
+    const clear = () => { if (group) { if (group.parent) group.parent.remove(group); group = null; } paths = []; S.dots = 0; };
+    S.layers = () => { const out = []; if (viewer.model) viewer.model.parts.forEach((p) => { if (p.layer && out.indexOf(p.layer) < 0) out.push(p.layer); }); return out; };
+    S.layer = (name) => { fresh(); const L = S.layers(); if (!L.length) { S.now = ''; return ''; } S.now = name === undefined ? (S.now === '' ? L[0] : L[L.indexOf(S.now) + 1] || '') : L.indexOf(name) >= 0 ? name : ''; show(); return S.now; };
+    const show = () => { if (!viewer.on || !viewer.model) return; viewer.model.parts.forEach((p, i) => { const g = viewer.groups[p.id]; if (g) g.visible = (!S.now || p.layer === S.now) && (!viewer.alone || i === viewer.sel); }); };
+    S.air = (on) => { fresh(); on = on === undefined ? !S.airOn : !!on; if (!on || !viewer.on || !viewer.model || !viewer.model.air || !viewer.model.air.length) { S.airOn = false; clear(); return false; }
+      clear(); group = new THREE.Group(); viewer.inner.add(group);
+      const r = (viewer.span || 1) * 0.008; if (!ball) ball = new THREE.SphereGeometry(1, 8, 6);
+      viewer.model.air.forEach((a) => { const pts = a.path.map((q) => new THREE.Vector3(q[0], q[1], q[2])), lens = []; let total = 0; for (let k = 1; k < pts.length; k++) { const d = pts[k].distanceTo(pts[k - 1]); lens.push(d); total += d; } if (!(total > 0)) return;
+        const dots = []; for (let k = 0; k < PER; k++) { const m = new THREE.Mesh(ball, paint[a.kind] || paint.supply); m.scale.setScalar(r); m.renderOrder = 14; group.add(m); dots.push(m); S.dots++; }
+        paths.push({ pts, lens, total, dots }); });
+      S.airOn = paths.length > 0; if (!S.airOn) clear(); return S.airOn; };
+    S.docs = (part) => (part && part.docs && part.docs.length ? part.docs.map((d) => d.title + (d.confidence ? ' (' + d.confidence.replace('-', ' ') + ')' : '')).join(', ') : '');
+    S.update = (now) => {
+      if (!viewer.on) { if (S.airOn || group) { S.airOn = false; clear(); } S.model = null; S.now = ''; return; }
+      fresh(); if (S.now) show(); /* (the viewer shows every part again when one is picked: the layer is put back) */
+      if (!S.airOn || !group) return;
+      if (group.parent !== viewer.inner) { S.airOn = false; clear(); return; }
+      const t = now / 1000;
+      for (const p of paths) for (let k = 0; k < p.dots.length; k++) { let d = (((t * SPEED + k / p.dots.length) % 1) + 1) % 1 * p.total, i = 0; while (i < p.lens.length - 1 && d > p.lens[i]) { d -= p.lens[i]; i++; } p.dots[k].position.copy(p.pts[i]).lerp(p.pts[i + 1], Math.min(1, d / p.lens[i])); }
+    };
+    return S;
   };
 
   window.VRE = VRE;

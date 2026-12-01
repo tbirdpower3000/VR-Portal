@@ -55,3 +55,13 @@ piece by itself, large, with its own measurements. Add the line to `index.json` 
     small: a phone draws every triangle twice, once for each eye. Under 20 000 triangles its edges are drawn too).
 
 `stand/` is written as shapes; `bracket/` is read from a print file.
+
+## Buildings' systems (2.77.0)
+
+A model can be a building's heating and cooling as well as a thing to print. Three more things may be written in its description:
+
+- on a part, `"layer": "supply"` (any short word): the viewer's **Layer** button shows one layer by itself;
+- on a part, `"docs": [{ "title": "Installation", "confidence": "exact" }]`: what documents there are for a piece of equipment (see the manual-finder skill for the four confidences);
+- on the model, `"air": [{ "kind": "supply", "path": [[x, y, z], ...] }]`: where air, water or refrigerant goes, for the **Air and water** button to show moving. Kinds: `supply`, `return`, `hot`, `cool`, `refrigerant`.
+
+`example-hvac/` holds four example systems in one example house (central air, ductless splits, heat pump with emergency heat, boiler and heating coil), written by `node models/example-hvac/build.cjs`. They are made up: not a real house and not real equipment.

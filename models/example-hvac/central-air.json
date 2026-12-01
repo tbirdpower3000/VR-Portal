@@ -1,0 +1,1119 @@
+{
+ "id": "example-hvac-central-air",
+ "title": "HVAC: central air",
+ "size": 0.6,
+ "unit": "mm",
+ "note": "An example made for the VR Portal, to show a building's heating and cooling in the 3D viewer: not a real house, and its equipment is not real equipment. Written by models/example-hvac/build.cjs: change that, not this.",
+ "parts": [
+  {
+   "id": "slab",
+   "name": "Floor",
+   "layer": "building",
+   "colour": "#8f8a80",
+   "move": [
+    0,
+    -600,
+    0
+   ],
+   "about": "The floor of a single-storey house, 9 m by 7 m. Shown so the system can be seen in its place.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "box": [
+      9000,
+      120,
+      7000
+     ],
+     "at": [
+      0,
+      -60,
+      0
+     ],
+     "opacity": 0.55
+    }
+   ]
+  },
+  {
+   "id": "walls",
+   "name": "Outside walls",
+   "layer": "building",
+   "colour": "#c9c2b4",
+   "move": [
+    0,
+    0,
+    -2500
+   ],
+   "about": "The outside walls, 2.4 m high, drawn see-through.",
+   "spec": "example house",
+   "shapes": [
+    {
+     "box": [
+      9000,
+      2400,
+      90
+     ],
+     "at": [
+      0,
+      1200,
+      -3500
+     ],
+     "opacity": 0.16
+    },
+    {
+     "box": [
+      9000,
+      2400,
+      90
+     ],
+     "at": [
+      0,
+      1200,
+      3500
+     ],
+     "opacity": 0.16
+    },
+    {
+     "box": [
+      90,
+      2400,
+      7000
+     ],
+     "at": [
+      -4500,
+      1200,
+      0
+     ],
+     "opacity": 0.16
+    },
+    {
+     "box": [
+      90,
+      2400,
+      7000
+     ],
+     "at": [
+      4500,
+      1200,
+      0
+     ],
+     "opacity": 0.16
+    }
+   ]
+  },
+  {
+   "id": "furnace",
+   "name": "Gas furnace",
+   "layer": "equipment",
+   "colour": "#9aa3ad",
+   "move": [
+    0,
+    -300,
+    900
+   ],
+   "about": "Upflow gas furnace in the utility corner. Air comes in at the side through the filter and leaves at the top.",
+   "spec": "80,000 BTU/h in, 96% (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    },
+    {
+     "title": "Service",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "box": [
+      560,
+      1100,
+      740
+     ],
+     "at": [
+      -3600,
+      550,
+      2400
+     ]
+    },
+    {
+     "box": [
+      420,
+      300,
+      20
+     ],
+     "at": [
+      -3600,
+      420,
+      2780
+     ],
+     "colour": "#5a626b"
+    }
+   ]
+  },
+  {
+   "id": "coil",
+   "name": "Cooling coil",
+   "layer": "equipment",
+   "colour": "#7fa8c9",
+   "move": [
+    0,
+    250,
+    900
+   ],
+   "about": "The indoor coil sits on top of the furnace: the same air passes through it for cooling.",
+   "spec": "3 ton cased coil (example)",
+   "shapes": [
+    {
+     "box": [
+      560,
+      480,
+      660
+     ],
+     "at": [
+      -3600,
+      1340,
+      2400
+     ]
+    }
+   ]
+  },
+  {
+   "id": "plenum",
+   "name": "Supply plenum",
+   "layer": "supply",
+   "colour": "#d9601a",
+   "move": [
+    0,
+    500,
+    600
+   ],
+   "about": "The box above the coil that the supply trunk takes off from.",
+   "spec": "sheet metal, insulated",
+   "shapes": [
+    {
+     "box": [
+      560,
+      440,
+      660
+     ],
+     "at": [
+      -3600,
+      1800,
+      2400
+     ]
+    },
+    {
+     "box": [
+      420,
+      300,
+      420
+     ],
+     "at": [
+      -3600,
+      2140,
+      2200
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trunk",
+   "name": "Supply trunk",
+   "layer": "supply",
+   "colour": "#e07a2c",
+   "move": [
+    0,
+    700,
+    0
+   ],
+   "about": "The main supply duct, under the ceiling, running the length of the house. It steps down in size after the third branch.",
+   "spec": "400 x 250 mm, then 300 x 250 mm",
+   "shapes": [
+    {
+     "box": [
+      4200,
+      250,
+      400
+     ],
+     "at": [
+      -1500,
+      2150,
+      2000
+     ]
+    },
+    {
+     "box": [
+      2900,
+      250,
+      300
+     ],
+     "at": [
+      2050,
+      2150,
+      2000
+     ]
+    }
+   ]
+  },
+  {
+   "id": "branches",
+   "name": "Branch ducts",
+   "layer": "supply",
+   "colour": "#f0a05a",
+   "move": [
+    0,
+    500,
+    -900
+   ],
+   "about": "Five round branches, one to each room's register. Each has a damper at the trunk for balancing.",
+   "spec": "150 mm round, about 110 CFM each (example)",
+   "shapes": [
+    {
+     "cylinder": [
+      75,
+      3300,
+      18
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "at": [
+      -2600,
+      2150,
+      350
+     ]
+    },
+    {
+     "cylinder": [
+      75,
+      3300,
+      18
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "at": [
+      -1100,
+      2150,
+      350
+     ]
+    },
+    {
+     "cylinder": [
+      75,
+      3300,
+      18
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "at": [
+      400,
+      2150,
+      350
+     ]
+    },
+    {
+     "cylinder": [
+      75,
+      3300,
+      18
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "at": [
+      1900,
+      2150,
+      350
+     ]
+    },
+    {
+     "cylinder": [
+      75,
+      3300,
+      18
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "at": [
+      3200,
+      2150,
+      350
+     ]
+    }
+   ]
+  },
+  {
+   "id": "registers",
+   "name": "Supply registers",
+   "layer": "supply",
+   "colour": "#f4d9b0",
+   "move": [
+    0,
+    300,
+    -1800
+   ],
+   "about": "Ceiling registers, one a room, near the outside wall.",
+   "spec": "100 x 300 mm ceiling register",
+   "shapes": [
+    {
+     "box": [
+      320,
+      60,
+      140
+     ],
+     "at": [
+      -2600,
+      2360,
+      -1380
+     ]
+    },
+    {
+     "box": [
+      320,
+      60,
+      140
+     ],
+     "at": [
+      -1100,
+      2360,
+      -1380
+     ]
+    },
+    {
+     "box": [
+      320,
+      60,
+      140
+     ],
+     "at": [
+      400,
+      2360,
+      -1380
+     ]
+    },
+    {
+     "box": [
+      320,
+      60,
+      140
+     ],
+     "at": [
+      1900,
+      2360,
+      -1380
+     ]
+    },
+    {
+     "box": [
+      320,
+      60,
+      140
+     ],
+     "at": [
+      3200,
+      2360,
+      -1380
+     ]
+    },
+    {
+     "box": [
+      160,
+      180,
+      160
+     ],
+     "at": [
+      -2600,
+      2210,
+      -1380
+     ]
+    },
+    {
+     "box": [
+      160,
+      180,
+      160
+     ],
+     "at": [
+      -1100,
+      2210,
+      -1380
+     ]
+    },
+    {
+     "box": [
+      160,
+      180,
+      160
+     ],
+     "at": [
+      400,
+      2210,
+      -1380
+     ]
+    },
+    {
+     "box": [
+      160,
+      180,
+      160
+     ],
+     "at": [
+      1900,
+      2210,
+      -1380
+     ]
+    },
+    {
+     "box": [
+      160,
+      180,
+      160
+     ],
+     "at": [
+      3200,
+      2210,
+      -1380
+     ]
+    }
+   ]
+  },
+  {
+   "id": "return-grille",
+   "name": "Return grille",
+   "layer": "return",
+   "colour": "#8fb5e0",
+   "move": [
+    900,
+    300,
+    600
+   ],
+   "about": "One central return, in the hall ceiling. The air of the whole house comes back through it.",
+   "spec": "500 x 500 mm",
+   "shapes": [
+    {
+     "box": [
+      520,
+      50,
+      520
+     ],
+     "at": [
+      -900,
+      2365,
+      3000
+     ]
+    }
+   ]
+  },
+  {
+   "id": "return-duct",
+   "name": "Return duct",
+   "layer": "return",
+   "colour": "#4f86b8",
+   "move": [
+    0,
+    600,
+    900
+   ],
+   "about": "From the grille along the ceiling, then down beside the unit to the filter.",
+   "spec": "500 x 300 mm",
+   "shapes": [
+    {
+     "box": [
+      3300,
+      300,
+      500
+     ],
+     "at": [
+      -2500,
+      2150,
+      3000
+     ]
+    },
+    {
+     "box": [
+      300,
+      1900,
+      500
+     ],
+     "at": [
+      -4100,
+      1200,
+      3000
+     ]
+    },
+    {
+     "box": [
+      300,
+      560,
+      700
+     ],
+     "at": [
+      -4100,
+      420,
+      2500
+     ]
+    }
+   ]
+  },
+  {
+   "id": "filter",
+   "name": "Filter",
+   "layer": "equipment",
+   "colour": "#e8e2c8",
+   "move": [
+    -500,
+    0,
+    0
+   ],
+   "about": "Slides in at the unit's return side. The size is printed on the frame of the one that is in there.",
+   "spec": "16 x 25 x 4 in (example)",
+   "shapes": [
+    {
+     "box": [
+      60,
+      640,
+      560
+     ],
+     "at": [
+      -3920,
+      420,
+      2400
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flue",
+   "name": "Vent pipes",
+   "layer": "venting",
+   "colour": "#e9e9e2",
+   "move": [
+    -700,
+    400,
+    0
+   ],
+   "about": "A condensing furnace vents through plastic pipe: one pipe brings air in, one takes the flue gas out through the wall.",
+   "spec": "2 in PVC (example)",
+   "shapes": [
+    {
+     "cylinder": [
+      30,
+      1050,
+      14
+     ],
+     "turn": [
+      0,
+      0,
+      90
+     ],
+     "at": [
+      -4020,
+      900,
+      2150
+     ]
+    },
+    {
+     "cylinder": [
+      30,
+      1050,
+      14
+     ],
+     "turn": [
+      0,
+      0,
+      90
+     ],
+     "at": [
+      -4020,
+      900,
+      2330
+     ]
+    }
+   ]
+  },
+  {
+   "id": "outdoor",
+   "name": "Outdoor unit (AC)",
+   "layer": "equipment",
+   "colour": "#7d8794",
+   "move": [
+    -1200,
+    0,
+    0
+   ],
+   "about": "The air conditioner's outdoor unit, on a pad outside the utility corner. It only cools: the furnace does the heating.",
+   "spec": "3 ton, R-410A (example)",
+   "docs": [
+    {
+     "title": "Installation",
+     "confidence": "not-found"
+    },
+    {
+     "title": "Wiring diagram",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "box": [
+      800,
+      820,
+      800
+     ],
+     "at": [
+      -5300,
+      470,
+      2400
+     ]
+    },
+    {
+     "box": [
+      1000,
+      60,
+      1000
+     ],
+     "at": [
+      -5300,
+      30,
+      2400
+     ],
+     "colour": "#b9b4a8"
+    },
+    {
+     "cylinder": [
+      300,
+      30,
+      24
+     ],
+     "at": [
+      -5300,
+      895,
+      2400
+     ],
+     "colour": "#3a424c"
+    }
+   ]
+  },
+  {
+   "id": "lineset",
+   "name": "Refrigerant lines",
+   "layer": "refrigerant",
+   "colour": "#b8732e",
+   "move": [
+    0,
+    500,
+    -500
+   ],
+   "about": "Two copper lines between the outdoor unit and the coil: the large insulated one carries vapour, the small one liquid.",
+   "spec": "3/4 in and 3/8 in (example)",
+   "shapes": [
+    {
+     "cylinder": [
+      22,
+      1150,
+      12
+     ],
+     "turn": [
+      0,
+      0,
+      90
+     ],
+     "at": [
+      -4420,
+      1300,
+      2300
+     ],
+     "colour": "#2e2e2e"
+    },
+    {
+     "cylinder": [
+      10,
+      1150,
+      12
+     ],
+     "turn": [
+      0,
+      0,
+      90
+     ],
+     "at": [
+      -4420,
+      1300,
+      2380
+     ]
+    }
+   ]
+  },
+  {
+   "id": "drain",
+   "name": "Condensate drain",
+   "layer": "drain",
+   "colour": "#dfe6ea",
+   "move": [
+    0,
+    -300,
+    700
+   ],
+   "about": "Water taken out of the air by the coil runs to a floor drain. It needs a trap and a steady fall.",
+   "spec": "3/4 in PVC",
+   "shapes": [
+    {
+     "cylinder": [
+      13,
+      1100,
+      10
+     ],
+     "at": [
+      -3260,
+      640,
+      2760
+     ]
+    },
+    {
+     "cylinder": [
+      13,
+      700,
+      10
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "at": [
+      -3260,
+      90,
+      3100
+     ]
+    }
+   ]
+  },
+  {
+   "id": "thermostat",
+   "name": "Thermostat",
+   "layer": "controls",
+   "colour": "#f2f2f2",
+   "move": [
+    0,
+    0,
+    -700
+   ],
+   "about": "On an inside wall of the hall, away from sun and registers. Its cable runs back to the furnace's control board.",
+   "spec": "24 V, 5 wire (example)",
+   "docs": [
+    {
+     "title": "User guide",
+     "confidence": "not-found"
+    }
+   ],
+   "shapes": [
+    {
+     "box": [
+      130,
+      95,
+      26
+     ],
+     "at": [
+      300,
+      1500,
+      2600
+     ]
+    },
+    {
+     "box": [
+      60,
+      2400,
+      60
+     ],
+     "at": [
+      300,
+      1200,
+      2640
+     ],
+     "colour": "#b9b2a4",
+     "opacity": 0.5
+    }
+   ]
+  }
+ ],
+ "air": [
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600,
+     700,
+     2400
+    ],
+    [
+     -3600,
+     1800,
+     2400
+    ],
+    [
+     -3600,
+     2150,
+     2000
+    ],
+    [
+     -2600,
+     2150,
+     2000
+    ],
+    [
+     -2600,
+     2150,
+     -1380
+    ],
+    [
+     -2600,
+     2300,
+     -1380
+    ],
+    [
+     -2600,
+     1700,
+     -1380
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600,
+     700,
+     2400
+    ],
+    [
+     -3600,
+     1800,
+     2400
+    ],
+    [
+     -3600,
+     2150,
+     2000
+    ],
+    [
+     -1100,
+     2150,
+     2000
+    ],
+    [
+     -1100,
+     2150,
+     -1380
+    ],
+    [
+     -1100,
+     2300,
+     -1380
+    ],
+    [
+     -1100,
+     1700,
+     -1380
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600,
+     700,
+     2400
+    ],
+    [
+     -3600,
+     1800,
+     2400
+    ],
+    [
+     -3600,
+     2150,
+     2000
+    ],
+    [
+     400,
+     2150,
+     2000
+    ],
+    [
+     400,
+     2150,
+     -1380
+    ],
+    [
+     400,
+     2300,
+     -1380
+    ],
+    [
+     400,
+     1700,
+     -1380
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600,
+     700,
+     2400
+    ],
+    [
+     -3600,
+     1800,
+     2400
+    ],
+    [
+     -3600,
+     2150,
+     2000
+    ],
+    [
+     1900,
+     2150,
+     2000
+    ],
+    [
+     1900,
+     2150,
+     -1380
+    ],
+    [
+     1900,
+     2300,
+     -1380
+    ],
+    [
+     1900,
+     1700,
+     -1380
+    ]
+   ]
+  },
+  {
+   "kind": "supply",
+   "path": [
+    [
+     -3600,
+     700,
+     2400
+    ],
+    [
+     -3600,
+     1800,
+     2400
+    ],
+    [
+     -3600,
+     2150,
+     2000
+    ],
+    [
+     3200,
+     2150,
+     2000
+    ],
+    [
+     3200,
+     2150,
+     -1380
+    ],
+    [
+     3200,
+     2300,
+     -1380
+    ],
+    [
+     3200,
+     1700,
+     -1380
+    ]
+   ]
+  },
+  {
+   "kind": "return",
+   "path": [
+    [
+     -900,
+     1700,
+     3000
+    ],
+    [
+     -900,
+     2330,
+     3000
+    ],
+    [
+     -900,
+     2150,
+     3000
+    ],
+    [
+     -4100,
+     2150,
+     3000
+    ],
+    [
+     -4100,
+     420,
+     3000
+    ],
+    [
+     -4100,
+     420,
+     2500
+    ],
+    [
+     -3700,
+     420,
+     2400
+    ]
+   ]
+  },
+  {
+   "kind": "refrigerant",
+   "path": [
+    [
+     -4900,
+     1300,
+     2300
+    ],
+    [
+     -3900,
+     1300,
+     2300
+    ],
+    [
+     -3900,
+     1300,
+     2380
+    ],
+    [
+     -4900,
+     1300,
+     2380
+    ]
+   ]
+  }
+ ]
+}

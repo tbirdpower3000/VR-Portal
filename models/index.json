@@ -23,5 +23,25 @@
     "id": "robotic-microscope-assembled",
     "title": "Microscope, assembled (approx.)",
     "url": "robotic-microscope-assembled/model.json"
+  },
+  {
+    "id": "example-hvac-central-air",
+    "title": "HVAC: central air",
+    "url": "example-hvac/central-air.json"
+  },
+  {
+    "id": "example-hvac-splits",
+    "title": "HVAC: ductless splits",
+    "url": "example-hvac/splits.json"
+  },
+  {
+    "id": "example-hvac-heat-pump",
+    "title": "HVAC: heat pump, emergency heat",
+    "url": "example-hvac/heat-pump.json"
+  },
+  {
+    "id": "example-hvac-boiler",
+    "title": "HVAC: boiler and heating coil",
+    "url": "example-hvac/boiler.json"
   }
 ]
