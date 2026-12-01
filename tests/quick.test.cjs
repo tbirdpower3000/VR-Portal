@@ -193,6 +193,25 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     K.sh.head.test.look(0, 0); await wait(200); return out; });
   ok('the wind tunnel in the 3D viewer: off until its button is pressed; on, a cut through the model stands in a sheet that moves with the model, shown smaller; the wind blows at its own speed far from the model and is held up behind it; smoke let in at the mouth is carried down the tunnel; nothing in the sums has run away; Cut, Slice and Wind each change it and the cut is made again; off, the sheet is gone and the model is its own size; closing the viewer turns it off', flow.has && flow.off.on === false && flow.off.label === 'Flow: off' && flow.off.size === 1 && flow.on.on && flow.on.label === 'Flow: on' && flow.on.size === 0.6 && flow.on.sheet && flow.on.solid > 20 && flow.on.steps >= 1 && flow.on.free > 0.7 && flow.on.free < 1.25 && /* (near the wind's own speed; it is still settling when looked at, and how far it has got depends on the machine: GitHub's read 0.86) */ flow.on.wake < 0.6 && flow.on.smokeFar > 5 && flow.on.bad === 0 && flow.on.resets === 0 && flow.on.view === 'front' && flow.cut.axis === 'top' && flow.cut.label === 'Cut: top' && flow.cut.made === 2 && flow.cut.view === 'top' && flow.moved.pos === 4 && flow.moved.slide === 'Slice 5 of 7' && flow.moved.wind === 'Wind: high' && flow.moved.made === 3 && flow.offAgain.on === false && flow.offAgain.size === 1 && flow.offAgain.sheets === 0 && flow.closed.on === false && flow.closed.viewer === false && flow.closed.want === false, JSON.stringify(flow));
 
+  // a game's own choices, on its card, made before it starts
+  const opt = await pg.evaluate(async () => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    window.__fake.on = false; K.wins.closeAll(); K.sh.head.test.look(0, 0); await wait(300);
+    ['zombieVRRange', 'zombieVRBoth', 'zombieVRGuns', 'zombieVRHold', 'fruitVRBlade', 'skeetVRAim'].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} VRE.store.set(k, undefined); });
+    const shut = async () => { const c = K.wins.get('card'); if (c) c.close(); await wait(300); }; /* (closed as its Not now closes it, so the tiles come back) */
+    const card = async (re) => { await shut(); K.home.icons.find((i) => re.test(i.app.name)).target.on.select(); await wait(500); const w = K.wins.get('card'); return w; };
+    const labels = (w) => w.spec.spots.map((s) => (typeof s.label === 'function' ? s.label() : s.label)).join('|'), fits = (w) => w.spec.spots.every((s) => s.y + s.h <= Math.round(w.spec.h * 1000) - 100 && s.x + s.w <= 1000);
+    const out = {}; let w = await card(/Zombie/);
+    out.zombie = { labels: labels(w), h: w.spec.h, fits: fits(w), open: w.spec.spots.find((s) => s.id === 'open').y };
+    w.spec.spots.find((s) => s.id === 'opt-zombieVRRange').select(); w.spec.spots.find((s) => s.id === 'opt-zombieVRGuns').select(); await wait(100);
+    out.picked = { labels: labels(w), range: VRE.store.get('zombieVRRange', null), guns: VRE.store.get('zombieVRGuns', null), game: !!K.sh.S.game };
+    w = await card(/Zombie/); out.again = labels(w).split('|')[0]; /* (opened again: the card shows what was chosen) */
+    w = await card(/Fruit/); const b = w.spec.spots.find((s) => s.id === 'opt-fruitVRBlade'); const seq = [b.label()]; for (let k = 0; k < 3; k++) { b.select(); seq.push(b.label() + '=' + VRE.store.get('fruitVRBlade', '')); } out.fruit = { seq: seq.join('|'), h: w.spec.h, fits: fits(w) };
+    w = await card(/Skeet/); out.skeet = labels(w);
+    w = await card(/Atlas/); out.plain = { labels: labels(w), h: w.spec.h }; /* (a game that lists no choices: its card is as it was) */
+    VRE.store.set('zombieVRRange', false); VRE.store.set('zombieVRGuns', true); VRE.store.set('fruitVRBlade', 'hand'); await shut(); out.tiles = K.home.shown; return out; });
+  ok('a game\'s own choices are on its card in the home, made before it starts: Zombie Siege\'s four (target range, both hands, hand as a gun, hold to fire) each show what is chosen and change when picked, kept under the name the game reads, without starting the game; Fruit Slicer\'s blade goes round its three; Skeet has its way of aiming; a game with no choices has the card it had; all inside the card', opt.zombie.labels === 'Target range: off|Both hands: off|Hand is a gun: on|Hold to fire: on|Open|Not now' && opt.zombie.fits && opt.zombie.h > 0.56 && opt.picked.labels.indexOf('Target range: on|Both hands: off|Hand is a gun: off|Hold to fire: on') === 0 && opt.picked.range === true && opt.picked.guns === false && opt.picked.game === false && opt.again === 'Target range: on' && opt.fruit.seq === 'Blade: My hand|Blade: Both hands=hands2|Blade: My gaze=head|Blade: My hand=hand' && opt.fruit.fits && opt.skeet.indexOf('Aim: Finger gun|Open') === 0 && opt.plain.labels === 'Open|Not now' && opt.plain.h === 0.56 && opt.tiles === true, JSON.stringify(opt));
+
   // Try-out: what is new, one thing at a time, with an answer to each
   const tryo = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms));

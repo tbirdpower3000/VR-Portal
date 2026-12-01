@@ -368,6 +368,14 @@
    "look": "Is it good practice for the hand gun; are the targets a fair size and time; does the sign switch when wanted and never by accident",
    "since": "2026-12-01",
    "was": "waiting"
+  },
+  {
+   "id": "a-game-s-choices-on-its-card-in-the-home-2-76-0",
+   "thing": "A game's choices on its card in the home (2.76.0)",
+   "how": "Pick a game's tile: its choices are above Open",
+   "look": "Are the choices easy to read and pick; does the game start the way the card says (Zombie Siege on the range, Fruit Slicer with both hands)",
+   "since": "2026-12-01",
+   "was": "waiting"
   }
  ]
 }

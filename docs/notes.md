@@ -1543,3 +1543,9 @@ Grade: 95% (checks only).
 Asked to go through the app and suggest improvements, the first suggestion was not a feature: forty-four things were waiting to be tried on the phone and none had been judged since the tag of 28 Nov. The owner chose it (and the target range). Try-out is a window from Settings (a tile would have meant a fifth of the home's own, which the wall and the wheel lay out as four). The engine's part keeps only the list and the answers; the list is written from STATE.md by `state.cjs` whenever the memory is saved, and `state.cjs answers "<the report's line>"` reads the owner's verdicts back in. So the loop is closed without anyone retyping anything: memory, to the phone, to the report, to memory.
 
 Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 5, clear 5, rules 5, house 10; owner is half: it is one more thing to learn, though it exists to save effort; clear is half until read through the lenses).
+
+## 1 Dec 2026: 2.76.0, a game's choices on its card
+
+The owner asked that the games' play toggles be findable in the home, and chosen before a game starts. The cause of their being out of reach: `VRE.homeStart` starts a game by itself when it is opened from a tile, which is right (nothing to press inside the viewer), but it means the setup page, where the choices are, is never shown. The home and the games are one site and share the phone's storage, so the home's card can write the very keys the games read; no message passing, nothing new in v1. Two games did not keep their main choice at all (Fruit Slicer's blade, Skeet's aim): each now does, read when its page loads. Options are described in apps.json and cleaned by `VRE.readApps` like everything else there (a key must be a plain name; four at most; labels cut to length).
+
+Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear is half until read through the lenses).

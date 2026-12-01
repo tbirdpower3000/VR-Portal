@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.75.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.76.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -508,7 +508,14 @@
   function pageCard(app, url) {
     const old = wins.get('card'); if (old) old.close();
     let host = ''; try { host = new URL(url, location.href).host; } catch (e) {}
-    const w = wins.open({ id: 'card', title: app.name, w: 1.0, h: 0.56,
+    // the game's own choices (apps.json: options), made here before it starts: each is a button that shows what is chosen and changes it when
+    // picked. They are kept under the names the game itself reads, so the game starts the way the card says. (2.76.0)
+    const opts = app.options || [], rowsO = Math.ceil(opts.length / 2), yGo = opts.length ? 262 + rowsO * 108 : 330, again = () => { const c = wins.get('card'); if (c) c.redraw(); };
+    const optNow = (q) => { const v = VRE.store.get(q.key, q.def); return q.choices ? (q.choices.some((c) => c[0] === v) ? v : q.def) : v === true; };
+    const optSpot = (q, i) => ({ id: 'opt-' + q.key, x: 60 + (i % 2) * 460, y: 250 + Math.floor(i / 2) * 108, w: 420, h: 96,
+      label: () => { const v = optNow(q); return q.label + ': ' + (q.choices ? q.choices.find((c) => c[0] === v)[1] : v ? 'on' : 'off'); },
+      select() { const v = optNow(q); VRE.store.set(q.key, q.choices ? q.choices[(q.choices.findIndex((c) => c[0] === v) + 1) % q.choices.length][0] : !v); LOG.options = (LOG.options || 0) + 1; again(); } });
+    const w = wins.open({ id: 'card', title: app.name, w: 1.0, h: (yGo + 230) / 1000, /* (0.56 with no choices; taller by a row for every two) */
       draw(x, W) {
         if (VRE.badge && VRE.style.tile.badge) { x.save(); VRE.badge.draw(x, app, 110, 112, 150, VRE.style.tile.badge); x.restore(); } /* (2.67.0: the game's card wears the same badge as its tile, in the style in use) */
         else { x.fillStyle = app.color; x.beginPath(); x.arc(110, 110, 72, 0, 7); x.fill();
@@ -516,8 +523,9 @@
         wins.text(x, W, [app.about || (app.inside ? 'Runs right here.' : 'Opens as its own page.')], { x: 220, w: W - 250, y: 16, px: 56 });
       },
       spots: [
-        { id: 'open', x: 60, y: 330, w: 420, h: 110, label: 'Open', select() { openPage(app, url); } },
-        { id: 'no', x: 520, y: 330, w: 420, h: 110, label: 'Not now', select(win) { setTimeout(() => { win.close(); tidy(); }, 0); } },
+        ...opts.map(optSpot),
+        { id: 'open', x: 60, y: yGo, w: 420, h: 110, label: 'Open', select() { openPage(app, url); } },
+        { id: 'no', x: 520, y: yGo, w: 420, h: 110, label: 'Not now', select(win) { setTimeout(() => { win.close(); tidy(); }, 0); } },
       ] });
     w.spec.onClose = () => setTimeout(tidy, 0);
     tidy();
