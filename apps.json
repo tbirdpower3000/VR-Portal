@@ -117,7 +117,7 @@
           "key": "zombieVRHold",
           "label": "Hold to fire",
           "default": true
-        }, {"key": "zombieVRForgive", "label": "Forgiving shots", "default": false}
+        }, {"key": "zombieVRForgive", "label": "Forgiving shots", "default": false}, {"key": "zombieVRRest", "label": "Aim from rest", "default": false}
       ]
     },
     {

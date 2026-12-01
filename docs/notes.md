@@ -1616,3 +1616,14 @@ Decisions:
 - The home counts its own time only; Zombie Siege gets its own figure next (games second).
 Not proven by a deliberate break (paused by the owner). Not tried on a phone.
 Grade: 90% (asked 20, safe 20, smooth 15, body 5, owner 10, clear 5, rules 5, house 10; body and clear are half until the figure is read from a phone and seen to follow the arm).
+
+## 1 Dec 2026: 2.81.0, Zombie Siege's sixth card choice; and the game's research run (1.5.0 to 1.7.0)
+
+The owner asked to work down the research bot's list. Done so far, in its ranked order: the steady shot (Zombie
+Siege 1.5.0), the arm's effort (2.80.0, and in the game's rounds, 1.6.0), Forgiving shots (1.6.0, a choice), Aim
+from where my hand rests (1.7.0, a choice; the card's "Aim from rest" is this version). The research's second half of
+the comfort idea (raising the gain when the hand's range is small) was left out: it magnifies tremble, and is better
+judged once the first half has been tried. Each new behaviour that changes how aiming feels is a choice, off to
+begin with; each round's record has what is needed to compare (steady, helped, rest, effort).
+Grade: 100% for this home change (asked 20, safe 20, house 10; the rest does not apply to a card's label).
+

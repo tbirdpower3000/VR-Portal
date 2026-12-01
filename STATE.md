@@ -71,6 +71,8 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Pinch learns my hand (2.79.0) | Settings > Tuning > Pinch learns: on | Do pinches register more surely, with fewer false picks; after a few minutes, copy the report: the Pinch lines show your open hand, firm pinch, near misses and flickers | 2026-12-01 | waiting |  |
 | Zombie Siege 1.5.0: the steady shot | Zombie Siege, hands as guns (on by default); best judged on the Target range | Do pinch shots land where you were aiming; does a quick sweep still shoot where the gun points; copy the rounds: each has steady (hit, and hitNow: what the plain aim would have hit) | 2026-12-01 | waiting |  |
 | Arm effort in the report (2.80.0) | Nothing to switch on: copy the home's report | Does the Arm effort figure go up when you hold your arm higher or further out, and down when you rest it low with the head tipped down | 2026-12-01 | waiting |  |
+| Zombie Siege 1.6.0: Forgiving shots | Zombie Siege start page or its card in the home: Forgiving shots (off unless chosen); compare on the Target range | Does it feel fairer or like cheating; on the range, do Hits go up while Middle stays about the same; each round's record has effort | 2026-12-01 | waiting |  |
+| Zombie Siege 1.7.0: Aim from where my hand rests | Zombie Siege start page, or Aim from rest on its card in the home (off unless chosen) | Can you rest your arm lower or to the side and still aim well; does the aim ever creep; compare Arm effort in the rounds' records with it on and off | 2026-12-01 | waiting |  |
 
 ## Known and open
 

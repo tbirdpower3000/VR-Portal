@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.80.0, v1 engine 1.22.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.81.0, v1 engine 1.22.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -68,11 +68,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.81.0** (1 Dec 2026): Zombie Siege's card can set its new aim-from-rest choice before the game starts.
 - **2.80.0** (1 Dec 2026): the report gives a figure for how hard the arm worked, from how high and how far out the hand was held.
 - **2.79.0** (1 Dec 2026): pinches are measured for each hand and reported; an optional setting lets the pinch learn your hand.
 - **2.78.0** (1 Dec 2026): the 3D viewer gains a parts list, a size strip, dimensions drawn on the model (switchable), and its buttons grouped into menus.
 - **2.77.0** (1 Dec 2026): heating and cooling systems in the 3D viewer: four example systems, shown a layer at a time with the air and water moving.
-- **2.76.0** (1 Dec 2026): a game's own choices are on its card in the home, made before it starts.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 
