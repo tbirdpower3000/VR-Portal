@@ -11,7 +11,7 @@ This turns that into a score that can be checked, so the owner does not have to 
 ## Hard stops (any one of these: do not push, whatever the score)
 
 1. A check is red, or was not run. (Home and v2: the quick set, `node tests/quick.test.cjs`, before the push; the full set runs on GitHub after it and a red result there is fixed or reverted at once: the owner's change of 30 Nov 2026. v1: its test file and each game's driver in gaze and hand modes. Atlas: its test bot.)
-2. A new check was not seen to fail with the fix taken out.
+2. A new check was not seen to fail with the fix taken out. **Paused on 1 Dec 2026 by the owner ("lets stop deliberate breaks for now"): this is not a hard stop until they say otherwise; no file is broken on purpose. Say in the note that the check was not proven by a break.**
 3. An existing part of `v1/` changes what it does or returns.
 4. It copies a specific existing game or product (name, characters, art, levels, look).
 5. It puts the owner's name, email or other private details anywhere public.

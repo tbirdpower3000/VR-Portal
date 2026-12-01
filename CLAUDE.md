@@ -43,6 +43,7 @@ player on their next load. Before pushing:
 3. **Engine first, games second.** Push the engine, wait for its checks and its deploy, then push a game that needs
    the new part. Games refuse to start, with a plain message, if the engine they got is older than they need.
 4. **A check must fail without the fix.** Take the fix out, see the check fail, put it back.
+   **Paused (1 Dec 2026, the owner: "lets stop deliberate breaks for now").** Until the owner says otherwise, do not take a fix out or break a file on purpose to prove a check: write the check, run it, and say plainly that it was not proven by a break. (A proof was cut short by a restart that day and left a game's page broken on disk, uncommitted; it was restored, but the risk is real.)
 5. **Checks that pass here can fail on a faster machine.** Read the result on GitHub after every push, not only the deploy.
 6. **Tag what the owner has confirmed on the phone** (`phone-ok-YYYY-MM-DD`, the same tag in each repo), so there is
    always a named state to go back to: `git revert` back to it, or reset a branch to the tag and push that.
