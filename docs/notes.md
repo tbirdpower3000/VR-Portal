@@ -1757,3 +1757,17 @@ part that moves every look. Only the phone's report can say (compare its Lead th
 Checks: engine 75/75 (one new), hands 19/19 (one new), quick 58/58, full 250/250 (three counts updated for the new
 switch), each game's driver. Not proven by a deliberate break (paused). Not tried on a phone.
 Grade: 90% (asked 20, safe 20, smooth 15, body 10, owner 5, clear 5, rules 5, house 10; owner half for a new switch to learn, clear half until the phone).
+
+## 2 Dec 2026: 2.91.0 (v1 1.27.0), joints at the elbow
+
+The owner: "can we add joints to the elbow for hand tracking you don't have to simulate them just move them". The arm
+model already placed an elbow (two-bone solution); now each of shoulder, elbow and wrist is a joint with a turn
+(local +z along the bone leaving it, +x along the hinge: up x forearm, square to both bones), the hinge axis and the
+bend in degrees, all set each look in fit() from scratch objects (nothing new made per look). The drawing's elbow
+sphere became a drum along the hinge; a wrist joint was added. Nothing simulated, as asked.
+The Lead the search check (2.90.0) was timing-dependent: off ranged 73 to 100% across five runs, on was 100% each
+time; it now asks for on >= 90% and on >= off. So the rig does not always show the lead's gain at this speed; only
+the phone report can say how much it helps.
+Checks: engine 76/76 (one new), quick 58/58 (the arm check now checks the hinge), hands 19/19 (three runs), each
+game's driver. Not proven by a deliberate break (paused). Not tried on a phone.
+Grade: 88% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, rules 5, house 10; smooth and clear half until the phone).

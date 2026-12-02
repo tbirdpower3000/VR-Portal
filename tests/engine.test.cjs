@@ -256,6 +256,12 @@ const server = http.createServer((req, res) => {
       const nextP = new THREE.Vector3(-0.25 + 33 * 0.012, -0.15, -0.45), wayNow = lastP.clone().normalize(), wayNext = nextP.clone().normalize(), foretold = Ah.ahead(0.1), stood = Ah.ahead(0);
       const errAhead = foretold.angleTo(wayNext) * 57.3, errStill = wayNow.angleTo(wayNext) * 57.3, turnedQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.4); Ah.feed(null, 30 * 33 + 10, Object.assign({ q: turnedQ }, view));
       ok('the arm model foretells where the hand is going: swept across at a steady pace, its way a tenth of a second ahead is under a third as far off as where it was last seen; a turn of the head alone does not move it', errAhead < errStill / 3 && Ah.ahead(0).angleTo(stood) < 1e-6, errAhead.toFixed(2) + ' deg vs ' + errStill.toFixed(2) + ' deg');
+      // (1.27.0) the joints: each set from the tracked hand, turned so that +z runs along its bone and +x along the hinge
+      const J = A1.joints, zOf = (q) => new THREE.Vector3(0, 0, 1).applyQuaternion(q), xOf = (q) => new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+      const toElbow = A1.elbow.clone().sub(A1.shoulder).normalize(), toWrist = A1.wrist.clone().sub(A1.elbow).normalize(), toHand = A1.hand.clone().sub(A1.wrist).normalize();
+      const jointsOk = J.shoulder.at.equals(A1.shoulder) && J.elbow.at.equals(A1.elbow) && J.wrist.at.equals(A1.wrist) && zOf(J.shoulder.q).angleTo(toElbow) < 1e-3 && zOf(J.elbow.q).angleTo(toWrist) < 1e-3 && zOf(J.wrist.q).angleTo(toHand) < 1e-3 && xOf(J.elbow.q).angleTo(A1.hinge) < 1e-3 && Math.abs(A1.hinge.dot(toElbow)) < 1e-3 && Math.abs(A1.hinge.dot(toWrist)) < 1e-3 && near(A1.bend, toElbow.angleTo(toWrist) * 57.29578, 0.01);
+      const Jn = VRE.armModel({ side: 'R' }), Jf = VRE.armModel({ side: 'R' }); h = seeHand(new THREE.Vector3(0.12, -0.15, -0.3)); for (let k = 0; k < 6; k++) Jn.feed(h.lm, k * 33, Object.assign({ worlds: h.wl }, view)); h = seeHand(new THREE.Vector3(0.15, -0.2, -0.62)); for (let k = 0; k < 6; k++) Jf.feed(h.lm, k * 33, Object.assign({ worlds: h.wl }, view));
+      ok('the arm\'s joints: shoulder, elbow and wrist sit at the arm\'s own points, each turned so its +z runs along the bone leaving it and +x along the elbow\'s hinge (square to both bones); the bend is the angle between the bones, more for a hand held close than for one at full reach', jointsOk && Jn.bend > Jf.bend + 30 && Jf.bend < 40, [A1.bend.toFixed(1), Jn.bend.toFixed(1), Jf.bend.toFixed(1)].join(' / '));
     }
     return out;
   });

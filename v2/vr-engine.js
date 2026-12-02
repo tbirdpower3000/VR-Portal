@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.90.0', v2: true };
+  const VRE = { version: '2.91.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1658,10 +1658,17 @@
   // (1.26.0) Where the hand is going: the way to it, from the eyes, in the room, s seconds after it was last seen, as
   // it was moving then (so a turn of the head alone does not move it):
   //   arm.ahead(s, out)  a unit Vector3 (out, if given), or null before the hand is seen;  arm.seenAt  when last seen
+  // (1.27.0) The joints, as a rig would have them (the owner: "can we add joints to the elbow ... you don't have to
+  // simulate them, just move them"): each is set from the tracked hand every look, with nothing simulated.
+  //   arm.joints.shoulder / .elbow / .wrist   { at: Vector3, q: Quaternion }: at the joint; its turn sends local +z
+  //                    along the bone leaving it (to the elbow, the wrist, the hand) and local +x along the elbow's
+  //                    hinge, so a model of an upper arm, a forearm or a hand hung on it moves with the arm
+  //   arm.hinge        the elbow's axis (a unit Vector3: the forearm swings about it)
+  //   arm.bend         how far the elbow is bent, in degrees: 0 straight, about 150 fully folded
   VRE.armModel = function (o) {
     o = Object.assign({ side: 'R', upper: 0.32, fore: 0.25, hand: 0.095, palm: 0.08, down: 0.2, out: 0.17, back: 0.08, top: 5, lost: 400 }, o || {});
     const V = () => new THREE.Vector3(), sgn = o.side === 'L' ? -1 : 1, REACH = (o.upper + o.fore) * 1.05 + 0.07, IN = 0.15;
-    const A = { ok: false, hand: V(), wrist: V(), elbow: V(), shoulder: V(), fore: new THREE.Vector3(0, 0, -1), aimFrom: V(), aimWay: new THREE.Vector3(0, 0, -1), dist: 0, stretched: false, doubts: 0, looks: 0, stretches: 0, grade: 0, word: 'poor', marks: { seen: 0, agree: 0, steady: 0, reach: 1, believed: 1, pinch: 1 }, pinched: false };
+    const A = { ok: false, hand: V(), wrist: V(), elbow: V(), shoulder: V(), fore: new THREE.Vector3(0, 0, -1), aimFrom: V(), aimWay: new THREE.Vector3(0, 0, -1), dist: 0, stretched: false, hinge: new THREE.Vector3(1, 0, 0), bend: 0, joints: { shoulder: { at: V(), q: new THREE.Quaternion() }, elbow: { at: V(), q: new THREE.Quaternion() }, wrist: { at: V(), q: new THREE.Quaternion() } }, doubts: 0, looks: 0, stretches: 0, grade: 0, word: 'poor', marks: { seen: 0, agree: 0, steady: 0, reach: 1, believed: 1, pinch: 1 }, pinched: false };
     let gSum = 0, gN = 0, spread = 1, pinchAt = -1e9, wasOk = false, lostAt = 0;
     const T = { pinches: 0, flickers: 0, losses: 0, longestLoss: 0, jumps: 0 };
     A.tally = () => Object.assign({ doubts: A.doubts, stretches: A.stretches }, T);
@@ -1675,6 +1682,7 @@
     const mark = (k, x, dt) => { const M = A.marks; M[k] += (Math.max(0, Math.min(1, x)) - M[k]) * Math.min(1, dt * 2.5); }; /* (about a second's memory) */
     const regrade = () => { const M = A.marks; A.grade = Math.round(100 * (0.2 * M.seen + 0.15 * M.agree + 0.2 * M.steady + 0.1 * M.reach + 0.15 * M.believed + 0.2 * M.pinch)); A.word = A.grade >= 75 ? 'good' : A.grade >= 50 ? 'fair' : 'poor'; gSum += A.grade; gN++; };
     A.average = () => (gN ? Math.round(gSum / gN) : 0);
+    const jt1 = V(), jt2 = V(), jx = V(), jy = V(), jm = new THREE.Matrix4();
     const way = V(), ray = V(), tmp = V(), tmp2 = V(), q0 = new THREE.Quaternion(), yAxis = new THREE.Vector3(0, 1, 0), meas = V(), side = V(), fwd = V();
     let body = null, t = 0, seen = -1e9, doubt = 0, az = null, el = 0, lnD = 0, vAz = 0, vEl = 0;
     const toRay = (p, v, out) => { let dx = (p.x - 0.5) * v.k, dy = (0.5 - p.y) * v.k * v.aspect; if (v.a) { const ox = dx; dx = ox * v.c - dy * v.s; dy = ox * v.s + dy * v.c; } return out.set(dx, dy, -1); }; /* (as the drawn hand places the picture in the view) */
@@ -1701,6 +1709,11 @@
       A.elbow.copy(S).addScaledVector(wd, x).addScaledVector(pole, h);
       A.fore.copy(A.wrist).sub(A.elbow).normalize();
       A.aimFrom.copy(S).lerp(A.wrist, 0.6); A.aimWay.copy(A.hand).sub(A.aimFrom).normalize();
+      // the joints: the hinge is square to both bones; each joint's turn is built from its bone and the hinge
+      const up = jt1.copy(A.elbow).sub(S).normalize(); A.bend = (up.angleTo(A.fore) * 180) / Math.PI;
+      jt2.copy(up).cross(A.fore); if (jt2.lengthSq() < 1e-8) jt2.copy(pole).cross(up); A.hinge.copy(jt2.normalize());
+      const orient = (J, at, along) => { J.at.copy(at); jx.copy(A.hinge); jx.addScaledVector(along, -jx.dot(along)).normalize(); jy.copy(along).cross(jx); jm.makeBasis(jx, jy, along); J.q.setFromRotationMatrix(jm); };
+      orient(A.joints.shoulder, S, up); orient(A.joints.elbow, A.elbow, A.fore); orient(A.joints.wrist, A.wrist, jt1.copy(A.hand).sub(A.wrist).normalize());
       A.dist = A.hand.length();
     };
     A.feed = (lm, now, v) => {
@@ -5850,6 +5863,9 @@
   // the shoulder. See-through, tinted as the drawn hand is (the left a little green, the right a little blue), and
   // only while the hand is drawn. It shows the arm's own grade: good, as above; fair, fainter; poor, fainter still and
   // the sphere round the hand amber, so a doubtful arm is seen to be doubtful. Every piece is made once and moved: nothing new is made for a picture.
+  // (2.91.0) The elbow is a hinge, as the owner asked ("add joints to the elbow ... just move them"): a short drum
+  // across the arm, along the elbow's axis, turned with the arm's joints (arm.joints, v1 1.27.0); the wrist a small
+  // joint of its own. Moved each picture from the tracked hand, nothing simulated.
   //   const ad = VRE.armDraw({ scene })   each picture: ad.update([armL, armR], camera)   ad.hide()   ad.shown
   VRE.armDraw = function (o) {
     const g = new THREE.Group(); g.visible = false; o.scene.add(g);
@@ -5858,17 +5874,18 @@
       const mat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.28, depthWrite: false }), edge = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, wireframe: true });
       const cyl = () => { const geo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); geo.rotateX(Math.PI / 2); const m = new THREE.Mesh(geo, mat); m.renderOrder = 28; g.add(m); return m; };
       const ball = (r, wire) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), wire ? edge : mat); m.renderOrder = 28; g.add(m); return m; };
-      return { mat, edge, tint: c, upper: cyl(), fore: cyl(), hand: ball(0.065, true), elbow: ball(0.04), shoulder: ball(0.045) };
+      const hinge = (() => { const geo = new THREE.CylinderGeometry(0.03, 0.03, 0.1, 14, 1, false); geo.rotateZ(Math.PI / 2); const m = new THREE.Mesh(geo, edge); m.renderOrder = 28; g.add(m); return m; })(); /* (a drum along local x: the hinge's axis) */
+      return { mat, edge, tint: c, upper: cyl(), fore: cyl(), hand: ball(0.065, true), elbow: hinge, wrist: ball(0.028), shoulder: ball(0.045) };
     });
     const q = new THREE.Quaternion(), AHEAD = new THREE.Vector3(0, 0, 1), d = new THREE.Vector3();
     const bone = (m, a, b, r) => { d.copy(b).sub(a); const len = d.length(); m.position.copy(a).add(b).multiplyScalar(0.5); if (len > 1e-6) { q.setFromUnitVectors(AHEAD, d.multiplyScalar(1 / len)); m.quaternion.copy(q); } m.scale.set(r, r, Math.max(1e-4, len)); };
-    const D = { shown: 0 };
+    const D = { shown: 0, sides }; /* (sides: each arm's pieces, for the checks) */
     D.update = (arms, camera) => {
       D.shown = 0; if (camera) g.position.copy(camera.position);
       for (let i = 0; i < 2; i++) { const A = arms && arms[i], S = sides[i], on = !!(A && A.ok);
-        ['upper', 'fore', 'hand', 'elbow', 'shoulder'].forEach((k) => { S[k].visible = on; }); if (!on) continue; D.shown++;
+        ['upper', 'fore', 'hand', 'elbow', 'wrist', 'shoulder'].forEach((k) => { S[k].visible = on; }); if (!on) continue; D.shown++;
         const f = A.word === 'poor' ? 0.45 : A.word === 'fair' ? 0.7 : 1; S.mat.opacity = 0.28 * f; S.edge.opacity = 0.55 * Math.max(f, 0.7); S.edge.color.setHex(A.word === 'poor' ? 0xffb347 : S.tint);
-        bone(S.upper, A.shoulder, A.elbow, 0.045); bone(S.fore, A.elbow, A.wrist, 0.035); S.hand.position.copy(A.hand); S.elbow.position.copy(A.elbow); S.shoulder.position.copy(A.shoulder); }
+        bone(S.upper, A.shoulder, A.elbow, 0.045); bone(S.fore, A.elbow, A.wrist, 0.035); S.hand.position.copy(A.hand); S.elbow.position.copy(A.elbow); if (A.joints) S.elbow.quaternion.copy(A.joints.elbow.q); S.wrist.position.copy(A.wrist); S.shoulder.position.copy(A.shoulder); }
       g.visible = D.shown > 0; return D.shown;
     };
     D.hide = () => { g.visible = false; D.shown = 0; };
