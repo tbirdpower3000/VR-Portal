@@ -22,6 +22,7 @@ what each found. Calling the right one unasked is the job; asking "shall I use t
 | The camera: opening, lending, sharing, stopping; a game asking for it again; black or frozen picture; hand lost after a switch | **camera-handoff-bot** | Before any change that touches a camera, and before adding a game to the home screen |
 | What to build next; is it worth it; planning a feature from an idea; what is waiting to be tried; a report back from the phone | **product-engineer-bot** | Before a new feature is started, and every time a report comes back |
 | How something looks: tiles, icons, styles, colours, a game's art; "make it look better / more polished / more depth" | **art-director**, with **art-sheet** before and after | Before any change to the look, and to show the owner the result in one picture |
+| New or better characters, models, props, textures, skies or sounds in a game; a stand-in model; where free assets come from | **asset-pipeline** (block out, then dress from a library), with **art-director** and **efficiency-bot** | Before adding any model or asset to a game |
 | A manual, wiring diagram, parts list or spec sheet for a furnace, air conditioner, water heater, thermostat or household appliance; a model number or a rating plate | **manual-finder** | Whenever one is asked for, and when filling in a site's equipment list |
 | Running or screenshotting a game | **run-skeet-game**, **run-vr-fruitslicer** | Every game change, before pushing |
 | Where things stand; what is waiting; a fix that failed again | **project-state** | First thing every session; each time something ships behind a button; each failed fix (three strikes) |
@@ -60,7 +61,7 @@ QC bot once did not), say so, do the job the plain way, and offer to create it. 
 When a bot is added, renamed or retired, update the table. Bots that live in this repo (`.claude/skills/`):
 game-design-bot, qc-bot, efficiency-bot, camera-handoff-bot, product-engineer-bot, grader, dispatcher, project-state, soak-tester,
 phone-report, ship-gate, feel-tuner (these five each have a working tool beside their page; made on 30 Nov 2026 after reading how
-another pack of skills keeps its state, counts its failed fixes, repeats its runs and guards what it ships). Also art-director and art-sheet (30 Nov 2026, for the look; art-sheet has a working tool). Bots on the user's account: builder-dev-bot,
+another pack of skills keeps its state, counts its failed fixes, repeats its runs and guards what it ships). Also art-director and art-sheet (30 Nov 2026, for the look; art-sheet has a working tool), and asset-pipeline (2 Dec 2026: blocky stand-ins, then models from free libraries; three working tools). Bots on the user's account: builder-dev-bot,
 fractal-symmetry-design-bot, hand-control-research-bot, planetary-maps-bot.
 
 ## Rules

@@ -114,6 +114,9 @@ What sells quality here is not polygons. In order of what it buys for what it co
    depth as the home.
 7. **Calm comfort:** no motion of the view the head did not make, no flicker, no bright full-screen flashes.
 
+Models, props, textures, skies and sounds from free libraries, and blocky stand-ins before them: the
+**asset-pipeline** skill.
+
 Keep the frame rate first: every one of these is cheap (vertex colours, one material, instancing, sprites for
 particles, fog built into three.js). Ask the efficiency bot before anything that adds a pass, a real-time shadow map
 or a texture over 1024 pixels.

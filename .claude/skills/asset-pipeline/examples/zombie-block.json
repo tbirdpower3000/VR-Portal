@@ -1,0 +1,14 @@
+{
+  "name": "zombie-block",
+  "height": 1.78,
+  "note": "Zombie Siege's block zombie (1.8.0) as data: the stand-in its game was built around.",
+  "parts": [
+    { "name": "body", "size": [0.74, 0.8, 0.4], "at": [0, 1.26, 0], "colour": "#7a6c58" },
+    { "name": "chest", "size": [0.4, 0.22, 0.42], "at": [0.08, -0.06, 0], "colour": "#7b2e2e", "parent": "body" },
+    { "name": "head", "size": [0.5, 0.56, 0.48], "at": [0, 0.69, 0], "colour": "#98b882", "turn": [0, 0, 7], "parent": "body" },
+    { "name": "armL", "size": [0.18, 0.82, 0.18], "at": [-0.47, 0.34, 0], "colour": "#98b882", "hang": true, "turn": [-69, 0, 0], "parent": "body" },
+    { "name": "armR", "size": [0.18, 0.82, 0.18], "at": [0.47, 0.34, 0], "colour": "#98b882", "hang": true, "turn": [-69, 0, 0], "parent": "body" },
+    { "name": "legL", "size": [0.28, 0.86, 0.28], "at": [-0.2, -0.4, 0], "colour": "#4a5a72", "hang": true, "parent": "body" },
+    { "name": "legR", "size": [0.28, 0.86, 0.28], "at": [0.2, -0.4, 0], "colour": "#4a5a72", "hang": true, "parent": "body" }
+  ]
+}

@@ -1807,3 +1807,16 @@ Red on GitHub in the quick set: the boat "rocked 0.0009". The check compared the
 apart; its tilt is a slow swing, and two moments either side of a swing's top tilt alike. It now samples the tilt
 every 0.1 s through the window and uses the range; what it expects is unchanged. Soaked: 3 of 3. Taken off Known and open.
 Grade: 100% (safe 20, house 10; a check only).
+
+## 2 Dec 2026: the asset-pipeline skill
+
+The owner: "turn this work flow into a skill: having Claude generate blocky character models then using an asset
+library to make better characters; I also want to expand this to assets". `.claude/skills/asset-pipeline/`: the
+method from Zombie Siege 1.9.0 (block out, build the game round the blocks, find a CC0 pack, fetch past blocked hosts,
+fit: size, colour encoding, Lambert, mixers, a trunk hit box, pools; check, measure, credit), widened to props,
+environment kits, textures, skies, sounds and fonts; `libraries.md` (sources, licences, hosts, the Drive connector
+route). Three tools: `blockout.cjs` (a list of boxes to a .glb: named nodes, light from above baked in; the block
+zombie as `examples/zombie-block.json`, loaded and drawn by three.js r128 beside a Quaternius zombie at the same
+height), `inspect.cjs` (size, triangles, bones, animations), `pack.cjs` (.gltf to .glb). Dispatcher and art-director
+point to it. Nothing the player sees changed.
+Grade: 100% (asked 20, safe 20, owner 10, house 10; the rest does not apply to a skill).
