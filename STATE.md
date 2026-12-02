@@ -83,6 +83,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Sailing 0.2.0: creatures | Sailing, sail a while (dolphins come when under way; jellyfish when still) | Are they easy to spot; is anything startling; does the first-sighting note help | 2026-12-01 | waiting |  |
 | Zombie Siege 1.8.0: the new look | Open Zombie Siege | Blocky zombies with shadows, falling over when stopped; the lifelike sea, sand and clouds: how it looks in the lenses; still smooth (the sea is new work for the phone) | 2026-12-01 | waiting |  |
 | HVAC calculator tile (2.88.0) | Tools > HVAC calculator > Open (a flat page: take the phone out of the viewer) | are the buttons and answers easy to use on a job; is leaving the viewer a problem | 2026-12-02 | waiting |  |
+| Zombie Siege 1.9.0: animated zombies | Zombie Siege start page (Block zombies brings the old ones back) | do the four zombies read well and walk smoothly; any stutter with many on the beach; do hits land where you aim at the body | 2026-12-02 | waiting |  |
 
 ## Known and open
 
@@ -169,4 +170,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-01: Sailing 0.2.0: six pen-drawn creatures (dolphins, whale, flying fish, turtle, jellyfish, sea serpent), sightings counted
 - 2026-12-01: Zombie Siege VR 1.8.0 pushed: blocky zombies (shaded, shadows, falls) in a lifelike beach (sea shader, fine sand, noise clouds), chosen by the owner
 - 2026-12-02: 2.88.0: HVAC work moved to its own repo, tbirdpower3000/hvac-tools (calculator, 3D preview, Python tools, skills); a tile here opens its calculator page.
+- 2026-12-02: 2 Dec: Zombie Siege 1.9.0, Quaternius zombies (CC0) via the Google Drive connector (Drive refuses this machine's anonymous downloads); hit box from each figure's trunk in mid-stride; a new VR projects environment allows the asset hosts
 

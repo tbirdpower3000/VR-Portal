@@ -2,6 +2,22 @@
  "made": "2026-12-02",
  "list": [
   {
+   "id": "lead-the-search-2-90-0",
+   "thing": "Lead the search (2.90.0)",
+   "how": "Settings > Lead the search",
+   "look": "is the hand lost less on a quick move or a turn of the head; does the ring feel the same; paste the report",
+   "since": "2026-12-02",
+   "was": "waiting"
+  },
+  {
+   "id": "arm-as-a-body-grading-itself-2-89-0-joints-at-the-elbow-2-91",
+   "thing": "Arm as a body, grading itself (2.89.0), joints at the elbow (2.91.0)",
+   "how": "Settings > Show my hand; the report's Arm model line",
+   "look": "do the cylinders follow the arm; does the elbow hinge bend where your elbow does; does the sphere sit on the hand; does the grade go poor (amber) when tracking is bad; paste the report",
+   "since": "2026-12-02",
+   "was": "waiting"
+  },
+  {
    "id": "glass-look-and-the-other-styles",
    "thing": "Glass look and the other styles",
    "how": "Settings > Style",
@@ -498,10 +514,26 @@
    "was": "waiting"
   },
   {
+   "id": "zombie-siege-1-8-0-the-new-look",
+   "thing": "Zombie Siege 1.8.0: the new look",
+   "how": "Open Zombie Siege",
+   "look": "Blocky zombies with shadows, falling over when stopped; the lifelike sea, sand and clouds: how it looks in the lenses; still smooth (the sea is new work for the phone)",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
    "id": "hvac-calculator-tile-2-88-0",
    "thing": "HVAC calculator tile (2.88.0)",
    "how": "Tools > HVAC calculator > Open (a flat page: take the phone out of the viewer)",
    "look": "are the buttons and answers easy to use on a job; is leaving the viewer a problem",
+   "since": "2026-12-02",
+   "was": "waiting"
+  },
+  {
+   "id": "zombie-siege-1-9-0-animated-zombies",
+   "thing": "Zombie Siege 1.9.0: animated zombies",
+   "how": "Zombie Siege start page (Block zombies brings the old ones back)",
+   "look": "do the four zombies read well and walk smoothly; any stutter with many on the beach; do hits land where you aim at the body",
    "since": "2026-12-02",
    "was": "waiting"
   }
