@@ -152,6 +152,15 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     ok('put away, the windows stay where they are and the tiles step aside for them as before', sc.down.on === false && sc.down.wins === 2 && sc.down.tiles === false && sc.end.tiles === true && sc.end.wins === 0, JSON.stringify([sc.down, sc.end]));
   }
 
+  // the arm as a body (2.88.0): with the drawn hand on and a hand in view, the arm model is fed and the arm is drawn
+  const arm = await pg.evaluate(async () => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    window.__fake.on = true; window.__fake.pinch = false; K.wins.closeAll(); K.sh.head.test.look(0, 38); await wait(900);
+    const A = K.ARMS, m = A.m ? A.m.find((x) => x.ok) : null;
+    const out = { made: !!(A.d && A.m), shown: A.d ? A.d.shown : -1, ok: !!m };
+    if (m) Object.assign(out, { grade: m.grade, word: m.word, marks: Object.keys(m.marks).length, tally: m.tally(), looks: m.looks, dist: +m.dist.toFixed(2), upper: +m.elbow.distanceTo(m.shoulder).toFixed(2), fore: +m.wrist.distanceTo(m.elbow).toFixed(2), below: m.shoulder.y < 0 });
+    window.__fake.on = false; await wait(700); out.gone = A.d ? A.d.shown : -1; K.sh.head.test.look(0, 0); await wait(200); return out; });
+  ok('the arm as a body: with the drawn hand on and a hand in view, the arm model follows it (the hand at an arm\'s reach, the upper arm and forearm their own lengths, the shoulder below the eyes) and the arm is drawn as see-through cylinders with a sphere round the hand; it grades itself (pinches, losses, steadiness and the rest, six marks); with the hand gone it is not drawn', arm.made && arm.shown >= 1 && arm.ok && arm.looks >= 3 && arm.dist > 0.15 && arm.dist < 0.75 && Math.abs(arm.upper - 0.32) < 0.02 && Math.abs(arm.fore - 0.25) < 0.02 && arm.below && arm.grade > 0 && arm.marks === 6 && ['good', 'fair', 'poor'].includes(arm.word) && arm.tally.losses >= 0 && arm.tally.pinches >= 0 && arm.gone === 0, /* (an earlier check takes the stand-in hand away and back: a loss may be counted) */ JSON.stringify(arm));
   // the drawn hand: your own hand as the finder sees it, over the tiles
   const hm = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), M = () => K.HANDM.m;

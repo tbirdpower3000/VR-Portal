@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.88.0', v2: true };
+  const VRE = { version: '2.89.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1611,6 +1611,130 @@
     E.line = () => { const g = E.get(); return 'Arm effort: ' + g.score + ' of 100 with a hand in view (' + g.handSecs + ' s of ' + g.secs + '); held high (within 22 degrees of eye level) ' + g.highPct + '% of that; travel ' + g.travel + ' picture-heights a minute'; };
     E.reset = () => { last = 0; px = null; secs = handSecs = sum = high = travel = looks = 0; };
     return E;
+  };
+
+  // ---------- the arm, as a body (1.25.0) ----------
+  // (The owner's drawing: a sphere round the hand, a cylinder or two for the arm, spheres at the joints, "so that the
+  // tracking and game has a better transform between them".) The camera sees a hand as a patch of a flat picture: where
+  // it is across and down is sure, how far off it is is not, and now and then a sighting is plain wrong. A body knows
+  // more: the hand is on an arm of fixed length, hung from a shoulder that stays put below and to the side of the eyes.
+  // This holds each hand to that body:
+  //   how far      from the hand's size. The finder gives the hand's shape in metres as well as its place in the
+  //                picture, but its sense of the hand's size is poor (more than 10 cm out at arm's length, in a 2023
+  //                study, against 1 to 2 cm with the true size). So the shape is taken from it and the size set to a
+  //                hand's (9.5 cm wrist to middle knuckle): the span across the view, over how wide it looks, is the
+  //                distance, tilted or not. Without the finder's metres, a palm of 8 cm is assumed
+  //   the shoulder below and to the side of the eyes, turned with the body: the body follows the head's turn slowly
+  //   the reach    the hand is never put beyond the arm's length (and 5 percent) from the shoulder, nor inside the chest
+  //   a doubt      a sighting that would need the hand to move faster than a hand can (5 m/s) is not used; seen twice
+  //                running it is believed (the hand really moved, or was found again)
+  //   steadiness   distance, the noisiest part, is smoothed harder than direction
+  //   the elbow    from shoulder and wrist with the arm's two lengths, hanging down and a little out, as elbows do
+  // and gives the game a steadier transform: the hand's place, the wrist, the elbow, the shoulder, the forearm's way,
+  // and a ray to aim along, from a point 0.6 of the way from shoulder to wrist, through the hand: steadier than the
+  // hand's own angle, and unlike a ray from the shoulder alone, it still feels held by the hand.
+  // All places are in metres from the eyes, in the room's own axes (y up, -z ahead at the start).
+  //   const arm = VRE.armModel({ side: 'R' })     'L' for the left; { upper: 0.32, fore: 0.25, hand: 0.095 } to fit (a
+  //                    grown-up of 1.70 m; the body's usual proportions)
+  //   arm.feed(lm | null, now, { across, aspect, turn, zoom, q, worlds })   each look: lm, the hand's 21 points across and
+  //                    down the camera's picture (0..1); across, the picture's width in degrees; aspect, height / width;
+  //                    turn, zoom, as the passthrough gives them; q, the head's turn (a THREE.Quaternion); worlds, the
+  //                    hand's 21 points in metres when the finder gives them
+  //   arm.ok, arm.hand, arm.wrist, arm.elbow, arm.shoulder (Vector3s), arm.fore (the forearm's way, a unit Vector3),
+  //   arm.aimFrom, arm.aimWay (the ray to aim along), arm.dist (eyes to hand), arm.stretched (held to the reach),
+  //   arm.doubts, arm.looks, arm.stretches (counts, for a report), arm.reset()
+  // It grades itself (the owner: "can we have the arm tracking grade itself", then "grade pinches, loss of tracking,
+  // instability"), from six marks, each 0..1 and averaged over about a second, so a game can trust it more or less,
+  // and a report can say how it went:
+  //   seen      how often a look finds the hand (loss of tracking)    agree   do the hand's spans give the same distance
+  //   steady    instability: how little the distance, and the way to the hand, jump from one look to the next beyond
+  //             where the hand's own movement was taking them          reach   how seldom the hand is held to the reach
+  //   believed  how seldom a sighting is too fast to be a hand
+  //   pinch     how clearly thumb and finger are together or apart: a gap in the band between (a third to a half of
+  //             the hand's own length) is unclear; a pinch that opens or closes again within a fifth of a second flickers
+  //   arm.grade (0..100, now), arm.word ('good' 75 or more, 'fair' 50 or more, else 'poor'), arm.marks { the six },
+  //   arm.pinched (thumb and finger together, as the arm reads it), arm.average() (the grade over every look so far),
+  //   arm.tally() { pinches, flickers, losses, longestLoss (ms), jumps (looks marked unsteady), doubts, stretches }
+  VRE.armModel = function (o) {
+    o = Object.assign({ side: 'R', upper: 0.32, fore: 0.25, hand: 0.095, palm: 0.08, down: 0.2, out: 0.17, back: 0.08, top: 5, lost: 400 }, o || {});
+    const V = () => new THREE.Vector3(), sgn = o.side === 'L' ? -1 : 1, REACH = (o.upper + o.fore) * 1.05 + 0.07, IN = 0.15;
+    const A = { ok: false, hand: V(), wrist: V(), elbow: V(), shoulder: V(), fore: new THREE.Vector3(0, 0, -1), aimFrom: V(), aimWay: new THREE.Vector3(0, 0, -1), dist: 0, stretched: false, doubts: 0, looks: 0, stretches: 0, grade: 0, word: 'poor', marks: { seen: 0, agree: 0, steady: 0, reach: 1, believed: 1, pinch: 1 }, pinched: false };
+    let gSum = 0, gN = 0, spread = 1, pinchAt = -1e9, wasOk = false, lostAt = 0;
+    const T = { pinches: 0, flickers: 0, losses: 0, longestLoss: 0, jumps: 0 };
+    A.tally = () => Object.assign({ doubts: A.doubts, stretches: A.stretches }, T);
+    const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+    const readPinch = (lm, worlds, now, dt) => { // thumb tip to finger tip, over the wrist to the middle knuckle
+      const P = worlds && worlds.length >= 21 ? worlds : lm, len = gap(P[0], P[9]); if (len < 1e-5) return;
+      const r = gap(P[4], P[8]) / len, CLOSE = 0.33, OPEN = 0.5, now2 = r < CLOSE ? true : r > OPEN ? false : A.pinched;
+      mark('pinch', r < CLOSE || r > OPEN ? 1 : 0, dt); /* (in the band between, unclear) */
+      if (now2 !== A.pinched) { if (now - pinchAt < 200) { T.flickers++; A.marks.pinch *= 0.5; } pinchAt = now; if (now2) T.pinches++; A.pinched = now2; }
+    };
+    const mark = (k, x, dt) => { const M = A.marks; M[k] += (Math.max(0, Math.min(1, x)) - M[k]) * Math.min(1, dt * 2.5); }; /* (about a second's memory) */
+    const regrade = () => { const M = A.marks; A.grade = Math.round(100 * (0.2 * M.seen + 0.15 * M.agree + 0.2 * M.steady + 0.1 * M.reach + 0.15 * M.believed + 0.2 * M.pinch)); A.word = A.grade >= 75 ? 'good' : A.grade >= 50 ? 'fair' : 'poor'; gSum += A.grade; gN++; };
+    A.average = () => (gN ? Math.round(gSum / gN) : 0);
+    const way = V(), ray = V(), tmp = V(), tmp2 = V(), q0 = new THREE.Quaternion(), yAxis = new THREE.Vector3(0, 1, 0), meas = V(), side = V(), fwd = V();
+    let body = null, t = 0, seen = -1e9, doubt = 0, az = null, el = 0, lnD = 0, vAz = 0, vEl = 0;
+    const toRay = (p, v, out) => { let dx = (p.x - 0.5) * v.k, dy = (0.5 - p.y) * v.k * v.aspect; if (v.a) { const ox = dx; dx = ox * v.c - dy * v.s; dy = ox * v.s + dy * v.c; } return out.set(dx, dy, -1); }; /* (as the drawn hand places the picture in the view) */
+    const ang = (a, b, v) => toRay(a, v, tmp).normalize().angleTo(toRay(b, v, tmp2).normalize());
+    // how far off the hand is: its span across the view, over how wide it looks (pairs that are not too foreshortened)
+    const distance = (lm, v, worlds) => {
+      const pairs = [[5, 17], [0, 9], [0, 5], [0, 17]], ds = [];
+      pairs.forEach((pr) => { const th = ang(lm[pr[0]], lm[pr[1]], v); if (th < 1e-4) return; let span;
+        if (worlds && worlds.length >= 21) { const a = worlds[pr[0]], b = worlds[pr[1]], w0 = worlds[0], w9 = worlds[9], own = Math.hypot(w0.x - w9.x, w0.y - w9.y, (w0.z || 0) - (w9.z || 0)); if (own < 1e-4) return; span = (Math.hypot(a.x - b.x, a.y - b.y) * o.hand) / own; if (span < 0.02) return; } /* (its span across the view, the depth part left out, at a true hand's size) */
+        else span = { '5,17': o.palm, '0,9': o.palm * 1.2, '0,5': o.palm * 1.15, '0,17': o.palm * 1.0 }[pr.join()];
+        ds.push(span / th); });
+      if (!ds.length) return 0;
+      ds.sort((x, y) => x - y); spread = worlds && ds.length > 1 ? (ds[ds.length - 1] - ds[0]) / ds[Math.floor(ds.length / 2)] : 1; /* (with guessed spans, how well they agree says nothing: half marks) */
+      return worlds ? ds[Math.floor(ds.length / 2)] : ds[0]; /* (with true spans, the middle one; with guessed ones, the nearest, which the least tilted pair gives) */
+    };
+    const fit = () => { // the reach, and the elbow
+      const S = A.shoulder; tmp.copy(A.hand).sub(S); let L = tmp.length(); A.stretched = false;
+      if (L > REACH) { tmp.multiplyScalar(REACH / L); L = REACH; A.stretched = true; A.stretches++; } else if (L < IN) { tmp.multiplyScalar(IN / Math.max(L, 1e-4)); L = IN; }
+      A.hand.copy(S).add(tmp);
+      const dir = tmp.clone().normalize(); A.wrist.copy(A.hand).addScaledVector(dir, -0.07);
+      const W = A.wrist.clone().sub(S), c = Math.max(Math.abs(o.upper - o.fore) + 0.01, Math.min(o.upper + o.fore - 0.005, W.length())), wd = W.normalize();
+      const x = (o.upper * o.upper - o.fore * o.fore + c * c) / (2 * c), h = Math.sqrt(Math.max(0, o.upper * o.upper - x * x));
+      const pole = side.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, -1, 0)).addScaledVector(fwd, -0.3); pole.addScaledVector(wd, -pole.dot(wd)).normalize(); /* (down, a little out and back) */
+      A.elbow.copy(S).addScaledVector(wd, x).addScaledVector(pole, h);
+      A.fore.copy(A.wrist).sub(A.elbow).normalize();
+      A.aimFrom.copy(S).lerp(A.wrist, 0.6); A.aimWay.copy(A.hand).sub(A.aimFrom).normalize();
+      A.dist = A.hand.length();
+    };
+    A.feed = (lm, now, v) => {
+      v = v || {}; const dt = t ? Math.min(0.25, Math.max(0.001, (now - t) / 1000)) : 0.033; t = now;
+      // the body turns after the head, slowly; the shoulder is held to it
+      const q = v.q || q0; way.set(0, 0, -1).applyQuaternion(q); const hy = Math.atan2(way.x, -way.z);
+      if (body === null) body = hy; else { let d = hy - body; d = Math.atan2(Math.sin(d), Math.cos(d)); body += d * Math.min(1, dt * 0.8); }
+      fwd.set(Math.sin(body), 0, -Math.cos(body)); side.set(Math.cos(body), 0, Math.sin(body)).multiplyScalar(sgn);
+      A.shoulder.set(0, -o.down, 0).addScaledVector(side, o.out).addScaledVector(fwd, -o.back);
+      if (!lm || lm.length < 21) { mark('seen', 0, dt); regrade(); if (now - seen > o.lost) { if (A.ok) { T.losses++; lostAt = seen; } A.ok = false; } return A; }
+      const k = 2 * Math.tan((((v.across) || 68) * Math.PI) / 360) * (v.zoom > 0 ? v.zoom : 1), an = ((v.turn) || 0) * Math.PI / 180, view = { k, aspect: v.aspect || 0.75, a: an, c: Math.cos(an), s: Math.sin(an) };
+      const d = distance(lm, view, v.worlds); if (!(d > 0.05 && d < 3)) { mark('seen', 0, dt); regrade(); return A; }
+      mark('seen', 1, dt); readPinch(lm, v.worlds, now, dt); if (!A.ok && lostAt) { T.longestLoss = Math.max(T.longestLoss, Math.round(now - lostAt)); lostAt = 0; } mark('agree', v.worlds ? 1 - spread / 0.5 : 0.5, dt);
+      // the palm's middle, as a direction from the eyes in the room
+      const mid = { x: (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5, y: (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5 };
+      toRay(mid, view, ray).normalize().applyQuaternion(q);
+      const mAz = Math.atan2(ray.x, -ray.z), mEl = Math.asin(Math.max(-1, Math.min(1, ray.y))), mLn = Math.log(d);
+      meas.copy(ray).multiplyScalar(d);
+      const fresh = now - seen > o.lost || az === null; A.looks++;
+      if (!fresh) { // too fast to be a hand? then a doubt, until seen twice
+        const was = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(Math.exp(lnD));
+        const span = Math.max(0.001, (now - seen) / 1000);
+        if (meas.distanceTo(was) / span > o.top && doubt < 1) { doubt++; A.doubts++; mark('believed', 0, dt); regrade(); return A; }
+      }
+      doubt = 0; mark('believed', 1, dt);
+      if (!fresh) { const sp = Math.max(0.001, (now - seen) / 1000); let pa = mAz - (az + vAz * sp); pa = Math.atan2(Math.sin(pa), Math.cos(pa)); const off = Math.hypot(pa, mEl - (el + vEl * sp)), s = 1 - Math.max(Math.abs(mLn - lnD) / 0.15, off / 0.05); mark('steady', s, dt); if (s < 0.3) T.jumps++; } /* (beyond where its movement was taking it: 15 percent in distance, or 3 degrees, is no marks) */
+      if (fresh) { az = mAz; el = mEl; lnD = mLn; vAz = vEl = 0; }
+      else { const span = Math.max(0.001, (now - seen) / 1000); let dAz = mAz - az; dAz = Math.atan2(Math.sin(dAz), Math.cos(dAz));
+        const fast = Math.min(1, Math.hypot(dAz, mEl - el) / span / 1.5), kd = 0.55 + 0.4 * fast, kl = 0.18 + 0.25 * fast; /* (direction followed closely, more so when moving; distance smoothed harder) */
+        const az0 = az, el0 = el; az += dAz * kd; el += (mEl - el) * kd; lnD += (mLn - lnD) * kl; vAz += ((az - az0) / span - vAz) * 0.4; vEl += ((el - el0) / span - vEl) * 0.4; }
+      seen = now; A.ok = true;
+      A.hand.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(Math.exp(lnD));
+      fit(); mark('reach', A.stretched ? 0 : 1, dt); regrade();
+      return A;
+    };
+    A.reset = () => { body = null; az = null; seen = -1e9; doubt = 0; A.ok = false; };
+    return A;
   };
 
   // ---------- sound ----------
@@ -5710,6 +5834,36 @@
         col[n * 3] = LUT[v * 3] / 255; col[n * 3 + 1] = LUT[v * 3 + 1] / 255; col[n * 3 + 2] = LUT[v * 3 + 2] / 255; }
       S.points.geometry.attributes.position.needsUpdate = true; S.points.geometry.attributes.color.needsUpdate = true; };
     return S;
+  };
+  // ---------- the arm, drawn: the owner's sketch of it (2.89.0) ----------
+  // The arm model (VRE.armModel, a part of v1) holds each hand to a body; this draws that body as the owner drew it:
+  // a sphere round the hand, a cylinder for the forearm and one for the upper arm, a small sphere at the elbow and at
+  // the shoulder. See-through, tinted as the drawn hand is (the left a little green, the right a little blue), and
+  // only while the hand is drawn. It shows the arm's own grade: good, as above; fair, fainter; poor, fainter still and
+  // the sphere round the hand amber, so a doubtful arm is seen to be doubtful. Every piece is made once and moved: nothing new is made for a picture.
+  //   const ad = VRE.armDraw({ scene })   each picture: ad.update([armL, armR], camera)   ad.hide()   ad.shown
+  VRE.armDraw = function (o) {
+    const g = new THREE.Group(); g.visible = false; o.scene.add(g);
+    const tint = [0xa9e8b0, 0x9fd0ff];
+    const sides = tint.map((c) => {
+      const mat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.28, depthWrite: false }), edge = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false, wireframe: true });
+      const cyl = () => { const geo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); geo.rotateX(Math.PI / 2); const m = new THREE.Mesh(geo, mat); m.renderOrder = 28; g.add(m); return m; };
+      const ball = (r, wire) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), wire ? edge : mat); m.renderOrder = 28; g.add(m); return m; };
+      return { mat, edge, tint: c, upper: cyl(), fore: cyl(), hand: ball(0.065, true), elbow: ball(0.04), shoulder: ball(0.045) };
+    });
+    const q = new THREE.Quaternion(), AHEAD = new THREE.Vector3(0, 0, 1), d = new THREE.Vector3();
+    const bone = (m, a, b, r) => { d.copy(b).sub(a); const len = d.length(); m.position.copy(a).add(b).multiplyScalar(0.5); if (len > 1e-6) { q.setFromUnitVectors(AHEAD, d.multiplyScalar(1 / len)); m.quaternion.copy(q); } m.scale.set(r, r, Math.max(1e-4, len)); };
+    const D = { shown: 0 };
+    D.update = (arms, camera) => {
+      D.shown = 0; if (camera) g.position.copy(camera.position);
+      for (let i = 0; i < 2; i++) { const A = arms && arms[i], S = sides[i], on = !!(A && A.ok);
+        ['upper', 'fore', 'hand', 'elbow', 'shoulder'].forEach((k) => { S[k].visible = on; }); if (!on) continue; D.shown++;
+        const f = A.word === 'poor' ? 0.45 : A.word === 'fair' ? 0.7 : 1; S.mat.opacity = 0.28 * f; S.edge.opacity = 0.55 * Math.max(f, 0.7); S.edge.color.setHex(A.word === 'poor' ? 0xffb347 : S.tint);
+        bone(S.upper, A.shoulder, A.elbow, 0.045); bone(S.fore, A.elbow, A.wrist, 0.035); S.hand.position.copy(A.hand); S.elbow.position.copy(A.elbow); S.shoulder.position.copy(A.shoulder); }
+      g.visible = D.shown > 0; return D.shown;
+    };
+    D.hide = () => { g.visible = false; D.shown = 0; };
+    return D;
   };
 
   window.VRE = VRE;

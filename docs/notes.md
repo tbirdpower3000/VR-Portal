@@ -1720,3 +1720,21 @@ Grade: 88% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, rules 5, 
 ## 1 Dec 2026: 2.88.0, an HVAC calculator tile
 The owner: "add the hvac calculator to the tile", then "lets make thsi hvac stuff it's own repo" and "Yes, add the tile". The calculator was first built as an engine part with a window in the home; when the HVAC work moved to its own repository (tbirdpower3000/hvac-tools, public, with GitHub Pages) it went there as a page made for a phone, and that half-built branch here was thrown away. This version only adds a page tile among the tools that opens `../hvac-tools/calc/` (same site), with a new line drawing (a gauge) and the Studio short name Calculator. Skills used: product-engineer-bot (smallest version: a tile to the page, not a second copy of the sums in the engine), art-director (one family of signs: the gauge drawn in the same line), grader, ship-gate. Checks: tile counts 17 to 18 (and the Studio icon count 18 to 19), the wheel's tools section 6 to 7; quick set and full set run here. The calculator itself was checked in its own repository: its nine jobs agree with hvac_field.py. It is a flat page: the viewer comes off to use it. Not tried on the phone. Checks not proven by a break (paused by the owner).
 Grade: 90% (asked 20, safe 20, smooth 15, body 10, owner 5, clear 5, rules 5, house 10; owner and clear half: it leaves the viewer for a flat page, and is not yet tried on the phone).
+
+## 2 Dec 2026: 2.89.0 (v1 1.25.0), the arm as a body, grading itself
+
+The owner's sketch: a sphere round the hand, one or two cylinders along the arm, "so that the tracking and game has a
+better transform between them"; then "can we add this new arm tracking to the engine", "can we have the arm tracking
+grade itself" and "grade pinches, loss of tracking, instability". Research (hand-control research bot; notes kept
+outside the repository): a phone sees no elbow, so the arm is a model, not a measurement. Used: distance from the
+hand's apparent size with its 3D shape from the finder scaled to a known hand length; a shoulder fixed to the body;
+a two-bone elbow hanging low and out; a reach limit; a speed gate on impossible jumps; distance filtered harder than
+direction. The grade is six marks averaged over about a second (seen 20, agree 15, steady 20, reach 10, believed 15,
+pinch 20); steadiness is the jump beyond where the hand was moving (a 15 percent distance jump or 3 degrees is no
+marks), the pinch reads thumb tip to finger tip over the wrist to the middle knuckle (closed under 0.33, open over
+0.5, unclear between; a flip back within 200 ms is a flicker). Numbers set by reasoning, to be tuned from phone reports.
+Built as 2.88.0 and moved to 2.89.0 when another change took that number first. Not yet used by the pointer or a game;
+next: let it tell the finder where to look, and let a game trust a hand less when its grade is poor.
+Checks: ten in tests/engine.test.cjs (74/74), one in the quick set (58/58), hands 18/18, each game's driver in gaze
+and hand. Not proven by a deliberate break (paused). Not tried on a phone.
+Grade: 88% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, rules 5, house 10; smooth and clear half until the phone).

@@ -206,6 +206,52 @@ const server = http.createServer((req, res) => {
     try { localStorage.removeItem('vrEngineTest'); } catch (e) {}
     const t = VRE.textPlane(1, 0.3, 200, 60); VRE.drawText(t, ['Hello']);
     ok('a text sign is a mesh with a canvas', t.isMesh && t.userData.c.width === 200 && t.userData.last.includes('Hello'));
+    // the arm, as a body (1.25.0): a stand-in hand put at a known place and shown to the model as the camera would see it
+    if (VRE.armModel) {
+      const ACROSS = 68, ASP = 0.75, K = 2 * Math.tan((ACROSS * Math.PI) / 360);
+      const shape = [[0, -0.055], [-0.02, -0.03], [-0.03, -0.01], [-0.04, 0.01], [-0.05, 0.03], [-0.035, 0.035], [-0.035, 0.07], [-0.035, 0.09], [-0.035, 0.105], [0, 0.04], [0, 0.08], [0, 0.1], [0, 0.115], [0.02, 0.035], [0.02, 0.07], [0.02, 0.09], [0.02, 0.1], [0.04, 0.03], [0.04, 0.06], [0.04, 0.075], [0.04, 0.085]]; /* (21 points of an open right hand facing the camera, in metres: wrist, thumb, four fingers) */
+      const cx = (shape[0][0] + shape[5][0] + shape[9][0] + shape[13][0] + shape[17][0]) / 5, cy = (shape[0][1] + shape[5][1] + shape[9][1] + shape[13][1] + shape[17][1]) / 5;
+      const seeHand = (P, scale) => { scale = scale || 1; const lm = [], wl = [], nrm = P.clone().normalize().negate(), rt = new THREE.Vector3(0, 1, 0).cross(nrm).normalize(), upv = nrm.clone().cross(rt).normalize(); /* (the hand faces the eye, as a hand held out does) */ shape.forEach((q) => { const W3 = P.clone().addScaledVector(rt, (q[0] - cx) * scale).addScaledVector(upv, (q[1] - cy) * scale), X = W3.x, Y = W3.y, Z = W3.z; lm.push({ x: 0.5 + X / -Z / K, y: 0.5 - Y / -Z / (K * ASP), z: 0 }); wl.push({ x: q[0] * 1.3, y: q[1] * 1.3, z: 0 }); }); return { lm, wl }; }; /* (the finder's metres given 30 percent too large, as it can be: the size is the model's own) */
+      const view = { across: ACROSS, aspect: ASP, q: new THREE.Quaternion() };
+      const P = new THREE.Vector3(0.15, -0.2, -0.45), A1 = VRE.armModel({ side: 'R' });
+      let h = seeHand(P); for (let k = 0; k < 6; k++) A1.feed(h.lm, k * 33, Object.assign({ worlds: h.wl }, view));
+      ok('the arm model: a hand seen at a known place is put there (within 3 cm), as far from the eyes as it is, and the shoulder is below and to its side', A1.ok && A1.hand.distanceTo(P) < 0.03 && near(A1.dist, P.length(), 0.03) && A1.shoulder.y < -0.15 && A1.shoulder.x > 0.1, [A1.hand.toArray().map((v) => +v.toFixed(3)), +A1.dist.toFixed(3)].join(' '));
+      const up = A1.elbow.distanceTo(A1.shoulder), fo = A1.wrist.distanceTo(A1.elbow), midY = (A1.shoulder.y + A1.wrist.y) / 2;
+      ok('the arm model: the elbow keeps the arm\'s two lengths (0.32 and 0.25 m) and hangs below the line from shoulder to wrist; the forearm\'s way points from elbow to wrist', near(up, 0.32, 0.002) && near(fo, 0.25, 0.002) && A1.elbow.y < midY && Math.abs(A1.fore.length() - 1) < 1e-6 && A1.fore.dot(A1.wrist.clone().sub(A1.elbow).normalize()) > 0.999, [up.toFixed(3), fo.toFixed(3), A1.elbow.y.toFixed(3), midY.toFixed(3)].join(' '));
+      // steadiness: the hand's size jitters by up to 12 percent a look; the distance it gives jitters far less
+      const A2 = VRE.armModel({ side: 'R' }); let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const raw = [], got = []; for (let k = 0; k < 90; k++) { const sc = 1 + (rnd() - 0.5) * 0.24; h = seeHand(P, sc); A2.feed(h.lm, k * 33, Object.assign({ worlds: shape.map((q) => ({ x: q[0], y: q[1], z: 0 })) }, view)); raw.push(P.length() / sc); if (k > 20) got.push(A2.dist); }
+      const sd = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / a.length); };
+      ok('the arm model: with the hand\'s apparent size jittering by 12 percent a look, the distance given jitters under half as much', sd(got) < 0.5 * sd(raw.slice(21)), sd(got).toFixed(4) + ' vs ' + sd(raw.slice(21)).toFixed(4));
+      // a sighting that would need the hand to move faster than a hand can is doubted, until it is seen twice
+      const A3 = VRE.armModel({ side: 'R' }); h = seeHand(P); for (let k = 0; k < 10; k++) A3.feed(h.lm, k * 33, Object.assign({ worlds: h.wl }, view)); const before = A3.hand.clone();
+      const far = seeHand(new THREE.Vector3(-0.25, 0.1, -0.35)); A3.feed(far.lm, 330, Object.assign({ worlds: far.wl }, view)); const once = { doubts: A3.doubts, moved: A3.hand.distanceTo(before) };
+      A3.feed(far.lm, 363, Object.assign({ worlds: far.wl }, view)); const twice = A3.hand.distanceTo(before);
+      ok('the arm model: one sighting that would need the hand to jump faster than a hand can is not used (the hand stays put); seen twice running it is believed', once.doubts === 1 && once.moved < 0.005 && twice > 0.1, JSON.stringify(once) + ' then ' + twice.toFixed(3));
+      // the reach: a hand that looks out of reach is held at arm's length from the shoulder
+      const A4 = VRE.armModel({ side: 'R' }); const FAR = new THREE.Vector3(0.1, -0.1, -1.2); h = seeHand(FAR); for (let k = 0; k < 4; k++) A4.feed(h.lm, k * 33, Object.assign({ worlds: h.wl }, view));
+      ok('the arm model: a hand that looks out of reach is held at the arm\'s full length from the shoulder, and says so', A4.stretched && near(A4.hand.distanceTo(A4.shoulder), 0.57 * 1.05 + 0.07, 0.002), A4.hand.distanceTo(A4.shoulder).toFixed(3));
+      // the body turns after the head, slowly
+      const A5 = VRE.armModel({ side: 'R' }); h = seeHand(P); A5.feed(h.lm, 0, Object.assign({ worlds: h.wl }, view)); const s0 = A5.shoulder.clone(), turned = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+      A5.feed(null, 100, { q: turned }); const soon = A5.shoulder.distanceTo(s0); for (let k = 1; k <= 60; k++) A5.feed(null, 100 + k * 100, { q: turned }); const later = A5.shoulder.distanceTo(s0);
+      ok('the arm model: the shoulder follows the head\'s turn slowly, as the body does (hardly at once, nearly all of it after six seconds)', soon < 0.03 && later > 0.25, soon.toFixed(3) + ' then ' + later.toFixed(3));
+      // it grades itself (2.89.0): a still hand grades good; instability, losses and unclear or flickering pinches grade lower
+      const G = VRE.armModel({ side: 'R' }); h = seeHand(P); for (let k = 0; k < 60; k++) G.feed(h.lm, k * 33, Object.assign({ worlds: h.wl }, view));
+      const still = { grade: G.grade, word: G.word, steady: +G.marks.steady.toFixed(2), pinch: +G.marks.pinch.toFixed(2) };
+      ok('the arm grades itself: a hand held still, seen every look, its spans agreeing and its fingers clearly apart, grades good (75 or more), and its steadiness is near full', still.word === 'good' && still.grade >= 75 && still.steady > 0.85 && still.pinch > 0.9, JSON.stringify(still));
+      ok('the arm grades itself: the hand whose size jitters by 12 percent a look is marked less steady than the still one, and some of its looks are counted as jumps', A2.marks.steady < still.steady - 0.1 && A2.tally().jumps > 0, A2.marks.steady.toFixed(2) + ', ' + A2.tally().jumps + ' jumps');
+      const thumb = shape[4].slice(), setThumb = (f) => { shape[4] = [thumb[0] + (shape[8][0] - thumb[0]) * f, thumb[1] + (shape[8][1] - thumb[1]) * f]; }, feedAt = (A, k0, n, f, gapMs) => { setThumb(f); const hh = seeHand(P); for (let k = 0; k < n; k++) A.feed(hh.lm, k0 + k * (gapMs || 33), Object.assign({ worlds: hh.wl }, view)); return k0 + n * (gapMs || 33); };
+      const Pn = VRE.armModel({ side: 'R' }); let tt = feedAt(Pn, 0, 20, 0); tt = feedAt(Pn, tt, 20, 0.95); const closed = Pn.pinched; tt = feedAt(Pn, tt, 20, 0);
+      const clean = Object.assign({ closed, mark: +Pn.marks.pinch.toFixed(2) }, Pn.tally());
+      for (let k = 0; k < 12; k++) tt = feedAt(Pn, tt, 1, k % 2 ? 0 : 0.95);
+      const flick = { flickers: Pn.tally().flickers, mark: +Pn.marks.pinch.toFixed(2) };
+      tt = feedAt(Pn, tt, 40, 0); tt = feedAt(Pn, tt, 30, 0.47); const band = +Pn.marks.pinch.toFixed(2); setThumb(0);
+      ok('the arm grades pinches: one clean pinch, closed and opened, is counted once with no flicker and full marks; a pinch opening and closing every look flickers and loses marks; thumb and finger held in the unclear band between lose them too', clean.closed && clean.pinches === 1 && clean.flickers === 0 && clean.mark > 0.9 && flick.flickers >= 5 && flick.mark < 0.5 && band < 0.3, JSON.stringify({ clean, flick, band }));
+      const Ls = VRE.armModel({ side: 'R' }); h = seeHand(P); for (let k = 0; k < 30; k++) Ls.feed(h.lm, k * 33, Object.assign({ worlds: h.wl }, view)); const g0 = Ls.grade;
+      for (let k = 1; k <= 25; k++) Ls.feed(null, 990 + k * 33, view); const lost = { ok: Ls.ok, grade: Ls.grade, seen: +Ls.marks.seen.toFixed(2), losses: Ls.tally().losses };
+      for (let k = 0; k < 60; k++) Ls.feed(h.lm, 1840 + k * 33, Object.assign({ worlds: h.wl }, view));
+      ok('the arm grades loss of tracking: with the hand gone for most of a second it is lost once, and its grade and its seen mark fall; found again, the gap is measured and the grade comes back', !lost.ok && lost.losses === 1 && lost.grade < g0 - 10 && lost.seen < 0.3 && Ls.tally().longestLoss > 700 && Ls.tally().longestLoss < 1000 && Ls.grade >= 75 && Ls.average() > 0, JSON.stringify(lost) + ' then ' + Ls.grade + ', gap ' + Ls.tally().longestLoss);
+    }
     return out;
   });
   // things (1.17.0): a second VRE.things can borrow the first one's recogniser, so the phone holds one, not two; and when
