@@ -1,5 +1,5 @@
 {
- "made": "2026-12-01",
+ "made": "2026-12-02",
  "list": [
   {
    "id": "glass-look-and-the-other-styles",
@@ -487,6 +487,22 @@
    "how": "3D viewer > Model until an 'HVAC detailed' one > Heating run (between the Model buttons): Heat, Time, Air",
    "look": "Can the coloured slice and moving points be read through the lenses; is it smooth while Time plays (the report's Simulation line); does the warm air at the ceiling make sense",
    "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "sailing-0-2-0-creatures",
+   "thing": "Sailing 0.2.0: creatures",
+   "how": "Sailing, sail a while (dolphins come when under way; jellyfish when still)",
+   "look": "Are they easy to spot; is anything startling; does the first-sighting note help",
+   "since": "2026-12-01",
+   "was": "waiting"
+  },
+  {
+   "id": "hvac-calculator-tile-2-88-0",
+   "thing": "HVAC calculator tile (2.88.0)",
+   "how": "Tools > HVAC calculator > Open (a flat page: take the phone out of the viewer)",
+   "look": "are the buttons and answers easy to use on a job; is leaving the viewer a problem",
+   "since": "2026-12-02",
    "was": "waiting"
   }
  ]

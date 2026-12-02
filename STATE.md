@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.73.0, v1 engine 1.20.0. Seventeen tiles: seven games, six tools, four of the home's own.
+- Home and v2 engine 2.88.0, v1 engine 1.24.0. Eighteen tiles: seven games, seven tools, four of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -80,6 +80,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Heating run in the 3D viewer (2.86.0) | 3D viewer > Model until an 'HVAC detailed' one > Heating run (between the Model buttons): Heat, Time, Air | Can the coloured slice and moving points be read through the lenses; is it smooth while Time plays (the report's Simulation line); does the warm air at the ceiling make sense | 2026-12-01 | waiting |  |
 | Sailing 0.2.0: creatures | Sailing, sail a while (dolphins come when under way; jellyfish when still) | Are they easy to spot; is anything startling; does the first-sighting note help | 2026-12-01 | waiting |  |
 | Zombie Siege 1.8.0: the new look | Open Zombie Siege | Blocky zombies with shadows, falling over when stopped; the lifelike sea, sand and clouds: how it looks in the lenses; still smooth (the sea is new work for the phone) | 2026-12-01 | waiting |  |
+| HVAC calculator tile (2.88.0) | Tools > HVAC calculator > Open (a flat page: take the phone out of the viewer) | are the buttons and answers easy to use on a job; is leaving the viewer a problem | 2026-12-02 | waiting |  |
 
 ## Known and open
 
@@ -165,3 +166,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 - 2026-12-01: Sailing 0.2.0: six pen-drawn creatures (dolphins, whale, flying fish, turtle, jellyfish, sea serpent), sightings counted
 - 2026-12-01: Zombie Siege VR 1.8.0 pushed: blocky zombies (shaded, shadows, falls) in a lifelike beach (sea shader, fine sand, noise clouds), chosen by the owner
+- 2026-12-02: 2.88.0: HVAC work moved to its own repo, tbirdpower3000/hvac-tools (calculator, 3D preview, Python tools, skills); a tile here opens its calculator page.
+

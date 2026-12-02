@@ -16,7 +16,7 @@
       let h = 0; if (d > 1e-6) h = mx === p[0] ? ((p[1] - p[2]) / d) % 6 : mx === p[1] ? (p[2] - p[0]) / d + 2 : (p[0] - p[1]) / d + 4; h = (h * 60 + 360 + (shift || 0)) % 360;
       return 'hsla(' + Math.round(h) + ',' + Math.round((d < 0.06 ? 0.08 : sat) * 100) + '%,' + Math.round(light * 100) + '%,' + (a == null ? 1 : a) + ')';
     };
-    const SHORT = { 'Planetary Atlas': 'Atlas', 'Room measure': 'Measure' };
+    const SHORT = { 'Planetary Atlas': 'Atlas', 'Room measure': 'Measure', 'HVAC calculator': 'Calculator' }; /* (2.88.0) */
     VRE.styles = {
       // tinted glass: see-through, lit from above, a light rim (the first look, 2.31.0)
       glass: { label: 'Glass',

@@ -194,6 +194,15 @@
       "group": "tools"
     },
     {
+      "name": "HVAC calculator",
+      "icon": "🌡️",
+      "kind": "page",
+      "url": "../hvac-tools/calc/",
+      "color": "#2b6a8a",
+      "about": "Field sums. Opens as its own page.",
+      "group": "tools"
+    },
+    {
       "name": "Bird tracker",
       "icon": "🐦",
       "kind": "window",
