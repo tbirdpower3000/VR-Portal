@@ -1771,3 +1771,15 @@ the phone report can say how much it helps.
 Checks: engine 76/76 (one new), quick 58/58 (the arm check now checks the hinge), hands 19/19 (three runs), each
 game's driver. Not proven by a deliberate break (paused). Not tried on a phone.
 Grade: 88% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, rules 5, house 10; smooth and clear half until the phone).
+
+## 2 Dec 2026: 2.92.0, the drawn arm, cleaner (the skills applied to the arm work)
+
+The owner, again: "pull all necessary skills". Applied to the arm work as it stands: art-sheet and art-director (a
+picture of the drawn arm, before and after), feel-tuner (the eight new numbers put on its list), soak-tester (the
+quick set three times: the arm check was flaky, 2 of 3; cause: the stand-in hand put the elbow 13 cm from the eyes,
+where the new fade hides it; the check now tests the rule, hidden near and shown far, and is steady 3 of 3),
+game-design (how a game could use the joints: a plan, nothing built).
+A mistake to note: the first picture showed a large green disc over the view, taken for the forearm end-on; it was
+the test browser's stand-in camera picture (green, with a turning disc). The near fade stays as a precaution for an
+arm raised before the face, not as a fix for something seen.
+Grade: 90% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear half until the phone; smooth: fewer lines drawn than the wire sphere, nothing added per look).

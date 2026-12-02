@@ -1,14 +1,222 @@
 [
-  { "name": "Rest to pick", "file": "v2/src/parts/03-pointer.js", "find": "DWELL_MS = (\\d+)", "unit": "ms", "range": [600, 2000], "feel": "How long the ring must rest on a thing before it is picked, with no hand in sight. Lower is quicker and more accidental." },
-  { "name": "Hold to carry", "file": "v2/src/parts/03-pointer.js", "find": "HOLD_MS = (\\d+)", "unit": "ms", "range": [400, 1500], "feel": "How long a pinch is held before it becomes a hold (carrying a tile)." },
-  { "name": "No hand, then rest picks", "file": "v2/src/parts/03-pointer.js", "find": "NO_HAND_MS = (\\d+)", "unit": "ms", "range": [1000, 6000], "feel": "How long after the hand was last seen before resting the ring starts to pick." },
-  { "name": "Brought, not swayed", "file": "v2/src/parts/03-pointer.js", "find": "APPROACH_DEG = ([\\d.]+)", "unit": "degrees", "range": [1.5, 4], "feel": "How far the ring must have come in 0.9 s to count as brought to a thing. Lower lets sway open things; higher makes a careful approach fail." },
-  { "name": "Drag starts", "file": "v2/src/parts/03-pointer.js", "find": "DRAG_DEG = ([\\d.]+)", "unit": "degrees", "range": [1, 5], "feel": "How far the head turns with a pinch held before it is a drag and not a pick." },
-  { "name": "Hand move", "file": "v2/src/parts/03-pointer.js", "find": "HAND_GAIN = ([\\d.]+)", "unit": "times", "range": [0.5, 3], "feel": "How far a window, tile or model held by a pinch goes for a move of the hand (degrees moved for each degree of the camera's view the hand crosses). Lower is steadier, higher goes further." },
-  { "name": "Hand drag starts", "file": "v2/src/parts/03-pointer.js", "find": "HAND_DRAG_DEG = ([\\d.]+)", "unit": "degrees of the camera", "range": [1.5, 6], "feel": "How far the hand moves with a pinch held before it is a drag and not a pick or a hold. Lower is quicker to move; higher forgives a hand that shifts as it pinches." },
-  { "name": "Paint reach", "file": "v2/src/parts/11-paint.js", "find": "SPAN = o\\.span \\|\\| ([\\d.]+)", "unit": "part of the picture", "range": [0.5, 1], "feel": "How much of the camera's picture the hand must cross to cross the sheet. Lower is less arm, more jitter." },
-  { "name": "Model turn", "file": "v2/src/parts/18-viewer.js", "find": "dt \\* ([\\d.]+)", "unit": "radians a second", "range": [0, 0.5], "feel": "How fast a model turns by itself in the 3D viewer." },
-  { "name": "Tracker looks", "file": "home.html", "find": "key: 'vrTrackScratch', every: (\\d+)", "unit": "ms between looks", "range": [120, 500], "feel": "How often the bird tracker looks. Lower follows better and stutters more." },
-  { "name": "Tracker coast", "file": "v2/src/parts/21-tracker.js", "find": "COAST = ([\\d.]+)", "unit": "seconds", "range": [0.5, 3], "feel": "How long the tracker follows a lost bird's course before giving up." },
-  { "name": "Tracker gate", "file": "v2/src/parts/21-tracker.js", "find": "GATE = ([\\d.]+) \\* D", "unit": "degrees", "range": [6, 30], "feel": "How far from where it was expected a sighting may be and still be the same bird." }
+  {
+    "name": "Rest to pick",
+    "file": "v2/src/parts/03-pointer.js",
+    "find": "DWELL_MS = (\\d+)",
+    "unit": "ms",
+    "range": [
+      600,
+      2000
+    ],
+    "feel": "How long the ring must rest on a thing before it is picked, with no hand in sight. Lower is quicker and more accidental."
+  },
+  {
+    "name": "Hold to carry",
+    "file": "v2/src/parts/03-pointer.js",
+    "find": "HOLD_MS = (\\d+)",
+    "unit": "ms",
+    "range": [
+      400,
+      1500
+    ],
+    "feel": "How long a pinch is held before it becomes a hold (carrying a tile)."
+  },
+  {
+    "name": "No hand, then rest picks",
+    "file": "v2/src/parts/03-pointer.js",
+    "find": "NO_HAND_MS = (\\d+)",
+    "unit": "ms",
+    "range": [
+      1000,
+      6000
+    ],
+    "feel": "How long after the hand was last seen before resting the ring starts to pick."
+  },
+  {
+    "name": "Brought, not swayed",
+    "file": "v2/src/parts/03-pointer.js",
+    "find": "APPROACH_DEG = ([\\d.]+)",
+    "unit": "degrees",
+    "range": [
+      1.5,
+      4
+    ],
+    "feel": "How far the ring must have come in 0.9 s to count as brought to a thing. Lower lets sway open things; higher makes a careful approach fail."
+  },
+  {
+    "name": "Drag starts",
+    "file": "v2/src/parts/03-pointer.js",
+    "find": "DRAG_DEG = ([\\d.]+)",
+    "unit": "degrees",
+    "range": [
+      1,
+      5
+    ],
+    "feel": "How far the head turns with a pinch held before it is a drag and not a pick."
+  },
+  {
+    "name": "Hand move",
+    "file": "v2/src/parts/03-pointer.js",
+    "find": "HAND_GAIN = ([\\d.]+)",
+    "unit": "times",
+    "range": [
+      0.5,
+      3
+    ],
+    "feel": "How far a window, tile or model held by a pinch goes for a move of the hand (degrees moved for each degree of the camera's view the hand crosses). Lower is steadier, higher goes further."
+  },
+  {
+    "name": "Hand drag starts",
+    "file": "v2/src/parts/03-pointer.js",
+    "find": "HAND_DRAG_DEG = ([\\d.]+)",
+    "unit": "degrees of the camera",
+    "range": [
+      1.5,
+      6
+    ],
+    "feel": "How far the hand moves with a pinch held before it is a drag and not a pick or a hold. Lower is quicker to move; higher forgives a hand that shifts as it pinches."
+  },
+  {
+    "name": "Paint reach",
+    "file": "v2/src/parts/11-paint.js",
+    "find": "SPAN = o\\.span \\|\\| ([\\d.]+)",
+    "unit": "part of the picture",
+    "range": [
+      0.5,
+      1
+    ],
+    "feel": "How much of the camera's picture the hand must cross to cross the sheet. Lower is less arm, more jitter."
+  },
+  {
+    "name": "Model turn",
+    "file": "v2/src/parts/18-viewer.js",
+    "find": "dt \\* ([\\d.]+)",
+    "unit": "radians a second",
+    "range": [
+      0,
+      0.5
+    ],
+    "feel": "How fast a model turns by itself in the 3D viewer."
+  },
+  {
+    "name": "Tracker looks",
+    "file": "home.html",
+    "find": "key: 'vrTrackScratch', every: (\\d+)",
+    "unit": "ms between looks",
+    "range": [
+      120,
+      500
+    ],
+    "feel": "How often the bird tracker looks. Lower follows better and stutters more."
+  },
+  {
+    "name": "Tracker coast",
+    "file": "v2/src/parts/21-tracker.js",
+    "find": "COAST = ([\\d.]+)",
+    "unit": "seconds",
+    "range": [
+      0.5,
+      3
+    ],
+    "feel": "How long the tracker follows a lost bird's course before giving up."
+  },
+  {
+    "name": "Tracker gate",
+    "file": "v2/src/parts/21-tracker.js",
+    "find": "GATE = ([\\d.]+) \\* D",
+    "unit": "degrees",
+    "range": [
+      6,
+      30
+    ],
+    "feel": "How far from where it was expected a sighting may be and still be the same bird."
+  },
+  {
+    "name": "Lead memory",
+    "file": "v2/src/parts/37-lead.js",
+    "find": "Math\\.min\\((0\\.\\d+), Math\\.max\\(0, \\(now - arm\\.seenAt\\)",
+    "unit": "seconds",
+    "range": [
+      0.15,
+      0.8
+    ],
+    "feel": "With Lead the search on: how long after a miss the finder keeps looking where the hand was going, before its usual round of places. Longer refinds a quick hand; shorter gives up sooner on a hand truly gone."
+  },
+  {
+    "name": "Head jump",
+    "file": "v2/src/parts/37-lead.js",
+    "find": "qWas\\.angleTo\\(q\\) > (0\\.\\d+)",
+    "unit": "radians in one look",
+    "range": [
+      0.2,
+      0.7
+    ],
+    "feel": "With Lead the search on: a turn of the head this big in one look (Straight ahead set) starts the arm afresh. Lower restarts more often on fast head turns."
+  },
+  {
+    "name": "Arm too fast",
+    "file": "v1/vr-engine.js",
+    "find": "top: (\\d+), lost:",
+    "unit": "metres a second",
+    "range": [
+      3,
+      8
+    ],
+    "feel": "The arm model doubts once a sighting that would need the hand to move faster than this. Lower drops more real fast moves; higher lets more jumps through."
+  },
+  {
+    "name": "Arm forget",
+    "file": "v1/vr-engine.js",
+    "find": "top: \\d+, lost: (\\d+) }",
+    "unit": "ms",
+    "range": [
+      200,
+      800
+    ],
+    "feel": "How long the arm model holds a hand not seen before it is lost (and counted lost in its grade)."
+  },
+  {
+    "name": "Arm good grade",
+    "file": "v1/vr-engine.js",
+    "find": "A\\.grade >= (\\d+) \\? 'good'",
+    "unit": "of 100",
+    "range": [
+      60,
+      90
+    ],
+    "feel": "The arm grade at or above which the arm calls itself good (drawn plainly); below it, fair (fainter). Higher is stricter."
+  },
+  {
+    "name": "Pinch closed",
+    "file": "v1/vr-engine.js",
+    "find": "CLOSE = (0\\.\\d+), OPEN",
+    "unit": "of the hand's length",
+    "range": [
+      0.2,
+      0.45
+    ],
+    "feel": "For the arm's grade: a thumb-to-finger gap under this is a clear pinch. Between this and Pinch open is unclear and loses marks."
+  },
+  {
+    "name": "Pinch open",
+    "file": "v1/vr-engine.js",
+    "find": "OPEN = (0\\.\\d+), now2",
+    "unit": "of the hand's length",
+    "range": [
+      0.4,
+      0.7
+    ],
+    "feel": "For the arm's grade: a thumb-to-finger gap over this is clearly open."
+  },
+  {
+    "name": "Arm unsteady",
+    "file": "v1/vr-engine.js",
+    "find": "Math\\.abs\\(mLn - lnD\\) / (0\\.\\d+), off",
+    "unit": "of the distance in one look",
+    "range": [
+      0.08,
+      0.3
+    ],
+    "feel": "For the arm's grade: a jump in the hand's distance this big from one look to the next (beyond its movement) is no marks for steadiness. Lower is stricter."
+  }
 ]
