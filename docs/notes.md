@@ -1800,3 +1800,10 @@ between looks; lead on found it in 89% (bar 90%), off 72%. The hand's sweep now 
 second), not the clock, so every machine sees the same move between looks; the bar is unchanged. Also noted in
 STATE.md: the Notebook scene's quick check failed once in the gate and passed again (flaky).
 Grade: 100% (safe 20, house 10; checks only).
+
+## 2 Dec 2026: the Notebook scene's rocking check samples the whole window
+
+Red on GitHub in the quick set: the boat "rocked 0.0009". The check compared the boat's tilt at two moments 1.5 s
+apart; its tilt is a slow swing, and two moments either side of a swing's top tilt alike. It now samples the tilt
+every 0.1 s through the window and uses the range; what it expects is unchanged. Soaked: 3 of 3. Taken off Known and open.
+Grade: 100% (safe 20, house 10; a check only).
