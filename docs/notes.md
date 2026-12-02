@@ -1791,3 +1791,12 @@ counted as sighted after a fixed 1.5 s (passes 3 of 3 here). It now waits until 
 (8 for the whale), expecting the same as before (the soak tester's rule). The red run stopped before the games were
 played on GitHub; this push runs them again, with Zombie Siege 1.9.0's animated zombies.
 Grade: 100% (safe 20, house 10; a check's wait, nothing the player sees).
+
+## 2 Dec 2026: the Lead the search check paced by the finder's looks
+
+GitHub's run (all games passed, Zombie Siege 1.9.0's animated zombies included) went red on the hands check for Lead
+the search: GitHub's machine made 11 finder looks a second where this one makes 18, so the swept hand jumped further
+between looks; lead on found it in 89% (bar 90%), off 72%. The hand's sweep now runs by the finder's looks (18 to a
+second), not the clock, so every machine sees the same move between looks; the bar is unchanged. Also noted in
+STATE.md: the Notebook scene's quick check failed once in the gate and passed again (flaky).
+Grade: 100% (safe 20, house 10; checks only).

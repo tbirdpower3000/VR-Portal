@@ -92,6 +92,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - The microscope kit's pieces are named by shape ("Plate 1"); their real names, materials and how they go together wait on the owner.
 - The site deploys whether or not the checks pass. Changing that wants the owner's word.
 - The v1 engine and the windows in home.html are not yet split into modules.
+- The quick check "(2.72.0) in the Notebook scene the boat drifts and rocks and every gull flies" failed once in the gate on 2 Dec 2026 and passed when run again (flaky; not yet soaked or made steady).
 - Timing in three older checks failed on GitHub and passed when run again (2.47.0, 2.49.0); two were made to wait properly, one ("the hand is looked for at most 30 times a second") is known to fail about one run in ten.
 
 ## Strikes
