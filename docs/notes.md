@@ -1837,3 +1837,12 @@ dolphins were a smudge: hatching thinner, 9 points apart, only on the darker sid
 New skill tool: fbx2glb.cjs. Checks: Sailing 14/14 (one new), quick 58/58. Not proven by a deliberate break (paused).
 Not tried on a phone.
 Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear half until the phone; smooth measured equal in the test browser, so full, with the phone still to confirm).
+
+## 2 Dec 2026: two checks steady on slower machines (Zombie Siege 1.9.1; the quick set)
+
+GitHub went red twice after 2.93.0, neither on Sailing: (1) Zombie Siege's steady-shot check read the knock as a sweep;
+the wait added to it in 1.9.0 (a look at each step) stretched a 150 ms knock to half a second on GitHub's machine. Put
+back to 30 ms a step (the flakiness it aimed at came from the random kind and the hit box, fixed in 1.9.0); soaked
+hand 4 of 4. A wrong fix, undone. (2) The quick check "Rest adds up" opened at 3.03 s against a 3 s bound; both cases
+are now watched 6 s, and it must open with the setting on and never with it off (stricter on the "never").
+Grade: 100% (safe 20, house 10; checks only).
