@@ -1,0 +1,6 @@
+Dolphin and Whale from the "Animated Fish Pack" by Quaternius
+(https://quaternius.com/packs/animatedfish.html), released under CC0 1.0 Universal (public domain):
+https://creativecommons.org/publicdomain/zero/1.0/
+Converted from FBX to binary glTF (.glb) with three.js r128's FBX loader and glTF exporter, keeping each one's
+swim animation; otherwise unchanged. Drawn in the game in pen and ink by the engine (VRE.ink3d), not in their
+own colours. The pack's own licence file is LICENSE-Quaternius.txt.

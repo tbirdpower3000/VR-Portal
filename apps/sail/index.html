@@ -40,6 +40,7 @@
   <p class="muted">A small boat on an open sea drawn in pen. For a phone in a Google Cardboard viewer.</p>
   <p id="backHome" hidden><a href="../../home.html">Back to the VR Portal home</a></p>
   <div class="card">
+    <label class="opt"><input type="checkbox" id="flatCreatures" /><span><b>Flat drawings</b><br /><span class="muted">The dolphins and the whale as the flat drawings of earlier versions, in place of the drawn models.</span></span></label>
     <label class="opt"><input type="checkbox" id="sound" checked /><span><b>Sound</b><br /><span class="muted">On an iPhone the ring switch must be on.</span></span></label>
     <label class="opt"><input type="checkbox" id="lensOn" checked /><span><b>Fit the picture to the lenses</b><br /><span class="muted">Shapes and places each eye's picture for a Google Cardboard (2015) viewer.</span></span></label>
     <label class="opt" for="lensSize"><span style="flex:1"><b>Picture size</b> <output id="lensSizeO">100%</output><br /><input type="range" id="lensSize" min="80" max="125" step="1" value="100" style="width:100%" /></span></label>
@@ -62,12 +63,14 @@
 </div>
 <div id="turn" hidden><div style="font-size:3rem">📱↻</div><div>Turn the phone sideways and put it in the viewer.</div><button id="turnExit">Back</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="../../v2/vr-engine.js?v=2.73.0"></script>
+<script src="../../v2/vr-engine.js?v=2.93.0"></script>
+<script src="vendor/GLTFLoader.js"></script><!-- (0.3.0: three.js r128's own model loader and skeleton copier, MIT, vendor/LICENSE-three.txt) -->
+<script src="vendor/SkeletonUtils.js"></script>
 <script>
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
   $('ver').textContent = 'v' + VERSION;
   const say = (t) => { $('status').textContent = t; };
   // CLAUDE-SAIL: the engine must be there, and new enough to have the pen, the ink sky and the hand-printed letters
@@ -295,6 +298,35 @@
   const creTex = {}; const ctex = (k) => creTex[k] || (creTex[k] = CRE_TEX[k]());
   const creMat = {}; const cmat = (k) => creMat[k] || (creMat[k] = new THREE.MeshBasicMaterial({ map: ctex(k), transparent: true, depthWrite: false }));
   const sprite = (k, w, h, foot) => { const g = new THREE.PlaneGeometry(w, h); if (foot != null) g.translate(0, foot * h - h / 2, 0); /* (foot: where on the drawing, from its top (0) to its foot (1), it sits at the place given) */ const m = new THREE.Mesh(g, cmat(k)); m.renderOrder = 3; m.frustumCulled = false; scene.add(m); return m; };
+  // ---------- CLAUDE-SAIL (0.3.0): the dolphin and the whale as drawn models ----------
+  // (The owner: "start with the creatures", keeping the pen style.) From Quaternius's Animated Fish pack (CC0;
+  // models/CREDITS.txt), each swimming by its own animation and drawn in pen by the engine (VRE.ink3d): a paper body,
+  // an ink outline, hatched shade. They follow the same paths as the drawings did; seen from any side, they keep their
+  // shape where a flat drawing seen edge-on thinned to a line. The drawings stay: Flat drawings on the setup page, and
+  // whenever the models have not loaded (or the engine is older than VRE.ink3d).
+  const MOD = { ready: false, failed: '', kinds: {}, pool: { dolphin: [], whale: [] }, made: 0 }, LEN = { dolphin: 2.6, whale: 32 }; /* (metres nose to tail: the whale drawn large, as the old charts drew it) */
+  if (THREE.GLTFLoader && THREE.SkeletonUtils && VRE.ink3d) {
+    VRE.ink3d.pixelRatio(renderer.getPixelRatio()); /* (the hatching spaced in points, on every screen) */
+    const ld = new THREE.GLTFLoader();
+    Promise.all(['dolphin', 'whale'].map((k) => new Promise((res, rej) => ld.load('models/' + k + '.glb', (g) => res([k, g]), undefined, rej)))).then((all) => {
+      all.forEach(([k, g]) => {
+        const fig = g.scene; fig.updateMatrixWorld(true); const at = (n) => { let v = null; fig.traverse((o) => { if (o.isBone && o.name === n) v = o.getWorldPosition(new THREE.Vector3()); }); return v; };
+        const head = at('Head'), tail = at('Tail'), fwd = head && tail ? head.clone().sub(tail).normalize() : new THREE.Vector3(0, 0, 1);
+        const turn = new THREE.Group(); turn.add(fig); turn.quaternion.setFromUnitVectors(fwd, new THREE.Vector3(0, 0, 1)); /* (nose along +z, whichever way it was made) */
+        const box = new THREE.Box3().setFromObject(turn), s = LEN[k] / Math.max(0.01, box.max.z - box.min.z), c = box.getCenter(new THREE.Vector3());
+        const wrap = new THREE.Group(); turn.position.copy(c).multiplyScalar(-s); turn.scale.setScalar(s); wrap.add(turn); /* (its middle at the wrapper's place) */
+        VRE.ink3d(wrap, { width: 0.003 });
+        MOD.kinds[k] = { wrap, clip: g.animations.find((a) => /swim/i.test(a.name)) || g.animations[0] };
+      });
+      MOD.ready = true;
+    }).catch((e) => { MOD.failed = String((e && e.message) || e).slice(0, 120); });
+  } else MOD.failed = VRE.ink3d ? 'no model loader' : 'engine without VRE.ink3d';
+  const useModels = () => MOD.ready && !$('flatCreatures').checked;
+  const model = (k, pace) => { const K = MOD.kinds[k], m = MOD.pool[k].pop() || (() => { const g = THREE.SkeletonUtils.clone(K.wrap); g.userData.model = k; g.userData.mixer = new THREE.AnimationMixer(g); g.userData.swim = g.userData.mixer.clipAction(K.clip); MOD.made++; return g; })();
+    m.userData.swim.reset().play(); m.userData.swim.time = Math.random() * K.clip.duration; m.userData.swim.timeScale = pace || 1; m.visible = true; m.renderOrder = 3; scene.add(m); return m; };
+  // a model in the sea: at a world place (relative to the boat, as face() puts a drawing), heading the way (yaw, radians,
+  // 0 = north, the way the boat's 0 heading is), its nose up by pitch (radians)
+  const swimAt = (m, wx, y, wz, yaw, pitch) => { m.position.set(wx - S.x, y, wz - S.z); m.rotation.order = 'YXZ'; m.rotation.set(-(pitch || 0), Math.atan2(Math.sin(yaw), -Math.cos(yaw)), 0); };
   const crea = []; /* (the shows going on: each { kind, at: world x and z, t0, dur, parts, step(t) }) */
   const dirOf = (yawDeg) => [Math.sin((yawDeg * Math.PI) / 180), -Math.cos((yawDeg * Math.PI) / 180)];
   const face = (m, wx, y, wz, flip, tilt) => { const dx = wx - S.x, dz = wz - S.z; m.position.set(dx, y, dz); m.rotation.set(0, Math.atan2(-dx, -dz), 0); m.rotateZ(tilt || 0); m.scale.x = flip ? -1 : 1; };
@@ -302,10 +334,17 @@
   // where to put a show: at a bearing from the bow (degrees, + to the right), so many metres off
   const spot = (bearing, dist) => { const d = dirOf(S.hdg * 57.29578 + bearing); return [S.x + d[0] * dist, S.z + d[1] * dist]; };
   const SHOWS = {
-    dolphin(o) { const side = o.side || (Math.random() < 0.5 ? -1 : 1), n = 3, parts = []; for (let i = 0; i < n; i++) parts.push({ m: sprite('dolphin', 2.6, 1.3, 0.5), ph: i * 0.7, off: 2.6 + i * 1.1, ahead: 5 + i * 1.6 }); /* (riding the bow wave: ahead of the boat and just to one side, where you see them leap) */
-      return { dur: 20, parts: parts.map((q) => q.m), step(t, c) { parts.forEach((q) => { const per = 2.2, u = ((t + q.ph) % per) / per, arc = Math.sin(u * Math.PI), out = Math.min(1, t / 2) * Math.min(1, (c.dur - t) / 2); const d = dirOf(S.hdg * 57.29578), sx = -d[1] * side, sz = d[0] * side; const along = q.ahead + (u - 0.5) * 3.2 - (1 - out) * 6; const wx = S.x + d[0] * along + sx * (q.off + (1 - out) * 6), wz = S.z + d[1] * along + sz * (q.off + (1 - out) * 6); face(q.m, wx, WATER + arc * 0.9 - 0.25, wz, side < 0, (0.5 - u) * 1.2 * (side < 0 ? -1 : 1)); }); } }; }, /* (alongside the bow, keeping pace, each leaping in its own time; they come in from the side and go away to it) */
+    dolphin(o) { const side = o.side || (Math.random() < 0.5 ? -1 : 1), n = 3, parts = []; const mod = useModels(); for (let i = 0; i < n; i++) parts.push({ m: mod ? model('dolphin', 1.3) : sprite('dolphin', 2.6, 1.3, 0.5), mod, ph: i * 0.7, off: 2.6 + i * 1.1, ahead: 5 + i * 1.6 }); /* (riding the bow wave: ahead of the boat and just to one side, where you see them leap) */
+      return { dur: 20, parts: parts.map((q) => q.m), step(t, c) { parts.forEach((q) => { const per = 2.2, u = ((t + q.ph) % per) / per, arc = Math.sin(u * Math.PI), out = Math.min(1, t / 2) * Math.min(1, (c.dur - t) / 2); const d = dirOf(S.hdg * 57.29578), sx = -d[1] * side, sz = d[0] * side; const along = q.ahead + (u - 0.5) * 3.2 - (1 - out) * 6; const wx = S.x + d[0] * along + sx * (q.off + (1 - out) * 6), wz = S.z + d[1] * along + sz * (q.off + (1 - out) * 6); if (q.mod) swimAt(q.m, wx, WATER + arc * 1.05 - 0.5, wz, S.hdg, (0.5 - u) * 1.5); else face(q.m, wx, WATER + arc * 0.9 - 0.25, wz, side < 0, (0.5 - u) * 1.2 * (side < 0 ? -1 : 1)); }); } }; }, /* (0.3.0: a drawn model leaps nose up and comes down nose first, as a dolphin does) */ /* (alongside the bow, keeping pace, each leaping in its own time; they come in from the side and go away to it) */
     whale(o) { const at = o.at || spot(rnd(-50, 50), rnd(70, 120)), breach = o.breach != null ? o.breach : Math.random() < 0.25; const flip = Math.random() < 0.5;
+      const crossing = Math.atan2(at[0] - S.x, -(at[1] - S.z)) + (flip ? -1 : 1) * Math.PI / 2; /* (0.3.0: a drawn model swims across the line of sight, as the drawing faced) */
+      if (breach && useModels()) { const body = model('whale', 1.6), spl = sprite('splash', 20, 15, 1); spl.visible = false; return { at, dur: 9, parts: [body, spl], step(t) { const u = Math.min(1, t / 3.2), along = (u - 0.5) * 16, wx = at[0] + Math.sin(crossing) * along, wz = at[1] - Math.cos(crossing) * along; swimAt(body, wx, WATER + Math.sin(u * Math.PI) * 12 - 6.5, wz, crossing, (0.55 - u) * 1.6); body.visible = u < 1; spl.visible = t > 2.6 && t < 5; face(spl, at[0] + Math.sin(crossing) * 8, WATER, at[1] - Math.cos(crossing) * 8, false, 0); spl.scale.y = spl.visible ? Math.min(1, (t - 2.6) * 2) * Math.max(0.05, Math.min(1, (5 - t) * 1.5)) : 0.01; } }; } /* (leaps clear, nose to the sky, falls back with a splash) */
       if (breach) { const body = sprite('leap', 34, 13.3, 0.5), spl = sprite('splash', 20, 15, 1); /* (drawn large, as the old charts drew them: at that distance a real one is a speck) */ spl.visible = false; return { at, dur: 9, parts: [body, spl], step(t) { const u = Math.min(1, t / 3.2), y = WATER + Math.sin(u * Math.PI) * 12 - 6.5; face(body, at[0], y, at[1], flip, (0.6 - u) * 1.3 * (flip ? -1 : 1)); spl.visible = t > 2.6 && t < 6; face(spl, at[0], WATER, at[1], false, 0); spl.scale.y = Math.max(0.01, 1 - Math.abs(t - 3.6) / 2.4); } }; }
+      if (useModels()) { const spout = sprite('spout', 6, 12, 1), body = model('whale', 0.8);
+        return { at, dur: 16, parts: [spout, body], step(t) { const along = (t - 8) * 1.2, wx = at[0] + Math.sin(crossing) * along, wz = at[1] - Math.cos(crossing) * along; /* (swims slowly across; its head where the drawing's spout was) */
+          const hx = wx + Math.sin(crossing) * 12, hz = wz - Math.cos(crossing) * 12, sp = (t > 0.5 && t < 2.5) || (t > 4 && t < 6); spout.visible = sp; face(spout, hx, WATER + 0.2, hz, false, 0); spout.scale.y = sp ? Math.min(1, (t > 4 ? t - 4 : t - 0.5) * 2) : 0.01;
+          const rise = Math.max(0, Math.min(1, t / 2)), dive = Math.max(0, Math.min(1, (t - 9) / 5)); /* (up to show its back while it blows; then it tips nose down first, so its flukes lift clear, and slides under) */
+          swimAt(body, wx, WATER - 2.3 + rise * 3.4 - dive * dive * 13, wz, crossing, -Math.min(1, dive * 2) * 0.95 + 0.04 * Math.sin(t * 0.8)); body.visible = t < 15.5; } }; }
       const spout = sprite('spout', 6, 12, 1), back = sprite('back', 26, 6.5, 1), fluke = sprite('fluke', 12, 7.5, 1);
       return { at, dur: 16, parts: [spout, back, fluke], step(t) { const sp = (t > 0.5 && t < 2.5) || (t > 4 && t < 6); spout.visible = sp; face(spout, at[0], WATER + 0.2, at[1], false, 0); spout.scale.y = sp ? Math.min(1, ((t > 4 ? t - 4 : t - 0.5)) * 2) : 0.01;
         const bt = (t - 3) / 6, bu = Math.max(0, Math.min(1, bt)); face(back, at[0], WATER - 6.5 + Math.sin(bu * Math.PI) * 2.2, at[1], flip, 0); back.visible = bt > 0 && bt < 1;
@@ -335,8 +374,8 @@
     if (t > due.jelly && S.spd < 1.2) { spawn('jelly', {}, t); plan('jelly', t); } /* (seen when the boat is slow or still) */
     camera.getWorldDirection(look);
     for (let i = crea.length - 1; i >= 0; i--) { const c = crea[i], u = t - c.t0;
-      if (u > c.dur) { c.parts.forEach((m) => { scene.remove(m); m.geometry.dispose(); }); crea.splice(i, 1); continue; } /* (the drawings are kept for the next show; each one's shape is let go) */
-      c.step(u, c);
+      if (u > c.dur) { c.parts.forEach((m) => { scene.remove(m); if (m.userData.model) { m.userData.swim.stop(); MOD.pool[m.userData.model].push(m); } else m.geometry.dispose(); }); crea.splice(i, 1); continue; } /* (0.3.0: a drawn model goes back to its pool, its shape kept) */ /* (the drawings are kept for the next show; each one's shape is let go) */
+      c.step(u, c); c.parts.forEach((m) => { if (m.userData.mixer) m.userData.mixer.update(Math.max(0, Math.min(0.1, t - (c.tl == null ? t : c.tl)))); }); c.tl = t; /* (0.3.0: each model swims by its own animation) */
       if (!c.counted) { if (c.parts.some((m) => m.visible !== false && look.angleTo(toward.copy(m.position).normalize()) < 0.55)) { /* (any part of it in sight counts: a pod, a school, a bloom) */ c.counted = true; S.sightings = (S.sightings || 0) + 1; if (!seen.has(c.kind)) { seen.add(c.kind); store.set('sailSeen', Array.from(seen)); chime(); showNote(['First sighting:', NAMES_SEEN[c.kind]], 4000, now); } } } /* (looked at, within about 30 degrees, while it shows) */
     }
   }
@@ -436,7 +475,7 @@
   $('turnExit').onclick = stop;
   addEventListener('resize', resize);
   drawLog();
-  window.__sail = { S, head, live, got, charted, seen, crea, spawn,  islandAt, bottleAt, nearIsland, refresh, polar, sea, sky, boat, note, tag, VERSION }; /* (for the checks) */
+  window.__sail = { MOD, S, head, live, got, charted, seen, crea, spawn,  islandAt, bottleAt, nearIsland, refresh, polar, sea, sky, boat, note, tag, VERSION }; /* (for the checks) */
 })();
 </script>
 </body>

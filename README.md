@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.92.0, v1 engine 1.27.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.93.0, v1 engine 1.27.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -68,11 +68,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.93.0** (2 Dec 2026): 3D models drawn in pen and ink; in Sailing (0.3.0) the dolphins and the whale are swimming models drawn that way.
 - **2.92.0** (2 Dec 2026): the drawn arm is cleaner: a ring round the hand in place of a wire sphere, a solid elbow hinge, and nothing drawn close to the eyes.
 - **2.91.0** (2 Dec 2026): the tracked arm has joints at the shoulder, elbow and wrist, moved from the hand each moment; the drawn arm shows a hinge at the elbow. v1 1.27.0 gives games the joints.
 - **2.90.0** (2 Dec 2026): Lead the search, a switch in Settings: the hand finder looks where the hand is going, so a quick move or a turn of the head loses it less.
 - **2.89.0** (2 Dec 2026): the arm worked out from the hand (hand, wrist, elbow, shoulder) and drawn with Show my hand; it grades itself on pinches, loss of tracking and steadiness. v1 1.25.0 adds it to the engine for games.
-- **2.88.0** (1 Dec 2026): an HVAC calculator tile, which opens the field calculator from the new HVAC Tools site.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

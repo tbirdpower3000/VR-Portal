@@ -16,6 +16,7 @@ the cost), **art-sheet** style pictures before and after, and the house rules (g
 node .claude/skills/asset-pipeline/blockout.cjs parts.json out.glb   # a blocky model from a list of boxes
 node .claude/skills/asset-pipeline/inspect.cjs model.glb ...         # size, triangles, bones, animations, pictures
 node .claude/skills/asset-pipeline/pack.cjs model.gltf model.glb     # a .gltf with embedded data -> one .glb
+node .claude/skills/asset-pipeline/fbx2glb.cjs in.fbx out.glb        # an FBX (animations kept) -> .glb, in a desktop browser
 ```
 
 `examples/zombie-block.json` is Zombie Siege's block zombie as data. `libraries.md` lists where assets come from,
@@ -73,6 +74,15 @@ scratch folder first, inspect them, then copy only what is used into the game's 
   own meshes' `raycast` to nothing. The loader takes the dot out of bone names (`Shoulder.L` is `ShoulderL`).
 - **Flash on a hit**: a second skinned material in white, swapped in and back, as the blocks do.
 - **Pools**: a figure stopped goes back to a pool of its own kind (models and blocks apart), never made afresh.
+- **A game with its own drawn look** (Sailing's pen on paper): do not use the model's colours. `VRE.ink3d(root)` (v2
+  engine, 38-ink.js) draws any model, skinned or not, as a paper body with an ink outline and hand-wobbled hatching on
+  its shaded side; call `VRE.ink3d.pixelRatio(renderer.getPixelRatio())` once. Small things hatched densely turn to a
+  smudge: the hatching is spaced 9 points and only on the darker side.
+- **Things in water**: a model sits lower than its drawing looked; measure where its top is against the water and the
+  waves in front of it (Sailing's whale showed 0.6 m of back until raised 2 m). To show a tail, tip the nose down
+  before sinking. Things far off may be drawn larger than life, as the drawings were (the old charts' whales).
+- **Always count the triangles after converting**: a mesh with several colour areas came out of the exporter many
+  times over (`fbx2glb.cjs` merges them first). Measure frame time with and without, as the efficiency bot asks.
 - **Checks may need to name a kind**: random kinds make a check that depends on a target's width flaky (Zombie Siege's
   `MODELS.next = 'basic'`).
 

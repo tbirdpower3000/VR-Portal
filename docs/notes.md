@@ -1820,3 +1820,20 @@ zombie as `examples/zombie-block.json`, loaded and drawn by three.js r128 beside
 height), `inspect.cjs` (size, triangles, bones, animations), `pack.cjs` (.gltf to .glb). Dispatcher and art-director
 point to it. Nothing the player sees changed.
 Grade: 100% (asked 20, safe 20, owner 10, house 10; the rest does not apply to a skill).
+
+## 2 Dec 2026: 2.93.0 (Sailing 0.3.0), ink for 3D models; the dolphins and the whale
+
+The owner: improve Sailing "based off this new work. I still want to keep the same style", then "start with the
+creatures". Skills: asset-pipeline, game-design (played first: the creatures are flat cards, thin from the side and
+small far off; spotting them is the game), art-director (pen style, sizes), efficiency (measured).
+A test sheet first showed library models (Pirate Kit, Animated Fish) can be drawn in Sailing's pen: VRE.ink3d (paper
+body, outline by back faces pushed out a screen-constant width, hatching by light in screen space, wobbling and
+broken like a hand's). Dolphin and Whale (Animated Fish, CC0, FBX) converted to GLB with their Swim animation.
+Mistakes found by measuring, not guessing: (1) the dolphin came out at 19,360 triangles; its mesh has 440: the
+exporter wrote a two-colour mesh out many times; merged first, 440 and 452 (frame time then equal to the drawings:
+19 to 20 ms, against 71 to 76 before the fix); (2) the whale's back showed 0.6 m above the water and the paper waves hid
+it: raised 2 m, tipped nose down before sinking so the flukes lift; drawn 32 m long, as the drawings were; (3) the
+dolphins were a smudge: hatching thinner, 9 points apart, only on the darker side, spaced in points on every screen.
+New skill tool: fbx2glb.cjs. Checks: Sailing 14/14 (one new), quick 58/58. Not proven by a deliberate break (paused).
+Not tried on a phone.
+Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear half until the phone; smooth measured equal in the test browser, so full, with the phone still to confirm).

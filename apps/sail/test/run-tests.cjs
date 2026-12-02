@@ -75,6 +75,20 @@ const results = []; const ok = (name, pass, got) => { results.push(pass); consol
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'cre-' + kind + '.png') });
   }
   ok('(0.2.0) six creatures (dolphins, a whale, flying fish, a turtle, a sea serpent, jellyfish), each in pen: shown, looked at, counted once, each a first sighting', cre.every((c) => /:\d+\/true\/true\/true\/true$/.test(c)), cre.join(' '));
+  // (0.3.0) the dolphin and the whale as drawn models (Quaternius, CC0), in pen and ink, each swimming by its own animation
+  const md = await ev(async () => { const W = window.__sail, M = W.MOD, wait = (ms) => new Promise((r) => setTimeout(r, ms)); for (let k = 0; k < 50 && !M.ready && !M.failed; k++) await wait(100);
+    const out = { ready: M.ready, failed: M.failed }, WATER = W.sea.position.y; W.crea.splice(0).forEach((c) => c.parts.forEach((m) => m.parent && m.parent.remove(m)));
+    W.S.sail = true; W.S.spd = 2.5; const d = W.spawn('dolphin', { side: 1 }), dm = d.parts.filter((m) => m.userData.model); let top = -9, t0 = dm[0] ? dm[0].userData.swim.time : 0;
+    const inked = (m) => { let ok = false; m.traverse((o) => { if (o.isSkinnedMesh && !o.userData.inkEdge && Object.values(VRE.ink3d.mats).some((x) => x.paper === o.material)) ok = true; }); return ok; };
+    for (let k = 0; k < 25; k++) { await wait(100); dm.forEach((m) => { top = Math.max(top, m.position.y); }); }
+    Object.assign(out, { dolphins: dm.length, dInked: dm.every(inked), swims: dm[0] ? +(dm[0].userData.swim.time - t0).toFixed(2) !== 0 : false, leaps: +(top - WATER).toFixed(2) });
+    W.crea.splice(0).forEach((c) => c.parts.forEach((m) => m.parent && m.parent.remove(m))); W.S.sail = false; W.S.spd = 0;
+    const w = W.spawn('whale', { at: [W.S.x, W.S.z - 60], breach: false }), wm = w.parts.find((m) => m.userData.model); await wait(4800); wm.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(wm);
+    Object.assign(out, { whale: !!wm, wInked: !!wm && inked(wm), backAbove: +(b.max.y - WATER).toFixed(1) });
+    W.crea.splice(0).forEach((c) => c.parts.forEach((m) => m.parent && m.parent.remove(m)));
+    document.getElementById('flatCreatures').checked = true; const f = W.spawn('dolphin', { side: 1 }); out.flat = f.parts.every((m) => !m.userData.model); W.crea.splice(0).forEach((c) => c.parts.forEach((m) => m.parent && m.parent.remove(m))); document.getElementById('flatCreatures').checked = false;
+    return out; });
+  ok('(0.3.0) the dolphins and the whale are drawn models (Quaternius, CC0) in pen and ink, each swimming by its own animation: three dolphins ride the bow and leap clear of the water; a whale 60 m off shows its back above the water; with Flat drawings chosen the old drawings come instead', md.ready && md.dolphins === 3 && md.dInked && md.swims && md.leaps > 0.2 && md.whale && md.wInked && md.backAbove > 1 && md.flat, JSON.stringify(md));
   await page.waitForFunction(() => window.__sail.crea.length === 0, null, { timeout: 30000 }).catch(() => {});
   const gone = await ev(() => ({ left: window.__sail.crea.length, meshes: window.__sail.boat.parent.children.filter((m) => m.material && m.material.map && /dolphin|whale|fluke|back|spout|flyingfish|turtle|serpent|jelly|splash/.test(String(m.material.map.image && m.material.map.image.dataset && m.material.map.image.dataset.k || ''))).length, seen: window.__sail.seen.size, tag: window.__sail.tag.userData.last }));
   ok('(0.2.0) every show ends and takes its drawings away; the deck tag says Seen 6/6', gone.left === 0 && /Seen 6\/6/.test(gone.tag), JSON.stringify(gone));

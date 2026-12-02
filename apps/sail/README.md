@@ -36,6 +36,14 @@ Run in a desktop browser with a stand-in head; not a phone test.
 
 ## Versions
 
+- **0.3.0** (2 Dec 2026): the dolphins and the whale are drawn models, in the same pen and ink, swimming by their own
+  animations: the dolphins leap at the bow; the whale blows, shows its back, lifts its flukes as it dives, or leaps far
+  off. Seen from any side they keep their shape. **Flat drawings** on the setup page brings back the drawings.
 - **0.2.0** (1 Dec 2026): six creatures in pen, with sightings counted; notes held up above the horizon.
 - **0.1.0** (1 Dec 2026): the first sailing: steering by looking, wind and sail, bottles with notes, islands to chart,
   the voyage kept.
+
+## Credits
+
+The dolphin and whale models are from the Animated Fish Pack by Quaternius (quaternius.com), CC0 1.0
+(`models/CREDITS.txt`), drawn in the game in pen and ink. three.js's glTF loader and skeleton utilities (MIT) are in `vendor/`.
