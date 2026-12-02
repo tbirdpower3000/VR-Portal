@@ -1783,3 +1783,11 @@ A mistake to note: the first picture showed a large green disc over the view, ta
 the test browser's stand-in camera picture (green, with a turning disc). The near fade stays as a precaution for an
 arm raised before the face, not as a fix for something seen.
 Grade: 90% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 10; clear half until the phone; smooth: fewer lines drawn than the wire sphere, nothing added per look).
+
+## 2 Dec 2026: a Sailing check waits for the thing, not the clock
+
+GitHub's run after a notes-only push went red on Sailing's creature check: the jellyfish was shown but not yet
+counted as sighted after a fixed 1.5 s (passes 3 of 3 here). It now waits until each creature is counted, up to 6 s
+(8 for the whale), expecting the same as before (the soak tester's rule). The red run stopped before the games were
+played on GitHub; this push runs them again, with Zombie Siege 1.9.0's animated zombies.
+Grade: 100% (safe 20, house 10; a check's wait, nothing the player sees).
