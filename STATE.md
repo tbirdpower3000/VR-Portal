@@ -16,6 +16,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 | Thing | How to turn it on | What to look for | Since | Verdict | What the owner said |
 |---|---|---|---|---|---|
+| Lead the search (2.90.0) | Settings > Lead the search | is the hand lost less on a quick move or a turn of the head; does the ring feel the same; paste the report | 2026-12-02 | waiting |  |
 | Arm as a body, grading itself (2.89.0) | Settings > Show my hand; the report's Arm model line | do the cylinders follow the arm; does the sphere sit on the hand; does the grade go poor (amber) when tracking is bad; paste the report | 2026-12-02 | waiting |  |
 | Glass look and the other styles | Settings > Style | which styles to keep; is Studio readable | 2026-11-29 | waiting | |
 | Tiles in groups, Settings as switches | on by default | is anything hard to find or to read | 2026-11-30 | waiting | |

@@ -94,6 +94,18 @@ const PLACES = [[0.5, 0.5], [0.24, 0.7], [0.76, 0.7], [0.26, 0.3], [0.74, 0.3]];
   const homeFinds = async () => { const out = []; for (const [x, y] of PLACES) { await setHome({ on: false, hs: [] }); await home.waitForTimeout(700); const t = Date.now(); await setHome({ on: true, hs: [{ x, y }] }); let seen = false; for (let k = 0; k < 40 && !seen; k++) { await home.waitForTimeout(100); seen = await home.evaluate(() => window.__home.sh.hand.seen); } const took = Date.now() - t; await home.waitForTimeout(600); const at = await home.evaluate(() => { const h = window.__home.sh.hand; return h.seen && h.at ? [h.at.x, h.at.y] : null; }); out.push({ at: x + ',' + y, took: seen ? took : -1, off: at ? +Math.hypot(at[0] - x, at[1] - y).toFixed(2) : 9 }); } await setHome({ on: false, hs: [] }); return out; };
   const h1 = await homeFinds();
   ok('the home: one hand at arm\'s length is found wherever it is held, within four seconds, in the right place', h1.every((p) => p.took >= 0 && p.took <= 4000 && p.off < 0.06), JSON.stringify(h1));
+  // (2.90.0) lead the search: a hand swept quickly to and fro across the picture, found with the lead off and then on
+  const sweep = async (lead) => home.evaluate(async (lead) => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)); K.LEADS.on = lead; window.__fake.hs = [{ x: 0.5, y: 0.55 }]; window.__fake.on = true; await wait(1500);
+    const t0 = performance.now(), H = K.sh.hand, l0 = H.looks, f0 = H.found, L = H.lead, led0 = L ? L.leads : 0;
+    const iv = setInterval(() => { const t = (performance.now() - t0) / 1000; window.__fake.hs = [{ x: 0.5 + 0.33 * Math.sin(t * 2 * Math.PI * 0.6), y: 0.55 + 0.12 * Math.sin(t * 2 * Math.PI * 0.45) }]; }, 8);
+    await wait(5000); clearInterval(iv); const looks = H.looks - l0, found = H.found - f0, r0 = H.lead ? H.lead.resets : 0;
+    if (lead) { K.sh.head.test.look(70, 38); await wait(400); K.sh.head.test.look(0, 38); await wait(300); } const resets = H.lead ? H.lead.resets - r0 : 0;
+    window.__fake.on = false; window.__fake.hs = []; await wait(600);
+    return { lead, looks, found, rate: +(found / Math.max(1, looks)).toFixed(2), led: H.lead ? H.lead.leads - (lead ? led0 : H.lead.leads) : 0, resets };
+  }, lead);
+  const sw0 = await sweep(false), sw1 = await sweep(true); await home.evaluate(() => { window.__home.LEADS.on = false; });
+  ok('lead the search: a hand swept quickly to and fro across the picture (two thirds of its width, 0.6 times a second) is found more often with the lead on than off, and the lead was used; a sudden jump of the head\'s turn (as when straight ahead is set) starts the arm afresh rather than leading to a stale place', sw1.resets >= 1 && sw1.led > 20 && sw1.rate > sw0.rate + 0.1 && sw1.rate > 0.7, JSON.stringify([sw0, sw1]));
   // the borrower, opened inside the home as a game is
   const before = await home.evaluate(() => { window.__home.sh.play('tests/fixtures/borrower.html?from=home', {}); return true; });
   const frame = await (async () => { for (let k = 0; k < 80; k++) { const f = home.frames().find((x) => /borrower\.html/.test(x.url())); if (f && await f.evaluate(() => !!(window.__b && (window.__b.ready || window.__b.err))).catch(() => false)) return f; await home.waitForTimeout(250); } return null; })();

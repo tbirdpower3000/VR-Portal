@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.89.0', v2: true };
+  const VRE = { version: '2.90.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1655,6 +1655,9 @@
   //   arm.grade (0..100, now), arm.word ('good' 75 or more, 'fair' 50 or more, else 'poor'), arm.marks { the six },
   //   arm.pinched (thumb and finger together, as the arm reads it), arm.average() (the grade over every look so far),
   //   arm.tally() { pinches, flickers, losses, longestLoss (ms), jumps (looks marked unsteady), doubts, stretches }
+  // (1.26.0) Where the hand is going: the way to it, from the eyes, in the room, s seconds after it was last seen, as
+  // it was moving then (so a turn of the head alone does not move it):
+  //   arm.ahead(s, out)  a unit Vector3 (out, if given), or null before the hand is seen;  arm.seenAt  when last seen
   VRE.armModel = function (o) {
     o = Object.assign({ side: 'R', upper: 0.32, fore: 0.25, hand: 0.095, palm: 0.08, down: 0.2, out: 0.17, back: 0.08, top: 5, lost: 400 }, o || {});
     const V = () => new THREE.Vector3(), sgn = o.side === 'L' ? -1 : 1, REACH = (o.upper + o.fore) * 1.05 + 0.07, IN = 0.15;
@@ -1733,6 +1736,8 @@
       fit(); mark('reach', A.stretched ? 0 : 1, dt); regrade();
       return A;
     };
+    A.ahead = (s, out) => { if (az === null) return null; const a = az + vAz * s, e = Math.max(-1.5, Math.min(1.5, el + vEl * s)); return (out || new THREE.Vector3()).set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
+    Object.defineProperty(A, 'seenAt', { get: () => seen });
     A.reset = () => { body = null; az = null; seen = -1e9; doubt = 0; A.ok = false; };
     return A;
   };
@@ -2875,6 +2880,9 @@
         twoStep(now, all, 0, wr, !r.otherFresh);
         return;
       }
+      const leadView = o.lead ? o.lead() : null; /* (2.90.0: lead the search, when the page asks: VRE.handLead) */
+      if (leadView && VRE.handLead && !hand.lead) hand.lead = VRE.handLead({ hands });
+      if (leadView && hand.lead) hand.lead.before(now, leadView, camera.quaternion);
       try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
@@ -2882,6 +2890,7 @@
       if (twoOn() && all.length === 2 && !hand.pinch && !two.stretch) pi = all[0][9].x > all[1][9].x ? 0 : 1; /* (two hands, each with its own order: the one on the right is the one that picks) */
       const lm = all[pi];
       hands.roiAfter(lm, all);
+      if (leadView && hand.lead) hand.lead.after(lm || null, lm && res && res.worldLandmarks ? res.worldLandmarks[pi] : null, now, leadView, camera.quaternion);
       hand.all = all; hand.worlds = (res && res.worldLandmarks) || []; hand.handed = (res && (res.handednesses || res.handedness)) || []; hand.allAt = now; /* (every hand of this look, in whole-picture terms: for a page that gives each hand its own cursor) */
       counted(all.length);
       if (lm) hand.at = { x: lm[9].x, y: lm[9].y };
@@ -5864,6 +5873,51 @@
     };
     D.hide = () => { g.visible = false; D.shown = 0; };
     return D;
+  };
+  // ---------- leading the search: the finder looks where the hand is going (2.90.0) ----------
+  // (The owner: "can we improve the hand finder's accuracy", after the arm model.) The finder looks at a part of the
+  // camera's picture half as wide as the whole, where a hand at arm's length is large enough to find, and that part
+  // used to move only when the hand came near its edge; a quick move, or a turn of the head, could carry the hand out
+  // of it, and then the part went round a fixed round of places. This leads it instead: an arm model (VRE.armModel)
+  // follows the hand in the room, so it knows which way the hand is going, and it knows that the head's turn moves
+  // the hand across the picture while the hand stays where it is. Before each look, the part is centred on where the
+  // hand should be now: the hand stays in the middle of what is looked at, where the finder sees it best, and moves
+  // little within it from one look to the next, which is what the finder's own following expects. When the hand is
+  // missed, the next looks are where it was going, for as long as the arm model still holds it (0.4 s), and only then
+  // the usual round. One hand only: while two are looked for, or the whole picture is, it leaves the part alone.
+  //   const lead = VRE.handLead({ hands })   hands: what VRE.hands gives (its roi is the part that is moved)
+  //   lead.before(now, view, q)    before a look: view, what the camera's picture covers (pass.view); q, the head's turn
+  //   lead.after(lm, worlds, now, view, q)    after hands.roiAfter, with the hand followed (or null) and its metres
+  //   lead.leads, lead.missLeads, lead.refound, lead.resets (head jumps), lead.arm, lead.at (the place led to, for the dev view)
+  VRE.handLead = function (o) {
+    const roi = o.hands.roi, arm = VRE.armModel({ side: 'R' }), dir = new THREE.Vector3(), qi = new THREE.Quaternion();
+    const L = { arm, leads: 0, missLeads: 0, refound: 0, resets: 0, at: null, missed: false }, qWas = new THREE.Quaternion(); let qSet = false;
+    // a sudden jump in the head's turn that no head makes in one look (Straight ahead set, or the sensor caught up):
+    // where the hand was in the room no longer says where it is in the picture, so the arm starts again (QC, 2.90.0)
+    const jumped = (q) => { const j = qSet && qWas.angleTo(q) > 0.35; qWas.copy(q); qSet = true; if (j) { arm.reset(); L.resets++; } return j; };
+    const fv = { across: 0, aspect: 0.75, turn: 0, zoom: 1, q: null, worlds: null };
+    // a way in the room, back to a place in the camera's picture: the arm model's own reckoning, the other way round
+    const toPicture = (v, view, q) => {
+      dir.copy(v).applyQuaternion(qi.copy(q).invert()); if (dir.z > -0.05) return null;
+      const k = 2 * Math.tan(((view.across || 68) * Math.PI) / 360) * (view.zoom > 0 ? view.zoom : 1), aspect = view.w && view.h ? view.h / view.w : 0.75, an = ((view.turn || 0) * Math.PI) / 180;
+      let dx = dir.x / -dir.z, dy = dir.y / -dir.z; if (an) { const c = Math.cos(an), s = Math.sin(an), ox = dx; dx = ox * c + dy * s; dy = -ox * s + dy * c; }
+      return { x: dx / k + 0.5, y: 0.5 - dy / (k * aspect) };
+    };
+    L.before = (now, view, q) => {
+      L.at = null; if (!view || !q) return; jumped(q); if (roi.two || roi.s >= 1 || !arm.ok) return;
+      const s = Math.min(0.4, Math.max(0, (now - arm.seenAt) / 1000)), p = arm.ahead(s, dir) && toPicture(dir, view, q);
+      if (!p || p.x < -0.1 || p.x > 1.1 || p.y < -0.1 || p.y > 1.1) return;
+      roi.cx = Math.max(0, Math.min(1, p.x)); roi.cy = Math.max(0, Math.min(1, p.y)); roi.lost = Math.min(roi.lost, 1); /* (while led, the round of places waits) */
+      L.at = { x: roi.cx, y: roi.cy }; L.leads++; if (L.missed) L.missLeads++;
+    };
+    L.after = (lm, worlds, now, view, q) => {
+      if (!view || !q) return;
+      if (lm && L.missed) L.refound++;
+      L.missed = !lm && arm.ok;
+      fv.across = view.across; fv.aspect = view.w && view.h ? view.h / view.w : 0.75; fv.turn = view.turn; fv.zoom = view.zoom; fv.q = q; fv.worlds = worlds || null; /* (one object, kept: nothing new each look) */
+      arm.feed(lm || null, now, fv);
+    };
+    return L;
   };
 
   window.VRE = VRE;

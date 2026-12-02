@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.89.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.90.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -103,6 +103,7 @@
       'Gestures: ' + (GEST.on ? 'on' : 'off') + (sh && sh.gestureErr ? ' (could not start: ' + sh.gestureErr + ')' : '') + '; held: ' + (Object.keys(GEST.log).map((k) => k + ' x' + GEST.log[k]).join(', ') || 'none') + (GEST.last ? '; last: ' + GEST.last : ''),
       'Rest to pick: ' + (sh && sh.pointer.dwell() ? 'on' : 'off'),
       'Second screen: ' + (SCREEN && SCREEN.on ? 'up, ' + wins.list.filter((w) => SCREEN.slotOf(w) >= 0).length + ' window(s) on it' : 'down') + (SCREEN ? '; gathered ' + SCREEN.state.gathered + ', dropped on ' + SCREEN.state.dropped + ', opened on ' + SCREEN.state.opened + ', moved ' + (SCREEN.state.moved || 0) : ''),
+      'Lead the search: ' + (LEADS.on ? 'on' : 'off') + ((L) => (L ? '; led ' + L.leads + ' looks, ' + L.missLeads + ' of them after a miss, found again ' + L.refound + ' times where it was going; the hand lost ' + L.arm.tally().losses + ' times (longest ' + (L.arm.tally().longestLoss / 1000).toFixed(1) + ' s), its grade ' + L.arm.average() + ' of 100 on average' : ''))(sh && sh.hand.lead), /* (2.90.0) */
       'Arm model: ' + (ARMS.m ? ARMS.m.map((A, n) => (n ? 'right ' : 'left ') + ((T) => A.looks + ' looks, ' + T.pinches + ' pinches (' + T.flickers + ' flickered), lost ' + T.losses + ' times (longest ' + (T.longestLoss / 1000).toFixed(1) + ' s), ' + T.jumps + ' unsteady looks, ')(A.tally()) + A.doubts + ' doubted, ' + A.stretches + ' held to the reach, graded ' + A.average() + ' of 100 on average' + (A.ok ? ', now ' + A.grade + ' (' + A.word + '; seen ' + A.marks.seen.toFixed(2) + ', agree ' + A.marks.agree.toFixed(2) + ', steady ' + A.marks.steady.toFixed(2) + ', reach ' + A.marks.reach.toFixed(2) + ', believed ' + A.marks.believed.toFixed(2) + ', pinch ' + A.marks.pinch.toFixed(2) + '), hand ' + A.dist.toFixed(2) + ' m off' : '')).join('; ') : 'not yet'), /* (2.89.0) */
       'Drawn hand: ' + (HANDM.on ? 'on' : 'off') + '; pictures with it drawn ' + (HANDM.m ? HANDM.m.looks : 0) + (HANDM.tr ? '; hand tracks: looks ' + HANDM.tr.looks + ', both hands in ' + HANDM.tr.both + ', handed over ' + HANDM.tr.swaps + ' times; how sure, left ' + HANDM.sure[0].toFixed(2) + ', right ' + HANDM.sure[1].toFixed(2) + (HANDM.tr.grade ? '; its own grade ' + (() => { const g = HANDM.tr.grade(); return g.score + ' of 100 over ' + g.looks + ' looks (guess off by ' + (g.miss * 100).toFixed(1) + '% of the picture, carried at ' + g.carry + '; right: arm ' + g.clues.lean + ', label ' + g.clues.label + (g.turned ? ' turned round' : '') + ', side ' + g.clues.side + (g.clues.thumb != null ? ', thumb ' + g.clues.thumb + (g.thumbTurned ? ' turned round' : '') : '') + ')'; })() : '') : ''),
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0) + (sh && sh.hands && sh.hands.apart ? '; held apart: second hand found ' + sh.hands.apart.founds + ' times, ' + sh.hands.apart.turns + ' looks taken in turn, ' + sh.hands.apart.searches + ' spent searching' : ''),
@@ -196,7 +197,7 @@
     // its state by where its knob is and by its colour. (Each still answers label() with the words it used to show,
     // for the checks and the report.)
     settings: () => {
-      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [80, 188, 368, 476, 656, 764, 872, 980], HEADY = [38, 326, 614];
+      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [80, 188, 368, 476, 656, 764, 872, 980, 1088], HEADY = [38, 326, 614];
       const SW = (id, col, row, name, isOn, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, name, toggle: isOn, label: () => name + ': ' + (isOn() ? 'on' : 'off'), select() { fn(); again(); } });
       const BT = (id, col, row, label, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, label, select() { fn(); again(); } });
       const sp = {
@@ -214,12 +215,13 @@
         finger: SW('set14', 0, 3, 'Finger brush', () => paint.S.aim === 'finger', () => { paint.aim(paint.S.aim === 'finger' ? 'spread' : 'finger'); }),
         tryout: BT('set19', 1, 7, 'Try-out', () => APPS.tryout()), /* (2.75.0: what is new, one thing at a time, with an answer to each) */
         handm: SW('set18', 0, 7, 'Show my hand', () => HANDM.on, () => { HANDM.on = !HANDM.on; VRE.store.set('vrHomeHandModel', HANDM.on); }), /* (2.58.0: the drawn hand over the tiles) */
+        lead: SW('set20', 0, 8, 'Lead the search', () => LEADS.on, () => { LEADS.on = !LEADS.on; VRE.store.set('vrHomeLead', LEADS.on); }), /* (2.90.0: the hand finder looks where the hand is going) */
         two: SW('set04', 1, 0, 'Two hands', () => TWOH.on, () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
         depth: SW('set03', 1, 2, 'Depth', () => DEPTH.on, () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       };
-      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 1.18, /* (0.96 until the Tuning button, 1.07 until Show my hand: one more row each) */ sections: ['Controls', 'Things to try', 'Look and about'],
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 1.29, /* (0.96 until the Tuning button, 1.07 until Show my hand, 1.18 until Lead the search: one more row each) */ sections: ['Controls', 'Things to try', 'Look and about'],
         draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.7; x.font = VRE.type.font(600, 60); VRE.type.track(x, 0.08); x.textAlign = 'left'; x.textBaseline = 'middle'; ['Controls', 'Things to try', 'Look and about'].forEach((s, k) => x.fillText(s.toUpperCase(), 34, HEADY[k])); VRE.type.track(x, 0); x.globalAlpha = 1; /* (60 points: 2.3 degrees, the least that reads through the lenses) */ },
-        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning, sp.rest, sp.handm, sp.tryout] }); },
+        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning, sp.rest, sp.handm, sp.tryout, sp.lead] }); },
     // ---- Try-out: what is new, one thing at a time, with the owner's answer to each (2.75.0) ----
     // The things waiting to be judged are listed in tryout.json (written from the project's memory). The window shows
     // one: what it is, how to turn it on, what to look for. Go and try it, come back, and answer; the next comes up.
@@ -512,6 +514,7 @@
      on, larger or smaller. Not with the front camera, whose picture is the other way round. */
   /* The drawn hand (2.58.0): your own hand as the hand finder sees it, shown while the tiles are (the main menu). */
   const HANDM = { on: VRE.store.get('vrHomeHandModel', true) !== false, m: null, t: 0, tr: null, face: null, at: 0, pair: [null, null], worlds: [null, null], sure: [0, 0] }; /* (tr: the engine's hand tracks, 2.59.0, which say which hand is the left and which the right; the left is drawn first, tinted green, the right second, in the atlas's blue) */
+  const LEADS = { on: VRE.store.get('vrHomeLead', false) === true }; /* (2.90.0: lead the search, off until the owner tries it) */
   const TWOH = { on: VRE.store.get('vrHomeTwoHands', false), backs: 0, stretches: 0, last: '', t: null,
     back() { let did = ''; if (VID.on) { closeVideo(); tidy(); did = 'video closed'; } else if (wins.list.length) { wins.list.slice().sort((a, b) => b.used - a.used)[0].close(); tidy(); did = 'window closed'; } else if (paint.on) { paint.close(); tidy(); did = 'paint closed'; }
       TWOH.backs++; TWOH.last = 'back' + (did ? ': ' + did : ': nothing open'); if (did) sh.note(['Left pinch', did], 1400); return did; },
@@ -612,6 +615,7 @@
         sh.handControl(VRE.store.get('vrHomeHands', true)); LOG.t0 = performance.now(); LOG.scr = null; Object.assign(LOG, { picks: 0, misses: 0, slow: 0, frames: 0, worstMs: 0, games: [], sumMs: 0, withLook: [0, 0], without: [0, 0], cam: '', lastLooks: 0, seenFrames: 0, quick: 0, gaps: [], trend: [], tAcc: [0, 0], strain: '', camStory: [], camState: '', camAt: 0 }); lastNow = 0; sh.dev.set($('devOn').checked); },
       onExit(x) { report(x); closeVideo(true); tasteShow(); },
       onGesture(name) { if (GEST.on) GEST.act(name); },
+      lead: () => (LEADS.on && pass && !sh.cameraFace() ? pass.view : null), /* (2.90.0: the finder looks where the hand is going) */
       twoHands: () => TWOH.on && !sh.cameraFace() && !(paint.on && paint.S.mode === 'both'), /* (not while each hand is a brush in Paint: a left pinch there is a line, not "back") */ onSecond() { TWOH.back(); }, onStretch(ratio, phase) { TWOH.stretch(ratio, phase); },
       onPick(t) { if (t) LOG.picks++; else { LOG.misses++; if (ROOM.on && ROOM.mark) ROOM.mark(); } }, // (a pinch on nothing, while the room is being measured, marks a corner where the ring is)
       onFrame(now) {
@@ -715,7 +719,7 @@
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
+    window.__home = { LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

@@ -251,6 +251,11 @@ const server = http.createServer((req, res) => {
       for (let k = 1; k <= 25; k++) Ls.feed(null, 990 + k * 33, view); const lost = { ok: Ls.ok, grade: Ls.grade, seen: +Ls.marks.seen.toFixed(2), losses: Ls.tally().losses };
       for (let k = 0; k < 60; k++) Ls.feed(h.lm, 1840 + k * 33, Object.assign({ worlds: h.wl }, view));
       ok('the arm grades loss of tracking: with the hand gone for most of a second it is lost once, and its grade and its seen mark fall; found again, the gap is measured and the grade comes back', !lost.ok && lost.losses === 1 && lost.grade < g0 - 10 && lost.seen < 0.3 && Ls.tally().longestLoss > 700 && Ls.tally().longestLoss < 1000 && Ls.grade >= 75 && Ls.average() > 0, JSON.stringify(lost) + ' then ' + Ls.grade + ', gap ' + Ls.tally().longestLoss);
+      // (1.26.0) where the hand is going: a hand swept across at a steady pace is foretold a tenth of a second ahead
+      const Ah = VRE.armModel({ side: 'R' }); let lastP = null; for (let k = 0; k < 30; k++) { lastP = new THREE.Vector3(-0.25 + k * 0.012, -0.15, -0.45); h = seeHand(lastP); Ah.feed(h.lm, k * 33, Object.assign({ worlds: h.wl }, view)); }
+      const nextP = new THREE.Vector3(-0.25 + 33 * 0.012, -0.15, -0.45), wayNow = lastP.clone().normalize(), wayNext = nextP.clone().normalize(), foretold = Ah.ahead(0.1), stood = Ah.ahead(0);
+      const errAhead = foretold.angleTo(wayNext) * 57.3, errStill = wayNow.angleTo(wayNext) * 57.3, turnedQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.4); Ah.feed(null, 30 * 33 + 10, Object.assign({ q: turnedQ }, view));
+      ok('the arm model foretells where the hand is going: swept across at a steady pace, its way a tenth of a second ahead is under a third as far off as where it was last seen; a turn of the head alone does not move it', errAhead < errStill / 3 && Ah.ahead(0).angleTo(stood) < 1e-6, errAhead.toFixed(2) + ' deg vs ' + errStill.toFixed(2) + ' deg');
     }
     return out;
   });

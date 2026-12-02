@@ -1738,3 +1738,22 @@ next: let it tell the finder where to look, and let a game trust a hand less whe
 Checks: ten in tests/engine.test.cjs (74/74), one in the quick set (58/58), hands 18/18, each game's driver in gaze
 and hand. Not proven by a deliberate break (paused). Not tried on a phone.
 Grade: 88% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, rules 5, house 10; smooth and clear half until the phone).
+
+## 2 Dec 2026: 2.90.0 (v1 1.26.0), lead the search
+
+The owner: "can we improve the hand finder's accuracy", after the arm model, then "pull all necessary skills". Skills
+used: project-state, product-engineer (behind a switch, off; a report line to judge it), builder, fractal-symmetry
+(a new part, 37-lead.js, steering the finder's exposed part from outside, so v1's roiAfter is unchanged), efficiency
+(measured), QC (an independent review). The finder's half-size part moved only near its edge; now an arm model in
+the room foretells where the hand is going and, with the head's current turn, where that is in the picture, and the
+part is centred there before each look; after a miss, there for up to 0.4 s before the round of places.
+Measured in the test browser, stand-in finder in its real mode (finds a hand only inside the part looked at), a hand
+swept to and fro across two thirds of the picture at 0.6 a second: found in 84% and 73% of looks off, 100% on, in two
+runs. Cost of the lead: 0.09 ms a look. QC: the reckoning back into the picture is the exact reverse (4e-16 over 640
+cases); risk found, a stale lead for up to 0.4 s after Straight ahead set: fixed (a jump over 0.35 rad in one look
+starts the arm afresh, checked). Not modelled: the camera sits off the head's turning point (a few degrees at half a
+metre), the true lens against the assumed field, the camera's delay; MediaPipe's own look-to-look following with a
+part that moves every look. Only the phone's report can say (compare its Lead the search line with a run with it off).
+Checks: engine 75/75 (one new), hands 19/19 (one new), quick 58/58, full 250/250 (three counts updated for the new
+switch), each game's driver. Not proven by a deliberate break (paused). Not tried on a phone.
+Grade: 90% (asked 20, safe 20, smooth 15, body 10, owner 5, clear 5, rules 5, house 10; owner half for a new switch to learn, clear half until the phone).

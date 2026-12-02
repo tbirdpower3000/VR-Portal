@@ -31,7 +31,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '1.25.0' };
+  const VRE = { version: '1.26.0' };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -1652,6 +1652,9 @@
   //   arm.grade (0..100, now), arm.word ('good' 75 or more, 'fair' 50 or more, else 'poor'), arm.marks { the six },
   //   arm.pinched (thumb and finger together, as the arm reads it), arm.average() (the grade over every look so far),
   //   arm.tally() { pinches, flickers, losses, longestLoss (ms), jumps (looks marked unsteady), doubts, stretches }
+  // (1.26.0) Where the hand is going: the way to it, from the eyes, in the room, s seconds after it was last seen, as
+  // it was moving then (so a turn of the head alone does not move it):
+  //   arm.ahead(s, out)  a unit Vector3 (out, if given), or null before the hand is seen;  arm.seenAt  when last seen
   VRE.armModel = function (o) {
     o = Object.assign({ side: 'R', upper: 0.32, fore: 0.25, hand: 0.095, palm: 0.08, down: 0.2, out: 0.17, back: 0.08, top: 5, lost: 400 }, o || {});
     const V = () => new THREE.Vector3(), sgn = o.side === 'L' ? -1 : 1, REACH = (o.upper + o.fore) * 1.05 + 0.07, IN = 0.15;
@@ -1730,6 +1733,8 @@
       fit(); mark('reach', A.stretched ? 0 : 1, dt); regrade();
       return A;
     };
+    A.ahead = (s, out) => { if (az === null) return null; const a = az + vAz * s, e = Math.max(-1.5, Math.min(1.5, el + vEl * s)); return (out || new THREE.Vector3()).set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
+    Object.defineProperty(A, 'seenAt', { get: () => seen });
     A.reset = () => { body = null; az = null; seen = -1e9; doubt = 0; A.ok = false; };
     return A;
   };

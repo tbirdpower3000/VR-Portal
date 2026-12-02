@@ -180,6 +180,9 @@
         twoStep(now, all, 0, wr, !r.otherFresh);
         return;
       }
+      const leadView = o.lead ? o.lead() : null; /* (2.90.0: lead the search, when the page asks: VRE.handLead) */
+      if (leadView && VRE.handLead && !hand.lead) hand.lead = VRE.handLead({ hands });
+      if (leadView && hand.lead) hand.lead.before(now, leadView, camera.quaternion);
       try { res = hands.lm.detectForVideo(hands.roiSource(), stamp()); hands.handSys.fails = 0; }
       catch (e) { if (++hands.handSys.fails >= 20) hands.handSwap(e); return; }
       hand.looks++;
@@ -187,6 +190,7 @@
       if (twoOn() && all.length === 2 && !hand.pinch && !two.stretch) pi = all[0][9].x > all[1][9].x ? 0 : 1; /* (two hands, each with its own order: the one on the right is the one that picks) */
       const lm = all[pi];
       hands.roiAfter(lm, all);
+      if (leadView && hand.lead) hand.lead.after(lm || null, lm && res && res.worldLandmarks ? res.worldLandmarks[pi] : null, now, leadView, camera.quaternion);
       hand.all = all; hand.worlds = (res && res.worldLandmarks) || []; hand.handed = (res && (res.handednesses || res.handedness)) || []; hand.allAt = now; /* (every hand of this look, in whole-picture terms: for a page that gives each hand its own cursor) */
       counted(all.length);
       if (lm) hand.at = { x: lm[9].x, y: lm[9].y };

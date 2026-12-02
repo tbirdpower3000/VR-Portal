@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.89.0, v1 engine 1.25.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.90.0, v1 engine 1.26.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -68,11 +68,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.90.0** (2 Dec 2026): Lead the search, a switch in Settings: the hand finder looks where the hand is going, so a quick move or a turn of the head loses it less.
 - **2.89.0** (2 Dec 2026): the arm worked out from the hand (hand, wrist, elbow, shoulder) and drawn with Show my hand; it grades itself on pinches, loss of tracking and steadiness. v1 1.25.0 adds it to the engine for games.
 - **2.88.0** (1 Dec 2026): an HVAC calculator tile, which opens the field calculator from the new HVAC Tools site.
 - **2.87.0** (1 Dec 2026): the report says plainly that everything is drawn on the graphics chip.
 - **2.86.0** (1 Dec 2026): the 3D viewer can play a heating run worked out beforehand in the four detailed heating systems: the warmth of the air as a coloured slice, the air moving, over twenty minutes.
-- **2.85.0** (1 Dec 2026): a fourth clue to which hand is which, the side the thumb is on, in the home's hand tracking.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 
