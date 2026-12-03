@@ -1,26 +1,34 @@
 <!doctype html><html><body style="margin:0"><script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
 <script type="module">
-// The sheet: every figure the outfit tailor made, standing (Idle_Loop), mid-stride (Walk_Loop) and from behind.
+// The sheet: every figure the outfit tailor made, standing (Idle_Loop), mid-stride (Walk_Loop, from the side) and from
+// behind. One figure is drawn at a time (strip), on a page of its own, and the strips are set side by side (compose):
+// all of them in one scene was more than the headless browser's memory.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const L = new GLTFLoader(), load = (u) => new Promise((r, j) => L.load(u, r, undefined, j));
-window.sheet = async (names) => {
+const TW = 300, TH = 520;
+window.strip = async (name, views) => {
   const an = await load('/anims.glb'), clip = (n) => an.animations.find((a) => a.name === n);
-  const W = 1800, H = 1500, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(TW, TH); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
   const sc = new THREE.Scene(); sc.background = new THREE.Color(0x6f8090);
-  sc.add(new THREE.HemisphereLight(0xdfe8f0, 0x6a5a48, 1.4)); const sun = new THREE.DirectionalLight(0xfff0dd, 2.4); sun.position.set(4, 8, 6); sc.add(sun);
+  sc.add(new THREE.HemisphereLight(0xdfe8f0, 0x6a5a48, 1.5)); const sun = new THREE.DirectionalLight(0xfff0dd, 2.4); sun.position.set(3, 6, 6); sc.add(sun);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshStandardMaterial({ color: 0x9a8064 })); floor.rotation.x = -Math.PI / 2; sc.add(floor);
-  const rows = [['Idle_Loop', 0.6, 0], ['Walk_Loop', 0.25, 0], ['Idle_Loop', 0.6, Math.PI]];
-  for (let i = 0; i < names.length; i++) {
-    const g = await load('/out/' + names[i] + '.glb');
-    for (let j = 0; j < rows.length; j++) {
-      const f = j === 0 ? g.scene : (await load('/out/' + names[i] + '.glb')).scene;
-      const mx = new THREE.AnimationMixer(f), a = mx.clipAction(clip(rows[j][0])); a.play(); mx.setTime(rows[j][1]);
-      f.position.set((i - (names.length - 1) / 2) * 1.05, 0, -j * 2.3); f.rotation.y = rows[j][2] + (j === 2 ? 0 : 0.35); sc.add(f);
-    }
+  const f = (await load('/out/' + name + '.glb')).scene; sc.add(f); f.traverse((o) => { o.frustumCulled = false; });
+  // [clip, time, turn of the figure, camera: distance, height looked at]
+  const rows = views || [['Idle_Loop', 0.6, 0.35, 4.6, 0.95], ['Walk_Loop', 0.25, 1.35, 4.6, 0.95], ['Walk_Loop', 0.75, -0.5, 4.6, 0.95], ['Idle_Loop', 0.6, Math.PI + 0.3, 4.6, 0.95], ['Idle_Loop', 0.6, 0.25, 1.9, 1.5]];
+  const c = document.createElement('canvas'); c.width = TW * rows.length; c.height = TH; const x = c.getContext('2d');
+  const cam = new THREE.PerspectiveCamera(28, TW / TH, 0.1, 100), mx = new THREE.AnimationMixer(f); let act = null;
+  for (let j = 0; j < rows.length; j++) {
+    if (act) act.stop(); act = mx.clipAction(clip(rows[j][0])); act.play(); mx.setTime(rows[j][1]); f.rotation.y = rows[j][2];
+    cam.position.set(0, rows[j][4] + 0.25, rows[j][3]); cam.lookAt(0, rows[j][4], 0); r.render(sc, cam); x.drawImage(r.domElement, j * TW, 0);
   }
-  const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 100); cam.position.set(0, 4.2, 9.5); cam.lookAt(0, 0.6, -2.3);
-  r.render(sc, cam); return r.domElement.toDataURL('image/png');
+  return c.toDataURL('image/png');
+};
+window.compose = async (strips, names) => {
+  const imgs = await Promise.all(strips.map((s) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = s; })));
+  const c = document.createElement('canvas'); c.width = imgs[0].width; c.height = TH * imgs.length; const x = c.getContext('2d');
+  imgs.forEach((im, i) => { x.drawImage(im, 0, i * TH); x.fillStyle = '#fff'; x.font = '20px sans-serif'; x.fillText(names[i], 8, i * TH + 24); });
+  return c.toDataURL('image/png');
 };
 window.ready = true;
 </script></body></html>

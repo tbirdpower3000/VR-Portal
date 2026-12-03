@@ -12,7 +12,9 @@ srv.listen(0, async () => { const b = await chromium.launch({ args: ['--use-gl=a
   p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('CON', m.text().slice(0, 300)); });
   p.setDefaultTimeout(1200000);
   await p.goto('http://127.0.0.1:' + srv.address().port + '/'); await p.waitForFunction(() => window.ready, null, { timeout: 120000 });
-  if (sheet) { const r = await p.evaluate((n) => window.sheet(n), ALL.filter((n) => fs.existsSync(path.join(OUT, n + '.glb')))); fs.writeFileSync(rest[2], Buffer.from(r.split(',')[1], 'base64')); console.log('sheet', rest[2]); }
+  if (sheet) { const names = ALL.filter((n) => fs.existsSync(path.join(OUT, n + '.glb'))), strips = [], url = p.url();
+    for (const n of names) { const q = await b.newPage(); q.setDefaultTimeout(1200000); q.on('pageerror', (e) => console.log('ERR', e.message)); await q.goto(url); await q.waitForFunction(() => window.ready); strips.push(await q.evaluate((n) => window.strip(n), n)); await q.close(); }
+    const parts = []; for (let i = 0; i < names.length; i += 4) { const r = await p.evaluate(([s, n]) => window.compose(s, n), [strips.slice(i, i + 4), names.slice(i, i + 4)]); const f = rest[2].replace(/\.png$/, (i ? '-2' : '') + '.png'); fs.writeFileSync(f, Buffer.from(r.split(',')[1], 'base64')); console.log('sheet', f); } }
   else for (const n of rest.length ? rest : ALL) { const t0 = Date.now(); const r = await p.evaluate((n) => window.make(n), n); const buf = Buffer.from(r.glb, 'base64'); fs.writeFileSync(path.join(OUT, n + '.glb'), buf);
     console.log(JSON.stringify({ name: n, bytes: buf.length, tris: r.tris, parts: r.parts, hat: r.hat, s: Math.round((Date.now() - t0) / 1000) })); }
   await b.close(); srv.close(); });
