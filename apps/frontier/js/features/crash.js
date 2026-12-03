@@ -104,7 +104,7 @@ export async function setup(ctx) {
   const panelPos = domePos.clone().add(new THREE.Vector3(6, 0, 3));
   if (panelG) { const p = panelG.scene; p.scale.setScalar(1.6); p.position.copy(panelPos); p.rotation.set(0.05, -0.7, 0.07); site.add(p); shade(p); world.solid.push(new THREE.Box3(new THREE.Vector3(panelPos.x - 1.2, GROUND, panelPos.z - 1.3), new THREE.Vector3(panelPos.x + 1.2, GROUND + 1.8, panelPos.z + 1.3))); }
   // the spaceman by the dome, talking (as if to the dome's crew), scaled like the cowboy to about 1.86 m
-  const mixers = [];
+  const mixers = []; let spaceman = null;
   if (SPACEMAN) {
     try {
       const [sp, an] = await Promise.all([loader.loadAsync(new URL('../../models/people/spaceman.glb', import.meta.url).href), loader.loadAsync(new URL('../../models/anims.glb', import.meta.url).href)]);
@@ -114,7 +114,7 @@ export async function setup(ctx) {
       man.rotation.y = Math.atan2(domePos.x - man.position.x, domePos.z - man.position.z) + 0.5; site.add(man); /* (half towards the dome, half towards whoever comes up) */
       const mx = new THREE.AnimationMixer(fig), clip = THREE.AnimationClip.findByName(an.animations, 'Idle_Talking_Loop') || THREE.AnimationClip.findByName(an.animations, 'Idle_Loop');
       if (clip) mx.clipAction(clip).play(); mixers.push(mx); world.solid.push(new THREE.Box3(new THREE.Vector3(man.position.x - 0.3, GROUND, man.position.z - 0.3), new THREE.Vector3(man.position.x + 0.3, GROUND + 1.8, man.position.z + 0.3)));
-      world.crash_spaceman = { man, clip: clip && clip.name };
+      spaceman = { man, clip: clip && clip.name };
     } catch (e) { /* no spaceman: the site stands without him */ }
   }
 
@@ -148,7 +148,7 @@ export async function setup(ctx) {
   };
   addEventListener('cc-shot', (e) => { const d = e.detail || {}; hit(d.point, d.object); });
   const prev = world.onShot; world.onShot = function (s) { if (prev) try { prev.apply(this, arguments); } catch (e) {} if (s) hit(s.point || s, s.object); };
-  world.crash = { aliens, hit, site };
+  world.crash = { aliens, hit, site, spaceman };
 
   // ---- each frame ----
   const turnTo = (a, want, dt, rate) => { let d = want - a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); a.yaw += d * Math.min(1, dt * rate); a.root.rotation.y = a.yaw; return Math.abs(d); };
