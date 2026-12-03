@@ -130,7 +130,7 @@ export async function setup(ctx) {
   let dome = null;
   try { const tex = await new Promise((res, rej) => new THREE.TextureLoader().load(BASE + 'sky.jpg', res, undefined, rej)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const g = new THREE.SphereGeometry(4000, 48, 24); g.scale(-1, 1, 1);
-    dome = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, color: 0xffe6c8, fog: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); dome.name = 'skydome'; dome.renderOrder = -10; dome.frustumCulled = false;
+    dome = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, color: 0xf2ece4, fog: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); dome.name = 'skydome'; dome.renderOrder = -10; dome.frustumCulled = false;
     dome.rotation.y = THREE.MathUtils.degToRad(11); /* (turns the photo's low sun to where the game's sun is: west, a little towards -z) */
     scene.add(dome); info.sky = true;
     const old = scene.getObjectByName('sky') || scene.children.find((o) => o.material && o.material.uniforms && o.material.uniforms.sunPosition); if (old) old.visible = false; }

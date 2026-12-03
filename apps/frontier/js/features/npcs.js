@@ -43,13 +43,13 @@ export async function setup(ctx) {
   }
   let people = false;
   try { const r = await fetch(URL_OF('people/barman.glb'), { method: 'HEAD' }); people = r.ok; } catch (e) { people = false; }
-  const anims = await load('anims.glb?v=0.3.0'); /* (the cowboy, the stand-in, is fetched only if a person's own file is missing) */
+  const anims = await load('anims.glb?v=0.4.0'); /* (the cowboy, the stand-in, is fetched only if a person's own file is missing) */
   const clips = {}; for (const c of anims.animations) { /* (no travel in the clips: the feature moves the walkers itself; any drift along x and z is taken out, the sway kept) */
     const k = c.clone();
     for (const tr of k.tracks) if (/^(root|pelvis)\.position$/.test(tr.name)) { const v = tr.values, n = v.length / 3, T = tr.times, t0 = T[0], t1 = T[n - 1] || 1;
       for (const ax of [0, 2]) { const d = v[(n - 1) * 3 + ax] - v[ax]; if (Math.abs(d) > 1e-4) for (let i = 0; i < n; i++) v[i * 3 + ax] -= d * (T[i] - t0) / (t1 - t0 || 1); } }
     clips[k.name] = k; }
-  const figure = async (name) => { if (people) { try { return { g: await load('people/' + name + '.glb'), file: 'people/' + name + '.glb' }; } catch (e) { /* fall back */ } } return { g: await load('cowboy.glb?v=0.3.0'), file: 'cowboy.glb' }; };
+  const figure = async (name) => { if (people) { try { return { g: await load('people/' + name + '.glb'), file: 'people/' + name + '.glb' }; } catch (e) { /* fall back */ } } return { g: await load('cowboy.glb?v=0.4.0'), file: 'cowboy.glb' }; };
 
   // ---- the ground under a point, as the player finds it ----
   const groundAt = (x, z, y) => { let g = -1e9; for (const b of world.walk) if (x >= b.min.x - 0.05 && x <= b.max.x + 0.05 && z >= b.min.z - 0.05 && z <= b.max.z + 0.05 && b.max.y <= y + 0.45 && b.max.y > g) g = b.max.y; return g; };

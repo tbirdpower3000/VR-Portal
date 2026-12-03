@@ -85,7 +85,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | HVAC calculator tile (2.88.0) | Tools > HVAC calculator > Open (a flat page: take the phone out of the viewer) | are the buttons and answers easy to use on a job; is leaving the viewer a problem | 2026-12-02 | waiting |  |
 | Zombie Siege 1.9.0: animated zombies | Zombie Siege start page (Block zombies brings the old ones back) | do the four zombies read well and walk smoothly; any stutter with many on the beach; do hits land where you aim at the body | 2026-12-02 | waiting |  |
 | Sailing 0.3.0: drawn dolphins and whale | Sailing (Flat drawings on its setup page brings the old ones back) | do the dolphins and the whale read as drawn in the same pen; easier to spot; does the whale's back and flukes show; any stutter | 2026-12-02 | waiting |  |
-| Copper Creek 0.1.0 (start area block-out) | apps/frontier/ (its own page; Graphics: Auto) | does it run smoothly; do the saloon and street feel right in size; is the cowboy easy to move; which graphics setting Auto settles on | 2026-12-03 | waiting |  |
+| Copper Creek 0.4.0 (town, desert, crash site, townsfolk, revolver, jump; replaces the 0.1.0 row) | apps/frontier/ on a desktop (Graphics: Auto). Space jumps; right mouse or Q aims, left fires, R reloads; G colour look; C cinematic camera; M mute | does it run smoothly with everything in (which setting Auto settles on); do the town, signs and saloon read right; do the townsfolk duck when you shoot; is the crash site worth the walk; does the jump feel right; is the sky blue enough on Technicolor | 2026-12-03 | waiting |  |
 
 ## Known and open
 
@@ -95,13 +95,18 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - The site deploys whether or not the checks pass. Changing that wants the owner's word.
 - The v1 engine and the windows in home.html are not yet split into modules.
 - Timing in three older checks failed on GitHub and passed when run again (2.47.0, 2.49.0); two were made to wait properly, one ("the hand is looked for at most 30 times a second") is known to fail about one run in ten.
+- Flaky on GitHub's first split run (3 Dec), green on the next: Copper Creek's walk, Hands "lead the search", Quick "Water vial". To be soak-tested.
+- Copper Creek: a passer-by can block the cowboy in the cinematic camera's shot (its clear-line ray skips moving people); the livery's alien shard is only a glint from the saloon step; the Technicolor sky is cooler but not deep blue.
 
 ## Strikes
 
 | Problem | Strikes | What was tried | Last |
 |---|---|---|---|
+| Copper Creek cinematic camera lost the cowboy (solved 3 Dec) | 1 | Moving the framing numbers (strike 1); the real cause was the camera facing away (a wrong sign in its yaw), and its check now requires him in front of the camera | 2026-12-03 |
 
 ## Dead ends and lessons
+
+- Ten test browsers at once ran the 16 GB cloud machine out of memory ("Target crashed"): browser checks go through `/tmp/claude-0/locks/slot.sh` (two at a time), and each part's check loads only its own part with `?only=`. The hardware-meter skill measures this.
 
 - A line in three.js r128 is one dot wide whatever is asked: draw strokes as thin flat strips.
 - The scene behind (sky, Waves, Hangar) is drawn late and over anything solid: things in the room must be marked see-through to be drawn after it.

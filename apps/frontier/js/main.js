@@ -8,10 +8,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildWorld } from './world.js?v=0.3.0';
-import { createPlayer } from './player.js?v=0.3.0'; /* (versioned addresses: a new version is fetched fresh) */
+import { buildWorld } from './world.js?v=0.4.0';
+import { createPlayer } from './player.js?v=0.4.0'; /* (versioned addresses: a new version is fetched fresh) */
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const QUALITY = {
   ultra: { ratio: 2, fullHD: true, shadow: 4096, ao: true, bloom: true, samples: 4, lampShadow: true },
   high: { ratio: 1.5, fullHD: true, shadow: 2048, ao: true, bloom: true, samples: 4, lampShadow: true },

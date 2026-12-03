@@ -48,7 +48,7 @@ export function createPlayer(scene, world, camera, el) {
   const MOD = { ready: false, failed: '', mixer: null, act: {}, w: { idle: 1, walk: 0, run: 0 } };
   const useBlocks = () => !!(document.getElementById('blocks') && document.getElementById('blocks').checked);
   const ld = new GLTFLoader(), get = (u) => new Promise((res, rej) => ld.load(u, res, undefined, rej));
-  Promise.all([get('models/cowboy.glb?v=0.3.0'), get('models/anims.glb?v=0.3.0')]).then(([g, an]) => {
+  Promise.all([get('models/cowboy.glb?v=0.4.0'), get('models/anims.glb?v=0.4.0')]).then(([g, an]) => {
     g.animations = an.animations; /* (the animations come apart from the figure: same skeleton, same bone names) */
     const fig = g.scene, box = new THREE.Box3().setFromObject(fig), s = 1.86 / Math.max(0.01, box.max.y - box.min.y); /* (1.86 m with his hat: a man of about 1.78) */
     fig.scale.setScalar(s); fig.position.y = -box.min.y * s;
