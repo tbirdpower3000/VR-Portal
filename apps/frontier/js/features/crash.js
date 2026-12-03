@@ -219,7 +219,7 @@ export async function setup(ctx) {
   const panelPos = domePos.clone().add(new THREE.Vector3(6, 0, 3));
   if (panelG) { const p = panelG.scene; p.scale.setScalar(1.6); p.position.copy(panelPos); p.rotation.set(0.05, -0.7, 0.07); site.add(p); shade(p); const b = new THREE.Box3(new THREE.Vector3(panelPos.x - 1.2, GROUND, panelPos.z - 1.3), new THREE.Vector3(panelPos.x + 1.2, GROUND + 1.8, panelPos.z + 1.3)); world.solid.push(b); obstacles.push(b); }
   // the spaceman, hurt: sat on the sand against the dome on its town side, slumped, facing the town (about 1.86 m standing)
-  const mixers = [], slumps = []; let spaceman = null;
+  const mixers = [], bends = []; /* (bones bent over their clip: { bone, q, base, root, on }) */ let spaceman = null;
   try {
     let src = DIR('spaceman_sit.glb'); const anims = loader.loadAsync(src).catch(() => loader.loadAsync(src = new URL('../../models/anims.glb', import.meta.url).href)); /* (the one clip; all of them if it is missing) */
     const [sp, an] = await Promise.all([loader.loadAsync(new URL('../../models/people/spaceman.glb', import.meta.url).href), anims]);
@@ -231,7 +231,7 @@ export async function setup(ctx) {
     if (clip) { const act = mx.clipAction(clip); act.play(); act.timeScale = 0.6; } mixers.push(mx);
     if (clip && clip.name === 'Sitting_Idle_Loop') fig.position.y -= 0.42 * 1; /* (the clip sits on a chair: on the sand he is that much lower) */
     const neck = fig.getObjectByName('neck_01') || fig.getObjectByName('Neck') || fig.getObjectByName('spine_03');
-    if (neck) slumps.push({ bone: neck, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.45)) });
+    if (neck) bends.push({ bone: neck, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.45)), base: new THREE.Quaternion(), root: man, on: false });
     world.solid.push(new THREE.Box3(new THREE.Vector3(man.position.x - 0.45, GROUND, man.position.z - 0.45), new THREE.Vector3(man.position.x + 0.45, GROUND + 1.1, man.position.z + 0.45)));
     spaceman = { man, fig, clip: clip && clip.name, src: src.replace(/^.*\/models\//, 'models/'), sitting: !!clip && clip.name === 'Sitting_Idle_Loop' };
   } catch (e) { /* no spaceman: the site stands without him */ }
@@ -268,6 +268,7 @@ export async function setup(ctx) {
     root.position.set(x, GROUND + heightAt(x, z), z); site.add(root);
     const a = { root, body, mixer, act, kind: 'large', i, hp: HP, state: 'patrol', cur: null, t: 0, yaw: rnd() * 6.28, arc: ang, ringR: r, goal: new THREE.Vector3(x, 0, z), wait: 1 + rnd() * 3,
       cool: 0, landed: false, stag: new THREE.Vector2(), side: i % 2 ? 1 : -1, sideT: 0, abd, neck, dead: 0, hurts: 0, punches: 0, hits: 0 };
+    if (abd) bends.push({ bone: abd, q: hunchQ, base: new THREE.Quaternion(), root, on: false }); if (neck) bends.push({ bone: neck, q: neckQ, base: new THREE.Quaternion(), root, on: false });
     root.rotation.y = a.yaw; aliens.push(a); mixers.push(mixer); return a;
   };
   const play = (a, name, o) => { const n = a.act[name]; if (!n) return null; o = o || {}; if (a.cur === n && !o.restart) return n; n.reset(); n.setLoop(o.once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); n.clampWhenFinished = !!o.once; n.timeScale = o.rate || 1; n.enabled = true; n.setEffectiveWeight(1); if (a.cur && a.cur !== n) n.crossFadeFrom(a.cur, o.fade || 0.2, false); n.play(); a.cur = n; played.add(name); return n; };
@@ -370,10 +371,11 @@ export async function setup(ctx) {
       const tl = 7 * (0.75 + 0.25 * Math.sin(t * 3.1 + Math.sin(t * 9) * 1.2)); teal.intensity = tl + (20 - tl) * flare;
       glowMat.emissiveIntensity = 1.4 + 0.5 * Math.sin(t * 2.4);
       for (const a of aliens) { if (far && a.state !== 'dead' && a.state !== 'gone') continue; updateAlien(a, dt); }
+      // hunched: the spine bent forward over what the clip does, the head brought back up to look ahead. (The mixer writes a
+      // bone only when its value changes, so the bend is taken off before it runs and put back after: it never adds up.)
+      for (const b of bends) if (b.on) b.bone.quaternion.copy(b.base);
       for (const m of mixers) m.update(far ? 0 : dt);
-      // hunched: the spine bent forward over what the clip does, the head brought back up to look ahead
-      for (const a of aliens) { if (!a.root.visible) continue; if (a.abd) a.abd.quaternion.multiply(hunchQ); if (a.neck) a.neck.quaternion.multiply(neckQ); }
-      for (const s of slumps) s.bone.quaternion.multiply(s.q);
+      for (const b of bends) { b.on = b.root.visible; if (b.on) { b.base.copy(b.bone.quaternion); b.bone.quaternion.multiply(b.q); } }
     },
   };
 }
