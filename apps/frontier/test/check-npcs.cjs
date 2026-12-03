@@ -12,7 +12,7 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
   /* (a 404 counts, except another feature's module not yet written, and models/people/ while those figures are still being made) */
   p.on('response', (r) => { if (r.status() >= 400) { const u = r.url(); if (!/\/js\/features\/(?!npcs\.js)[a-z]+\.js/.test(u) && !/\/models\/people\//.test(u)) errs.push(r.status() + ' ' + u.replace(/^https?:\/\/[^/]+/, '')); } });
   await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('copperCreek:quality', '"low"'); } catch (e) {} });
-  await p.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/', { waitUntil: 'load' });
+  await p.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/?only=npcs', { waitUntil: 'load' });
   await p.waitForFunction(() => window.__frontier && window.__frontier.S.frames > 5, null, { timeout: 120000 });
   await p.evaluate(() => window.__frontier.featuresReady);
   const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms);

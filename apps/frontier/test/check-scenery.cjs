@@ -24,7 +24,7 @@ ok('every picture inside the models is 1K (1024) or less', big.length === 0, big
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 200)); });
   p.on('response', (r) => { if (r.status() >= 400 && /scenery/.test(r.url())) errs.push(r.status() + ' ' + r.url()); }); /* (other features' missing files are theirs to report) */
   await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('copperCreek:quality', '"low"'); } catch (e) {} });
-  await p.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/', { waitUntil: 'load' });
+  await p.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/?only=scenery', { waitUntil: 'load' });
   await p.waitForFunction(() => window.__frontier && window.__frontier.S.frames > 5, null, { timeout: 180000 });
   await p.evaluate(() => window.__frontier.featuresReady);
   const s = await p.evaluate(() => { const F = window.__frontier, I = F.scene.userData.sceneryInfo || {}, g = F.scene.getObjectByName('scenery'), sky = F.scene.getObjectByName('sky') || F.scene.children.find((o) => o.material && o.material.uniforms && o.material.uniforms.sunPosition), dome = F.scene.getObjectByName('skydome');

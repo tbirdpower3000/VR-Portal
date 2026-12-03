@@ -11,7 +11,7 @@ const SIGNS = [ /* (key: the model's name after bld-; box: the world.js shop it 
   { key: 'hotel', text: 'HOTEL', paint: 'cream', w: 3.0, box: { x: 15, fz: 25, face: -1 } },
   { key: 'sheriff', text: 'SHERIFF', paint: 'ochre', w: 3.2, box: { x: -15, fz: 6, face: 1 } },
   { key: 'barber', text: 'BARBER', paint: 'cream', w: 3.0, box: { x: 15, fz: 6, face: 1 } },
-  { key: 'assayer', text: 'ASSAYER', paint: 'ochre', w: 3.2, box: null } /* (only if a model of it is there) */
+  { key: 'assayer', alias: 'assay', text: 'ASSAYER', paint: 'ochre', w: 3.2, box: null } /* (only if a model of it is there) */
 ];
 const H = 0.9, DEPTH = 0.07, STREET_Z = 17, BOX_GROUND = -0.5, BOX_DOOR_TOP = 2.0;
 const SALOON_DOOR = { x0: -1, x1: 1, z0: 6, z1: 11 }, KEEP_CLEAR = 2;
@@ -66,64 +66,73 @@ function paintBoard(text, paintName, wM, family) {
   // nail heads: two at each end of each plank, rusty iron with a glint
   for (let i = 0; i < n; i++) for (const x of [22, W - 22]) { const y = i * ph + ph / 2 + (r() - 0.5) * 6;
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 1.5, y + 2, 7, 0, 7); g.fill();
-    const gr = g.createRadialGradient(x - 2, y - 2, 1, x, y, 7); gr.addColorStop(0, '#b0a090'); gr.addColorStop(0.4, '#5a4636'); gr.addColorStop(1, '#2a1c12'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
-  return c;
-}
-
-export function setup(ctx) {
+    const gr = g.createRadialGradient(x - 2, y - 2, 1, x, y, 7); gr.addColorStop(0, '#b0a090'); gr.addColorStop(0.4, '#5a4636'); gr.addColorStop(1, '#2a1c12'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }export function setup(ctx) {
   const { THREE, scene, renderer } = ctx;
   const group = new THREE.Group(); group.name = 'signs'; scene.add(group);
   const edgeMat = new THREE.MeshStandardMaterial({ color: 0x5a3c22, roughness: 0.95 });
   const aniso = Math.min(8, (renderer.capabilities && renderer.capabilities.getMaxAnisotropy()) || 1);
-  const placed = [];
+  const placed = [], faces = new Map(); let family = null;
 
   const nearSaloonDoor = (x, z) => Math.hypot(Math.max(SALOON_DOOR.x0 - x, 0, x - SALOON_DOOR.x1), Math.max(SALOON_DOOR.z0 - z, 0, z - SALOON_DOOR.z1)) < KEEP_CLEAR;
-
-  function makeSign(s, family, pos, nz, anchor) {
-    if (nearSaloonDoor(pos.x, pos.z)) return null;
+  const faceOf = (s) => { if (!faces.has(s.key)) { /* (one painted face a sign, kept when the sign moves) */
     const tex = new THREE.CanvasTexture(paintBoard(s.text, s.paint, s.w, family)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso;
-    const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, metalness: 0 });
-    const mats = [edgeMat, edgeMat, edgeMat, edgeMat, face, edgeMat]; /* (+z is the painted face) */
-    const m = new THREE.Mesh(new THREE.BoxGeometry(s.w, H, DEPTH), mats); m.name = 'sign-' + s.key;
-    m.position.copy(pos); m.position.z += nz * (DEPTH / 2 + 0.03); m.rotation.y = nz > 0 ? 0 : Math.PI; m.castShadow = true; m.receiveShadow = true;
+    faces.set(s.key, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, metalness: 0 })); } return faces.get(s.key); };
+
+  function makeSign(s, pos, nz, anchor) {
+    if (nearSaloonDoor(pos.x, pos.z)) return null;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(s.w, H, DEPTH), [edgeMat, edgeMat, edgeMat, edgeMat, faceOf(s), edgeMat]); /* (+z is the painted face) */
+    m.name = 'sign-' + s.key; m.position.copy(pos); m.position.z += nz * (DEPTH / 2 + 0.03); m.rotation.y = nz > 0 ? 0 : Math.PI; m.castShadow = true; m.receiveShadow = true;
     m.userData = { text: s.text, font: family, anchor, paint: s.paint, width: s.w, height: H, normal: new THREE.Vector3(0, 0, nz) };
     group.add(m); placed.push(m); return m;
   }
 
-  // the front of a building model: cast rays from the street at sign height and take the wall behind any posts
+  // where a sign goes on a building model: standing on the front edge of its porch roof (the usual false-front sign,
+  // about door height + 1.2 m), found by rays dropped onto the porch; with no porch roof, on the front wall at that height
   function frontOf(obj) {
     obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(obj); if (bb.isEmpty()) return null;
-    const cx = (bb.min.x + bb.max.x) / 2, nz = (bb.min.z + bb.max.z) / 2 > STREET_Z ? -1 : 1;
-    let y = bb.min.y + BOX_DOOR_TOP - BOX_GROUND + 1.2 + 0.2; y = Math.min(y, bb.max.y - H / 2 - 0.1);
-    const edge = nz < 0 ? bb.min.z : bb.max.z, rc = new THREE.Raycaster(); let wall = null;
-    for (const dx of [-0.4, 0, 0.4]) { rc.set(new THREE.Vector3(cx + dx, y, edge + nz * 2), new THREE.Vector3(0, 0, -nz)); rc.far = (bb.max.z - bb.min.z) * 0.6 + 2;
-      const hit = rc.intersectObject(obj, true).find((h) => h.object.visible !== false); if (hit && (wall === null || hit.point.z * -nz > wall * -nz)) wall = hit.point.z; }
-    return { pos: new THREE.Vector3(cx, y, wall === null ? edge : wall), nz, bb };
+    const u = obj.userData || {}, nz = u.face || ((bb.min.z + bb.max.z) / 2 > STREET_Z ? -1 : 1);
+    const cx = u.front ? u.front.x : (bb.min.x + bb.max.x) / 2, edge = u.front ? u.front.z : (nz < 0 ? bb.min.z : bb.max.z), base = bb.min.y;
+    const rc = new THREE.Raycaster(), hits = [];
+    for (const dx of [-0.6, 0, 0.6]) { rc.set(new THREE.Vector3(cx + dx, bb.max.y + 1, edge - nz * 0.35), new THREE.Vector3(0, -1, 0)); rc.far = bb.max.y - base + 2;
+      const h = rc.intersectObject(obj, true).find((q) => q.point.y > base + 2.4 && q.point.y < base + 5.5); if (h) hits.push(h.point.y); }
+    if (hits.length >= 2) { /* (a porch roof: the sign stands on its front edge) */
+      const roof = Math.max(...hits); let z = edge;
+      rc.set(new THREE.Vector3(cx, roof - 0.12, edge + nz * 2), new THREE.Vector3(0, 0, -nz)); rc.far = 4; const e = rc.intersectObject(obj, true)[0]; if (e) z = e.point.z;
+      return { pos: new THREE.Vector3(cx, roof + H / 2 + 0.02, z), nz, how: 'porch roof' }; }
+    const y = Math.min(base + 3.4, bb.max.y - H / 2 - 0.1); let wall = null; /* (no porch roof: on the wall behind any posts) */
+    for (const dx of [-0.4, 0, 0.4]) { rc.set(new THREE.Vector3(cx + dx, y, edge + nz * 2), new THREE.Vector3(0, 0, -nz)); rc.far = (bb.max.z - bb.min.z) + 2;
+      const h = rc.intersectObject(obj, true)[0]; if (h && (wall === null || h.point.z * -nz > wall * -nz)) wall = h.point.z; }
+    return { pos: new THREE.Vector3(cx, y, wall === null ? edge : wall), nz, how: 'wall' };
   }
 
-  async function place() {
-    const family = await loadRye();
-    const F0 = Date.now(); /* (wait for the town's models: until the other features are ready, or about 10 s) */
-    let settled = false; const F = () => window.__frontier;
-    if (!F()) Promise.resolve().then(function poll() { if (F()) F().featuresReady.then(() => { settled = true; }); else if (!settled) setTimeout(poll, 100); });
-    else F().featuresReady.then(() => { settled = true; });
-    const hasBld = () => { let y = false; scene.traverse((o) => { if (!y && /^bld-/.test(o.name || '')) y = true; }); return y; };
-    while (Date.now() - F0 < 10000) { /* (town may load its models after its setup returns: then keep looking for them) */
-      const f = F(), town = f && f.feats.some((x) => x.name === 'town');
-      if (f && ('town' in f.featureErrors || (town && hasBld()) || (settled && !town))) break;
-      await new Promise((r) => setTimeout(r, 250)); }
-    if (hasBld()) await new Promise((r) => setTimeout(r, 1500)); /* (a moment for the rest of the models to arrive) */
-    const models = []; scene.traverse((o) => { if (/^bld-/.test(o.name || '')) models.push(o); });
+  const findModels = () => { const out = []; scene.traverse((o) => { if (/^bld-/.test(o.name || '')) out.push(o); }); return out; };
+  let laidFor = -1;
+  function layout() { /* (lay the signs out for the buildings there now; run again if the town's models arrive later) */
+    const models = findModels(); laidFor = models.length;
+    placed.forEach((m) => { group.remove(m); m.geometry.dispose(); }); placed.length = 0;
     const boxes = models.map((o) => new THREE.Box3().setFromObject(o));
     const inModel = (x, z) => boxes.some((b) => x > b.min.x - 0.5 && x < b.max.x + 0.5 && z > b.min.z - 0.5 && z < b.max.z + 0.5);
     for (const s of SIGNS) {
-      const o = models.find((m) => m.name === 'bld-' + s.key); let f = o && frontOf(o);
-      if (f) { makeSign(s, family, f.pos, f.nz, o.name); continue; }
-      if (!s.box || inModel(s.box.x, s.box.fz)) continue; /* (a model stands where its box was: no sign floating in front of it) */
-      makeSign(s, family, new THREE.Vector3(s.box.x, BOX_GROUND + 4.1, s.box.fz + s.box.face * 0.13), s.box.face, 'box'); /* (on the false front's outer face (its walls are 0.25 thick), above the porch roof: door top + 1.6) */
+      const o = models.find((m) => m.name === 'bld-' + s.key || (s.alias && m.name === 'bld-' + s.alias)), f = o && frontOf(o);
+      if (f) { const m = makeSign(s, f.pos, f.nz, o.name); if (m) m.userData.mount = f.how; continue; }
+      if (!s.box || inModel(s.box.x, s.box.fz)) continue; /* (a model stands where its box was: no sign floating in it) */
+      const m = makeSign(s, new THREE.Vector3(s.box.x, BOX_GROUND + 4.1, s.box.fz + s.box.face * 0.13), s.box.face, 'box'); /* (on the false front's outer face (walls 0.25 thick), above the porch roof: door top + 1.6) */
+      if (m) m.userData.mount = 'false front';
     }
     return placed;
   }
+
+  async function place() {
+    family = await loadRye();
+    const F0 = Date.now(), F = () => window.__frontier; /* (wait for the town's models: until the town is in, or about 10 s) */
+    while (Date.now() - F0 < 10000) { const f = F(); if (f && ('town' in f.featureErrors || f.feats.some((x) => x.name === 'town'))) break; await new Promise((r) => setTimeout(r, 250)); }
+    return layout();
+  }
   const ready = place().catch((e) => { console.warn('signs:', e); return placed; });
-  return { update() {}, ready, signs: placed };
+  let age = 0, since = 0, seen = -1, seenAt = 0;
+  function update(dt) { /* (twice a second, for two minutes: if the number of building models changed and has held for 1.5 s, lay out again) */
+    if (laidFor < 0 || age > 120) return; age += dt; since += dt; if (since < 0.5) return; since = 0;
+    const n = findModels().length; if (n !== seen) { seen = n; seenAt = age; return; }
+    if (n !== laidFor && age - seenAt > 1.5) try { layout(); } catch (e) { console.warn('signs:', e); } }
+  return { update, ready, signs: placed, layout };
 }

@@ -11,7 +11,7 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pg = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage(), errs = [];
   pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('copperCreek:quality', '"low"'); } catch (e) {} });
-  await pg.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/', { waitUntil: 'load' });
+  await pg.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/?only=town', { waitUntil: 'load' });
   await pg.waitForFunction(() => window.__frontier && window.__frontier.S.frames > 5, null, { timeout: 180000 });
   await pg.evaluate(() => window.__frontier.featuresReady);
   const s = await pg.evaluate(() => {

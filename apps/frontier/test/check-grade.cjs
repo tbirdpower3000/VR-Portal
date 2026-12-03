@@ -9,7 +9,7 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), ctxB = await b.newContext({ viewport: { width: 960, height: 540 } }), errs = [];
   const open = async (first) => { const pg = await ctxB.newPage(); pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     if (first) await pg.addInitScript(() => { try { if (!sessionStorage.getItem('gr')) { localStorage.clear(); sessionStorage.setItem('gr', 1); } localStorage.setItem('copperCreek:quality', '"low"'); } catch (e) {} });
-    await pg.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/', { waitUntil: 'load' });
+    await pg.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/?only=grade', { waitUntil: 'load' });
     await pg.waitForFunction(() => window.__frontier && window.__frontier.S.frames > 5, null, { timeout: 180000 });
     await pg.evaluate(() => window.__frontier.featuresReady); await pg.click('#play').catch(() => {}); await pg.waitForTimeout(300); return pg; };
   let pg = await open(true); const ev = (f, a) => pg.evaluate(f, a);

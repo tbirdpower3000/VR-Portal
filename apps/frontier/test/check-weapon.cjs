@@ -10,7 +10,7 @@ server.listen(0, '127.0.0.1', async () => {
   p.setDefaultTimeout(240000);
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource.*404/.test(m.text())) errs.push(m.text().slice(0, 200)); }); /* (a 404 is another feature not written yet) */
   await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('copperCreek:quality', JSON.stringify('low')); } catch (e) {} });
-  await p.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/', { waitUntil: 'load' });
+  await p.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/?only=weapon', { waitUntil: 'load' });
   await p.waitForFunction(() => window.__frontier && window.__frontier.S.frames > 5, null, { timeout: 240000 });
   await p.evaluate(() => window.__frontier.featuresReady); await p.click('#play').catch(() => {});
   await p.evaluate(() => { document.getElementById('hint').hidden = true; window.__frontier.auto = false; });
