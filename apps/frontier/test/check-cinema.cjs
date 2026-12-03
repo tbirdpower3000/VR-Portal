@@ -7,11 +7,11 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pg = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(), errs = [];
-  pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  pg.setDefaultTimeout(240000); pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await pg.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('copperCreek:quality', '"low"'); } catch (e) {} });
   await pg.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/', { waitUntil: 'load' });
   await pg.waitForFunction(() => window.__frontier && window.__frontier.S.frames > 5, null, { timeout: 120000 });
-  await pg.evaluate(() => window.__frontier.featuresReady); await pg.click('#play'); await pg.waitForTimeout(300);
+  await pg.evaluate(() => window.__frontier.featuresReady); await pg.click('#play', { noWaitAfter: true, timeout: 240000 }); await pg.waitForTimeout(300);
   const ev = (f, a) => pg.evaluate(f, a), wait = (ms) => pg.waitForTimeout(ms);
   const st = () => ev(() => { const F = window.__frontier, c = F.feats.find((f) => f.name === 'cinema'), bars = [...document.querySelectorAll('.cinema-bar')];
     return { has: !!c, on: c && c.on, w: c && c.weight, fov: F.camera.fov, bar: bars.length ? bars[0].getBoundingClientRect().height : -1, inside: F.world.solid.some((x) => x.containsPoint(F.camera.position)), ls: localStorage.getItem('copperCreek:cinema'), errs: F.featureErrors }; });

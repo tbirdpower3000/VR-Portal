@@ -34,7 +34,7 @@ const player = createPlayer(scene, world, camera, renderer.domElement);
 // A feature exports setup(ctx) (it may return a promise) giving { update(dt, t), addPasses(composer, Q, W, H) }; either
 // may be left out. One that is missing or fails is skipped and named in __frontier.featureErrors: it never stops the game.
 //   ctx: THREE, scene, camera, renderer, world, player, store, quality() (the current quality settings), VERSION
-const FEATURES = ['town', 'scenery', 'crash', 'npcs', 'weapon', 'sound', 'cinema', 'grade'], feats = [], featureErrors = {};
+const FEATURES = ['town', 'signs', 'saloon', 'scenery', 'crash', 'npcs', 'weapon', 'sound', 'cinema', 'grade'], feats = [], featureErrors = {};
 const ctx = { THREE, scene, camera, renderer, world, player, get store() { return store; }, quality: () => Q, get VERSION() { return VERSION; } };
 const featuresReady = Promise.all(FEATURES.map((n) => import('./features/' + n + '.js?v=' + VERSION).then((m) => m.setup(ctx)).then((f) => { if (f) { f.name = n; feats.push(f); if (f.addPasses && Q) setQuality(qName); } }).catch((e) => { featureErrors[n] = String((e && e.message) || e).slice(0, 160); })));
 
