@@ -1933,3 +1933,13 @@ https://tbirdpower3000.github.io/Western-Game/. Removed here: apps/frontier, the
 Copper Creek job in the checks. The README links to the new site, as does the try-out list. Nothing under v1/, v2/,
 home.html or the other games changed.
 Grade: 95% (asked 20, safe 20, smooth 15, owner 10, clear 10, house 10; body and rules left out: no controls change)
+
+## 3 Dec 2026: free asset libraries, checked item by item
+
+The owner: "can we keep a list of those asset libraries in my github". The asset-pipeline skill's list
+(`.claude/skills/asset-pipeline/libraries.md`) gains a section of items whose licences were read on their own pages
+that day, from a search on the owner's computer: Kenney kits and sounds, KayKit, a few small itch.io makers (the only
+free rigged horse found), CGBookcase and ambientCG textures and skies, and Freesound sounds for a duel, the saloon and
+the town; plus what was not cleared and why, the gaps (no free wagon, wanted posters or western characters), and that
+OpenGameArt and Poly Pizza refuse the page fetcher. Nothing was downloaded. Only the list and these notes changed.
+Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules left out: no game or control changes)

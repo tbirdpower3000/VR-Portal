@@ -38,6 +38,29 @@ Avoid for files on the public site: Mixamo (no redistribution of raw files), sto
 (Unity Asset Store, CGTrader free, TurboSquid, Fab Standard, BlenderKit royalty-free), Synty and other paid packs,
 Sonniss bundles (read each year's terms). No free CC0 animated horse was found.
 
+## Checked item by item (3 Dec 2026, on the owner's computer)
+
+Each licence below was read on the item's own page that day; read it again before use. Nothing was downloaded.
+
+| Item | Source | Licence as read | What it gives | Size and format | Notes |
+|---|---|---|---|---|---|
+| Survival Kit | kenney.nl/assets/survival-kit | "CC0 License" | tents, crates, barrels, signs, tools | 1.8 MB zip, 70+ models, glTF | |
+| Space Kit | kenney.nl/assets/space-kit | "CC0 License" | ship pieces, crates for salvage | 6.3 MB zip, 150+ models, glTF | wreck-style pieces not confirmed |
+| Interface Sounds, Impact Sounds, UI Audio | kenney.nl/assets/interface-sounds, /impact-sounds, /ui-audio | "CC0 License" | clicks, thumps | 100, 130 and 50 sounds | sizes not shown |
+| Space Base Bits | kaylousberg.itch.io/space-base-bits | "CC0 Licensed" | sci-fi props | 5.2 MB, 48+ models, glTF | ship converted single models, not the raw pack (KayKit asks for no resale of unmodified copies) |
+| Adventurers 2.0, Skeletons 1.1 | kaylousberg.itch.io | "CC0 Licensed" | rigged characters, 1024 atlas | 12 MB and 7.7 MB | fantasy outfits |
+| Survival PSX | elbolilloduro.itch.io/survival-psx | "licensed under CC0" | lantern, tent, bonfire, rifle | 3.6 MB, FBX/DAE | convert |
+| "Look at my Horse" | shyr.itch.io/horse | "Creative Commons Zero v1.0 Universal" | rigged horse with idle, walk, run | FBX 1.1-2.1 MB | the only free rigged horse found; over 1 MB; convert |
+| Wooden Planks 06, Ground Dirt 03, Rusty Metal Panel 01, Red Rock 01, Fabric 01 | cgbookcase.com/textures/... | site: "published under the CC0 1.0 license"; item pages "(cc0 texture)" | planks, street dirt, wreck rust, mesa rock, cloth | 1K-4K, sizes not shown | CGBookcase is new to this list |
+| Wood 051, Metal 032, Rock 030, Fabric 030, Evening Sky HDRI 010 A / 001 A, Morning Sky HDRI 001 A | ambientcg.com/a/... | "All assets are released under the Creative Commons CC0 license" | textures; sunset and dawn skies | 1K JPG zips 3-11 MB; skies 1K 3-4 MB | check a JPG is in the sky zips; no desert sky found |
+| Revolver, black powder, spurs, desert wind, harmonica, "standoff", saloon crowd and door, honky-tonk piano, horse gallop and snorts, paper rustle | freesound.org (Shark_Anthony 683186, Jon285 34708, wjb_88 828863, KasDonatov 402710, IrishCinema 172951, zlite4 479147, craigsmith 675184, forfie 364991, vdublin 428150, GiordanoFabricio 574317, craigsmith 437111, BenjaminNelan 353125) | "Creative Commons 0" on each page | the sounds of a duel, the saloon, the town, a bounty board | 14 KB to 6.9 MB, MP3/WAV | convert big WAVs to OGG; credit "title by author, Freesound, CC0" |
+
+Not cleared that day: Pichuliru "Flat Guns West" (the best revolver set; its page says both CC-BY 4.0 and CC0: credit it
+as CC-BY or ask the author), mcsteeg "Old Wagon" ("DO NOT redistribute this asset as your own"), Mixkit sounds (own
+licence), packs with no licence text or a price, Textures.com-derived textures. OpenGameArt and Poly Pizza refused the
+page fetcher (403): read them in a real browser. Still missing: a free wagon or stagecoach, western wanted posters, and
+western cowboy or outlaw characters.
+
 ## Getting past a blocked or refusing host
 
 - **This machine's network.** Sessions run in the **VR projects** cloud environment, which allows `quaternius.com`,
