@@ -69,7 +69,8 @@ export function setup(ctx) {
       if (!any) continue;
       const rest = [], mine = []; for (let i = 0; i < idx.length; i += 3) (inside[idx[i]] && inside[idx[i + 1]] && inside[idx[i + 2]] ? mine : rest).push(idx[i], idx[i + 1], idx[i + 2]);
       if (!mine.length) continue;
-      const walnut = o.material.clone(); walnut.name = 'saloon:walnut'; walnut.map = null; walnut.roughnessMap = null; walnut.color.setHex(0x4a2a14); walnut.roughness = 0.35; walnut.emissive.setHex(0); walnut.envMapIntensity = 0.25; /* (indoors: little of the sky in the varnish) */
+      // (their near-white was not their colour but the lamps' white shine on a smooth top: so the shine is turned down and made amber, which the plain material cannot do)
+      const walnut = new THREE.MeshPhysicalMaterial({ name: 'saloon:walnut', color: 0x4a2a14, roughness: 0.35, metalness: 0, emissive: 0x000000, normalMap: o.material.normalMap, normalScale: new THREE.Vector2(0.5, 0.5), specularIntensity: 0.35, specularColor: 0xd08a48, envMapIntensity: 0.25 });
       o.geometry.setIndex(new THREE.BufferAttribute(new idx.constructor(rest.concat(mine)), 1)); o.geometry.clearGroups(); o.geometry.addGroup(0, rest.length, 0); o.geometry.addGroup(rest.length, mine.length, 1); o.material = [o.material, walnut];
       info.barTop = { colour: '#' + walnut.color.getHexString(), roughness: walnut.roughness, triangles: mine.length / 3 }; break; } }
 
@@ -78,7 +79,7 @@ export function setup(ctx) {
   // are hidden: these take their place.
   { const m4 = new THREE.Matrix4(); const old = scene.children.find((o) => { if (!o.isInstancedMesh || o.count < 20) return false; o.getMatrixAt(0, m4); return Math.abs(m4.elements[12] + 7.6) < 0.2 && m4.elements[13] > 1.4; });
     if (old) { old.visible = false; info.hidOld = true; } }
-  const JAR = { x: -7.6, y: 2.44, z: 1.2, r: 0.064, h: 0.155, gap: [0.68, 1.5] };
+  const JAR = { x: -7.6, y: 2.44, z: 1.22, s: 1.3, r: 0.064 * 1.3, h: 0.155 * 1.3, gap: [0.68, 1.58] };
   [1.54, 1.99, 2.44].forEach((y, k) => {
     let z = -2.14, inGroup = 0, groupLen = 3 + Math.floor(rnd() * 3);
     while (z < 4.15) {
@@ -167,13 +168,13 @@ export function setup(ctx) {
 
   // ---- the bottle that is not whiskey: a squat jar on the top shelf's middle (beside the post that stands on the very
   // centre), nothing near it; cork wired down, a tag on the front, and something in it that glows teal ----
-  { const m = at(JAR.x, JAR.y, JAR.z, 0.3);
-    put('clear', new THREE.LatheGeometry([[0, 0], [0.055, 0], [0.062, 0.012], [0.064, 0.06], [0.056, 0.092], [0.034, 0.108], [0.031, 0.128], [0.035, 0.132]].map((p) => V(p[0], p[1])), 12), 0xffffff, m, 'shelf');
+  { const m = at(JAR.x, JAR.y, JAR.z, 0.3, 0, 0, JAR.s);
+    put('clear', new THREE.LatheGeometry([[0, 0], [0.055, 0], [0.062, 0.012], [0.064, 0.06], [0.056, 0.092], [0.034, 0.108], [0.031, 0.128], [0.035, 0.132]].map((p) => V(p[0], p[1])), 12), 0x8fe0d4, m, 'shelf');
     put('teal', new THREE.LatheGeometry([[0, 0.006], [0.049, 0.006], [0.056, 0.02], [0.057, 0.056], [0.047, 0.078], [0, 0.083]].map((p) => V(p[0], p[1])), 10), C.teal, m);
     put('opaque', new THREE.CylinderGeometry(0.028, 0.031, 0.03, 8).translate(0, 0.14, 0), C.cork, m);
     put('metal', new THREE.TorusGeometry(0.0345, 0.0025, 3, 10).rotateX(Math.PI / 2).translate(0, 0.121, 0), C.iron, m); /* (the wire: a ring round the neck, two loops over the cork) */
     for (const a of [0, Math.PI / 2]) put('metal', new THREE.TorusGeometry(0.0335, 0.002, 3, 8, Math.PI).rotateY(a).translate(0, 0.123, 0), C.iron, m);
-    put('cards', cellUV(new THREE.PlaneGeometry(0.044, 0.062), 11).rotateY(Math.PI / 2), 0xffffff, at(JAR.x + JAR.r + 0.004, JAR.y + 0.062, JAR.z + 0.012, 0, 0, -0.1), 'shelf');
+    put('cards', cellUV(new THREE.PlaneGeometry(0.05, 0.07), 11).rotateY(Math.PI / 2), 0xffffff, at(JAR.x + JAR.r + 0.004, JAR.y + 0.075, JAR.z + 0.012, 0, 0, -0.1), 'shelf');
     const b = { x: JAR.x, y: JAR.y, z: JAR.z, shape: 'jar', colour: '#' + new THREE.Color(C.teal).getHexString(), h: JAR.h, jar: true }; info.bottles.push(b);
     const near = info.bottles.filter((o) => o !== b && o.y === JAR.y).reduce((d, o) => Math.min(d, Math.abs(o.z - JAR.z)), 9);
     info.jar = { x: JAR.x, y: JAR.y, z: JAR.z, nearest: +near.toFixed(3), glow: 0, light: { range: 1.2, shadow: false } }; }
@@ -226,23 +227,23 @@ export function setup(ctx) {
   // chips by each player, two glasses and a bottle
   { const tx = -2.5, tz = 0.5, t = T('felt');
     for (let a = 0; a < 4; a++) { const ang = chairAng(tx, a), [hx, hz] = onT(tx, tz, 0.44, ang), face = Math.PI / 2 - ang;
-      if (a === 1) { // the interrupted hand: three aces face up in a fan, and a fourth (spades, like the one on the board: the fifth ace) thrown in front, a knife through it
+      if (a === 0) { // the interrupted hand: three aces face up in a fan, and a fourth (spades, like the one on the board: the fifth ace) thrown in front, a knife through it
         const [fx, fz] = onT(tx, tz, 0.42, ang); for (let i = 0; i < 3; i++) { const [cx, cz] = onT(fx, fz, (i - 1) * 0.043, ang + Math.PI / 2); card(cx, TOP, cz, 8 + i, face + (i - 1) * 0.2, 'felt:ace'); }
-        const [px, pz] = onT(tx, tz, 0.27, ang); card(px, TOP, pz, 1, face + 0.55, 'felt:pinned'); t.cards += 4;
+        const [px, pz] = onT(tx, tz, 0.29, ang); card(px, TOP, pz, 1, face + 0.55, 'felt:pinned'); t.cards += 4;
         const km = at(px + 0.004, TOP - 0.012, pz - 0.006, -1.22, 0.24, 0); KNIFE.forEach(([kind, g, col]) => put(kind, g, col, km, 'felt:knife'));
       } else { card(hx, TOP, hz, 0, face + 0.12, 'felt'); card(hx + 0.012, TOP, hz + 0.008, 0, face - 0.1, 'felt'); t.cards += 2; }
       for (const side of [-1, 1]) { const [sx, sz] = onT(hx, hz, 0.11, ang + side * Math.PI / 2); t.chips += stack(sx - Math.cos(ang) * 0.07, TOP, sz - Math.sin(ang) * 0.07, 3 + Math.floor(rnd() * 5), 'felt'); }
       if (a === 2) { const [gx, gz] = onT(tx, tz, 0.5, ang + 0.42); glass(gx, TOP, gz, { tag: 'felt' }); t.glasses++; }
       if (a === 0) { // this seat's glass knocked over, what was in it run out across the felt
-        glass(tx + 0.47, TOP, tz + 0.06, { tipped: 1.047, tag: 'felt:tipped' }); t.glasses++;
+        glass(tx + 0.49, TOP, tz + 0.04, { tipped: 1.047, tag: 'felt:tipped' }); t.glasses++;
         const pg = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), pp = pg.attributes.position; for (let i = 1; i < pp.count; i++) { const k = 0.72 + rnd() * 0.5; pp.setX(i, pp.getX(i) * k); pp.setZ(i, pp.getZ(i) * k); }
-        put('glass', pg, C.whiskey, new THREE.Matrix4().compose(new THREE.Vector3(tx + 0.4, TOP + 0.0025, tz + 0.172), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 1.047, 0)), new THREE.Vector3(0.062, 1, 0.04)), 'felt:puddle'); } }
+        put('opaque', pg, 0x9a520e, new THREE.Matrix4().compose(new THREE.Vector3(tx + 0.415, TOP + 0.0025, tz + 0.158), /* (soaked in: no shine, or it mirrors the lamps white) */ new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 1.047, 0)), new THREE.Vector3(0.062, 1, 0.04)), 'felt:puddle'); } }
     const ry = 0.3; for (let i = 0; i < 5; i++) card(tx + Math.cos(ry) * (i - 2) * 0.072, TOP, tz - Math.sin(ry) * (i - 2) * 0.072 - 0.04, [1, 2, 5, 3, 6][i], -ry, i === 0 ? 'felt:ace' : 'felt'); t.cards += 5;
     for (let i = 0; i < 8; i++) card(tx + 0.17, TOP + i * 0.0006, tz - 0.16, 0, 0.5, 'felt'); t.cards += 1; /* (the deck) */
     for (const [dx, dz, n] of [[0.0, 0.13, 7], [0.045, 0.15, 3], [-0.04, 0.16, 2], [0.02, 0.19, 4]]) t.chips += stack(tx + dx, TOP, tz + dz, n, 'felt'); /* (the pot, what is left standing of it) */
     put('teal', oddChip, C.teal, at(tx + 0.001, TOP + 7 * 0.0046 + 0.0035, tz + 0.131, 0.4), 'felt:teal'); t.chips++; /* (the odd one, on top: the jar's metal) */
-    // the rest of the pot spilled in a trail toward the seat whose glass went over; two lean on their neighbours
-    [[0.125, 0.075], [0.155, 0.07, 0.3], [0.165, 0.035], [0.2, 0.03], [0.215, -0.005, -0.28], [0.25, -0.01], [0.265, -0.05], [0.31, -0.06], [0.33, -0.095, 0.3]].forEach(([dx, dz, lean], i) => {
+    // the rest of the pot spilled in a trail toward the seat with the aces, whose glass went over; three lean on their neighbours
+    [[0.132, 0.068], [0.155, 0.07, 0.3], [0.165, 0.035], [0.205, 0.03], [0.215, 0.065, -0.28], [0.25, 0.02], [0.27, 0.055], [0.31, 0.025], [0.335, 0.06, 0.3]].forEach(([dx, dz, lean], i) => {
       put('opaque', chipG, CHIP[(i * 2 + 1) % 5], at(tx + dx, TOP + 0.00225 + (lean ? 0.0058 : 0), tz + dz, i * 1.3, lean || 0, 0), 'felt:spill'); t.chips++; });
     for (let i = 0; i < 4; i++) { t.chips++; put('opaque', chipG, CHIP[i % 5], at(tx - 0.08 + rnd() * 0.18, TOP + 0.00225, tz + 0.09 + rnd() * 0.06), 'felt'); }
     bottle(tx - 0.18, TOP, tz + 0.22, 0, C.amber, C.paper, 1, 'felt'); t.bottles++; }
@@ -285,7 +286,7 @@ export function setup(ctx) {
     wood: new THREE.MeshStandardMaterial({ vertexColors: true, map: woodTex, roughness: 0.78, metalness: 0 }),
     cards: new THREE.MeshStandardMaterial({ vertexColors: true, map: cardTex, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true, map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), /* (flames and the pools of light) */
-    teal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.7, emissive: 0x18c8b4, emissiveIntensity: 1 }),
+    teal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.7, emissive: 0x08b8a0, emissiveIntensity: 1 }),
   };
   const group = new THREE.Group(); group.name = 'saloonDress'; let tris = 0, calls = 0;
   for (const k of Object.keys(lists)) { if (!lists[k].length) continue; const g = mergeGeometries(lists[k]); lists[k].forEach((x) => x.dispose());
@@ -299,7 +300,7 @@ export function setup(ctx) {
   group.userData.info = info; window.__saloon = info;
 
   // the jar's own small light: teal, reaching the bottles beside it, no shadow; with the lanterns' it is on at High and Ultra only
-  const tealLight = new THREE.PointLight(0x30e0cc, 0.8, info.jar.light.range, 2); tealLight.position.set(JAR.x + 0.09, JAR.y + 0.07, JAR.z); tealLight.castShadow = false; tealLight.visible = false; tealLight.userData.saloon = true; tealLight.userData.teal = true; scene.add(tealLight);
+  const tealLight = new THREE.PointLight(0x30e0cc, 0.8, info.jar.light.range, 2); tealLight.position.set(JAR.x + 0.11, JAR.y + 0.09, JAR.z); tealLight.castShadow = false; tealLight.visible = false; tealLight.userData.saloon = true; tealLight.userData.teal = true; scene.add(tealLight);
   info.lights = lights.length + 1;
 
   // the lanterns' lights: on at High and Ultra only (lampShadow marks those), with a soft flicker; the jar's glow rises
@@ -308,7 +309,7 @@ export function setup(ctx) {
   return { update(dt, t) {
     const want = !!Q().lampShadow; if (want !== lit) { lit = want; lights.forEach((l) => { l.visible = want; }); tealLight.visible = want; info.lightsOn = want; }
     const g = Math.max(0.06, 0.5 + 0.27 * Math.sin(t * 0.61) + 0.15 * Math.sin(t * 1.47 + 1.7) + 0.08 * Math.sin(t * 3.1 + 0.4));
-    MAT.teal.emissiveIntensity = 0.35 + 2.4 * g * g; tealLight.intensity = 0.2 + 1.2 * g; info.jar.glow = +MAT.teal.emissiveIntensity.toFixed(3);
+    MAT.teal.emissiveIntensity = 0.8 + 2.2 * g * g; tealLight.intensity = 0.2 + 1.2 * g; info.jar.glow = +MAT.teal.emissiveIntensity.toFixed(3);
     if (lit) lights.forEach((l) => { l.intensity = l.userData.base * (0.9 + 0.06 * Math.sin(t * 8.3 + l.userData.ph) + 0.04 * Math.sin(t * 21 + l.userData.ph * 2)); });
   } };
 }

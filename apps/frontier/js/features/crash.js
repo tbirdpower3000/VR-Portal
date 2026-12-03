@@ -127,7 +127,7 @@ export async function setup(ctx) {
     const mixer = new THREE.AnimationMixer(body), act = {};
     for (const c of g.animations) act[c.name] = mixer.clipAction(c);
     root.position.set(x, kind === 'large' ? GROUND : 0, z); site.add(root);
-    const a = { root, body, mixer, act, kind, hp: 2, state: 'wander', cur: null, t: 0, speed: 0.7, home: new THREE.Vector3(x, 0, z), goal: new THREE.Vector3(x, 0, z), wait: rnd() * 3, yaw: rnd() * 6.28, i, scale, sink: 0, lastHit: -9, once: 0, phase: rnd() * 6.28, radius: 3 + rnd() * 3, height: 7 + rnd() * 4, ang: rnd() * 6.28, spin: 0.15 + rnd() * 0.2 };
+    const a = { root, body, mixer, act, kind, hp: 2, state: 'wander', cur: null, t: 0, speed: 0.7, home: new THREE.Vector3(x, 0, z), goal: new THREE.Vector3(x, 0, z), wait: rnd() * 3, yaw: rnd() * 6.28, i, scale, sink: 0, lastHit: -9, once: 0, phase: rnd() * 6.28, radius: 3 + rnd() * 3, height: 3.5 + rnd() * 3.5, ang: rnd() * 6.28, spin: 0.15 + rnd() * 0.2 };
     if (kind !== 'large') root.position.y = a.height;
     aliens.push(a); mixers.push(mixer); return a;
   };
@@ -188,7 +188,7 @@ export async function setup(ctx) {
         p.sp.position.set(o.base.x + Math.cos(p.drift) * o.sway * k + k * 1.5, o.base.y + k * o.rise, o.base.z + Math.sin(p.drift) * o.sway * k);
         const w = (o.w0 + (o.w1 - o.w0) * k) * p.sz; p.sp.scale.set(w, w, 1); p.mat.rotation += dt * 0.1 * p.spin; p.mat.opacity = o.op * Math.sin(Math.PI * Math.pow(k, 0.6)) * (1 - 0.3 * k); }
       // light flicker
-      flick += dt; const f = 0.7 + 0.3 * Math.sin(t * 17) * Math.sin(t * 5.3 + 1) + (Math.random() - 0.5) * 0.25; fire.intensity = 2.2 * Math.max(0.3, f); teal.intensity = 2.6 * (0.75 + 0.25 * Math.sin(t * 3.1 + Math.sin(t * 9) * 1.2));
+      flick += dt; const f = 0.7 + 0.3 * Math.sin(t * 17) * Math.sin(t * 5.3 + 1) + (Math.random() - 0.5) * 0.25; fire.intensity = 6 * Math.max(0.3, f); teal.intensity = 7 * (0.75 + 0.25 * Math.sin(t * 3.1 + Math.sin(t * 9) * 1.2));
       glowMat.emissiveIntensity = 1.4 + 0.5 * Math.sin(t * 2.4);
       for (const a of aliens) { if (far && a.state !== 'dead') continue; updateAlien(a, dt, t); }
       for (const m of mixers) m.update(far ? 0 : dt);
