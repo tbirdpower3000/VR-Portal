@@ -73,12 +73,12 @@ const SPEC = {
       ['Male_Peasant_Arms', 'Peasant', [cloth(14, 0.5, 0.62)]],
       ['Male_Ranger_Legs', 'Ranger3', [{ to: 35, sset: 0.3, l: 0.8 }]],
       ['Male_Peasant_Feet', 'Peasant', []]] },
-  townsman: { sex: 'Male', hair: ['Hair_SimpleParted', 'Eyebrows_Regular'], hairCol: 0x3a2618, hat: 0x5a4632, curl: 0.5, hatForm: { brim: 0.9, crown: 0.15, pinch: 0.45 }, kerchief: 0xc09a30,
+  townsman: { sex: 'Male', hair: ['Hair_SimpleParted', 'Eyebrows_Regular'], hairCol: 0x3a2618, hat: 0x5a4632, curl: 0.5, hatForm: { brim: 0.9, crown: 0.15, pinch: 0.45 }, kerchief: 0xb08a2a,
     parts: [['Male_Peasant_Body', 'Peasant', [cloth(215, 0.24, 0.8)]],
       ['Male_Peasant_Arms', 'Peasant', [cloth(215, 0.24, 0.8)]],
       ['Male_Peasant_Legs', 'Peasant', [all(32, 0.3, 0.36)]],
       ['Male_Peasant_Feet', 'Peasant', []]] },
-  townswoman: { sex: 'Female', hair: ['Hair_Buns', 'Eyebrows_Female'], hairCol: 0x5a3018, apron: 0xc8b896, ribbon: 0x8a1e24,
+  townswoman: { sex: 'Female', hair: ['Hair_Buns', 'Eyebrows_Female'], hairCol: 0x5a3018, apron: 0xc8b896, ribbon: 0xa82430,
     parts: [['Female_Peasant_Body', 'Peasant', [cloth(36, 0.3, 0.98), { to: 10, s: 1.1, l: 0.9 }]],
       ['Female_Peasant_Arms', 'Peasant', [cloth(36, 0.3, 0.98), { to: 10, s: 1.1, l: 0.9 }]],
       ['Female_Peasant_Legs', 'Peasant', [all(28, 0.3, 0.3)]],
@@ -200,8 +200,8 @@ window.make = async (name) => {
     const M = new THREE.MeshStandardMaterial({ name: 'Ribbon', color: F.ribbon, roughness: 0.55 }), rib = new THREE.Group(); rib.name = 'Ribbon';
     const ring = new THREE.Mesh(new THREE.TorusGeometry(br, 0.0065, 6, 24), M); ring.quaternion.setFromUnitVectors(V(0, 0, 1), ax); ring.position.copy(at); rib.add(ring);
     const bowAt = at.clone().addScaledVector(fwd, -br).addScaledVector(UP, 0.004); // (the bow at the back of the bun)
-    [-1, 1].forEach((s2) => { const loop = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.005, 6, 14), M); loop.scale.set(1, 0.55, 0.5); loop.position.copy(bowAt).addScaledVector(ax.clone().cross(fwd).normalize(), 0.014 * s2); loop.lookAt(loop.position.clone().add(fwd)); rib.add(loop); });
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 6), M); knot.position.copy(bowAt); rib.add(knot);
+    [-1, 1].forEach((s2) => { const loop = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.006, 6, 14), M); loop.scale.set(1, 0.6, 0.5); loop.position.copy(bowAt).addScaledVector(ax.clone().cross(fwd).normalize(), 0.019 * s2); loop.lookAt(loop.position.clone().add(fwd)); rib.add(loop); });
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), M); knot.position.copy(bowAt); rib.add(knot);
     base.add(rib); rib.updateMatrixWorld(true); byName.Head.attach(rib);
   }
   // ---- the small pieces that tell who each one is (neckerchief, garters, towel, watch chain, apron, ribbon) ----
@@ -211,18 +211,28 @@ window.make = async (name) => {
   const saved = bones.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]), anims = await load('anims.glb'), mixer = new THREE.AnimationMixer(base);
   mixer.clipAction(anims.animations.find((a) => a.name === 'Idle_Loop')).play(); mixer.setTime(0.6); base.updateMatrixWorld(true);
   const pY = bw('pelvis').y;
-  window.__dbg = { posed: ['root', 'pelvis', 'Head', 'ball_l', 'foot_l'].map((n) => [n, base.getObjectByName(n).getWorldPosition(V()).toArray().map((x) => +x.toFixed(3))]), inBones: bones.some((b) => b.name === 'root') };
-  const dots = []; // every seen point of the clothes and the skin left, as it stands, with its weights by bone name
+  const triSets = [], dots = []; // every seen point of the clothes and the skin left, as it stands, with its weights by bone name
   for (const m of clothes.concat([body])) {
     const P = m.geometry.attributes.position, SI2 = m.geometry.attributes.skinIndex, SW2 = m.geometry.attributes.skinWeight, v = V();
     const used = m.geometry.index ? new Set(m.geometry.index.array) : null;
     for (let i = 0; i < P.count; i++) { if (used && !used.has(i)) continue; v.fromBufferAttribute(P, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld);
       const w = []; for (let k = 0; k < 4; k++) { const ww = SW2.getComponent(i, k); if (ww > 0) w.push([m.skeleton.bones[SI2.getComponent(i, k)].name, ww]); }
       dots.push({ p: v.clone(), w, part: m.userData.part || 'skin' }); }
+    // its triangles as they stand, for the rays (a ray can slip between the points of a coarse mesh)
+    const X = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); X[i * 3] = v.x; X[i * 3 + 1] = v.y; X[i * 3 + 2] = v.z; }
+    const I = m.geometry.index ? m.geometry.index.array : [...Array(P.count).keys()], T = new Float32Array(I.length * 3); for (let k = 0; k < I.length; k++) { T[k * 3] = X[I[k] * 3]; T[k * 3 + 1] = X[I[k] * 3 + 1]; T[k * 3 + 2] = X[I[k] * 3 + 2]; }
+    triSets.push({ part: m.userData.part || 'skin', T });
   }
-  const on = (re) => dots.filter((D) => re.test(D.part));
+  const on = (re) => { const o = dots.filter((D) => re.test(D.part)); o.tris = triSets.filter((t) => re.test(t.part)); return o; };
+  // the furthest crossing of a ray with the triangles (Moller-Trumbore), 0 if none
+  const hit = (o, d, sets, max) => { let best = 0; for (const { T } of sets) for (let k = 0; k < T.length; k += 9) {
+      const e1x = T[k + 3] - T[k], e1y = T[k + 4] - T[k + 1], e1z = T[k + 5] - T[k + 2], e2x = T[k + 6] - T[k], e2y = T[k + 7] - T[k + 1], e2z = T[k + 8] - T[k + 2];
+      const px = d.y * e2z - d.z * e2y, py = d.z * e2x - d.x * e2z, pz = d.x * e2y - d.y * e2x, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) continue;
+      const inv = 1 / det, tx = o.x - T[k], ty = o.y - T[k + 1], tz = o.z - T[k + 2], u = (tx * px + ty * py + tz * pz) * inv; if (u < 0 || u > 1) continue;
+      const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (d.x * qx + d.y * qy + d.z * qz) * inv; if (w < 0 || u + w > 1) continue;
+      const t = (e2x * qx + e2y * qy + e2z * qz) * inv; if (t > 0 && (!max || t < max) && t > best) best = t; } return best; };
   // how far a ray from o along d travels before it leaves the outermost point within rho of it (0 if none, max: give up past it)
-  const reach = (o, d, rho, set, max) => { let best = 0; const q = V(); for (const D of set) { q.subVectors(D.p, o); const a = q.dot(d); if (a <= 0 || (max && a > max)) continue; if (q.lengthSq() - a * a < rho * rho && a > best) best = a; } return best; };
+  const reach = (o, d, rho, set, max) => { let best = set.tris ? hit(o, d, set.tris, max) : 0; const q = V(); for (const D of set) { q.subVectors(D.p, o); const a = q.dot(d); if (a <= 0 || (max && a > max)) continue; if (q.lengthSq() - a * a < rho * rho && a > best) best = a; } return best; };
   // the weights of the cloth near p: every point within R of the nearest, by inverse distance, the four strongest bones
   const weigh = (p, set, R) => { let d0 = Infinity; const ds = set.map((D) => { const d = D.p.distanceTo(p); if (d < d0) d0 = d; return d; }); const acc = {};
     set.forEach((D, i) => { if (ds[i] > d0 + R) return; const f = 1 / (ds[i] + 0.004); D.w.forEach(([b, w]) => (acc[b] = (acc[b] || 0) + w * f)); }); return acc; };
@@ -245,8 +255,10 @@ window.make = async (name) => {
   const neck = bw('neck_01'), chest = bw('spine_03');
   if (F.kerchief != null) { // a neckerchief: a roll round the neck and a folded triangle down the chest, over the lacing
     const M = clothM(F.kerchief, 'Kerchief'), near = on(/Body|skin/), set = on(/Body/), axis = V(neck.x, 0, neck.z);
-    const collarY = neck.y - 0.035, rows = [];
-    [[-0.012, 0.006], [0.0, 0.013], [0.014, 0.012], [0.026, 0.005]].forEach(([dy, pad]) => { const row = []; for (let i = 0; i < 28; i++) { const d = dirAt((i / 28) * Math.PI * 2), o = axis.clone().setY(collarY + dy); row.push(o.addScaledVector(d, reach(o, d, 0.012, near, 0.2) + pad)); } rows.push(row); });
+    // the collar's top at the front: the roll sits on it round the neck, the triangle hangs from just under it
+    const collarY = Math.max(...set.filter((D) => Math.abs(D.p.clone().sub(axis).dot(right)) < 0.03 && D.p.clone().sub(axis).dot(fwd) > 0).map((D) => D.p.y)), skinN = on(/skin/), rows = [];
+    [[-0.01, 0.014], [0.002, 0.02], [0.015, 0.019], [0.027, 0.011]].forEach(([dy, pad]) => { const rr = []; for (let i = 0; i < 28; i++) { const d = dirAt((i / 28) * Math.PI * 2), o = axis.clone().setY(collarY + dy); rr.push(Math.max(reach(o, d, 0.012, skinN, 0.12), 0.05)); }
+      const sm = rr.map((r, i) => Math.max(r, (rr[(i + 27) % 28] + rr[(i + 1) % 28]) / 2)); rows.push(sm.map((r, i) => axis.clone().setY(collarY + dy).addScaledVector(dirAt((i / 28) * Math.PI * 2), r + pad))); });
     const roll = skinned(sheet(rows, true), M, 'Kerchief_Roll', (p) => weigh(p, near, 0.006));
     const tri = [], N = 9, L = 0.16, W = 0.085;
     for (let j = 0; j <= N; j++) { const t = j / N, hwid = W * (1 - t) + 0.006 * t, row = []; for (let i = 0; i <= 8; i++) { const u = i / 8 * 2 - 1, o = axis.clone().setY(collarY - 0.006 - t * L).addScaledVector(right, u * hwid);
@@ -254,10 +266,10 @@ window.make = async (name) => {
     const tg = skinned(sheet(tri), M, 'Kerchief', (p) => weigh(p, set, 0.008));
   }
   if (F.garters != null) { // dark sleeve garters round both upper arms, just below the short sleeve
-    const M = clothM(F.garters, 'Garter', 0.7), set = on(/Arms|Body/);
-    for (const sd of ['l', 'r']) { const a = bw('upperarm_' + sd), b = bw('lowerarm_' + sd), ax = b.clone().sub(a).normalize(), c = a.clone().lerp(b, 0.66);
+    const M = clothM(F.garters, 'Garter', 0.7), set = on(/Arms/);
+    for (const sd of ['l', 'r']) { const a = bw('upperarm_' + sd), b = bw('lowerarm_' + sd), ax = b.clone().sub(a).normalize(), len = a.distanceTo(b), slv = on(/Body/).map((D) => { const q = D.p.clone().sub(a), t = q.dot(ax); return q.addScaledVector(ax, -t).length() < 0.085 && t > 0.2 * len && t < len ? t : 0; }), c = a.clone().addScaledVector(ax, Math.min(Math.max(...slv) + 0.03, 0.9 * len)); // (just below the end of the short sleeve)
       const e1 = V().crossVectors(ax, fwd).normalize(), e2 = V().crossVectors(ax, e1).normalize(), rows = [];
-      [[-0.014, 0.003], [-0.009, 0.006], [0.009, 0.006], [0.014, 0.003]].forEach(([dt, pad]) => { const row = []; for (let i = 0; i < 20; i++) { const ang = (i / 20) * Math.PI * 2, d = e1.clone().multiplyScalar(Math.cos(ang)).addScaledVector(e2, Math.sin(ang)), o = c.clone().addScaledVector(ax, dt); row.push(o.addScaledVector(d, reach(o, d, 0.01, set, 0.09) + pad)); } rows.push(row); });
+      [[-0.014, 0.003], [-0.009, 0.006], [0.009, 0.006], [0.014, 0.003]].forEach(([dt, pad]) => { const row = []; for (let i = 0; i < 20; i++) { const ang = (i / 20) * Math.PI * 2, d = e1.clone().multiplyScalar(Math.cos(ang)).addScaledVector(e2, Math.sin(ang)), o = c.clone().addScaledVector(ax, dt); row.push(o.addScaledVector(d, (reach(o, d, 0.006, set, 0.075) || 0.045) + pad)); } rows.push(row); });
       skinned(sheet(rows, true), M, 'Garter_' + sd, (p) => weigh(p, set, 0.006)); }
   }
   if (F.towel) { // a white bar towel over the left shoulder, hanging down the front and the back
@@ -274,7 +286,7 @@ window.make = async (name) => {
   if (F.chain) { // a gold watch chain in an arc across the waistcoat, button to pocket
     const set = on(/Body/), c0 = V(neck.x, pY + 0.19, neck.z), pts2 = [];
     for (let i = 0; i <= 14; i++) { const t = i / 14, o = c0.clone().addScaledVector(right, -0.11 * t).setY(c0.y - 0.045 * Math.sin(Math.PI * t) - 0.03 * t); pts2.push(o.addScaledVector(fwd, reach(o, fwd, 0.012, set, 0.25) + 0.005)); }
-    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2), 40, 0.0035, 6, false);
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2), 40, 0.0045, 6, false);
     skinned(g, new THREE.MeshStandardMaterial({ name: 'Gold', color: 0xd8a840, metalness: 1, roughness: 0.3 }), 'WatchChain', (p) => weigh(p, set, 0.008));
     const fob = new THREE.SphereGeometry(0.009, 10, 8); fob.translate(pts2[14].x, pts2[14].y, pts2[14].z); skinned(fob, new THREE.MeshStandardMaterial({ name: 'Gold', color: 0xd8a840, metalness: 1, roughness: 0.3 }), 'Fob', fixedTo(weigh(pts2[14], set, 0.008)));
   }
@@ -290,9 +302,9 @@ window.make = async (name) => {
     skinned(sheet(rows), M, 'Apron', (p) => { const t = Math.min(1, Math.max(0, (y0 - p.y) / LEN)), w = weigh(p, legs, 0.07); const tot = Object.values(w).reduce((s2, x) => s2 + x, 0), o = {}; for (const b in w) o[b] = (w[b] / tot) * (1 - 0.5 * t); o.pelvis = (o.pelvis || 0) + 0.5 * t; return o; });
   }
   if (F.helmet) { // the stranger's kit: the backpack seated flush on the back, two ribbed hoses to the collar, a chest lamp, dust
-    const set = on(/Body|Arms/), ax = V(chest.x, 0, chest.z), back = fwd.clone().negate(), PH = 0.44, PD = 0.16, cy = chest.y - 0.08;
+    const set = on(/Body/), ax = V(chest.x, 0, chest.z), back = fwd.clone().negate(), PH = 0.44, PD = 0.16, cy = chest.y - 0.08;
     // how far back the suit reaches at each height the pack covers (the widest across it), then the plane that just clears it
-    const vs = [], ds = []; for (let j = 0; j <= 10; j++) { const v = (j / 10 - 0.5) * PH; let d = 0; for (let i = 0; i <= 8; i++) { const o = ax.clone().setY(cy + v).addScaledVector(right, (i / 8 - 0.5) * 0.3); d = Math.max(d, reach(o, back, 0.015, set, 0.35)); } vs.push(v); ds.push(d); }
+    const vs = [], ds = []; for (let j = 0; j <= 10; j++) { const v = (j / 10 - 0.5) * PH; let d = 0; for (let i = 0; i <= 8; i++) { const o = ax.clone().setY(cy + v).addScaledVector(right, (i / 8 - 0.5) * 0.22); d = Math.max(d, reach(o, back, 0.008, set, 0.3)); } vs.push(v); ds.push(d); }
     const mv = vs.reduce((s2, x) => s2 + x, 0) / vs.length, md = ds.reduce((s2, x) => s2 + x, 0) / ds.length, slope = vs.reduce((s2, v, i) => s2 + (v - mv) * (ds[i] - md), 0) / vs.reduce((s2, v) => s2 + (v - mv) * (v - mv), 0);
     const off = Math.max(...ds.map((d, i) => d - slope * vs[i])) + 0.004; // (the pack's face: off + slope*v behind the axis)
     const yAx = UP.clone().addScaledVector(back, slope).normalize(), zAx = fwd.clone().addScaledVector(UP, slope).normalize(), xAx = V().crossVectors(yAx, zAx).normalize();
@@ -329,7 +341,7 @@ window.make = async (name) => {
   const hid = []; base.traverse((o) => { if (o.isMesh && !o.visible) hid.push(o); }); hid.forEach((o) => o.parent.remove(o));
   let tris = 0; base.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
   const glb = await exp(base);
-  return { dbg: window.__dbg, glb, tris, parts: F.parts.map((p) => p[0]), hat: [hx, top, hz, hw].map((x) => +x.toFixed(3)) };
+  return { glb, tris, parts: F.parts.map((p) => p[0]), hat: [hx, top, hz, hw].map((x) => +x.toFixed(3)) };
 };
 window.ready = true;
 </script></body></html>

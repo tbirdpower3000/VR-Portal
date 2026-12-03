@@ -9,7 +9,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const SITE = { x: 75, z: -75 }, GROUND = -0.5;
 const DIR = (f) => new URL('../../models/space/' + f, import.meta.url).href;
 // The spaceman (models/people/spaceman.glb, the cowboy's skeleton) stands by the dome in Idle_Talking_Loop, a clip from
-// models/anims.glb matched by bone name. If his file is missing he is simply left out.
+// models/anims.glb matched by bone name; the clip alone is cut into models/space/spaceman_talk.glb (0.4 MB, not 5.7), and
+// anims.glb is the fallback if that file is missing. If his own file is missing he is simply left out.
 const SPACEMAN = true;
 
 export async function setup(ctx) {
@@ -25,24 +26,27 @@ export async function setup(ctx) {
   const noise = (a) => Math.sin(a * 3.1) * 0.5 + Math.sin(a * 7.3 + 1.7) * 0.3 + Math.sin(a * 13.9 + 0.4) * 0.2;
   const shade = (obj) => obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
-  // ---- the ship: tilted, nose into the ground ----
+  // ---- the ship: lying on its belly, nose ploughed into the ground, one wing dug in ----
+  // (striker.glb's nose is its +z end: the canopy and the two forward prongs; the engines are at -z. At yaw 3.6 the nose points
+  // away from town and to the left, so from the town edge the ship is seen three-quarter, side on, not end on.)
   const ship = new THREE.Group(); site.add(ship);
-  const YAW = 2.72, PITCH = 0.42; /* (nose points away from town, a little east; ~24 degrees down) */
+  const YAW = 3.6, PITCH = 0.2, ROLL = 0.35, BURY = 3.2; /* (~11 degrees nose down, ~20 degrees of roll; the lowest point BURY m under, which
+     puts the nose ~0.6 m underground and the top of the tail ~5 m up) */
   let noseX = SITE.x, noseZ = SITE.z, hullBoxes = [];
   if (shipG) {
-    const m = shipG.scene; m.scale.setScalar(2.4); ship.add(m); shade(m);
-    ship.rotation.order = 'YXZ'; ship.rotation.set(PITCH, YAW, 0.07); ship.position.set(SITE.x, 0, SITE.z); ship.updateMatrixWorld(true);
-    // the lowest point is the nose: bury it ~1.7 m, and stand the hull on that
-    let low = Infinity, lowV = new THREE.Vector3(), v = new THREE.Vector3(); const box = new THREE.Box3().setFromObject(m);
+    const m = shipG.scene; m.scale.setScalar(2.4); ship.add(m); shade(m); ship.updateMatrixWorld(true);
+    const local = new THREE.Box3().setFromObject(m); /* (the hull's box in the ship's own frame, measured before it is turned: turning a box and boxing it again only swells it) */
+    ship.rotation.order = 'YXZ'; ship.rotation.set(PITCH, YAW, ROLL); ship.position.set(SITE.x, 0, SITE.z); ship.updateMatrixWorld(true);
+    // bury the lowest point (the nose and the low wing's prong) BURY m, and stand the hull on that
+    let low = Infinity, lowV = new THREE.Vector3(), v = new THREE.Vector3();
     m.traverse((o) => { if (o.isMesh) { const p = o.geometry.attributes.position, step = Math.max(1, (p.count / 4000) | 0); for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y < low) { low = v.y; lowV.copy(v); } } } });
-    ship.position.y += GROUND - 1.7 - low; ship.updateMatrixWorld(true); noseX = lowV.x; noseZ = lowV.z;
-    noseX += 0; // (lowV is from before the lift: only x and z matter, and the lift is vertical)
+    ship.position.y += GROUND - BURY - low; ship.updateMatrixWorld(true);
+    { const n = m.localToWorld(new THREE.Vector3(0, 0, 4.2)); noseX = n.x; noseZ = n.z; } /* (the nose tip, in the model's own units: the crater is round it) */
     // collision: the hull cut in slices along its length, each slice's own box (so the tilted tail is passable underneath)
-    const local = new THREE.Box3().setFromObject(m).applyMatrix4(ship.matrixWorld.clone().invert()); /* (in the ship's own frame) */
     const N = 9, lo = local.min.z, len = (local.max.z - lo) / N;
     for (let i = 0; i < N; i++) {
       const b = new THREE.Box3(new THREE.Vector3(local.min.x, local.min.y, lo + i * len), new THREE.Vector3(local.max.x, local.max.y, lo + (i + 1) * len));
-      b.min.x *= 0.85; b.max.x *= 0.85; b.applyMatrix4(ship.matrixWorld); b.min.y = Math.max(b.min.y, GROUND); hullBoxes.push(b); world.solid.push(b); /* (a little narrower than the wings: no snagging on a tip) */
+      b.min.x *= 0.85; b.max.x *= 0.85; b.applyMatrix4(ship.matrixWorld); b.min.y = Math.max(b.min.y, GROUND); b.max.y = Math.max(b.max.y, b.min.y + 0.2); hullBoxes.push(b); world.solid.push(b); /* (a little narrower than the wings: no snagging on a tip) */
     }
   }
   const shipC = ship.position.clone(); if (hullBoxes.length) { const bb = new THREE.Box3(); hullBoxes.forEach((b) => bb.union(b)); bb.getCenter(shipC); }
@@ -93,13 +97,12 @@ export async function setup(ctx) {
     g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const puffs = [], mkPuffs = (n, o) => { for (let i = 0; i < n; i++) { const mat = new THREE.SpriteMaterial({ map: puffTex, color: o.color, transparent: true, depthWrite: false, opacity: 0 }), sp = new THREE.Sprite(mat); sp.renderOrder = 2; site.add(sp); puffs.push({ sp, mat, o, age: (i / n) * o.life, drift: rnd() * 6.28, spin: 0.5 + rnd(), sz: 0.8 + rnd() * 0.6 }); } };
-  const vent = shipC.clone().add(new THREE.Vector3(0, 2.2, 0)), col = new THREE.Vector3(noseX, GROUND + 1, noseZ).lerp(shipC, 0.3);
+  const vent = shipC.clone().add(new THREE.Vector3(0, 2.2, 0)), col = shipC.clone(); /* (the column rises from the ship's middle, dark at the root) */
   mkPuffs(lowQ ? 14 : 24, { color: 0x3d3835, base: vent, rise: 5.5, life: 7, w0: 2.2, w1: 8, op: 0.55, sway: 1.4 }); /* gentle smoke off the hull */
-  mkPuffs(lowQ ? 22 : 36, { color: 0x6b5a4c, base: col, rise: 42, life: 40, w0: 3, w1: 20, op: 0.5, sway: 5 }); /* the column, ~40 m, to draw the eye from town */
+  mkPuffs(lowQ ? 22 : 36, { color: 0x6b5a4c, low: 0x1c1917, base: col, rise: 42, life: 40, w0: 1.5, w1: 20, op: 1, sway: 5, lean: 12, column: true }); /* the column, ~40 m, to draw the eye from town; it leans downwind as it climbs */
 
   // ---- things dropped from the ship: a small solar panel and the dome ----
-  const rotAway = Math.atan2(shipC.x - noseX, shipC.z - noseZ), side = new THREE.Vector3(Math.cos(YAW), 0, -Math.sin(YAW));
-  const domePos = new THREE.Vector3(noseX, GROUND, noseZ).addScaledVector(side, -26).add(new THREE.Vector3(-8, 0, 14));
+  const domePos = new THREE.Vector3(SITE.x + 20, GROUND, SITE.z + 15.5); /* (where it stood before the ship was laid side on: in view from town, clear of the hull and the furrow) */
   if (domeG) { const d = domeG.scene; d.scale.setScalar(0.8); d.position.copy(domePos); d.rotation.y = 0.6; site.add(d); shade(d); world.solid.push(new THREE.Box3(new THREE.Vector3(domePos.x - 3.2, GROUND, domePos.z - 3.2), new THREE.Vector3(domePos.x + 3.2, GROUND + 4.3, domePos.z + 3.2))); }
   const panelPos = domePos.clone().add(new THREE.Vector3(6, 0, 3));
   if (panelG) { const p = panelG.scene; p.scale.setScalar(1.6); p.position.copy(panelPos); p.rotation.set(0.05, -0.7, 0.07); site.add(p); shade(p); world.solid.push(new THREE.Box3(new THREE.Vector3(panelPos.x - 1.2, GROUND, panelPos.z - 1.3), new THREE.Vector3(panelPos.x + 1.2, GROUND + 1.8, panelPos.z + 1.3))); }
@@ -107,14 +110,15 @@ export async function setup(ctx) {
   const mixers = []; let spaceman = null;
   if (SPACEMAN) {
     try {
-      const [sp, an] = await Promise.all([loader.loadAsync(new URL('../../models/people/spaceman.glb', import.meta.url).href), loader.loadAsync(new URL('../../models/anims.glb', import.meta.url).href)]);
+      let src = DIR('spaceman_talk.glb'); const anims = loader.loadAsync(src).catch(() => loader.loadAsync(src = new URL('../../models/anims.glb', import.meta.url).href)); /* (the one clip; all of them if it is missing) */
+      const [sp, an] = await Promise.all([loader.loadAsync(new URL('../../models/people/spaceman.glb', import.meta.url).href), anims]);
       const fig = sp.scene, box = new THREE.Box3().setFromObject(fig), s = 1.86 / Math.max(0.01, box.max.y - box.min.y);
       fig.scale.setScalar(s); fig.position.y = -box.min.y * s; fig.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
       const man = new THREE.Group(); man.name = 'spaceman'; man.add(fig); man.position.copy(domePos).add(new THREE.Vector3(4.2, 0, 3.4)); man.position.y = GROUND;
       man.rotation.y = Math.atan2(domePos.x - man.position.x, domePos.z - man.position.z) + 0.5; site.add(man); /* (half towards the dome, half towards whoever comes up) */
       const mx = new THREE.AnimationMixer(fig), clip = THREE.AnimationClip.findByName(an.animations, 'Idle_Talking_Loop') || THREE.AnimationClip.findByName(an.animations, 'Idle_Loop');
       if (clip) mx.clipAction(clip).play(); mixers.push(mx); world.solid.push(new THREE.Box3(new THREE.Vector3(man.position.x - 0.3, GROUND, man.position.z - 0.3), new THREE.Vector3(man.position.x + 0.3, GROUND + 1.8, man.position.z + 0.3)));
-      spaceman = { man, clip: clip && clip.name };
+      spaceman = { man, clip: clip && clip.name, src: src.replace(/^.*\/models\//, 'models/') };
     } catch (e) { /* no spaceman: the site stands without him */ }
   }
 
@@ -148,7 +152,10 @@ export async function setup(ctx) {
   };
   addEventListener('cc-shot', (e) => { const d = e.detail || {}; hit(d.point, d.object); });
   const prev = world.onShot; world.onShot = function (s) { if (prev) try { prev.apply(this, arguments); } catch (e) {} if (s) hit(s.point || s, s.object); };
-  world.crash = { aliens, hit, site, spaceman };
+  // the arrival: the first time the player comes within 40 m, the teal glow flares, the flyers close in tight above the hull,
+  // and the three big ones stop and turn to him together. Once only. (t is the site's own clock, so it follows game time.)
+  const beat = { on: false, done: false, t: 0 };
+  world.crash = { aliens, hit, site, spaceman, beat, shipC };
 
   // ---- each frame ----
   const turnTo = (a, want, dt, rate) => { let d = want - a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); a.yaw += d * Math.min(1, dt * rate); a.root.rotation.y = a.yaw; return Math.abs(d); };
@@ -164,7 +171,7 @@ export async function setup(ctx) {
       const e = turnTo(a, Math.atan2(dx, dz), dt, 4);
       if (!a.once && e < 0.35) { a.once = 1; play(a, a.i % 2 ? 'Punch' : 'Wave', { once: true, restart: true }); a.t = 0; }
       else if (a.once === 1 && a.t > 1.6) { a.once = 2; play(a, 'Idle'); }
-      if (dist > 18) { a.state = 'wander'; a.once = 0; a.wait = 0.5; play(a, 'Idle'); } return;
+      if (dist > 18 && !beat.on) { a.state = 'wander'; a.once = 0; a.wait = 0.5; play(a, 'Idle'); } return;
     }
     if (dist < 15 && player.state && a.state !== 'notice') { a.state = 'notice'; a.once = 0; a.t = 0; play(a, 'Idle'); return; }
     // wander: walk slowly to a spot near the wreck, stand a while, choose another
@@ -173,9 +180,10 @@ export async function setup(ctx) {
     if (gd < 0.6) { a.wait = 2 + rnd() * 4; play(a, 'Idle'); return; }
     turnTo(a, Math.atan2(gx, gz), dt, 3); a.root.position.x += Math.sin(a.yaw) * a.speed * dt; a.root.position.z += Math.cos(a.yaw) * a.speed * dt;
   }
+  let ring = 0; /* (0 the flyers' own loose orbits, 1 the arrival's tight ring: 4 m across the hull, 9 m up) */
   function bob(a, t, dt, hurt) { /* hovering round the hull: a slow orbit, up and down, looking where it goes */
-    a.ang += a.spin * dt; const cx = shipC.x, cz = shipC.z;
-    const x = cx + Math.cos(a.ang) * (a.radius + 5), z = cz + Math.sin(a.ang) * (a.radius + 5), y = a.height + Math.sin(t * 1.3 + a.phase) * 0.5;
+    a.ang += a.spin * dt; const cx = shipC.x, cz = shipC.z, r = (a.radius + 5) * (1 - ring) + 4 * ring;
+    const x = cx + Math.cos(a.ang) * r, z = cz + Math.sin(a.ang) * r, y = a.height * (1 - ring) + 9 * ring + Math.sin(t * 1.3 + a.phase) * 0.5;
     if (a.state === 'dead') return; a.root.position.set(x, y, z); a.yaw = -a.ang + 0.0; a.root.rotation.y = Math.atan2(-Math.sin(a.ang), Math.cos(a.ang)) + (a.spin > 0 ? 0 : Math.PI);
     if (hurt) a.root.position.y -= 0.3;
   }
@@ -185,10 +193,18 @@ export async function setup(ctx) {
       dt = Math.min(dt, 0.1); const far = Math.hypot(pp.x - SITE.x, pp.z - SITE.z) > 190; /* (a long way off the site is drawn but hardly worked) */
       // smoke
       for (const p of puffs) { p.age += dt; const o = p.o, u = p.age / o.life; if (u >= 1) { p.age = 0; p.drift = rnd() * 6.28; } const k = Math.min(1, p.age / o.life);
-        p.sp.position.set(o.base.x + Math.cos(p.drift) * o.sway * k + k * 1.5, o.base.y + k * o.rise, o.base.z + Math.sin(p.drift) * o.sway * k);
-        const w = (o.w0 + (o.w1 - o.w0) * k) * p.sz; p.sp.scale.set(w, w, 1); p.mat.rotation += dt * 0.1 * p.spin; p.mat.opacity = o.op * Math.sin(Math.PI * Math.pow(k, 0.6)) * (1 - 0.3 * k); }
+        p.sp.position.set(o.base.x + Math.cos(p.drift) * o.sway * k + (o.lean ? k * k * o.lean : k * 1.5), o.base.y + k * o.rise, o.base.z + Math.sin(p.drift) * o.sway * k);
+        const w = (o.w0 + (o.w1 - o.w0) * k) * p.sz; p.sp.scale.set(w, w, 1); p.mat.rotation += dt * 0.1 * p.spin; p.mat.opacity = o.column ? o.op * Math.min(1, k * 10) * Math.pow(1 - k, 1.3) : o.op * Math.sin(Math.PI * Math.pow(k, 0.6)) * (1 - 0.3 * k);
+        if (o.low) { const low = k < 0.15; if (p.low !== low) { p.low = low; p.mat.color.setHex(low ? o.low : o.color); } } } /* (the lowest 15% soot-black: the column has a root) */
+      // the arrival beat
+      if (!beat.done && !beat.on && Math.hypot(pp.x - shipC.x, pp.z - shipC.z) < 40) { beat.on = true; beat.t = 0;
+        for (const a of aliens) if (a.kind === 'large' && (a.state === 'wander' || a.state === 'notice')) { a.state = 'notice'; a.once = 0; a.t = 0; play(a, 'Idle'); } }
+      let flare = 0; ring = 0;
+      if (beat.on) { const b = (beat.t += dt); flare = b < 1.5 ? b / 1.5 : Math.max(0, 1 - (b - 1.5) / 2.5); /* (up to 20 in 1.5 s, back down in 2.5 s) */
+        ring = b < 1 ? b * b * (3 - 2 * b) : b < 6 ? 1 : Math.max(0, 1 - (b - 6) / 1.5); if (b > 7.5) { beat.on = false; beat.done = true; ring = 0; } }
       // light flicker
-      flick += dt; const f = 0.7 + 0.3 * Math.sin(t * 17) * Math.sin(t * 5.3 + 1) + (Math.random() - 0.5) * 0.25; fire.intensity = 6 * Math.max(0.3, f); teal.intensity = 7 * (0.75 + 0.25 * Math.sin(t * 3.1 + Math.sin(t * 9) * 1.2));
+      flick += dt; const f = 0.7 + 0.3 * Math.sin(t * 17) * Math.sin(t * 5.3 + 1) + (Math.random() - 0.5) * 0.25; fire.intensity = 6 * Math.max(0.3, f);
+      const tl = 7 * (0.75 + 0.25 * Math.sin(t * 3.1 + Math.sin(t * 9) * 1.2)); teal.intensity = tl + (20 - tl) * flare;
       glowMat.emissiveIntensity = 1.4 + 0.5 * Math.sin(t * 2.4);
       for (const a of aliens) { if (far && a.state !== 'dead') continue; updateAlien(a, dt, t); }
       for (const m of mixers) m.update(far ? 0 : dt);

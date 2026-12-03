@@ -62,7 +62,7 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
   const cool = shelf.filter((x) => { if (x.jar) return false; const n = parseInt(x.colour.slice(1), 16), r = n >> 16, gg = (n >> 8) & 255, bl = n & 255; return bl > r + 20 && bl > gg + 20; });
   ok('no other cool colour among the shelf bottles', cool.length === 0, JSON.stringify(cool.slice(0, 2)));
   const it = (t) => (I.items || []).filter((x) => x.tag === t), over = (a, b2) => a[0][0] < b2[1][0] && a[1][0] > b2[0][0] && a[0][2] < b2[1][2] && a[1][2] > b2[0][2];
-  const pin = it('felt:pinned')[0], knife = it('felt:knife'), tip = it('felt:tipped')[0], pud = it('felt:puddle')[0], tc = it('felt:teal')[0], onFelt = (x) => Math.hypot((x.box[0][0] + x.box[1][0]) / 2 + 2.5, (x.box[0][2] + x.box[1][2]) / 2 - 0.5) < 0.58 && x.box[0][1] > 0.79;
+  const pin = it('felt:pinned')[0], knife = it('felt:knife'), tip = it('felt:tipped')[0], pud = it('felt:puddle')[0], tc = it('felt:teal')[0], onFelt = (x) => Math.hypot((x.box[0][0] + x.box[1][0]) / 2 + 2.5, (x.box[0][2] + x.box[1][2]) / 2 - 0.5) < 0.58 && x.box[0][1] > 0.78; /* (the knife's point is a centimetre into the table) */
   ok('the interrupted hand: five aces showing on the felt, a knife standing through the last', it('felt:ace').length === 4 && !!pin && knife.length >= 3 && knife.some((k) => over(k.box, pin.box) && k.box[0][1] < 0.812) && Math.max(...knife.map((k) => k.box[1][1])) > 0.81 + 0.18 && [pin, ...it('felt:ace'), ...knife].every(onFelt), JSON.stringify([pin, knife[0]]));
   ok('a glass on its side with a flat amber puddle at its mouth, chips spilled, one teal chip in the pot', !!tip && tip.box[1][1] - tip.box[0][1] < 0.08 && tip.box[1][1] < 0.9 && !!pud && pud.box[1][1] - pud.box[0][1] < 0.002 && Math.hypot(pud.box[0][0] - tip.box[0][0], pud.box[0][2] - tip.box[0][2]) < 0.2 && it('felt:spill').length >= 6 && !!tc && Math.hypot((tc.box[0][0] + tc.box[1][0]) / 2 + 2.5, (tc.box[0][2] + tc.box[1][2]) / 2 - 0.5) < 0.25 && [tip, pud, tc, ...it('felt:spill')].every(onFelt), JSON.stringify([tip, pud, tc]));
   const tl = s.lamps.filter((l) => l.teal);
@@ -70,7 +70,7 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
   ok('the lantern lights are off at Low', I.lightsOn === false, I.lightsOn);
   await pg.evaluate(() => { window.__frontier.auto = false; window.__frontier.setQuality('high'); }); await pg.waitForTimeout(1200);
   const hi = await pg.evaluate(() => ({ on: window.__saloon.lightsOn, all: window.__frontier.scene.children.filter((o) => o.isPointLight && o.userData.saloon).every((l) => l.visible), g: window.__saloon.jar.glow })); ok('and on at High, the jar\'s with them', hi.on === true && hi.all, JSON.stringify(hi));
-  await pg.waitForTimeout(1500); const g2 = await pg.evaluate(() => window.__saloon.jar.glow); ok('the jar\'s glow moves (' + hi.g + ' then ' + g2 + ')', g2 !== hi.g && g2 > 0);
+  await pg.waitForTimeout(3000); const g2 = await pg.evaluate(() => window.__saloon.jar.glow); ok('the jar\'s glow moves (' + hi.g + ' then ' + g2 + ')', g2 !== hi.g && g2 > 0);
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, 'saloon.png'), timeout: 240000 }); }
   ok('no page errors from the saloon, no feature error', errs.filter((e) => /saloon/i.test(e)).length === 0 && !(await pg.evaluate(() => window.__frontier.featureErrors.saloon)), errs.slice(0, 3).join('|'));
   await b.close(); server.close();

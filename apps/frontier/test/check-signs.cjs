@@ -46,6 +46,46 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
     const grab = () => { F.renderer.render(F.scene, F.camera); const c = F.renderer.domElement, t = document.createElement('canvas'); t.width = 200; t.height = 112; t.getContext('2d').drawImage(c, 0, 0, 200, 112); return t.getContext('2d').getImageData(0, 0, 200, 112).data; };
     const a = grab(); G.visible = false; const b2 = grab(); G.visible = true; let diff = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b2[i]) + Math.abs(a[i + 1] - b2[i + 1]) > 30) diff++; return { text: m.userData.text, diff }; });
   ok('a sign shows in the picture from the street', vis.diff > 150, JSON.stringify(vis));
+  // the small print: a second line on SHERIFF (a tacked notice), BARBER (painted) and ASSAYER (chalk), and none on the others
+  const notes = await p.evaluate(() => { const F = window.__frontier, G = F.scene.getObjectByName('signs'), T = F.THREE, out = {};
+    for (const m of G.children) { const u = m.userData, c = m.material[4].map.image; let r = null;
+      if (u.noteRect) { const [x, y, w, h] = u.noteRect.map(Math.round), d = c.getContext('2d').getImageData(x, y, w, h).data; let paper = 0, ink = 0, chalk = 0, red = 0;
+        for (let i = 0; i < d.length; i += 4) { const R = d[i], Gc = d[i + 1], B = d[i + 2]; if (R > 215 && Gc > 200 && B > 150) paper++; if (R < 90 && Gc < 60 && B < 50) ink++; if (R > 225 && Gc > 225 && B > 200) chalk++; if (R < 125 && Gc < 50 && B < 40) red++; }
+        const dist = Math.hypot(m.position.z - 17, 1.6 - m.position.y), em = u.noteRect[3] / c.height * u.height; /* (the note's line is the rect's height; the letters ~0.7 of it, seen from the street straight in front) */
+        r = { area: w * h, paper, ink, chalk, red, deg: 2 * Math.atan(em * 0.7 / 2 / dist) * 180 / Math.PI, titleClear: u.noteRect[1] > c.height * 0.55 }; }
+      out[u.text] = { note: u.note, kind: u.noteKind, r }; }
+    return out; });
+  const sh = notes['SHERIFF'], ba = notes['BARBER'], as = notes['ASSAYER'];
+  ok('SHERIFF has a tacked paper notice "REWARD $500 — LIGHTS IN THE SKY" (paper and dark lettering on it)', sh && sh.note === 'REWARD $500 — LIGHTS IN THE SKY' && sh.kind === 'paper' && sh.r.paper > sh.r.area * 0.4 && sh.r.ink > 100 && sh.r.titleClear, JSON.stringify(sh));
+  ok('BARBER has the painted line "SHAVE 10¢ · TEETH PULLED" (ink on the board)', ba && ba.note === 'SHAVE 10¢ · TEETH PULLED' && ba.kind === 'paint' && ba.r.red > 150 && ba.r.titleClear, JSON.stringify(ba));
+  ok('ASSAYER has the chalked line "NO SKY-METAL BOUGHT" (chalk-white strokes)', as && as.note === 'NO SKY-METAL BOUGHT' && as.kind === 'chalk' && as.r.chalk > 150 && as.r.titleClear, JSON.stringify(as));
+  ok('the small print is readable from the street in front of its shop (over 0.3 degrees tall); no other board has a note', [sh, ba, as].every((x) => x && x.r && x.r.deg > 0.3) && Object.keys(notes).filter((t) => notes[t].note).length === 3, JSON.stringify([sh, ba, as].map((x) => x && x.r && +x.r.deg.toFixed(2))));
+  // bullets: a 'cc-shot' with a sign as the object paints a hole on the canvas where it hit, and the board rocks on its nails
+  const shot = await p.evaluate(() => { const F = window.__frontier, T = F.THREE, f = F.feats.find((x) => x.name === 'signs'), G = F.scene.getObjectByName('signs');
+    const m = G.children.find((x) => x.userData.text === 'HOTEL') || G.children[0], map = m.material[4].map, c = map.image, u = m.userData, W = c.width, Hh = c.height;
+    const grab = (x, y, r) => c.getContext('2d').getImageData(Math.round(x - r), Math.round(y - r), 2 * r, 2 * r).data;
+    const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 40) n++; return n; };
+    const at = (lx, ly) => { m.updateWorldMatrix(true, false); return m.localToWorld(new T.Vector3(lx, ly, 0.035)); }; /* (a point on the painted face) */
+    const px = (lx, ly) => [(lx / u.width + 0.5) * W, (0.5 - ly / u.height) * Hh];
+    const shoot = (obj, pt) => window.dispatchEvent(new CustomEvent('cc-shot', { detail: { point: pt, object: obj, distance: 5, origin: new T.Vector3(), dir: new T.Vector3(0, 0, -1), hit: true, face: null } }));
+    const base = m.quaternion.clone(), basePos = m.position.clone(), v0 = map.version;
+    const [hx, hy] = px(0.6, 0.15), before = grab(hx, hy, 24), farBefore = grab(W * 0.5, Hh * 0.5, 24);
+    shoot(m, at(0.6, 0.15));
+    const hole = { version: map.version - v0, changed: diff(before, grab(hx, hy, 24)), farChanged: diff(farBefore, grab(W * 0.5, Hh * 0.5, 24)), dark: grab(hx, hy, 1)[0] < 40 };
+    let peak = 0, t = 0, endedAt = null; const dt = 0.02; for (let i = 0; i < 70; i++) { f.update(dt); t += dt; const a = m.quaternion.angleTo(base) * 180 / Math.PI; peak = Math.max(peak, a); if (endedAt === null && !u.rock) endedAt = t; }
+    const rest = { peak, endedAt, back: m.quaternion.angleTo(base) < 1e-6 && m.position.distanceTo(basePos) < 1e-6 };
+    /* (a child of the board counts as the board; things that are not signs are ignored) */
+    const kid = new T.Object3D(); m.add(kid); const v1 = map.version, [kx, ky] = px(-0.7, -0.1), kb = grab(kx, ky, 24); shoot(kid, at(-0.7, -0.1)); const child = { version: map.version - v1, changed: diff(kb, grab(kx, ky, 24)) }; m.remove(kid);
+    for (let i = 0; i < 70; i++) f.update(dt);
+    const v2 = map.version; shoot(F.scene, at(0.1, 0.1)); shoot(null, at(0.1, 0.1)); const ignored = map.version === v2 && !u.rock;
+    /* (at most 6 holes a sign: after the two above, four more go on and the rest do nothing) */
+    const spots = [[-1.2, 0.2], [-0.2, -0.25], [0.2, 0.25], [1.0, -0.2], [1.3, 0.3], [-0.9, 0.05]], v3 = map.version, marks = [];
+    for (const [lx, ly] of spots) { const [x, y] = px(lx, ly), b = grab(x, y, 24); shoot(m, at(lx, ly)); marks.push(diff(b, grab(x, y, 24))); }
+    return { hole, rest, child, ignored, version: map.version - v3, marks, held: f.holes.get(u.key) }; });
+  ok('a shot at a sign paints a splintered hole there (dark centre, only the spot changes) and updates the texture once', shot.hole.version === 1 && shot.hole.changed > 150 && shot.hole.farChanged === 0 && shot.hole.dark, JSON.stringify(shot.hole));
+  ok('the board rocks about 4 degrees on its nails and is still within 1 s', shot.rest.peak > 3.2 && shot.rest.peak < 4.8 && shot.rest.endedAt !== null && shot.rest.endedAt <= 1.02 && shot.rest.back, JSON.stringify(shot.rest));
+  ok('a hit on a child of a sign counts as a hit on the sign; a hit on anything else changes nothing', shot.child.version === 1 && shot.child.changed > 150 && shot.ignored, JSON.stringify([shot.child, shot.ignored]));
+  ok('at most 6 holes a sign: the extra shots leave the canvas and its texture alone', shot.held === 6 && shot.version === 4 && shot.marks.slice(0, 4).every((n) => n > 100) && shot.marks.slice(4).every((n) => n === 0), JSON.stringify([shot.held, shot.version, shot.marks]));
   ok('no page errors', errs.length === 0, errs.join('|'));
   console.log(JSON.stringify(L.map((x) => ({ text: x.text, at: [x.x, x.y, x.z], on: x.anchor, mount: x.mount }))));
   console.log(fails ? 'FAIL (' + fails + ')' : 'PASS'); await b.close(); server.close(); process.exit(fails ? 1 : 0);

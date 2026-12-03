@@ -63,7 +63,7 @@ export async function setup(ctx) {
       if (allowed(x2, z2, 1.5)) addRock(scorched, (i + 3) % ROCKS.length, x2, z2, sc * 0.5, 0.3, { q: lean(axis, tilt * 1.4, rnd() * 6.28) }, 'ridge'); } }
   ROCKS.forEach((n, i) => instance(n, scorched[i], TINT.scorched, 'scorched'));
   { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d'); /* (across: x; along: y, the crash end at the top) */
-    for (let j = 0; j < 256; j++) { const f = 1 - j / 255, startFade = Math.min(1, f * 6), a = 0.55 + 0.35 * (1 - f); const g = x.createLinearGradient(0, 0, 64, 0);
+    for (let j = 0; j < 256; j++) { const f = 1 - j / 255, startFade = Math.min(1, f * 6), a = 0.6 + 0.35 * f; /* (darkest at the crash end) */ const g = x.createLinearGradient(0, 0, 64, 0);
       g.addColorStop(0, 'rgba(40,26,18,0)'); g.addColorStop(0.2, 'rgba(34,22,15,' + (a * 0.55 * startFade) + ')'); g.addColorStop(0.5, 'rgba(18,12,8,' + (a * startFade) + ')'); g.addColorStop(0.8, 'rgba(34,22,15,' + (a * 0.55 * startFade) + ')'); g.addColorStop(1, 'rgba(40,26,18,0)');
       x.fillStyle = g; x.fillRect(0, j, 64, 1); }
     for (let i = 0; i < 260; i++) { x.fillStyle = 'rgba(0,0,0,' + (rnd() * 0.22) + ')'; x.fillRect(8 + rnd() * 48, rnd() * 256, 1 + rnd() * 4, 2 + rnd() * 10); } /* (streaks along it) */
@@ -112,8 +112,8 @@ export async function setup(ctx) {
   // a few lower ones round the rest, so the south and east are not bare
   [[[-40, 190], 2.4, 1], [[80, 172], 2.8, 0], [[192, 40], 2.2, 1], [[-150, 120], 2.6, 0]].forEach(([[x, z], sc, k]) => { if (fromCentre(x, z) < 199) addCliff(cliffPlaces, k, x, z, sc, faceFrom(x, z, CENTRE[0], CENTRE[1]) + (rnd() - 0.5) * 0.5, 'round'); });
   // the far tier, 260 to 320 m out, all round but the sun's gap: paler, and the haze does the rest
-  for (let i = 0; i < 12; i++) { const a = sunA + THREE.MathUtils.degToRad(14 + i * 28 + rnd() * 10), r = 262 + rnd() * 55, x = CENTRE[0] + Math.sin(a) * r, z = CENTRE[1] + Math.cos(a) * r;
-    if (Math.abs(Math.atan2(Math.sin(a - sunA), Math.cos(a - sunA))) < THREE.MathUtils.degToRad(12)) continue; const sc = 4.2 + rnd() * 2.4, k = i % 2;
+  for (let i = 0; i < 10; i++) { const a = sunA + THREE.MathUtils.degToRad(16 + i * 33 + rnd() * 10), r = 262 + rnd() * 55, x = CENTRE[0] + Math.sin(a) * r, z = CENTRE[1] + Math.cos(a) * r;
+    if (Math.abs(Math.atan2(Math.sin(a - sunA), Math.cos(a - sunA))) < THREE.MathUtils.degToRad(12)) continue; const sc = 2.8 + rnd() * 1.3, k = i % 2; /* (low: they peek over the first tier, not wall off the sky) */
     addCliff(farPlaces, k, x, z, sc, faceFrom(x, z, CENTRE[0], CENTRE[1]) + (rnd() - 0.5) * 0.6, 'far'); }
   CLIFFS.forEach((n, i) => { instance(n, cliffPlaces[i], TINT.cliff); instance(n, farPlaces[i], TINT.far, 'far'); });
 

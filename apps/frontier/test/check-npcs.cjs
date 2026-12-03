@@ -23,6 +23,8 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
   const R = (r) => s.roles.filter((x) => x === r).length;
   ok('a barman, 2-3 card players, 3-4 on the street (2 talking, 1-2 walking)', R('barman') === 1 && R('cards') >= 2 && R('cards') <= 3 && R('talk') === 2 && R('walk') >= 1 && R('walk') <= 2, JSON.stringify(s.roles));
   console.log('    figures from: ' + [...new Set(s.files)].join(', ') + (s.people ? '' : ' (models/people/ not there yet: the cowboy, re-tinted)'));
+  /* (a stare at the crash site turns the two talkers away from each other: wait it out before looking at how they face) */
+  await p.waitForFunction(() => !window.__frontier.world.npcs.sky, null, { timeout: 60000 });
   const g = await ev(() => { const F = window.__frontier, THREE = F.THREE, N = F.world.npcs; F.scene.updateMatrixWorld(true);
     return N.list.map((q) => { const bb = new THREE.Box3(); let culled = 0, skinned = 0, geo = [];
       q.fig.traverse((o) => { if (o.isSkinnedMesh) { skinned++; if (o.frustumCulled) culled++; o.computeBoundingBox(); bb.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); geo.push(o.geometry.uuid); } });
@@ -68,6 +70,49 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
     for (const q of F.world.npcs.list.filter((x) => x.role !== 'walk')) { const c = q.role === 'cards' ? q.centre : q.root.position; P.position.set(c.x + 0.05, q.root.position.y > -0.1 ? 0 : -0.5, c.z + 0.05); P.state.vel.set(0, 0, 0); await new Promise((r) => setTimeout(r, 250)); out.push(+(Math.hypot(P.position.x - c.x, P.position.z - c.z) - q.radius).toFixed(2)); }
     return out; });
   ok('the player is pushed out of each person', col.every((d) => d > 0.2), JSON.stringify(col));
+  // ---- the town flinches at gunfire (waits follow the townsfolk's own clock, which is game time) ----
+  const shot = await ev(async () => { const F = window.__frontier, P = F.player, N = F.world.npcs, L = N.list, sl = (t) => new Promise((r) => setTimeout(r, t)), by = (r) => L.filter((q) => q.role === r);
+    P.position.set(-5.0, 0, 4.4); P.state.vel.set(0, 0, 0); await sl(800);
+    const bar = by('barman')[0], cards = by('cards'), W = by('walk'), T = by('talk'), t0 = N.time, seen = { bar: [], cards: new Set(), w0: new Set(), w1: new Set(), tk: new Set() }, log = [];
+    const pos = (q) => [q.root.position.x, q.root.position.z];
+    window.dispatchEvent(new CustomEvent('cc-shot', { detail: { point: new F.THREE.Vector3(), object: null, distance: 100, origin: new F.THREE.Vector3(-3, 1.5, 2), dir: new F.THREE.Vector3(0, 0, 1), hit: false, face: null } }));
+    let crouchAt = null, last = pos(W[0]), lastT = N.time, jogD = 0, jogT = 0, lastClip = W[0].clip(), headMax = 0, barYawErr = null, barBack = null, wallStop = Date.now() + 90000;
+    while (N.time - t0 < 13 && Date.now() < wallStop) { await sl(50); const tt = N.time - t0, c = bar.clip(); if (!seen.bar.length || seen.bar[seen.bar.length - 1] !== c) seen.bar.push(c); if (c === 'Crouch_Idle_Loop' && crouchAt == null) crouchAt = tt;
+      cards.forEach((q) => { seen.cards.add(q.clip()); headMax = Math.max(headMax, Math.abs(q.headTurn)); });
+      if (c === 'Pistol_Idle_Loop') { const want = Math.atan2(P.position.x - bar.root.position.x, P.position.z - bar.root.position.z); barYawErr = Math.abs(Math.atan2(Math.sin(want - bar.yaw), Math.cos(want - bar.yaw))); }
+      const wc = W[0].clip(), np = pos(W[0]); if (wc === 'Jog_Fwd_Loop' && lastClip === 'Jog_Fwd_Loop' && tt > 0.9) { jogD += Math.hypot(np[0] - last[0], np[1] - last[1]); jogT += N.time - lastT; } last = np; lastT = N.time; lastClip = wc;
+      seen.w0.add(wc); seen.w1.add(W[1].clip()); T.forEach((q) => seen.tk.add(q.clip())); }
+    const end = bar.clip();
+    return { crouchAt, bar: seen.bar, end, cards: [...seen.cards], headMax: +headMax.toFixed(2), w0: [...seen.w0], w1: [...seen.w1], jog: jogT > 0 ? +(jogD / jogT).toFixed(2) : null, barYawErr: barYawErr == null ? null : +barYawErr.toFixed(2), t: +(N.time - t0).toFixed(1) }; });
+  ok('a shot 5 m away: the barman ducks (Crouch_Idle_Loop) within 1 s, comes up on Pistol_Idle_Loop facing the player, and is idling (Idle_Loop / Idle_Talking_Loop) again by 12 s', shot.crouchAt != null && shot.crouchAt < 1 && shot.bar.includes('Hit_Chest') && shot.bar.includes('Pistol_Idle_Loop') && shot.barYawErr != null && shot.barYawErr < 0.3 && /^Idle_(Talking_)?Loop$/.test(shot.end) && shot.t >= 12, JSON.stringify(shot));
+  ok('a shot: the walker in range flinches (Hit_Chest), jogs (Jog_Fwd_Loop) at about 2.6 m/s, then crouches; the one 21 m off does not move a muscle', shot.w0.includes('Hit_Chest') && shot.w0.includes('Jog_Fwd_Loop') && shot.w0.includes('Crouch_Idle_Loop') && shot.jog > 2.2 && shot.jog < 2.9 && shot.w1.every((c) => /^(Walk|Idle)_/.test(c)), JSON.stringify([shot.w0, shot.jog, shot.w1]));
+  ok('a shot: the card players stay seated (Sitting_Idle_Loop) and only their heads snap round (within 0.9 rad)', shot.cards.length === 1 && shot.cards[0] === 'Sitting_Idle_Loop' && shot.headMax > 0.1 && shot.headMax <= 0.9001, JSON.stringify([shot.cards, shot.headMax]));
+  // the card table's story
+  const cd = await ev(async () => { const F = window.__frontier, P = F.player, N = F.world.npcs, cards = N.list.filter((q) => q.role === 'cards'), sl = (t) => new Promise((r) => setTimeout(r, t)), gw = async (sec) => { const t = N.time; while (N.time - t < sec) await sl(50); };
+    P.position.set(2, 0, 4.4); P.state.vel.set(0, 0, 0); await gw(4); // far from the table: calm, heads straight
+    const far = { ts: cards.map((q) => +q.act.Sitting_Idle_Loop.timeScale.toFixed(2)), turn: cards.map((q) => +Math.abs(q.headTurn).toFixed(2)) };
+    const headQ = cards.map((q) => q.head.getWorldQuaternion(new F.THREE.Quaternion()));
+    N.debug.cards(); let layer = null, w = 0, clip = null; const t0 = N.time;
+    while (N.time - t0 < 3 && !layer) { await sl(30); const q = cards.find((x) => x.layer); if (q) { layer = q.layer; await gw(0.6); w = q.act[layer].getEffectiveWeight(); clip = q.clip(); } }
+    await gw(2.5);
+    P.position.set(-3.3, 0, 2.0); P.state.vel.set(0, 0, 0); await gw(3); // 1.7 m from the felt, a seat past the empty chair
+    const near = { ts: cards.map((q) => +q.act.Sitting_Idle_Loop.timeScale.toFixed(2)), turn: cards.map((q) => +Math.abs(q.headTurn).toFixed(2)), ang: cards.map((q, i) => +q.head.getWorldQuaternion(new F.THREE.Quaternion()).angleTo(headQ[i]).toFixed(2)), clips: cards.map((q) => q.clip()) };
+    P.position.set(2, 0, 4.4); P.state.vel.set(0, 0, 0); await gw(4);
+    const back = { ts: cards.map((q) => +q.act.Sitting_Idle_Loop.timeScale.toFixed(2)), turn: cards.map((q) => +Math.abs(q.headTurn).toFixed(2)) };
+    return { far, layer, w: +w.toFixed(2), clip, near, back }; });
+  ok('the card table: every 20-30 s one player plays PickUp_Table or Interact at weight 0.6 over the seated clip, which clip() still reports', cd.layer && /^(PickUp_Table|Interact)$/.test(cd.layer) && cd.w > 0.4 && cd.w <= 0.61 && cd.clip === 'Sitting_Idle_Loop', JSON.stringify([cd.layer, cd.w, cd.clip]));
+  ok('the player within 2.2 m of the table: the three heads turn to him (at most 0.9 rad, one of them held at the limit) and the idle slows to 0.4; away again, both go back', cd.far.ts.every((x) => x > 0.98) && cd.far.turn.every((x) => x < 0.01) && cd.near.ts.every((x) => Math.abs(x - 0.4) < 0.05) && cd.near.turn.length === 3 && cd.near.turn.every((x) => x > 0.1 && x <= 0.9001) && Math.max(...cd.near.turn) > 0.85 && cd.near.ang.every((x) => x > 0.1) && cd.near.clips.every((c) => c === 'Sitting_Idle_Loop') && cd.back.ts.every((x) => x > 0.95) && cd.back.turn.every((x) => x < 0.05), JSON.stringify(cd));
+  // something is wrong in the sky
+  const sk = await ev(async () => { const F = window.__frontier, P = F.player, N = F.world.npcs, T = N.list.filter((q) => q.role === 'talk'), sl = (t) => new Promise((r) => setTimeout(r, t)), wrap = (d) => Math.atan2(Math.sin(d), Math.cos(d)), stop = Date.now() + 90000;
+    P.position.set(2, 0, 4.4); P.state.vel.set(0, 0, 0); while (N.sky && Date.now() < stop) await sl(50);
+    N.debug.sky(); while (N.sky !== 'stare' && Date.now() < stop) await sl(20);
+    const t0 = N.time; let mid = null, dur = null; const aimErr = () => T.map((q) => +Math.abs(wrap(q.yaw - Math.atan2(75 - q.root.position.x, -75 - q.root.position.z))).toFixed(2));
+    while (N.sky === 'stare' && Date.now() < stop) { await sl(30); if (!mid && N.time - t0 > 2.7) mid = { err: aimErr(), clips: T.map((q) => q.clip()) }; } dur = +(N.time - t0).toFixed(2);
+    const talkingAfter = []; while (N.sky && Date.now() < stop) { await sl(30); talkingAfter.push(T.filter((q) => q.clip() === 'Idle_Talking_Loop').length); }
+    const face = (a, b2) => Math.abs(wrap(Math.atan2(b2.root.position.x - a.root.position.x, b2.root.position.z - a.root.position.z) - a.yaw));
+    return { mid, dur, back: [+face(T[0], T[1]).toFixed(2), +face(T[1], T[0]).toFixed(2)], talking: T.filter((q) => q.clip() === 'Idle_Talking_Loop').length, talkingAfter: talkingAfter.slice(0, 3) }; });
+  ok('the sky: the two street talkers stop, turn to the crash site (atan2(75 - x, -75 - z)) and hold Idle_Loop; the stare is under 4 s', sk.mid && sk.mid.err.every((x) => x < 0.1) && sk.mid.clips.every((c) => c === 'Idle_Loop') && sk.dur > 2.5 && sk.dur < 4, JSON.stringify([sk.mid, sk.dur]));
+  ok('the sky: then they turn back to face each other and the talking resumes with one of them talking', sk.back.every((x) => x < 0.2) && sk.talking === 1, JSON.stringify([sk.back, sk.talking, sk.talkingAfter]));
   ok('no page errors', errs.length === 0, errs.join('|'));
   console.log(fails ? 'FAIL (' + fails + ')' : 'PASS'); await b.close(); server.close(); process.exit(fails ? 1 : 0);
 })();

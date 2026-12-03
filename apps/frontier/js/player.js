@@ -34,7 +34,7 @@ export function createPlayer(scene, world, camera, el) {
   const blocks = hips; /* (the block-out figure: everything hangs from the hips) */
 
   // ---- the animated cowboy ----
-  const A = { want: false, k: 0, once: '', t: 0, act: {}, dur: {}, dist: 2.2, cap: 1.3 }; /* (aiming, for the weapon feature: want = right button held; k = how far the aim pose is blended in; once = a one-shot clip playing) */
+  const A = { want: false, k: 0, once: '', t: 0, act: {}, dur: {}, dist: 2.2, cap: 1.3, kick: 0 }; /* (aiming, for the weapon feature: want = right button held; k = how far the aim pose is blended in; once = a one-shot clip playing) */
   const MOD = { ready: false, failed: '', mixer: null, act: {}, w: { idle: 1, walk: 0, run: 0 } };
   const useBlocks = () => !!(document.getElementById('blocks') && document.getElementById('blocks').checked);
   const ld = new GLTFLoader(), get = (u) => new Promise((res, rej) => ld.load(u, res, undefined, rej));
@@ -108,7 +108,8 @@ export function createPlayer(scene, world, camera, el) {
     if (!last) return;
     // the camera: over the right shoulder, pulled in short of any wall
     const shoulder = cam.look.set(P.pos.x, P.pos.y + 1.6, P.pos.z).addScaledVector(new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)), 0.45 + 0.1 * A.k);
-    dir.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
+    const pz = cam.pitch - A.kick; /* (A.kick: the revolver's kick, radians, view up; the weapon feature sets it and eases it to 0) */
+    dir.set(Math.sin(cam.yaw) * Math.cos(pz), Math.sin(pz), Math.cos(cam.yaw) * Math.cos(pz));
     let d = cam.dist + (A.dist - cam.dist) * A.k; ray.set(shoulder, dir);
     for (const b of world.solid.concat(world.walk)) { if (b.containsPoint(shoulder)) continue; if (ray.intersectBox(b, hit)) { const t = hit.distanceTo(shoulder); if (t < d + 0.2) d = Math.max(0.35, t - 0.2); } }
     cam.cur += (d - cam.cur) * Math.min(1, dt * (d < cam.cur ? 30 : 4)); /* (in at once, out gently) */
