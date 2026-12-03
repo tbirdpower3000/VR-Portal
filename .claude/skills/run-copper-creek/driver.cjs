@@ -27,9 +27,10 @@ const LEGS = [
   { name: 'street', via: [[0.2, 13], [2, 16]], goal: 'p.z > 14.5 && Math.abs(p.y + 0.5) < 0.05', run: true, shot: { pitch: 0.12, dist: 4.5, yaw: 0.3 } },
 ];
 // The crash site: past the lamp and the barrels at the assay office's corner (10.9, 11.1), out between the assay office and the
-// cart, then to the hull's town-side flank. Since the ship was laid side on (crash.js, YAW 3.6), its nine hull boxes cover the
-// site's middle: no standing place is nearer (75, -75) than 6.3 m (6.8 m on the town side), so arriving is within 8 m.
-if (TOUR) LEGS.push({ name: 'crash-site', via: [[-2, 20], [9, 16.5], [24, 12.5], [30, 0], [68.9, -71.9]], goal: 'Math.hypot(p.x - 75, p.z + 75) < 8', run: true, maxMs: 150000, shot: { pitch: 0.12, dist: 5, yaw: 0.4 } });
+// cart, then up onto the crater's rim on the town side. Since 0.5.0 (crash.js) the ship is sunk in a crater whose deep middle
+// is walled off: no standing place on the town side is much nearer (75, -75) than the rim, about 12.7 m out at (66, -66), so
+// arriving is within 14 m.
+if (TOUR) LEGS.push({ name: 'crash-site', via: [[-2, 20], [9, 16.5], [24, 12.5], [30, 0], [66, -66]], goal: 'Math.hypot(p.x - 75, p.z + 75) < 14', run: true, maxMs: 150000, shot: { pitch: 0.12, dist: 5, yaw: 0.4 } });
 
 server.listen(0, '127.0.0.1', async () => {
   const report = { version: null, quality: QUALITY, mode: 'desktop Chromium, software graphics (SwiftShader); not a graphics card, not a phone', tour: TOUR, features: [], featureErrors: {}, pageErrors: [], legs: [], pictures: [], ok: false };

@@ -14,7 +14,7 @@ const DIR = (f) => new URL('../../models/space/' + f, import.meta.url).href;
 // starts where it stops, so the two read as one furrow the ship ploughed on its way in
 const SCAR_END = (() => { const vx = SITE.x - 20, vz = SITE.z + 20, l = Math.hypot(vx, vz); return { x: 20 + vx / l * (l - 30), z: -20 + vz / l * (l - 30) }; })();
 // the ship: nose down and buried, slewed round as it dug in, rolled so one wing stands up; BURIED of its box under the sand
-const YAW = 1.85, PITCH = 0.4, ROLL = 0.45, BURIED = 0.42, SHIP_SCALE = 2.9;
+const YAW = 1.85, PITCH = 0.5, ROLL = 0.45, BURIED = 0.42, SHIP_SCALE = 3.0;
 // the aliens
 const N_ALIENS = 5, ALIEN_H = 2.3, NOTICE = 30, GIVE_UP = 45, REACH = 1.7, PUNCH_EVERY = 1.4, SNARL = 0.6, RUN = 4.2, WALK = 1.1, HP = 3, RESPAWN = 60;
 const TOWN = { x: 30, z: -20 }; /* (they never go past x < 30 or z > -20) */
@@ -49,11 +49,13 @@ export async function setup(ctx) {
   float ccH0 = ccW.y - ccGround, ccNs = ccN(ccW.xz * 0.8) * 0.6 + ccN(ccW.xz * 3.1 + ccW.y * 0.7) * 0.4;
   float ccStreak = ccN(vec2((ccW.x + ccW.z) * 2.3, ccW.y * 0.25));
   float ccDust = 1.0 - smoothstep(0.0, 1.3 + ccNs * 1.1, ccH0);
-  float ccSootK = (1.0 - smoothstep(0.3, 3.6 + ccNs * 2.0 + ccStreak * 2.2, ccH0)) * ccSoot;
+  float ccSootK = (1.0 - smoothstep(0.3, 4.2 + ccNs * 2.4 + ccStreak * 3.0, ccH0)) * ccSoot;
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.13, 0.115, 0.1), ccSootK * 0.9);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.22, 0.155), ccDust * 0.85);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.34, 0.26), 0.22 * ccSoot * (0.6 + 0.4 * ccNs));`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 1.0, max(ccDust, ccSootK));')
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.29, 0.22), 0.3 * ccSoot * (0.5 + 0.5 * ccNs));
+  float ccBurn = smoothstep(0.52, 0.78, ccN(ccW.xz * 0.32 + vec2(ccW.y * 0.45, -ccW.y * 0.2)) * 0.7 + ccN(ccW.xz * 1.9 - ccW.y) * 0.3) * ccSoot;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.2, 0.17, 0.15), ccBurn * 0.8);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 1.0, max(max(ccDust, ccSootK), ccBurn));')
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor *= 1.0 - 0.8 * max(ccDust, ccSootK);');
     };
     mat.customProgramCacheKey = () => 'cc-soot';
@@ -132,7 +134,7 @@ export async function setup(ctx) {
     // earth banked against the hull where it went in, spilling over its buried edges; and whatever of the hull is under
     // the sand stays under it, however deep the dish is round it
     if (waterPts.length && e < 1.6) { const dw = nearWater(x, z), g = Math.exp(-(dw / 1.7) * (dw / 1.7)), top = 0.35 + 0.75 * fbm(x * 0.7 + 11, z * 0.7);
-      h = h * (1 - g) + Math.max(h, top) * g; burnt = Math.max(burnt, Math.exp(-(dw / 7.5) * (dw / 7.5)) * (0.7 + 0.4 * fbm(x * 0.4, z * 0.4 + 5))); }
+      h = h * (1 - g) + Math.max(h, top) * g; burnt = Math.max(burnt, Math.exp(-(dw / 8) * (dw / 8)) * (0.85 + 0.3 * fbm(x * 0.4, z * 0.4 + 5))); }
     { let r = -1e9; const cx = Math.round(x / 0.5), cz = Math.round(z / 0.5); for (let a = -1; a <= 1; a++) for (let b2 = -1; b2 <= 1; b2++) { const q = roof.get((cx + a) * 4096 + cz + b2); if (q !== undefined && q > r) r = q; }
       if (r > -1e8 && r < GROUND + 0.05) h = Math.max(h, r - GROUND + 0.2 + 0.2 * fbm(x, z)); }
     burnt = Math.max(burnt, (1 - sstep(0.4, 1.0, e)) * 0.8);
@@ -174,15 +176,15 @@ export async function setup(ctx) {
   const keepOut = [], raised = [];
   { const C = 1, n = Math.round(2 * HALF / C);
     for (let j = 0; j < n; j++) { let run = null; const flush = () => { if (!run) return; const b = new THREE.Box3(new THREE.Vector3(run.x0, run.deep ? GROUND - 3 : GROUND - 1, run.z), new THREE.Vector3(run.x1, run.deep ? GROUND + 1.6 : GROUND + run.top, run.z + C)); (run.deep ? keepOut : raised).push(b); run = null; };
-      for (let i = 0; i < n; i++) { const x = X0 + i * C, z = Z0 + j * C, h = heightAt(x + C / 2, z + C / 2), deep = h < -0.3, up = h > 0.08;
+      for (let i = 0; i < n; i++) { const x = X0 + i * C, z = Z0 + j * C, h = heightAt(x + C / 2, z + C / 2), low = Math.min(h, heightAt(x, z), heightAt(x + C, z), heightAt(x, z + C), heightAt(x + C, z + C)), deep = low < -0.22, up = h > 0.08;
         if ((!deep && !up) || inHull(x + C / 2, z + C / 2, 0)) { flush(); continue; }
         if (run && run.deep === deep && (deep || Math.abs(h - run.top) < 0.07)) { run.x1 = x + C; if (!deep) run.top = (run.top * run.n + h) / (run.n + 1); run.n++; } else { flush(); run = { x0: x, x1: x + C, z, deep, top: h, n: 1 }; } }
       flush(); }
     keepOut.forEach((b) => world.solid.push(b)); raised.forEach((b) => world.walk.push(b)); }
 
   // ---- debris: bent plates, torn struts, broken chunks, half buried and tilted; a few still glowing teal at the break ----
-  const plateMat = sootify(new THREE.MeshStandardMaterial({ color: 0x8e9396, roughness: 0.55, metalness: 0.55, flatShading: true, side: THREE.DoubleSide }), 0.8);
-  const yellowMat = sootify(new THREE.MeshStandardMaterial({ color: 0xc99a2e, roughness: 0.6, metalness: 0.3, flatShading: true, side: THREE.DoubleSide }), 0.8);
+  const plateMat = sootify(new THREE.MeshStandardMaterial({ color: 0x5c5f60, roughness: 0.75, metalness: 0.2, envMapIntensity: 0.35, flatShading: true, side: THREE.DoubleSide }), 0.8);
+  const yellowMat = sootify(new THREE.MeshStandardMaterial({ color: 0xb08626, roughness: 0.7, metalness: 0.2, envMapIntensity: 0.35, flatShading: true, side: THREE.DoubleSide }), 0.8);
   const burntMat = sootify(new THREE.MeshStandardMaterial({ color: 0x2c2926, roughness: 0.85, metalness: 0.4, flatShading: true }), 0.5);
   const glowMat = new THREE.MeshStandardMaterial({ color: 0x113a36, emissive: 0x19e8c4, emissiveIntensity: 1.8, roughness: 0.4 });
   const debris = new THREE.Group(); debris.name = 'debris'; site.add(debris);
@@ -255,8 +257,8 @@ export async function setup(ctx) {
     return [-1, 1].map((sd) => { const tx = cx + sd * hw * 0.38; let best = null; for (const p of pts) if (Math.abs(p.x - tx) < hw * 0.12 && Math.abs(p.y - cy) < (bb.max.y - bb.min.y) * 0.12 && (!best || p.z > best.z)) best = p; best = best ? best.clone() : new THREE.Vector3(tx, cy, bb.max.z); best.z += 0.01; return { at: head.worldToLocal(best), r: hw * 0.13 }; }); })();
   const hunchQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.32, 0, 0)), neckQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0, 0));
   const alienScale = (() => { if (!largeG) return 1; const b = new THREE.Box3().setFromObject(largeG.scene, true); return ALIEN_H / Math.max(0.1, b.max.y - b.min.y); })();
-  const ring = (i) => { const a = Math.atan2(fz, fx) + Math.PI * 0.2 + i * (Math.PI * 2 / N_ALIENS), r = 18 + (i % 3) * 2.5; return { a, r }; };
-  const freeSpot = (x, z, pad) => !obstacles.some((b) => b.max.y > GROUND + 0.5 && x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad);
+  const spot = { a: 0, r: 0 }, ring = (i) => { spot.a = Math.atan2(fz, fx) + Math.PI * 0.2 + i * (Math.PI * 2 / N_ALIENS); spot.r = 18 + (Math.floor(i) % 3) * 2.5; return spot; }; /* (a place on the round: one object, reused) */
+  const freeSpot = (x, z, pad) => { for (const b of obstacles) if (b.max.y > GROUND + 0.5 && x > b.min.x - pad && x < b.max.x + pad && z > b.min.z - pad && z < b.max.z + pad) return false; return true; };
   const mkAlien = (i) => {
     const root = new THREE.Group(), body = SkeletonUtils.clone(largeG.scene); root.name = 'alien' + i; body.scale.setScalar(alienScale); root.add(body); shade(body);
     body.traverse((o) => { if (o.isMesh && skin) o.material = skin; });
@@ -299,7 +301,7 @@ export async function setup(ctx) {
   // ---- each frame (nothing is made here) ----
   const pp = player.position, frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), probe = new THREE.Vector3();
   const turnTo = (a, want, dt, rate) => { let d = want - a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); a.yaw += d * Math.min(1, dt * rate); a.root.rotation.y = a.yaw; return Math.abs(d); };
-  const blocked = (x, z, pad) => !freeSpot(x, z, pad);
+  const blocked = (x, z, pad) => !freeSpot(x, z, pad), TURNS = [0.5, 1.0, 1.5, 2.1, 2.7]; /* (how far round to look for a way past) */
   const inTown = (x, z) => x < TOWN.x + 2 || z > TOWN.z - 2;
   function toPatrol(a) { a.state = 'patrol'; a.t = 0; a.wait = 0.5 + rnd(); play(a, 'Idle'); }
   // steer: towards (tx, tz) at speed, round the hull rather than through it; then never inside a box, never towards the town
@@ -307,7 +309,7 @@ export async function setup(ctx) {
     const P = a.root.position; let dx = tx - P.x, dz = tz - P.z; const dl = Math.hypot(dx, dz); if (dl < 1e-3) return 0; dx /= dl; dz /= dl;
     let ox = dx, oz = dz; const look = Math.min(2.2, dl);
     if (blocked(P.x + dx * look, P.z + dz * look, 0.6)) { a.sideT -= dt; let found = false;
-      for (const step of [0.5, 1.0, 1.5, 2.1, 2.7]) for (const sd of [a.side, -a.side]) { const c = Math.cos(step * sd), s = Math.sin(step * sd), nx = dx * c - dz * s, nz = dx * s + dz * c;
+      for (const step of TURNS) for (let q = 0; q < 2; q++) { const sd = q ? -a.side : a.side, c = Math.cos(step * sd), s = Math.sin(step * sd), nx = dx * c - dz * s, nz = dx * s + dz * c;
         if (!found && !blocked(P.x + nx * look, P.z + nz * look, 0.6)) { ox = nx; oz = nz; found = true; if (sd !== a.side && a.sideT <= 0) { a.side = sd; a.sideT = 1.5; } } } }
     // keep apart from the others
     for (const b of aliens) { if (b === a || b.state === 'dead' || b.state === 'gone') continue; const sx = P.x - b.root.position.x, sz = P.z - b.root.position.z, sd = Math.hypot(sx, sz); if (sd < 1.6 && sd > 1e-3) { ox += sx / sd * (1.6 - sd) * 0.9; oz += sz / sd * (1.6 - sd) * 0.9; } }

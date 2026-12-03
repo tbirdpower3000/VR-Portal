@@ -3,8 +3,9 @@
 An open-world western in the browser, in third person, for a computer or a phone. Part of VR Portal, at
 `apps/frontier/`. An original game in the western genre: its town, people and story are its own.
 
-**Status:** version 0.4.0: the Brass Lantern saloon, a town street with real buildings, signs and townsfolk, and a
-desert with a crashed spacecraft and its aliens, with a playable cowboy who can jump and carries a revolver. A desktop
+**Status:** version 0.5.0: the first chapter of the story. You are Wade Callahan; three nights ago a light came down
+east of town, and in the morning your wife Eliza was gone. The Brass Lantern saloon, a town street with real buildings,
+signs and townsfolk, and a desert with a crashed spacecraft guarded by hostile aliens. A desktop
 game, for a keyboard and mouse. Checked in a desktop browser; not yet tried on a phone or a graphics card.
 
 ## Play
@@ -12,6 +13,8 @@ game, for a keyboard and mouse. Checked in a desktop browser; not yet tried on a
 - Computer: W A S D to move, Shift to run, Space to jump, the mouse to look (click the view to hold it), the wheel to
   come closer; Esc for the start card.
 - The revolver: right mouse button or Q to draw and aim, left button to fire, R to reload (six rounds).
+- E talks to people and picks things up; the line at the top of the screen says what to do next. Five cylinders at
+  the top left are Wade's grit: the aliens' blows take it, and it comes back with rest.
 - G changes the colour look (Technicolor, Dusty 70s, Off), C turns on the cinematic camera, M mutes the sound.
 - Graphics: Auto (the default) starts at Ultra and steps down if pictures come slowly, or up if there is room; Ultra,
   High, Medium and Low by hand. High and Ultra draw at least 1920 pixels across.
@@ -26,8 +29,8 @@ long shadows across the street and in through the side windows.
 
 Copper Creek's street runs out from the saloon: a church, a general store, the sheriff's office, a bank, a barber, a
 hotel, an assay office and a livery stable, with hand-painted signs. The town looks left in a hurry. Beyond it, cliffs,
-rocks and desert plants, and a burnt furrow that leads to a crashed spacecraft, its crew of aliens and a stranded
-spaceman.
+rocks and desert plants, and a burnt trench that leads to a spacecraft driven nose-first into a crater, guarded by
+aliens who attack on sight, and a stranded, injured spaceman.
 
 ## How it is drawn
 
@@ -40,10 +43,15 @@ cowboy, controls, camera, collision), `js/textures.js`.
 
 ## Next
 
-Things to do: a bounty board, salvage from the wreck and a high-noon duel.
+Chapter two: following the trail into the cliffs. Then a bounty board, salvage from the wreck and a high-noon duel.
 
 ## Versions
 
+- **0.5.0** (3 Dec 2026): chapter one of the story, "The Light East of Town": talk to the barman, read the missing
+  notice, find Eliza's ribbon at the wreck and follow the trail to the cliffs; an objective line, E to talk and pick up,
+  subtitles, progress saved, and "Start story over" on the start card. Wade's grit (five hits; blacking out wakes him at
+  the edge of town). The wreck driven deep into a real crater with thrown earth and a trench; the flying aliens gone;
+  the aliens darker, larger and hostile: they snarl, charge and strike, and take three shots.
 - **0.4.0** (3 Dec 2026): the town and the desert. Buildings and street props from two CC0 packs, with painted shop
   signs that take bullet holes; a dressed saloon; townsfolk (a barman, card players, people in the street) who react to
   gunfire; desert scenery and a sky from Poly Haven; a crashed spacecraft with aliens and a spaceman. A revolver (aim,
@@ -65,7 +73,7 @@ Things to do: a bounty board, salvage from the wreck and a high-noon duel.
 
 ```bash
 node apps/frontier/test/run-tests.cjs                 # add --shots <folder> for pictures
-node apps/frontier/test/check-<part>.cjs              # one per part: town, signs, saloon, scenery, crash, npcs, weapon, jump, sound, cinema, grade
+node apps/frontier/test/check-<part>.cjs              # one per part: town, signs, saloon, scenery, crash, npcs, weapon, jump, sound, cinema, grade, health, story
 ```
 
 Run in a desktop browser with software graphics: they rank costs; they say nothing of a phone or a graphics card.
