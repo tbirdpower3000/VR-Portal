@@ -3,16 +3,16 @@
 An open-world western in the browser, in third person, for a computer or a phone. Part of VR Portal, at
 `apps/frontier/`. An original game in the western genre: its town, people and story are its own.
 
-**Status:** version 0.1.0, an early block-out of the start area: the Brass Lantern saloon and the street outside it,
-built from plain shapes but lit and surfaced as the finished game will be, with a playable cowboy. Checked in a desktop
+**Status:** version 0.2.0, an early block-out of the start area: the Brass Lantern saloon and the street outside it,
+built from plain shapes but lit and surfaced as the finished game will be, with an animated, playable cowboy. A desktop
+game, for a keyboard and mouse. Checked in a desktop
 browser; not yet tried on a phone or a graphics card.
 
 ## Play
 
 - Computer: W A S D to move, Shift to run, the mouse to look (click the view to hold it), the wheel to come closer;
   Esc for the start card.
-- Phone: the left half of the screen is a stick; drag on the right half to look.
-- Graphics: Auto (the default) starts at High and steps down if pictures come slowly, or up if there is room; Ultra,
+- Graphics: Auto (the default) starts at Ultra and steps down if pictures come slowly, or up if there is room; Ultra,
   High, Medium and Low by hand. High and Ultra draw at least 1920 pixels across.
 
 ## The start area
@@ -39,6 +39,10 @@ with walk, run and idle, then the town's buildings and props.
 
 ## Versions
 
+- **0.2.0** (3 Dec 2026): the cowboy is an animated figure (Quaternius's Cowboy_Male, CC0) that idles, walks and runs,
+  blended by speed; **Block-out figure** on the start card brings back the blocks. Finer wood: planks 12 to 18 cm wide with
+  long, irregular grain, darker streaks and knots. The camera rises over a counter instead of skimming it. Desktop only:
+  the phone controls are gone and Auto starts at Ultra. The doors' swing and the walking are steady on slower machines.
 - **0.1.0** (3 Dec 2026): the start area as a block-out, lit and surfaced; a playable block-out cowboy in third person.
 
 ## Checks
@@ -51,4 +55,5 @@ Run in a desktop browser with software graphics: they rank costs; they say nothi
 
 ## Credits
 
-three.js and its add-ons (MIT, `vendor/LICENSE-three.txt`). Everything else in this version is made in code.
+three.js and its add-ons (MIT, `vendor/LICENSE-three.txt`). The cowboy: Cowboy_Male from the Ultimate Animated
+Character Pack by Quaternius (quaternius.com), CC0 1.0 (`models/CREDITS.txt`). Everything else is made in code.

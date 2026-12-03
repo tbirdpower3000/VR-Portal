@@ -1,7 +1,7 @@
 // Copper Creek: the start. The renderer is set up to put as much on the graphics chip as it can carry: physically
 // based light and materials, film-like tone mapping, soft shadows (up to 4096 pixels square), multisampled edges, ground
 // contact shading (GTAO), a glow round the flames (bloom), at full-HD or above. Quality: Auto (the default) starts at
-// High and steps down if pictures come too slowly, or up if there is room; Ultra, High, Medium and Low by hand.
+// Ultra (a desktop game) and steps down if pictures come too slowly, or up if there is room; Ultra, High, Medium and Low by hand.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -11,7 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld } from './world.js';
 import { createPlayer } from './player.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const QUALITY = {
   ultra: { ratio: 2, fullHD: true, shadow: 4096, ao: true, bloom: true, samples: 4, lampShadow: true },
   high: { ratio: 1.5, fullHD: true, shadow: 2048, ao: true, bloom: true, samples: 4, lampShadow: true },
@@ -47,20 +47,20 @@ function setQuality(name) {
   $('quality').value = auto ? 'auto' : name;
 }
 let auto = store.get('quality', 'auto') === 'auto';
-setQuality(auto ? 'high' : store.get('quality', 'high'));
-$('quality').addEventListener('change', (e) => { auto = e.target.value === 'auto'; store.set('quality', e.target.value); setQuality(auto ? 'high' : e.target.value); });
+setQuality(auto ? 'ultra' : store.get('quality', 'high')); /* (a desktop game: Auto starts at Ultra and steps down if it must) */
+$('quality').addEventListener('change', (e) => { auto = e.target.value === 'auto'; store.set('quality', e.target.value); setQuality(auto ? 'ultra' : e.target.value); });
 addEventListener('resize', () => setQuality(qName));
 
 // ---- the start card ----
 const S = { on: false, frames: 0, ms: 16, slow: 0, fast: 0, t: 0 };
 $('ver').textContent = 'v' + VERSION;
-$('play').addEventListener('click', () => { S.on = true; $('card').hidden = true; $('hint').hidden = false; setTimeout(() => { $('hint').hidden = true; }, 9000); if (!matchMedia('(pointer: coarse)').matches && renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock(); });
+$('play').addEventListener('click', () => { S.on = true; $('card').hidden = true; $('hint').hidden = false; setTimeout(() => { $('hint').hidden = true; }, 9000); if (renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock(); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && S.on) { S.on = false; $('card').hidden = false; } });
 
 // ---- every picture ----
 const clock = new THREE.Clock();
 function frame() {
-  const dt = Math.min(0.25, clock.getDelta()); S.t += dt; S.frames++;
+  const dt = Math.min(0.5, clock.getDelta()); S.t += dt; S.frames++;
   if (S.on) player.update(dt); else { player.cam.yaw += dt * 0.05; player.update(0.0001); } /* (behind the card, the camera drifts slowly round the hall) */
   world.update(dt, S.t, player);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
@@ -70,4 +70,4 @@ function frame() {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__frontier = { VERSION, S, player, world, scene, camera, renderer, setQuality, get quality() { return qName; }, get auto() { return auto; }, set auto(v) { auto = v; }, get composer() { return composer; } }; /* (for the checks) */
+window.__frontier = { THREE, VERSION, S, player, world, scene, camera, renderer, setQuality, get quality() { return qName; }, get auto() { return auto; }, set auto(v) { auto = v; }, get composer() { return composer; } }; /* (for the checks) */

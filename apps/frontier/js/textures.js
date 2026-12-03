@@ -23,17 +23,38 @@ function make(W, H, colour, height, rough, bump, repeat) {
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const hex = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
+// (noise that repeats every nx cells across the picture, so long grain lines meet at the picture's edges)
+function pnoise(x, y, s, nx) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = smooth(xf), v = smooth(yf), m = (i) => ((i % nx) + nx) % nx;
+  const a = hash(m(xi), yi, s), b = hash(m(xi + 1), yi, s), c = hash(m(xi), yi + 1, s), d = hash(m(xi + 1), yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function pfbm(x, y, s, nx, oct = 3) { let t = 0, a = 0.5, f = 1; for (let i = 0; i < oct; i++) { t += a * pnoise(x * f, y * f, s + i * 17, nx * f); f *= 2; a *= 0.5; } return t; }
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 // planks running along u; o.rows planks in the picture; o.dark, o.light: the wood's two colours; o.wear: lighter where worn
+// Each plank is two boards end to end, the joints at a place of their own per row; the grain is long, irregular streaks
+// and fine fibres (no even stripes), with a knot on some boards and a darker streak here and there.
 export function planks(o = {}) {
-  const W = o.size || 512, H = W, rows = o.rows || 6, seed = o.seed || 1, dark = hex(o.dark || 0x3b2414), light = hex(o.light || 0x8a5a33), ph = H / rows;
-  const plank = (y) => Math.floor(y / ph), cut = (x, y) => Math.floor((x + hash(plank(y), 7, seed) * W) / (W * 0.75)); /* (each plank's end joint at its own place) */
-  const grain = (x, y) => { const p = plank(y), k = cut(x, y); return fbm(x / 90 + k * 3.1, (y - p * ph) / 9 + p * 4.7, seed + p, 3) * 0.6 + 0.4 * Math.sin((y - p * ph) * 0.9 + fbm(x / 40, y / 20, seed + 3, 2) * 6); };
-  const gap = (x, y) => { const yy = y % ph, xx = (x + hash(plank(y), 7, seed) * W) % (W * 0.75); return Math.min(yy, ph - yy) < 1.6 || xx < 1.6 ? 1 : 0; };
+  const W = o.size || 512, H = W, rows = o.rows || 6, seed = o.seed || 1, dark = hex(o.dark || 0x3b2414), light = hex(o.light || 0x8a5a33), ph = H / rows, BL = W / 2;
+  const plank = (y) => Math.floor(y / ph), joint = (p) => hash(p, 7, seed) * W;
+  const board = (x, p) => Math.floor((x + joint(p)) / BL);
+  const gap = (x, y) => { const p = plank(y), yy = y - p * ph, xx = (x + joint(p)) % BL; return Math.min(yy, ph - yy) < Math.max(0.9, ph * 0.06) || xx < 1.4 ? 1 : 0; };
   const wear = tile((x, y) => fbm(x / 160, y / 160, seed + 9, 4), W, H);
+  let ck = -1, cv = null;
+  const field = (x, y) => { const key = y * W + x; if (key === ck) return cv; ck = key;
+    const p = plank(y), k = board(x, p), yy = y - p * ph, xx = (x + joint(p)) % BL, bs = seed * 31 + p * 7 + k * 3, hb = (n) => hash(p, k * 11 + n, seed);
+    /* long streaks: stretched along the plank, never evenly spaced */
+    const warp = pfbm(x / W * 2, yy / 14 + p * 5.3 + k, bs + 3, 2, 2) * 5 - 2.5;
+    const streak = pfbm(x / W * 3, (yy + warp) / 1.7 + p * 9.1 + k * 4.3, bs, 3, 3);
+    const fibre = pfbm(x / W * 12, (yy + warp * 0.6) / 0.9 + p * 3.7, bs + 11, 12, 2);
+    let g = streak * 0.62 + fibre * 0.3, dk = sstep(0.62, 0.8, streak) * 0.5;
+    /* a knot on some boards: dark core, rings bending the grain round it */
+    if (hb(1) > 0.62) { const kx = 24 + hb(2) * (BL - 48), ky = ph * (0.3 + hb(3) * 0.4), rx = 7 + hb(4) * 9, ry = Math.max(2.2, ph * (0.16 + hb(5) * 0.14)), d = Math.hypot((xx - kx) / rx, (yy - ky) / ry);
+      if (d < 3.2) { const ring = 0.5 + 0.5 * Math.cos(d * 7.5 + fibre * 4); g += (1 - sstep(0.4, 3.2, d)) * (ring - 0.5) * 0.45; dk += (1 - sstep(0.5, 1.2, d)) * 0.75 + (1 - sstep(1.2, 3.0, d)) * 0.12; } }
+    const edge = Math.abs(yy / ph - 0.5) * 2; /* (a little darker toward each plank's edges, as a plank dips) */
+    cv = { g: g, dk: Math.min(1, dk) + edge * edge * 0.12, tint: hash(p, k, seed) * 0.3 + hash(p, 3, seed + 5) * 0.08 }; return cv; };
   return make(W, H,
-    (x, y) => { const p = plank(y), tint = hash(p, cut(x, y), seed) * 0.35, g = grain(x, y); let c = mix(dark, light, Math.min(1, Math.max(0, 0.25 + tint + g * 0.35))); const w = wear(x, y); c = mix(c, mix(c, light, 0.6), Math.max(0, w - 0.55) * (o.wear || 1.2)); return gap(x, y) ? mix(c, [0.05, 0.03, 0.02], 0.8) : c; },
-    (x, y) => (gap(x, y) ? 0 : 0.6 + grain(x, y) * 0.25),
-    (x, y) => (gap(x, y) ? 1 : Math.min(1, (o.rough || 0.62) + (grain(x, y) - 0.5) * 0.15 - Math.max(0, wear(x, y) - 0.55) * 0.5)),
+    (x, y) => { const f = field(x, y); let c = mix(dark, light, Math.min(1, Math.max(0, 0.22 + f.tint + (f.g - 0.35) * 0.75))); c = mix(c, dark, f.dk * 0.8); const w = wear(x, y); c = mix(c, mix(c, light, 0.6), Math.max(0, w - 0.55) * (o.wear || 1.2)); return gap(x, y) ? mix(c, [0.05, 0.03, 0.02], 0.8) : c; },
+    (x, y) => (gap(x, y) ? 0 : 0.6 + field(x, y).g * 0.25 - field(x, y).dk * 0.12),
+    (x, y) => { const f = field(x, y); return gap(x, y) ? 1 : Math.min(1, (o.rough || 0.62) + (f.g - 0.5) * 0.15 + f.dk * 0.08 - Math.max(0, wear(x, y) - 0.55) * 0.5); },
     o.bump || 3, o.repeat);
 }
 

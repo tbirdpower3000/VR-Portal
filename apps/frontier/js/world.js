@@ -18,21 +18,21 @@ export function buildWorld(scene, renderer, q) {
   const solid = [], walk = [], byMat = new Map(), M = {};
   // ---- materials ----
   const std = (tex, o) => new THREE.MeshStandardMaterial(Object.assign({ map: tex.map, normalMap: tex.normalMap, roughnessMap: tex.roughnessMap, roughness: 1, metalness: 0 }, o || {}));
-  M.floor = std(TX.planks({ rows: 8, seed: 3, dark: 0x2e1c10, light: 0x7a4e2c }), { normalScale: new THREE.Vector2(0.8, 0.8) });
-  M.bar = std(TX.planks({ rows: 4, seed: 5, dark: 0x1e100a, light: 0x5a2e18, rough: 0.32, wear: 0.4 }));
-  M.wainscot = std(TX.planks({ rows: 10, seed: 6, dark: 0x24160c, light: 0x5c3a20, rough: 0.5 }));
+  M.floor = std(TX.planks({ rows: 20, seed: 3, dark: 0x2e1c10, light: 0x7a4e2c }), { normalScale: new THREE.Vector2(0.8, 0.8) });
+  M.bar = std(TX.planks({ rows: 12, seed: 5, dark: 0x1e100a, light: 0x5a2e18, rough: 0.32, wear: 0.4 }));
+  M.wainscot = std(TX.planks({ rows: 12, seed: 6, dark: 0x24160c, light: 0x5c3a20, rough: 0.5 }));
   M.wallpaper = std(TX.wallpaper({ seed: 4 }));
   M.boards = std(TX.paint({ colour: 0xb39a72, seed: 11 }));
   M.boardsRed = std(TX.paint({ colour: 0x8e4a34, seed: 12 }));
   M.boardsGrey = std(TX.paint({ colour: 0x8c8a80, seed: 13 }));
-  M.raw = std(TX.planks({ rows: 6, seed: 8, dark: 0x3a2a1c, light: 0x7d6448, rough: 0.85 }));
+  M.raw = std(TX.planks({ rows: 14, seed: 8, dark: 0x3a2a1c, light: 0x7d6448, rough: 0.85 }));
   M.ground = std(TX.ground({ seed: 7 }));
   M.felt = new THREE.MeshStandardMaterial({ color: 0x1f4a2a, roughness: 0.95 });
   M.brass = new THREE.MeshStandardMaterial({ color: 0xc89a4a, metalness: 1, roughness: 0.28 });
   M.iron = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.8, roughness: 0.5 });
   M.mirror = new THREE.MeshStandardMaterial({ color: 0xb8b0a0, metalness: 1, roughness: 0.04 });
   M.glass = new THREE.MeshPhysicalMaterial({ color: 0xd8e4dc, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false });
-  M.door = std(TX.planks({ rows: 5, seed: 21, dark: 0x2a1408, light: 0x4a2812, rough: 0.55 }));
+  M.door = std(TX.planks({ rows: 12, seed: 21, dark: 0x2a1408, light: 0x4a2812, rough: 0.55 }));
   M.rock = std(TX.ground({ seed: 31, a: 0x8a4a2c, b: 0xc07a4a }));
   M.cactus = new THREE.MeshStandardMaterial({ color: 0x4a6a3a, roughness: 0.8 });
   M.ivory = new THREE.MeshStandardMaterial({ color: 0xeee6d2, roughness: 0.4 });
@@ -180,7 +180,8 @@ export function buildWorld(scene, renderer, q) {
     for (let i = 0; i < DN; i++) { dpos[i * 3 + 1] += Math.sin(t * 0.3 + i) * 0.0008; dpos[i * 3] += Math.cos(t * 0.2 + i * 1.3) * 0.0006; } dg.attributes.position.needsUpdate = true;
     if (player) { // the half-doors swing away from whoever pushes through, and settle back
       const p = player.position, near = Math.abs(p.x) < 1.3 && Math.abs(p.z - Z1) < 0.9 && p.y < 1;
-      doors.forEach((d) => { const want = near ? (p.z < Z1 ? 1 : -1) * 1.25 : 0; d.v = (d.v || 0) + ((want - d.a) * 40 - (d.v || 0) * 6) * dt; d.a += d.v * dt; d.pivot.rotation.y = d.a * d.s; });
+      const n = Math.ceil(dt / 0.016), h = dt / n; /* (in small steps: a long gap between pictures sent the doors spinning) */
+      doors.forEach((d) => { const want = near ? (p.z < Z1 ? 1 : -1) * 1.25 : 0; for (let i = 0; i < n; i++) { d.v = (d.v || 0) + ((want - d.a) * 40 - (d.v || 0) * 6) * h; d.a = Math.max(-1.4, Math.min(1.4, d.a + d.v * h)); } d.pivot.rotation.y = d.a * d.s; });
       sun.target.position.set(p.x, 0, p.z); sun.position.copy(sunDir).multiplyScalar(80).add(sun.target.position); }
   }
   const setShadows = (size) => { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } };

@@ -19,20 +19,28 @@ const results = []; const ok = (name, pass, got) => { results.push(!!pass); cons
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, 'card.png') }); }
   await page.click('#play'); await wait(300);
   // a helper: put the player somewhere, face the camera a way (yaw: the way the camera looks; 0 is towards -z), hold forward for ms
-  const go = (x, y, z, yaw, ms, run) => ev(async ([x, y, z, yaw, ms, run]) => { const F = window.__frontier, P = F.player, wait = (t) => new Promise((r) => setTimeout(r, t)); if (x != null) { P.position.set(x, y, z); P.state.vel.set(0, 0, 0); } P.cam.yaw = yaw; P.input.fwd = 1; P.input.run = !!run;
-    let inside = 0; const t0 = performance.now(); while (performance.now() - t0 < ms) { await wait(50); if (F.world.solid.some((b) => b.containsPoint(F.camera.position))) inside++; } P.input.fwd = 0; P.input.run = false; await wait(150);
-    const p = P.position; return { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), inside }; }, [x, y, z, yaw, ms, run]);
-  const a = await go(-4.3, 0, -1, Math.PI, 1500); /* (open floor between the bar and the tables) */
+  // (0.2.0) ms is now the most it may take; until: stop as soon as he is there (a slower machine takes longer to get there, GitHub's among them)
+  const go = (x, y, z, yaw, ms, run, until) => ev(async ([x, y, z, yaw, ms, run, until]) => { const done = until ? new Function('p', 'return ' + until) : () => false; ms = Math.max(ms * 4, 12000); const F = window.__frontier, P = F.player, wait = (t) => new Promise((r) => setTimeout(r, t)); if (x != null) { P.position.set(x, y, z); P.state.vel.set(0, 0, 0); } P.cam.yaw = yaw; P.input.fwd = 1; P.input.run = !!run;
+    let inside = 0; const t0 = performance.now(); while (performance.now() - t0 < ms && !done(P.position)) { await wait(50); if (F.world.solid.some((b) => b.containsPoint(F.camera.position))) inside++; } P.input.fwd = 0; P.input.run = false; await wait(150);
+    const p = P.position; return { x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), inside }; }, [x, y, z, yaw, ms, run, until]);
+  const a = await go(-4.3, 0, -1, Math.PI, 1500, false, 'p.z > 0.4'); /* (open floor between the bar and the tables) */
   ok('pressing forward walks the cowboy the way the camera looks (towards the front door)', a.z > 0.2 && Math.abs(a.x + 4.3) < 0.3 && a.y === 0, JSON.stringify(a));
+  // (0.2.0) the animated cowboy (Quaternius, CC0): loaded, the block-out hidden; idle when still, walking, running
+  const cw = await ev(async () => { const F = window.__frontier, P = F.player, M = P.model, wait = (t) => new Promise((r) => setTimeout(r, t)); for (let k = 0; k < 100 && !M.ready && !M.failed; k++) await wait(100);
+    const out = { ready: M.ready, failed: M.failed, clips: (M.clips || []).length }; P.position.set(-4.3, 0, -1); P.state.vel.set(0, 0, 0); P.input.fwd = 0; await wait(1200);
+    out.still = { idle: +M.w.idle.toFixed(2), blocks: P.blocks.visible, fig: M.fig ? M.fig.visible : null }; const h = new F.THREE.Box3().setFromObject(M.fig); out.tall = +(h.max.y - h.min.y).toFixed(2);
+    P.cam.yaw = Math.PI; P.input.fwd = 1; await wait(900); out.walk = +M.w.walk.toFixed(2); P.input.run = true; await wait(900); out.run = +M.w.run.toFixed(2); P.input.fwd = 0; P.input.run = false;
+    document.getElementById('blocks').checked = true; await wait(300); out.blocksOn = { blocks: P.blocks.visible, fig: M.fig.visible }; document.getElementById('blocks').checked = false; await wait(300); return out; });
+  ok('(0.2.0) the cowboy is the animated model (Quaternius, CC0), about 1.8 m tall: idle when still, walking and running as he moves, the block-out figure hidden; Block-out figure on the start card brings the blocks back', cw.ready && cw.clips >= 10 && cw.still.idle > 0.9 && !cw.still.blocks && cw.still.fig && cw.tall > 1.4 && cw.tall < 2.2 && cw.walk > 0.5 && cw.run > 0.5 && cw.blocksOn.blocks && !cw.blocksOn.fig, JSON.stringify(cw));
   const wallB = await go(0, 0, -4.5, 0, 2500, true); /* (running at the back wall, under the balcony) */
   ok('the back wall stops him (he stays inside it by his own width)', wallB.z >= -7 + 0.25 + 0.04 + 0.29 && wallB.z < -5.5, JSON.stringify(wallB));
   const bar = await go(-4, 0, 1, Math.PI / 2, 2500, true); /* (yaw a quarter turn: forward is -x, at the bar) */
   ok('the bar stops him: he cannot walk through the counter', bar.x >= -6.05 - 0.01 + 0.28 && bar.x < -5, JSON.stringify(bar));
-  const st = await go(6.6, 0, 3.4, 0, 5500); /* (at the foot of the stairs on the right, facing up them) */
+  const st = await go(6.6, 0, 3.4, 0, 5500, false, 'p.y > 4.35 && p.z < -3.8'); /* (at the foot of the stairs on the right, facing up them) */
   ok('the stairs on the right take him up to the balcony (4.4 m up)', st.y > 4.3 && st.z < -3.4, JSON.stringify(st));
-  const bal = await go(null, null, null, Math.PI / 2, 2500, true); /* (along the balcony, towards the gallery over the bar) */
+  const bal = await go(null, null, null, Math.PI / 2, 2500, true, 'p.x < 2'); /* (along the balcony, towards the gallery over the bar) */
   ok('on the balcony he walks along it at the upper floor, and the railing keeps him from falling into the hall', bal.y > 4.3 && bal.z < -3.6 + 0.01, JSON.stringify(bal));
-  const out = await go(0, 0, 4.5, Math.PI, 3800, true); /* (out through the half-doors, across the porch, down to the street) */
+  const out = await go(0, 0, 4.5, Math.PI, 3800, true, 'p.z > 12'); /* (out through the half-doors, across the porch, down to the street) */
   const doors = await ev(() => window.__frontier.world.doors.map((d) => +d.a.toFixed(2)));
   ok('out through the swinging half-doors (they swing as he passes), across the porch and down the step to the street', out.z > 11.5 && Math.abs(out.y + 0.5) < 0.02, JSON.stringify([out, doors]));
   ok('the camera never ended up inside a wall, a floor or the bar on any of these walks', [a, wallB, bar, st, bal, out].every((r) => r.inside === 0), JSON.stringify([a, wallB, bar, st, bal, out].map((r) => r.inside)));

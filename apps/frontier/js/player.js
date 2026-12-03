@@ -1,12 +1,16 @@
 // Copper Creek: the player, in third person. A block-out cowboy (hat, vest, gun belt) built from boxes, each limb on
 // its own joint so it walks and runs; a camera over the shoulder that never passes through a wall; moving by keys
-// and mouse (or touch sticks on a phone), relative to where the camera looks.
+// and mouse, relative to where the camera looks.
 //   Keys: W A S D or arrows to move, Shift to run, mouse to look (click the view to hold the mouse), wheel to zoom.
-//   Touch: the left half of the screen is a stick to move; drag on the right half to look.
+//   (A desktop game: the owner, 3 Dec 2026, "I just want this to be played on desktop".)
+// (0.2.0) The cowboy is Quaternius's animated Cowboy_Male (CC0, models/CREDITS.txt): idle, walk and run blended by
+// speed, each at the pace of the feet. The block-out figure stays: it shows until the model has loaded, if it cannot
+// load, and when Block-out figure is ticked on the start card.
 // Collision: the player is an upright cylinder (radius 0.3 m, 1.75 m tall); a box is in the way if it reaches above
 // the knee, so a step (up to 0.45 m) is climbed and a table is not; standing on the highest walkable top below the knee.
 //   const p = createPlayer(scene, world, camera, el)   p.update(dt)   p.position   p.input (for checks)   p.cam
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export function createPlayer(scene, world, camera, el) {
   const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.8 : r });
@@ -25,26 +29,35 @@ export function createPlayer(scene, world, camera, el) {
   const legs = [-1, 1].map((s) => limb(hips, s * 0.11, 0, 0.47, 0.45, C.jeans, C.jeans, 0.15));
   legs.forEach((l) => part(l.knee, 0.15, 0.1, 0.27, C.boot, 0, -0.42, 0.05));
   scene.add(root);
+  const blocks = hips; /* (the block-out figure: everything hangs from the hips) */
+
+  // ---- the animated cowboy ----
+  const MOD = { ready: false, failed: '', mixer: null, act: {}, w: { idle: 1, walk: 0, run: 0 } };
+  const useBlocks = () => !!(document.getElementById('blocks') && document.getElementById('blocks').checked);
+  new GLTFLoader().load('models/cowboy.glb', (g) => {
+    const fig = g.scene, box = new THREE.Box3().setFromObject(fig), s = 1.8 / Math.max(0.01, box.max.y - box.min.y);
+    fig.scale.setScalar(s); fig.position.y = -box.min.y * s;
+    fig.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      const m = o.material; if (m && m.name === 'Skin') m.color.setRGB(0.55, 0.36, 0.25); /* (a weathered skin tone, where the pack's figures are dark) */
+      if (m) { m.roughness = Math.max(0.55, m.roughness == null ? 0.8 : m.roughness); m.metalness = 0; } });
+    body.add(fig); MOD.fig = fig; MOD.mixer = new THREE.AnimationMixer(fig);
+    for (const [k, n] of [['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run']]) { const c = g.animations.find((a) => a.name === n); if (c) { const a = MOD.mixer.clipAction(c); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); MOD.act[k] = a; } }
+    MOD.clips = g.animations.map((a) => a.name); MOD.ready = !!(MOD.act.idle && MOD.act.walk && MOD.act.run);
+  }, undefined, (e) => { MOD.failed = String((e && e.message) || e).slice(0, 120); });
 
   // ---- state ----
   const P = { pos: root.position, vel: new THREE.Vector3(), yaw: world.spawnYaw || 0, ground: true, speed: 0, phase: 0, stepY: 0 };
   P.pos.copy(world.spawn);
   const cam = { yaw: (world.spawnYaw || 0) + Math.PI, pitch: 0.18, dist: 3.4, cur: 3.4, look: new THREE.Vector3() };
-  const input = { fwd: 0, right: 0, run: false, keys: new Set(), stick: null, lookId: null };
+  const input = { fwd: 0, right: 0, run: false, keys: new Set() };
   const R = 0.3, KNEE = 0.45, TALL = 1.75, WALK = 1.9, RUN = 5.0;
 
-  // ---- keys, mouse, touch ----
+  // ---- keys and mouse ----
   const key = (e, on) => { const k = e.code; if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(k)) { if (on) input.keys.add(k); else input.keys.delete(k); e.preventDefault(); } };
   addEventListener('keydown', (e) => key(e, true)); addEventListener('keyup', (e) => key(e, false)); addEventListener('blur', () => input.keys.clear());
-  el.addEventListener('click', () => { if (!matchMedia('(pointer: coarse)').matches && el.requestPointerLock) el.requestPointerLock(); });
+  el.addEventListener('click', () => { if (el.requestPointerLock) el.requestPointerLock(); });
   addEventListener('mousemove', (e) => { if (document.pointerLockElement === el) { cam.yaw -= e.movementX * 0.0025; cam.pitch = Math.max(-0.5, Math.min(1.1, cam.pitch + e.movementY * 0.0022)); } });
   el.addEventListener('wheel', (e) => { cam.dist = Math.max(1.6, Math.min(7, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9))); e.preventDefault(); }, { passive: false });
-  const touches = {};
-  el.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) { if (t.clientX < innerWidth / 2 && !input.stick) input.stick = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: 0, y: 0 }; else touches[t.identifier] = { x: t.clientX, y: t.clientY }; } e.preventDefault(); }, { passive: false });
-  el.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (input.stick && t.identifier === input.stick.id) { input.stick.x = Math.max(-1, Math.min(1, (t.clientX - input.stick.x0) / 60)); input.stick.y = Math.max(-1, Math.min(1, (t.clientY - input.stick.y0) / 60)); } else if (touches[t.identifier]) { const o = touches[t.identifier]; cam.yaw -= (t.clientX - o.x) * 0.006; cam.pitch = Math.max(-0.5, Math.min(1.1, cam.pitch + (t.clientY - o.y) * 0.005)); o.x = t.clientX; o.y = t.clientY; } } e.preventDefault(); }, { passive: false });
-  const end = (e) => { for (const t of e.changedTouches) { if (input.stick && t.identifier === input.stick.id) input.stick = null; delete touches[t.identifier]; } };
-  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
-
   // ---- moving and colliding ----
   const groundAt = (x, z, y) => { let g = -1e9; for (const b of world.walk) if (x >= b.min.x - 0.05 && x <= b.max.x + 0.05 && z >= b.min.z - 0.05 && z <= b.max.z + 0.05 && b.max.y <= y + KNEE && b.max.y > g) g = b.max.y; return g; };
   function push() { // out of every box that stands in the way between the knee and the head
@@ -56,12 +69,12 @@ export function createPlayer(scene, world, camera, el) {
   }
   const ray = new THREE.Ray(), hit = new THREE.Vector3(), want = new THREE.Vector3(), dir = new THREE.Vector3();
   function update(dt) { // a long gap between pictures is taken in small steps, so a slow device walks as far, as surely
-    dt = Math.min(dt, 0.25); const n = Math.ceil(dt / 0.034); for (let i = 0; i < n; i++) step(dt / n, i === n - 1);
+    dt = Math.min(dt, 0.5); const n = Math.ceil(dt / 0.034); for (let i = 0; i < n; i++) step(dt / n, i === n - 1);
   }
   function step(dt, last) {
-    const k = input.keys, f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + input.fwd - (input.stick ? input.stick.y : 0);
-    const r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + input.right + (input.stick ? input.stick.x : 0);
-    const run = input.run || k.has('ShiftLeft') || k.has('ShiftRight') || (input.stick && Math.hypot(input.stick.x, input.stick.y) > 0.95);
+    const k = input.keys, f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) + input.fwd;
+    const r = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + input.right;
+    const run = input.run || k.has('ShiftLeft') || k.has('ShiftRight');
     const mag = Math.min(1, Math.hypot(f, r)), fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw); /* (forward is where the camera looks, along the ground) */
     const vx = fx * f + Math.cos(cam.yaw) * r, vz = fz * f - Math.sin(cam.yaw) * r; /* (forward, and right: forward turned a quarter clockwise) */
     const len = Math.hypot(vx, vz) || 1, top = mag * (run ? RUN : WALK), tx = (vx / len) * top, tz = (vz / len) * top, a = Math.min(1, dt * (mag > 0.05 ? 9 : 12));
@@ -72,6 +85,11 @@ export function createPlayer(scene, world, camera, el) {
     P.speed = Math.hypot(P.vel.x, P.vel.z);
     if (P.speed > 0.15) { const aim = Math.atan2(P.vel.x, P.vel.z); let d = aim - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); P.yaw += d * Math.min(1, dt * 10); }
     body.rotation.y = P.yaw;
+    const lib = MOD.ready && !useBlocks(); blocks.visible = !lib; if (MOD.fig) MOD.fig.visible = lib;
+    if (lib) { // idle, walk and run, weighted by speed, each played at the pace of the feet
+      const sp = P.speed, wi = Math.max(0, 1 - sp / 0.7), wr = Math.max(0, Math.min(1, (sp - WALK) / (RUN - WALK) * 1.3)), ww = Math.max(0, 1 - wi - wr);
+      MOD.w = { idle: wi, walk: ww, run: wr }; MOD.act.idle.setEffectiveWeight(wi); MOD.act.walk.setEffectiveWeight(ww); MOD.act.run.setEffectiveWeight(wr);
+      MOD.act.walk.timeScale = Math.max(0.6, sp / 1.7); MOD.act.run.timeScale = Math.max(0.7, sp / 4.6); MOD.mixer.update(dt); }
     // the walk: legs and arms swing with the distance covered; more, and leaning in, at a run
     P.phase += P.speed * dt * (P.speed > 3 ? 1.55 : 2.6); const s = Math.min(1, P.speed / WALK), sr = Math.max(0, Math.min(1, (P.speed - WALK) / (RUN - WALK))), sw = Math.sin(P.phase), amp = 0.5 * s + 0.35 * sr;
     legs[0].top.rotation.x = sw * amp; legs[1].top.rotation.x = -sw * amp; legs[0].knee.rotation.x = Math.max(0, -Math.cos(P.phase)) * (0.7 * s + 0.6 * sr); legs[1].knee.rotation.x = Math.max(0, Math.cos(P.phase)) * (0.7 * s + 0.6 * sr);
@@ -84,7 +102,9 @@ export function createPlayer(scene, world, camera, el) {
     let d = cam.dist; ray.set(shoulder, dir);
     for (const b of world.solid.concat(world.walk)) { if (b.containsPoint(shoulder)) continue; if (ray.intersectBox(b, hit)) { const t = hit.distanceTo(shoulder); if (t < d + 0.2) d = Math.max(0.35, t - 0.2); } }
     cam.cur += (d - cam.cur) * Math.min(1, dt * (d < cam.cur ? 30 : 4)); /* (in at once, out gently) */
-    want.copy(shoulder).addScaledVector(dir, cam.cur); camera.position.copy(want); camera.lookAt(shoulder);
+    want.copy(shoulder).addScaledVector(dir, cam.cur);
+    for (const b of world.solid) { if (b.max.y < shoulder.y && want.x > b.min.x - 0.3 && want.x < b.max.x + 0.3 && want.z > b.min.z - 0.3 && want.z < b.max.z + 0.3 && want.y < b.max.y + 0.3) want.y = b.max.y + 0.3; } /* (over a counter or a table, never skimming it: the bar top filled the view) */
+    camera.position.copy(want); camera.lookAt(shoulder);
   }
-  return { root, update, input, cam, get position() { return P.pos; }, state: P, legs, arms };
+  return { root, update, input, cam, get position() { return P.pos; }, state: P, legs, arms, model: MOD, blocks };
 }

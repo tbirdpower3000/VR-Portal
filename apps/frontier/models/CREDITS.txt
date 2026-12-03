@@ -1,0 +1,5 @@
+cowboy.glb: Cowboy_Male from the "Ultimate Animated Character Pack" by Quaternius
+(https://quaternius.com/packs/ultimatedanimatedcharacter.html), released under CC0 1.0 Universal (public domain):
+https://creativecommons.org/publicdomain/zero/1.0/
+Packed from glTF to binary glTF (.glb); otherwise unchanged (its 17 animations kept). The pack's own licence file is
+LICENSE-Quaternius.txt.
