@@ -55,6 +55,9 @@ On an iPhone, switch Low Power Mode off first: with it on, the picture runs at h
 | | Second screen | A wide panel beside the tiles to put windows on, side by side. |
 | | Settings | Hand control, layout, visual style, tuning and features still being tried. |
 
+Copper Creek, an open-world western for a computer with a keyboard and mouse, has its own repository and site:
+[Western-Game](https://github.com/tbirdpower3000/Western-Game), played at https://tbirdpower3000.github.io/Western-Game/.
+
 ## Privacy
 
 The camera picture is processed on the phone and is never sent, recorded or saved. There are no accounts, no

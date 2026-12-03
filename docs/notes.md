@@ -1923,3 +1923,13 @@ v1/, v2/ or home.html changed. Known: the camera's clear-line ray skips moving p
 from the saloon step; the Technicolor sky is cooler, not deep blue; a full-game page in software graphics takes 6 GB or
 more, so checks run two at a time. Desktop browser only; not tried on a phone or a graphics card.
 Grade: 92% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 10, house 10; rules left out, no hand control; smooth halved: about a million triangles and no graphics-card measurement yet)
+
+## 3 Dec 2026: Copper Creek moves to its own repository
+
+The owner: "can we move everthing for this game into a new repo I just created", and, asked what to keep here:
+"Remove, link to new". Copper Creek (apps/frontier, versions 0.1.0 to 0.5.0) now lives in tbirdpower3000/Western-Game
+with its full history, its tests, its run tool (the run-copper-creek skill) and its notes, played at
+https://tbirdpower3000.github.io/Western-Game/. Removed here: apps/frontier, the run-copper-creek skill and the
+Copper Creek job in the checks. The README links to the new site, as does the try-out list. Nothing under v1/, v2/,
+home.html or the other games changed.
+Grade: 95% (asked 20, safe 20, smooth 15, owner 10, clear 10, house 10; body and rules left out: no controls change)

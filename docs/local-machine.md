@@ -1,7 +1,7 @@
 # Working on Copper Creek from a Windows or Mac computer
 
 For a Claude Code session on the owner's own computer, with a real graphics card. Paste this note in as the first
-message. Copper Creek is the three.js western in `apps/frontier/` of the VR-Portal repository
+message. Copper Creek is the three.js western now in its own repository, tbirdpower3000/Western-Game (it was `apps/frontier/` of the VR-Portal repository until 3 Dec 2026; its paths below are now at that repository's root, without the `apps/frontier/` part)
 (GitHub: tbirdpower3000/VR-Portal).
 
 Two jobs: (1) run Copper Creek's checks and tour on the graphics card and report frame rates; (2) help turn a

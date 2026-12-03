@@ -64,21 +64,6 @@ jobs:
         run: node apps/sail/test/run-tests.cjs
       - *upload
 
-  frontier:
-    name: Copper Creek
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - *cache
-      - *browser
-      - name: Copper Creek's own checks (apps/frontier)
-        run: node apps/frontier/test/run-tests.cjs
-      - *upload
-
   engine-v1:
     name: v1 checks
     runs-on: ubuntu-latest

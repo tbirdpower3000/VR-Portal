@@ -547,8 +547,8 @@
   },
   {
    "id": "copper-creek-0-1-0-start-area-block-out",
-   "thing": "Copper Creek 0.1.0 (start area block-out)",
-   "how": "apps/frontier/ (its own page; Graphics: Auto)",
+   "thing": "Copper Creek 0.5.0 (now in its own repository, Western-Game)",
+   "how": "https://tbirdpower3000.github.io/Western-Game/ on a desktop (Graphics: Auto)",
    "look": "does it run smoothly; do the saloon and street feel right in size; is the cowboy easy to move; which graphics setting Auto settles on",
    "since": "2026-12-03",
    "was": "waiting"
