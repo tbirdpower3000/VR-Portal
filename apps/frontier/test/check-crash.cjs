@@ -36,6 +36,7 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
   ok('first hit: HitReact; second hit: Death; then it sinks and goes', shot.s1 === 'hurt' && shot.s2 === 'dead' && shot.y1 < shot.y0 - 0.5 && !shot.vis, JSON.stringify(shot));
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
+    await ev(() => window.__frontier.setQuality('medium')); await wait(1500);
     const view = async (name, x, z, yaw, pitch, dist) => { await ev(([x, z, yaw, pitch, dist]) => { const P = window.__frontier.player; P.position.set(x, 0, z); P.state.vel.set(0, 0, 0); P.cam.yaw = yaw; P.cam.pitch = pitch; P.cam.dist = dist; P.cam.cur = dist; document.getElementById('hint').hidden = true; }, [x, z, yaw, pitch, dist]); await wait(2500); await p.screenshot({ path: path.join(SHOTS, name), timeout: 240000 }); };
     await view('close.png', 52, -50, -2.4, 0.15, 4); await view('town-edge.png', 20, 40, Math.PI * 0.8, 0.12, 3);
   }

@@ -1,13 +1,97 @@
 name: Engine checks
 # Runs the engine's checks on every push and pull request.
+# The checks are split into jobs that run side by side, so the whole result comes back in about the time of the
+# slowest one (the v2 set). Each job installs its own browser and keeps its own output.
 on:
   push:
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  PLAYWRIGHT_VERSION: 1.48.0
 jobs:
-  engine:
+  quick:
+    name: Quick set
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - &cache
+        name: Keep the browser between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.npm
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+      - &browser
+        name: Install the browser
+        run: |
+          npm install --no-save playwright@$PLAYWRIGHT_VERSION
+          npx playwright install --with-deps chromium
+      - name: v2 is what its sources make (it is built from v1 and v2/src; never edited by hand)
+        run: node scripts/build-v2.cjs --check
+      - name: The quick set (the most important checks, the ones run before every push)
+        run: node tests/quick.test.cjs
+      - &upload
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-test-output-${{ github.job }}
+          path: test-output/
+          if-no-files-found: ignore
+
+  sail:
+    name: Sailing
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - *cache
+      - *browser
+      - name: Sailing's own checks (apps/sail)
+        run: node apps/sail/test/run-tests.cjs
+      - *upload
+
+  frontier:
+    name: Copper Creek
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - *cache
+      - *browser
+      - name: Copper Creek's own checks (apps/frontier)
+        run: node apps/frontier/test/run-tests.cjs
+      - *upload
+
+  engine-v1:
+    name: v1 checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - *cache
+      - *browser
+      - name: Run the checks
+        run: node tests/engine.test.cjs --out test-output
+      - *upload
+
+  engine-v2:
+    name: v2 checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -15,37 +99,54 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install the browser
-        run: |
-          npm install --no-save playwright@1.48.0
-          npx playwright install --with-deps chromium
-      - name: v2 is what its sources make (it is built from v1 and v2/src; never edited by hand)
-        run: node scripts/build-v2.cjs --check
-      - name: The quick set (the most important checks, the ones run before every push)
-        run: node tests/quick.test.cjs
-      - name: Sailing's own checks (apps/sail)
-        run: node apps/sail/test/run-tests.cjs
-      - name: Copper Creek's own checks (apps/frontier)
-        run: node apps/frontier/test/run-tests.cjs
-      - name: Run the checks
-        run: node tests/engine.test.cjs --out test-output
+      - *cache
+      - *browser
       - name: Run the v2 checks
         run: node tests/engine-v2.test.cjs --out test-output
+      - *upload
+
+  xr:
+    name: XR probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - *cache
+      - *browser
       - name: Run the XR and LiDAR probe's checks
         run: node tests/xr.test.cjs
-      # The games load this engine straight from the site, so a change here reaches them at once. Before it does, the
-      # real games are fetched and played through, in both ways of aiming, against this very copy of the engine.
-      - name: Fetch Skeet VR
+      - *upload
+
+  # The games load this engine straight from the site, so a change here reaches them at once. Before it does, the
+  # real games are fetched and played through, in both ways of aiming, against this very copy of the engine.
+  games:
+    name: The games on this engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - *cache
+      - *browser
+      - &skeet
+        name: Fetch Skeet VR
         uses: actions/checkout@v4
         with:
           repository: tbirdpower3000/Skeet-Game
           path: _games/skeet-game
-      - name: Fetch Fruit Slicer VR
+      - &fruit
+        name: Fetch Fruit Slicer VR
         uses: actions/checkout@v4
         with:
           repository: tbirdpower3000/VR-FruitSlicer
           path: _games/vr-fruitslicer
-      - name: Fetch Zombie Siege VR
+      - &zombie
+        name: Fetch Zombie Siege VR
         uses: actions/checkout@v4
         with:
           repository: tbirdpower3000/Zombie-Siege-VR
@@ -65,11 +166,26 @@ jobs:
           cd "$GITHUB_WORKSPACE/_games/zombie-siege-vr"
           node .claude/skills/run-zombie-siege/driver.cjs --out "$OUT/zombie"
           node .claude/skills/run-zombie-siege/driver.cjs --inside --out "$OUT/zombie-inside"
-          # hands as the phone finds them: on a page of its own, lent by the home, and in each game (see tests/hands.test.cjs)
-          cd "$GITHUB_WORKSPACE"
-          node tests/hands.test.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - *upload
+
+  # Hands as the phone finds them: on a page of its own, lent by the home, and in each game (see tests/hands.test.cjs).
+  # It plays the games from _games/, so it fetches them too.
+  hands:
+    name: Hands
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: engine-test-output
-          path: test-output/
+          node-version: 22
+      - *cache
+      - *browser
+      - *skeet
+      - *fruit
+      - *zombie
+      - name: Follow hands as the phone finds them
+        run: |
+          ln -s "$GITHUB_WORKSPACE" _games/vr-portal
+          node tests/hands.test.cjs
+      - *upload
