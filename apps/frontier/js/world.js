@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import * as TX from './textures.js';
+import * as TX from './textures.js?v=0.2.1';
 
 export function buildWorld(scene, renderer, q) {
   const solid = [], walk = [], byMat = new Map(), M = {};

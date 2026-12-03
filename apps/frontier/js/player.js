@@ -34,11 +34,11 @@ export function createPlayer(scene, world, camera, el) {
   // ---- the animated cowboy ----
   const MOD = { ready: false, failed: '', mixer: null, act: {}, w: { idle: 1, walk: 0, run: 0 } };
   const useBlocks = () => !!(document.getElementById('blocks') && document.getElementById('blocks').checked);
-  new GLTFLoader().load('models/cowboy.glb', (g) => {
-    const fig = g.scene, box = new THREE.Box3().setFromObject(fig), s = 1.8 / Math.max(0.01, box.max.y - box.min.y);
+  new GLTFLoader().load('models/cowboy.glb?v=0.2.1', (g) => {
+    const fig = g.scene, box = new THREE.Box3().setFromObject(fig), s = 1.45 / Math.max(0.01, box.max.y - box.min.y); /* (1.45 m: the pack's figures have heads a third of their height, and at a man's 1.8 m he loomed over the doors; the owner: "the character model is too big") */
     fig.scale.setScalar(s); fig.position.y = -box.min.y * s;
     fig.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      const m = o.material; if (m && m.name === 'Skin') m.color.setRGB(0.55, 0.36, 0.25); /* (a weathered skin tone, where the pack's figures are dark) */
+      const m = o.material; if (m && /skin/i.test(m.name || '')) m.color.setHex(0x7a5038); /* (a weathered skin tone, where the pack's figures are dark; set as an sRGB colour: given as linear numbers it came out near white and glowed, the owner's picture, 3 Dec 2026) */
       if (m) { m.roughness = Math.max(0.55, m.roughness == null ? 0.8 : m.roughness); m.metalness = 0; } });
     body.add(fig); MOD.fig = fig; MOD.mixer = new THREE.AnimationMixer(fig);
     for (const [k, n] of [['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run']]) { const c = g.animations.find((a) => a.name === n); if (c) { const a = MOD.mixer.clipAction(c); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); MOD.act[k] = a; } }
@@ -103,7 +103,9 @@ export function createPlayer(scene, world, camera, el) {
     for (const b of world.solid.concat(world.walk)) { if (b.containsPoint(shoulder)) continue; if (ray.intersectBox(b, hit)) { const t = hit.distanceTo(shoulder); if (t < d + 0.2) d = Math.max(0.35, t - 0.2); } }
     cam.cur += (d - cam.cur) * Math.min(1, dt * (d < cam.cur ? 30 : 4)); /* (in at once, out gently) */
     want.copy(shoulder).addScaledVector(dir, cam.cur);
-    for (const b of world.solid) { if (b.max.y < shoulder.y && want.x > b.min.x - 0.3 && want.x < b.max.x + 0.3 && want.z > b.min.z - 0.3 && want.z < b.max.z + 0.3 && want.y < b.max.y + 0.3) want.y = b.max.y + 0.3; } /* (over a counter or a table, never skimming it: the bar top filled the view) */
+    for (const b of world.solid) { if (want.x < b.min.x - 0.3 || want.x > b.max.x + 0.3 || want.z < b.min.z - 0.3 || want.z > b.max.z + 0.3) continue;
+      if (b.max.y < shoulder.y && want.y < b.max.y + 0.3) want.y = b.max.y + 0.3; /* (over a counter or a table, never skimming it: the bar top filled the view) */
+      else if (b.min.y > shoulder.y && want.y > b.min.y - 0.35) want.y = Math.max(shoulder.y - 0.2, b.min.y - 0.35); } /* (under a porch roof or a balcony, never level with it: its edge cut across the view, the owner's picture) */
     camera.position.copy(want); camera.lookAt(shoulder);
   }
   return { root, update, input, cam, get position() { return P.pos; }, state: P, legs, arms, model: MOD, blocks };

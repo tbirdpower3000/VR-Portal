@@ -1878,3 +1878,14 @@ itch.io, the packs' itch pages, img.itch.zone, OpenGameArt and Poly Haven allowe
 western packs (asset-pipeline libraries.md) and colour western films (notes kept for the next step). VR untouched:
 nothing under v1/, v2/ or home.html changed. Checks: Copper Creek 11/11 (one new). Not tried on a graphics card.
 Grade: 87% (asked 15 of 20: the cowboy and the wood are in; dressing the town from the western packs is the next step; safe 20, smooth 7.5, body 10, owner 10, clear 5, house 10; control rules n/a).
+
+## 3 Dec 2026: Copper Creek 0.2.1, from the owner's first pictures on a real graphics card
+
+The owner's screenshots (a desktop with a graphics card: it runs) showed: the cowboy's skin glowing white (set as linear
+numbers, it came out near white and bloomed: now an sRGB weathered tan); the porch roof's edge cutting across the view
+(the camera now keeps clear below roofs and balconies, as it already rose over counters); "the character model is too
+big" (1.8 to 1.45 m) and "the proportions are off" (the pack's figures are chibi, the head a third of the body: the fix is
+a figure of real proportions, Quaternius's Universal Base Characters, next). "I am still opening 1.0": the browser kept
+the old files; the game's files are now asked for by version. GitHub had stayed red on 0.2.0: its machine drew a picture
+only every half second at Medium; the checks now run at Low and wait in pictures as well as seconds. Checks 11/11.
+Grade: 88% (asked 15 of 20: the proportions wait on the next figure; safe 20, smooth 7.5, body 10, owner 10, clear 5, house 10).

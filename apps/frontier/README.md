@@ -3,7 +3,7 @@
 An open-world western in the browser, in third person, for a computer or a phone. Part of VR Portal, at
 `apps/frontier/`. An original game in the western genre: its town, people and story are its own.
 
-**Status:** version 0.2.0, an early block-out of the start area: the Brass Lantern saloon and the street outside it,
+**Status:** version 0.2.1, an early block-out of the start area: the Brass Lantern saloon and the street outside it,
 built from plain shapes but lit and surfaced as the finished game will be, with an animated, playable cowboy. A desktop
 game, for a keyboard and mouse. Checked in a desktop
 browser; not yet tried on a phone or a graphics card.
@@ -39,6 +39,9 @@ with walk, run and idle, then the town's buildings and props.
 
 ## Versions
 
+- **0.2.1** (3 Dec 2026): the game's files are asked for by version, so a browser never keeps showing an older version;
+  the cowboy 1.45 m tall (he loomed over the doors at 1.8 m) and his skin a weathered tan (it came out white); the camera
+  keeps clear below porch roofs and balconies; the checks steady on slower machines.
 - **0.2.0** (3 Dec 2026): the cowboy is an animated figure (Quaternius's Cowboy_Male, CC0) that idles, walks and runs,
   blended by speed; **Block-out figure** on the start card brings back the blocks. Finer wood: planks 12 to 18 cm wide with
   long, irregular grain, darker streaks and knots. The camera rises over a counter instead of skimming it. Desktop only:
