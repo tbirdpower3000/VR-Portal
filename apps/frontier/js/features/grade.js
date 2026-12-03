@@ -118,7 +118,8 @@ export async function setup(ctx) {
   const tmp = new THREE.Vector3(); let vis = 0;
   return {
     addPasses(composer, Q, W, H) {
-      pass = new ShaderPass(shader); U.aspect.value = W / H; pass.enabled = !!PRESETS[name]; composer.addPass(pass);
+      /* (a material, not the shader: given a shader, ShaderPass copies its uniforms and the presets and the grain would never reach it) */
+      pass = new ShaderPass(new THREE.ShaderMaterial({ uniforms: U, vertexShader: shader.vertexShader, fragmentShader: shader.fragmentShader, depthTest: false, depthWrite: false })); U.aspect.value = W / H; pass.enabled = !!PRESETS[name]; composer.addPass(pass);
     },
     update(dt, t) {
       U.time.value = t; shaftMat.uniforms.time.value = t;

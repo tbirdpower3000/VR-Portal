@@ -190,6 +190,7 @@ window.make = async (name) => {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.62 + 0.014, 0.0045, 6, 40), new THREE.MeshStandardMaterial({ name: 'TealGlow', color: 0x0c3a38, emissive: 0x2ee6d2, emissiveIntensity: 1 })); rim.position.z = -0.017; rim.name = 'CollarRim'; ring.add(rim); // (a thin teal light round the collar)
     ringObj = ring; ringR = hr * 0.62;
   }
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
   if (F.ribbon != null && hairPts.length) { // a ribbon tied round the base of one bun
     const hc = V(hx, top - 0.09, hz), side = hairPts.reduce((m, p) => Math.max(m, p.clone().sub(hc).dot(right)), -1);
     const bun = hairPts.filter((p) => p.clone().sub(hc).dot(right) > side - 0.045 && p.y > top - 0.1), bc = bun.reduce((s, p) => s.add(p), V()).multiplyScalar(1 / bun.length);
@@ -204,7 +205,6 @@ window.make = async (name) => {
   // ---- the small pieces that tell who each one is (neckerchief, garters, towel, watch chain, apron, ribbon) ----
   // Each is shaped on the clothes as they stand (rays from inside the figure out to the outermost cloth, plus a few
   // millimetres) and skinned to the same bones, with the weights of the cloth under it, so it moves as the cloth does.
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
   // stood as in Idle_Loop while they are shaped (the back curves, the chest lifts), then put back as it was
   const saved = bones.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]), anims = await load('anims.glb'), mixer = new THREE.AnimationMixer(base);
   mixer.clipAction(anims.animations.find((a) => a.name === 'Idle_Loop')).play(); mixer.setTime(0.6); base.updateMatrixWorld(true);
