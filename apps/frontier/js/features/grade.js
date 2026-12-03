@@ -113,8 +113,8 @@ export async function setup(ctx) {
   const boost = () => (outT > 0 ? 0.35 * ease(inK) * Math.min(1, outT / 0.3) : 0);
   function eyes(P) {
     if (hemi) hemi.intensity = base.hemiI * P.fill[1] * (1 - 0.55 * ease(inK));
-    const f = outT > 0 ? 1 + boost() : 1 - 0.12 * ease(inK); U.gain.value.set(P.gain[0] * f, P.gain[1] * f, P.gain[2] * f);
-    /* (the fill alone hardly shows in the hall, which its lamps light: the eyes also take the whites down 12% inside) */
+    const f = outT > 0 ? 1 + boost() : 1 - 0.18 * ease(inK); U.gain.value.set(P.gain[0] * f, P.gain[1] * f, P.gain[2] * f);
+    /* (the fill alone hardly shows in the hall, which its lamps light: the eyes also take the whites down 18% inside) */
   }
   apply(name);
 

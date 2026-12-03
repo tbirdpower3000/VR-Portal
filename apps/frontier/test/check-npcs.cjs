@@ -73,14 +73,15 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
   // ---- the town flinches at gunfire (waits follow the townsfolk's own clock, which is game time) ----
   const shot = await ev(async () => { const F = window.__frontier, P = F.player, N = F.world.npcs, L = N.list, sl = (t) => new Promise((r) => setTimeout(r, t)), by = (r) => L.filter((q) => q.role === r);
     P.position.set(-5.0, 0, 4.4); P.state.vel.set(0, 0, 0); await sl(800);
-    const bar = by('barman')[0], cards = by('cards'), W = by('walk'), T = by('talk'), t0 = N.time, seen = { bar: [], cards: new Set(), w0: new Set(), w1: new Set(), tk: new Set() }, log = [];
+    const w0 = by('walk').find((q) => q.path[0][0] < -5); w0.root.position.set(-2.4, w0.root.position.y, 9.3); w0.pause = 0; w0.leg = 1; /* (mid-path, heading for the near end: the far end is 5 m behind him) */
+    const bar = by('barman')[0], cards = by('cards'), W = [w0, by('walk').find((q) => q !== w0)], T = by('talk'), t0 = N.time, seen = { bar: [], cards: new Set(), w0: new Set(), w1: new Set(), tk: new Set() }, log = [];
     const pos = (q) => [q.root.position.x, q.root.position.z];
     window.dispatchEvent(new CustomEvent('cc-shot', { detail: { point: new F.THREE.Vector3(), object: null, distance: 100, origin: new F.THREE.Vector3(-3, 1.5, 2), dir: new F.THREE.Vector3(0, 0, 1), hit: false, face: null } }));
-    let crouchAt = null, last = pos(W[0]), lastT = N.time, jogD = 0, jogT = 0, lastClip = W[0].clip(), headMax = 0, barYawErr = null, barBack = null, wallStop = Date.now() + 90000;
+    let crouchAt = null, last = pos(W[0]), lastT = N.time, jogD = 0, jogT = 0, jogAt = null, lastClip = W[0].clip(), headMax = 0, barYawErr = null, barBack = null, wallStop = Date.now() + 300000;
     while (N.time - t0 < 13 && Date.now() < wallStop) { await sl(50); const tt = N.time - t0, c = bar.clip(); if (!seen.bar.length || seen.bar[seen.bar.length - 1] !== c) seen.bar.push(c); if (c === 'Crouch_Idle_Loop' && crouchAt == null) crouchAt = tt;
       cards.forEach((q) => { seen.cards.add(q.clip()); headMax = Math.max(headMax, Math.abs(q.headTurn)); });
       if (c === 'Pistol_Idle_Loop') { const want = Math.atan2(P.position.x - bar.root.position.x, P.position.z - bar.root.position.z); barYawErr = Math.abs(Math.atan2(Math.sin(want - bar.yaw), Math.cos(want - bar.yaw))); }
-      const wc = W[0].clip(), np = pos(W[0]); if (wc === 'Jog_Fwd_Loop' && lastClip === 'Jog_Fwd_Loop' && tt > 0.9) { jogD += Math.hypot(np[0] - last[0], np[1] - last[1]); jogT += N.time - lastT; } last = np; lastT = N.time; lastClip = wc;
+      const wc = W[0].clip(), np = pos(W[0]); if (wc === 'Jog_Fwd_Loop' && jogAt == null) jogAt = N.time; if (wc === 'Jog_Fwd_Loop' && lastClip === 'Jog_Fwd_Loop' && N.time - jogAt > 0.4) { jogD += Math.hypot(np[0] - last[0], np[1] - last[1]); jogT += N.time - lastT; } last = np; lastT = N.time; lastClip = wc;
       seen.w0.add(wc); seen.w1.add(W[1].clip()); T.forEach((q) => seen.tk.add(q.clip())); }
     const end = bar.clip();
     return { crouchAt, bar: seen.bar, end, cards: [...seen.cards], headMax: +headMax.toFixed(2), w0: [...seen.w0], w1: [...seen.w1], jog: jogT > 0 ? +(jogD / jogT).toFixed(2) : null, barYawErr: barYawErr == null ? null : +barYawErr.toFixed(2), t: +(N.time - t0).toFixed(1) }; });

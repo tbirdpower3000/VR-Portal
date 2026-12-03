@@ -57,7 +57,7 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
   ok('stepping out: the gain is boosted at the doorway and back to the look\'s own (1.05) within 2 s', g0 > 1.05 * 1.12 && Math.abs(g1 - 1.05) < 1e-4, g0 + ' -> ' + g1);
   await ev(() => { window.__frontier.player.cam.pitch = -0.25; }); await gameWait(0.3); const skyTech = await look(0, 0.25); if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'grade-sky-technicolor.png'), timeout: 240000 });
   const in0 = await look(0, 1, [-2, 0, 0, Math.PI / 2]); await gameWait(2.0); const in1 = await look(0, 1);
-  ok('inside: the hall is darker after 2 s than on entry (the fill falls to 45%, the whites by 12%)', in1.L < in0.L * 0.97 && in1.hemi < in0.hemi * 0.7, JSON.stringify([in0, in1]));
+  ok('inside: the hall is darker after 2 s than on entry (the fill falls to 45%, the whites by 18%)', in1.L < in0.L * 0.97 && in1.hemi < in0.hemi * 0.7, JSON.stringify([in0, in1]));
   s = await st(); ok('inside, settled: the shafts are at their strongest and still faint (0.15 x the look, under 0.2)', s.shaftK > 0.13 && s.shaftK < 0.2, s.shaftK);
   await G(); s = await st(); ok('Dusty 70s: saturation -10%, more grain, a dustier haze', Math.abs(s.sat - 0.9) < 0.01 && s.grain > 0.012 && s.en && s.fogD > 0.0055 && s.ls === '"Dusty 70s"', JSON.stringify(s));
   // remembered across a reload

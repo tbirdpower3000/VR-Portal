@@ -124,7 +124,7 @@ export async function setup(ctx) {
   made.push(make({ name: 'townswoman', role: 'talk', x: T2[0], z: T2[1], yaw: tYaw + Math.PI, height: 1.72, clips: ['Idle_Loop', 'Idle_Talking_Loop', 'Hit_Chest', 'Crouch_Idle_Loop'], turn: 0, tint: [-0.06, 0.1, 0.08], skin: 0x8a5e44 }));
   // two walking slow turns along porches: the saloon's left porch (clear of the doors x -1..1) and the store's across the street
   const walker = (name, h, a, b, tint, skin) => make({ name, role: 'walk', x: a[0], z: a[1], height: h, clips: ['Walk_Loop', 'Idle_Loop', 'Hit_Chest', 'Crouch_Idle_Loop', 'Jog_Fwd_Loop'], tint, skin, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }).then((p) => { p.path = [a, b]; p.leg = 1; p.pause = 0; return p; });
-  made.push(walker('townswoman', 1.7, [-7.3, 9.3], [-2.1, 9.3], [0.3, -0.05, 0.02], 0x7a5038));
+  made.push(walker('townswoman', 1.72, [-7.3, 9.3], [-2.1, 9.3], [0.3, -0.05, 0.02], 0x7a5038));
   made.push(walker('townsman', 1.8, [-0.2, 23.5], [6.6, 23.5], [-0.12, 0.08, -0.1], 0x6a4430));
   const ready = Promise.allSettled(made).then(() => list.length);
   world.npcs = { list, ready, get people() { return people; } };
