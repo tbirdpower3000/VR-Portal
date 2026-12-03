@@ -17,16 +17,31 @@ const PLAYER_R = 0.3;
 export async function setup(ctx) {
   const { THREE, scene, world, player } = ctx;
   const loader = new GLTFLoader(), files = {};
-  const load = (f) => files[f] || (files[f] = loader.loadAsync(URL_OF(f))); /* (one load per file, shared by every person made from it) */
+  const load = (f) => files[f] || (files[f] = loader.loadAsync(URL_OF(f)).then(share)); /* (one load per file, shared by every person made from it) */
+  // the figures share most of their pictures (the same body, the same cloth): a picture already loaded from another file is
+  // used again, not sent to the graphics chip a second time (keyed by its bytes)
+  const pics = new Map();
+  async function share(g) {
+    const P = g.parser, J = P.json, key = {};
+    const keyOf = async (ti) => { if (key[ti] !== undefined) return key[ti]; const tx = J.textures && J.textures[ti], im = tx && J.images && J.images[tx.source]; if (!im || im.bufferView == null) return (key[ti] = null);
+      const buf = new Uint8Array(await P.getDependency('bufferView', im.bufferView)); let h = 2166136261; for (let i = 0; i < buf.length; i += 7) h = Math.imul(h ^ buf[i], 16777619);
+      return (key[ti] = buf.length + ':' + (h >>> 0) + ':' + JSON.stringify(tx.sampler != null && J.samplers ? J.samplers[tx.sampler] : 0)); };
+    const mats = new Set(); g.scene.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => m && mats.add(m)); });
+    for (const m of mats) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) {
+      const t = m[k], a = t && P.associations.get(t); if (!a || a.textures == null) continue; const kk = await keyOf(a.textures); if (!kk) continue;
+      const id = kk + ':' + t.colorSpace + ':' + t.channel; const have = pics.get(id); if (!have) { pics.set(id, t); continue; }
+      if (have !== t) { m[k] = have; m.needsUpdate = true; } }
+    return g;
+  }
   let people = false;
   try { const r = await fetch(URL_OF('people/barman.glb'), { method: 'HEAD' }); people = r.ok; } catch (e) { people = false; }
-  const [anims, cowboy] = await Promise.all([load('anims.glb?v=0.3.0'), load('cowboy.glb?v=0.3.0')]);
+  const anims = await load('anims.glb?v=0.3.0'); /* (the cowboy, the stand-in, is fetched only if a person's own file is missing) */
   const clips = {}; for (const c of anims.animations) { /* (no travel in the clips: the feature moves the walkers itself; any drift along x and z is taken out, the sway kept) */
     const k = c.clone();
     for (const tr of k.tracks) if (/^(root|pelvis)\.position$/.test(tr.name)) { const v = tr.values, n = v.length / 3, T = tr.times, t0 = T[0], t1 = T[n - 1] || 1;
       for (const ax of [0, 2]) { const d = v[(n - 1) * 3 + ax] - v[ax]; if (Math.abs(d) > 1e-4) for (let i = 0; i < n; i++) v[i * 3 + ax] -= d * (T[i] - t0) / (t1 - t0 || 1); } }
     clips[k.name] = k; }
-  const figure = async (name) => { if (people) { try { return { g: await load('people/' + name + '.glb'), file: 'people/' + name + '.glb' }; } catch (e) { /* fall back */ } } return { g: cowboy, file: 'cowboy.glb' }; };
+  const figure = async (name) => { if (people) { try { return { g: await load('people/' + name + '.glb'), file: 'people/' + name + '.glb' }; } catch (e) { /* fall back */ } } return { g: await load('cowboy.glb?v=0.3.0'), file: 'cowboy.glb' }; };
 
   // ---- the ground under a point, as the player finds it ----
   const groundAt = (x, z, y) => { let g = -1e9; for (const b of world.walk) if (x >= b.min.x - 0.05 && x <= b.max.x + 0.05 && z >= b.min.z - 0.05 && z <= b.max.z + 0.05 && b.max.y <= y + 0.45 && b.max.y > g) g = b.max.y; return g; };

@@ -25,7 +25,7 @@ server.listen(0, '127.0.0.1', async () => {
   ok('weapon feature loaded without error', !s.err && s.where, s.err);
   ok('revolver is in the holster at the start (parent is thigh_r)', s.where === 'holster' && s.vis, s.where);
   ok('revolver is about 0.27 m long', s.len > 0.2 && s.len < 0.4, s.len);
-  const cam0 = s.dist; await shot('1-holstered');
+  const cam0 = s.dist, pos0 = s.pos; await shot('1-holstered');
   // draw and aim: right mouse button
   const events = []; await p.evaluate(() => { window.__shots = []; window.addEventListener('cc-shot', (e) => window.__shots.push({ hit: e.detail.hit, d: e.detail.distance, p: e.detail.point.toArray(), name: e.detail.object && (e.detail.object.name || e.detail.object.type) })); window.__frontier.world.onShot = (i) => { window.__onShot = (window.__onShot || 0) + 1; }; });
   await p.mouse.move(480, 270); await p.mouse.down({ button: 'right' }); await until(new Function(W + 'A.k > 0.9 && w.state.where === "hand" && ch > 0.9')); s = await F();
@@ -56,6 +56,7 @@ server.listen(0, '127.0.0.1', async () => {
   await wait(200); await shot('4-reload'); await p.waitForFunction(() => window.__frontier.feats.find((x) => x.name === 'weapon').state.ammo === 6 && !window.__frontier.player.aim.once, null, { timeout: 60000 }).catch(() => {});
   s = await F(); ok('after the reload there are six rounds again', s.ammo === 6, s.ammo);
   s = await F(); const sh0 = s.shots;
+  await p.evaluate((q) => window.__frontier.player.position.set(q[0], q[1], q[2]), pos0); /* (back where he started, with room behind: the walk above can end by a wall that keeps the camera in) */
   await p.keyboard.up('KeyQ'); await p.mouse.up({ button: 'right' }); await until(new Function(W + 'w.state.where === "holster" && A.k < 0.05 && f.player.cam.cur > 3 && ch < 0.1')); s = await F();
   ok('letting go holsters it (gun back on the hip, camera back out, crosshair gone)', s.where === 'holster' && s.k < 0.05 && s.dist > 3 && s.crosshair < 0.1, JSON.stringify([s.where, s.k, s.dist])); await shot('5-holstered');
   // fire with the gun holstered does nothing
