@@ -158,6 +158,8 @@ window.make = async (name) => {
     if (HF.pinch) { // the crown pinched in at the front, on both sides, more toward the top
       const cp = crown.attributes.position; for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i), f = Math.max(0, z / crownR) * Math.pow(Math.min(1, y / (0.13 * k)), 1.2); cp.setX(i, x * (1 - HF.pinch * 0.45 * f)); } crown.computeVertexNormals();
     }
+    const band = new THREE.CylinderGeometry(crownR * 1.005, crownR * 1.01, 0.025, 32, 1, true); band.translate(0, 0.02, 0);
+    [new THREE.Mesh(brim, hatM), new THREE.Mesh(crown, hatM), new THREE.Mesh(band, bandM)].forEach((mm) => { mm.material.side = THREE.DoubleSide; hat.add(mm); });
     const onBand = (ang, lift) => { const p = new THREE.Vector3(Math.sin(ang) * crownR * 1.012, 0.02 + (lift || 0), Math.cos(ang) * crownR * 1.012); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang))); return [p, q]; };
     if (F.concho) { // one small copper concho on the band, to the front left
       const [p, q] = onBand(0.55), c = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 16).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ name: 'Copper', color: 0xc07840, metalness: 0.9, roughness: 0.35 })); c.name = 'Concho'; c.position.copy(p); c.quaternion.copy(q); c.position.addScaledVector(new THREE.Vector3(Math.sin(0.55), 0, Math.cos(0.55)), 0.002); hat.add(c);
@@ -209,6 +211,7 @@ window.make = async (name) => {
   const saved = bones.map((b) => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]), anims = await load('anims.glb'), mixer = new THREE.AnimationMixer(base);
   mixer.clipAction(anims.animations.find((a) => a.name === 'Idle_Loop')).play(); mixer.setTime(0.6); base.updateMatrixWorld(true);
   const pY = bw('pelvis').y;
+  window.__dbg = { posed: ['root', 'pelvis', 'Head', 'ball_l', 'foot_l'].map((n) => [n, base.getObjectByName(n).getWorldPosition(V()).toArray().map((x) => +x.toFixed(3))]), inBones: bones.some((b) => b.name === 'root') };
   const dots = []; // every seen point of the clothes and the skin left, as it stands, with its weights by bone name
   for (const m of clothes.concat([body])) {
     const P = m.geometry.attributes.position, SI2 = m.geometry.attributes.skinIndex, SW2 = m.geometry.attributes.skinWeight, v = V();
@@ -326,7 +329,7 @@ window.make = async (name) => {
   const hid = []; base.traverse((o) => { if (o.isMesh && !o.visible) hid.push(o); }); hid.forEach((o) => o.parent.remove(o));
   let tris = 0; base.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
   const glb = await exp(base);
-  return { glb, tris, parts: F.parts.map((p) => p[0]), hat: [hx, top, hz, hw].map((x) => +x.toFixed(3)) };
+  return { dbg: window.__dbg, glb, tris, parts: F.parts.map((p) => p[0]), hat: [hx, top, hz, hw].map((x) => +x.toFixed(3)) };
 };
 window.ready = true;
 </script></body></html>

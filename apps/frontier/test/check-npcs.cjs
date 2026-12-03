@@ -39,7 +39,7 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
   const barFit = await ev(() => { const F = window.__frontier, THREE = F.THREE, q = F.world.npcs.list.find((x) => x.role === 'barman'), bb = new THREE.Box3(); F.scene.updateMatrixWorld(true);
     q.fig.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); bb.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
     const shrink = bb.clone().expandByVector(new THREE.Vector3(-0.03, 0, -0.03)); /* (a hand's breadth of leeway) */
-    const bar = F.world.solid.filter((b) => b.max.x > -6.2 && b.min.x < -7.4 + 0.3 && b.max.y > 0.8 && b.max.y < 1.25 && b.max.z - b.min.z > 5);
+    const bar = F.world.solid.filter((b) => b.max.x > -7.8 && b.min.x < -5.9 && b.max.x < -5.5 && b.max.y > 0.8 && b.max.y < 1.25 && b.max.z - b.min.z > 5);
     return { into: bar.filter((b) => b.intersectsBox(shrink)).map((b) => [b.min.x, b.max.x, b.min.z, b.max.z, b.max.y].map((v) => +v.toFixed(2))), box: [bb.min.x, bb.max.x, bb.min.z, bb.max.z].map((v) => +v.toFixed(2)), barEnd: Math.max(...bar.map((b) => b.max.z)) }; });
   ok('the barman stands at the bar (just past the counter\'s end, by the back bar), on the floor, his body not in the counter or the cupboards', bar.x > -7.5 && bar.x < -7.0 && bar.z > barFit.barEnd && bar.z < barFit.barEnd + 0.8 && Math.abs(bar.y) < 0.01 && Math.abs(bar.lo - bar.y) < 0.08 && barFit.into.length === 0, JSON.stringify([bar, barFit]));
   const cards = g.filter((q) => q.role === 'cards');
