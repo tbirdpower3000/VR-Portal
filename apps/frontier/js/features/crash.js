@@ -8,9 +8,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const SITE = { x: 75, z: -75 }, GROUND = -0.5;
 const DIR = (f) => new URL('../../models/space/' + f, import.meta.url).href;
-// TODO(spaceman): another worker is making models/people/spaceman.glb. When it exists, set this to true: he is placed by
-// the dome in Idle_Talking_Loop (clip from models/anims.glb). It is off now so a missing file is not a 404 in the console.
-const SPACEMAN = false;
+// The spaceman (models/people/spaceman.glb, the cowboy's skeleton) stands by the dome in Idle_Talking_Loop, a clip from
+// models/anims.glb matched by bone name. If his file is missing he is simply left out.
+const SPACEMAN = true;
 
 export async function setup(ctx) {
   const { THREE, scene, world, player } = ctx;
@@ -103,14 +103,19 @@ export async function setup(ctx) {
   if (domeG) { const d = domeG.scene; d.scale.setScalar(0.8); d.position.copy(domePos); d.rotation.y = 0.6; site.add(d); shade(d); world.solid.push(new THREE.Box3(new THREE.Vector3(domePos.x - 3.2, GROUND, domePos.z - 3.2), new THREE.Vector3(domePos.x + 3.2, GROUND + 4.3, domePos.z + 3.2))); }
   const panelPos = domePos.clone().add(new THREE.Vector3(6, 0, 3));
   if (panelG) { const p = panelG.scene; p.scale.setScalar(1.6); p.position.copy(panelPos); p.rotation.set(0.05, -0.7, 0.07); site.add(p); shade(p); world.solid.push(new THREE.Box3(new THREE.Vector3(panelPos.x - 1.2, GROUND, panelPos.z - 1.3), new THREE.Vector3(panelPos.x + 1.2, GROUND + 1.8, panelPos.z + 1.3))); }
-  // TODO(spaceman): when SPACEMAN is true he stands beside the dome in Idle_Talking_Loop.
+  // the spaceman by the dome, talking (as if to the dome's crew), scaled like the cowboy to about 1.86 m
   const mixers = [];
   if (SPACEMAN) {
     try {
       const [sp, an] = await Promise.all([loader.loadAsync(new URL('../../models/people/spaceman.glb', import.meta.url).href), loader.loadAsync(new URL('../../models/anims.glb', import.meta.url).href)]);
-      const man = sp.scene; man.position.copy(domePos).add(new THREE.Vector3(4.2, 0, 3.4)); man.rotation.y = -2.2; site.add(man); shade(man);
-      const mx = new THREE.AnimationMixer(man), clip = THREE.AnimationClip.findByName(an.animations, 'Idle_Talking_Loop'); if (clip) mx.clipAction(clip).play(); mixers.push(mx);
-    } catch (e) { /* no spaceman yet */ }
+      const fig = sp.scene, box = new THREE.Box3().setFromObject(fig), s = 1.86 / Math.max(0.01, box.max.y - box.min.y);
+      fig.scale.setScalar(s); fig.position.y = -box.min.y * s; fig.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+      const man = new THREE.Group(); man.name = 'spaceman'; man.add(fig); man.position.copy(domePos).add(new THREE.Vector3(4.2, 0, 3.4)); man.position.y = GROUND;
+      man.rotation.y = Math.atan2(domePos.x - man.position.x, domePos.z - man.position.z) + 0.5; site.add(man); /* (half towards the dome, half towards whoever comes up) */
+      const mx = new THREE.AnimationMixer(fig), clip = THREE.AnimationClip.findByName(an.animations, 'Idle_Talking_Loop') || THREE.AnimationClip.findByName(an.animations, 'Idle_Loop');
+      if (clip) mx.clipAction(clip).play(); mixers.push(mx); world.solid.push(new THREE.Box3(new THREE.Vector3(man.position.x - 0.3, GROUND, man.position.z - 0.3), new THREE.Vector3(man.position.x + 0.3, GROUND + 1.8, man.position.z + 0.3)));
+      world.crash_spaceman = { man, clip: clip && clip.name };
+    } catch (e) { /* no spaceman: the site stands without him */ }
   }
 
   // ---- aliens ----

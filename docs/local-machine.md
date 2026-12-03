@@ -23,27 +23,15 @@ npx playwright install chromium
 
 ## 2. The browser must use the graphics card
 
-The three Copper Creek tools all start Chromium with the software renderer, written straight into the code:
+The three Copper Creek tools start Chromium from one line each:
 
 - `apps/frontier/test/run-tests.cjs` (one `chromium.launch` line)
 - `apps/frontier/test/shot.cjs` (one `chromium.launch` line)
 - `.claude/skills/run-copper-creek/driver.cjs` (one `chromium.launch` line)
 
-Each passes `--use-angle=swiftshader --enable-unsafe-swiftshader`. There is no environment variable or flag that
-switches this. Run as they are, they stay on the processor and the frame rates mean nothing for a graphics card.
-
-Smallest change, to be made on the owner's computer (the cloud session did not make it): in each of the three
-files, replace the `args` list with one chosen by an environment variable `CC_GPU`, for example
-
-```
-const GPU = { win: ['--use-angle=d3d11', '--use-gl=angle', '--enable-gpu', '--ignore-gpu-blocklist'],
-              mac: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }[process.env.CC_GPU];
-const args = GPU || ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-```
-
-keeping `--autoplay-policy=no-user-gesture-required` in `shot.cjs` and `driver.cjs`, and passing `headless: false`
-when `GPU` is set (a visible window is the surest way to get the real card). With no variable set, behaviour stays
-as it is today, so the GitHub checks are unchanged. Keep this on a branch (see section 6).
+By default each uses the processor (`--use-angle=swiftshader`), as GitHub's machines have no graphics card. Set
+the environment variable `CC_GPU` and they open a visible window on the real card instead (`win`: ANGLE on Direct3D 11;
+`mac`: ANGLE on Metal). With it unset, nothing changes.
 
 Confirm the card is really used before trusting any number: run once with `headless: false` and open `chrome://gpu` in the same browser. "WebGL2: Hardware
 accelerated" and the card's name should show. If it says SwiftShader or "Software only", stop and tell the owner.

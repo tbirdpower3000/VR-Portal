@@ -26,7 +26,7 @@ if (TOUR) LEGS.push({ name: 'crash-site', via: [[-2, 20], [30, 0], [75, -75]], g
 
 server.listen(0, '127.0.0.1', async () => {
   const report = { version: null, quality: QUALITY, mode: 'desktop Chromium, software graphics (SwiftShader); not a graphics card, not a phone', tour: TOUR, features: [], featureErrors: {}, pageErrors: [], legs: [], pictures: [], ok: false };
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const b = await chromium.launch({ headless: !process.env.CC_GPU, args: [...(process.env.CC_GPU === 'win' ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : process.env.CC_GPU === 'mac' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--autoplay-policy=no-user-gesture-required'] });
   const p = await (await b.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 })).newPage();
   // A feature module not yet written (js/features/<name>.js) is a 404 the game skips by design: it shows in featureErrors
   // and missingFiles, not as a page error. Any other missing file (a model, a texture, a script) fails the run.
