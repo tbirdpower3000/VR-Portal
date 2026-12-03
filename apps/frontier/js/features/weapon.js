@@ -84,7 +84,7 @@ export function setup(ctx) {
     S.impacts++;
     const dp = dust[dustI++ % dust.length], du = dp.userData; dp.position.copy(info.point).addScaledVector(nrm, 0.05); du.age = 0; du.v.copy(nrm).multiplyScalar(0.35); du.v.y += 0.12; dp.visible = true;
     const sk = sparks[sparkI++ % sparks.length], su = sk.userData; sk.position.copy(info.point).addScaledVector(nrm, 0.03); sk.material.map = info.starshot ? flashTealTex : flashTex; sk.material.rotation = Math.random() * 6; su.frames = 2; su.shown = 0; sk.visible = true;
-    if (!info.object.isSkinnedMesh) { const h = holes[holeI++ % holes.length]; h.position.copy(info.point).addScaledVector(nrm, 0.008); h.quaternion.setFromUnitVectors(Zp, nrm); h.rotateZ(Math.random() * 6.28); h.scale.setScalar(0.05 + Math.random() * 0.02); h.visible = true; }
+    if (!info.object.isSkinnedMesh) { const h = holes[holeI++ % holes.length]; h.position.copy(info.point).addScaledVector(nrm, 0.008); h.quaternion.setFromUnitVectors(Zp, nrm); h.rotateZ(Math.random() * 6.28); h.scale.setScalar(0.07 + Math.random() * 0.025); h.visible = true; }
     return true;
   }
   const tx = new THREE.Vector3(), ty = new THREE.Vector3(), tz = new THREE.Vector3(), tm = new THREE.Matrix4(), tw = new THREE.Vector3();
