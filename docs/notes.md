@@ -1846,3 +1846,19 @@ back to 30 ms a step (the flakiness it aimed at came from the random kind and th
 hand 4 of 4. A wrong fix, undone. (2) The quick check "Rest adds up" opened at 3.03 s against a 3 s bound; both cases
 are now watched 6 s, and it must open with the setting on and never with it off (stricter on the "never").
 Grade: 100% (safe 20, house 10; checks only).
+
+## 3 Dec 2026: Copper Creek 0.1.0, the start area as a block-out (apps/frontier)
+
+The owner: an open-world western, "fully playable character in 3rd person", the asset-pipeline process, "start in
+the saloon ... model the area first", "full hd graphics push as much to the graphics card", then "yes just in the
+genre" and "like dishonored too" (taken as qualities only: painterly surfaces, warm lamp light on cool shadow, vertical
+spaces). A screen game, not a headset one: a third-person camera moving the view breaks the comfort rules; a first-
+person headset mode can come later. Current three.js (0.160, vendored, MIT) apart from the VR engine's r128.
+Built: textures made in code (planks, wallpaper, paint, ground: colour, normal, roughness); the Brass Lantern saloon
+and street as box data merged per material; a block cowboy with jointed limbs, walk and run, third-person camera kept
+out of walls, collision (cylinder against boxes; steps up to 0.45 m), physics in small steps so a slow device walks as
+far; sun, sky, environment light, lamps, fog, dust; effects: MSAA, GTAO, bloom, ACES; quality Auto/Ultra/High/
+Medium/Low, High and Ultra at least 1920 across. A research helper listed free western libraries (asset-pipeline
+libraries.md). Checks: apps/frontier/test/run-tests.cjs 10/10 (walks, walls, bar, stairs, balcony, doors to the
+street, camera never in a wall, every quality), added to GitHub's run. Not tried on a phone or a graphics card.
+Grade: 87% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, house 10; the control rules do not apply to a screen game; smooth and clear half until tried on real hardware).

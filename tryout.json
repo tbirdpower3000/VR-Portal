@@ -1,5 +1,5 @@
 {
- "made": "2026-12-02",
+ "made": "2026-12-03",
  "list": [
   {
    "id": "lead-the-search-2-90-0",
@@ -543,6 +543,14 @@
    "how": "Sailing (Flat drawings on its setup page brings the old ones back)",
    "look": "do the dolphins and the whale read as drawn in the same pen; easier to spot; does the whale's back and flukes show; any stutter",
    "since": "2026-12-02",
+   "was": "waiting"
+  },
+  {
+   "id": "copper-creek-0-1-0-start-area-block-out",
+   "thing": "Copper Creek 0.1.0 (start area block-out)",
+   "how": "apps/frontier/ (its own page; Graphics: Auto)",
+   "look": "does it run smoothly; do the saloon and street feel right in size; is the cowboy easy to move; which graphics setting Auto settles on",
+   "since": "2026-12-03",
    "was": "waiting"
   }
  ]

@@ -25,6 +25,8 @@ jobs:
         run: node tests/quick.test.cjs
       - name: Sailing's own checks (apps/sail)
         run: node apps/sail/test/run-tests.cjs
+      - name: Copper Creek's own checks (apps/frontier)
+        run: node apps/frontier/test/run-tests.cjs
       - name: Run the checks
         run: node tests/engine.test.cjs --out test-output
       - name: Run the v2 checks

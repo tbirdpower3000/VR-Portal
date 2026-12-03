@@ -85,6 +85,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | HVAC calculator tile (2.88.0) | Tools > HVAC calculator > Open (a flat page: take the phone out of the viewer) | are the buttons and answers easy to use on a job; is leaving the viewer a problem | 2026-12-02 | waiting |  |
 | Zombie Siege 1.9.0: animated zombies | Zombie Siege start page (Block zombies brings the old ones back) | do the four zombies read well and walk smoothly; any stutter with many on the beach; do hits land where you aim at the body | 2026-12-02 | waiting |  |
 | Sailing 0.3.0: drawn dolphins and whale | Sailing (Flat drawings on its setup page brings the old ones back) | do the dolphins and the whale read as drawn in the same pen; easier to spot; does the whale's back and flukes show; any stutter | 2026-12-02 | waiting |  |
+| Copper Creek 0.1.0 (start area block-out) | apps/frontier/ (its own page; Graphics: Auto) | does it run smoothly; do the saloon and street feel right in size; is the cowboy easy to move; which graphics setting Auto settles on | 2026-12-03 | waiting |  |
 
 ## Known and open
 

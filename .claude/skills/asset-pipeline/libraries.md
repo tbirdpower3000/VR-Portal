@@ -18,6 +18,26 @@ and if it forbids putting the raw file where anyone can download it (GitHub Page
 | **Mixamo** | Character animations | Adobe's terms, not open | Not for files on the public site | Do not use for published files |
 | **Meshy** (plugin on the account) | A 3D model made from a description | The owner's own output | Something no library has | The meshy skills |
 
+## Western (found 3 Dec 2026 for Copper Creek; check each licence page before use, most of these hosts are not yet allowed here)
+
+| Source | What | Licence | Notes |
+|---|---|---|---|
+| NaiveGoblin "Old West Town" (naivegoblin.itch.io/old-west-asset-pack) | a whole low-poly town, one .glb (15 MB) | CC0 | itch.io, no account |
+| lowpolyassets "Low Poly Wild West" (lowpolyassets.itch.io/low-poly-wild-west) | 150+ modular pieces | CC0 | FBX: `fbx2glb.cjs` |
+| Poly Haven Namaqualand collection | desert skies, rocks, cliffs, plants, ground | CC0 | realistic: take 1k |
+| Lucian Pavel "Low poly CC0 Western Objects Pack" (OpenGameArt) | 43 props, ~2 MB | CC0 | |
+| Quaternius Universal Base Characters + Universal Animation Library 1 and 2 | rigged people; walk, jog, sprint, sit, death, gun moves | CC0 (the free tier is part of the library) | glTF |
+| maxorbie "Wild West Buildings" (itch.io) | buildings | CC0 | .blend only |
+| loafbrr "Modular Wooden Structures" (itch.io) | 260 pieces | said to be CC0 (unconfirmed) | |
+| Niko Gillsky "PSX Western Characters" (itch.io) | 8 low-poly cowboys | CC-BY 4.0 (credit) | rig unconfirmed |
+| Sketchfab "Colt type revolver" | a revolver | CC0 | account needed |
+| Rye, Smokum, Ewert | western display fonts | OFL | Google Fonts / Fontsource |
+| Freesound (filter CC0); OpenGameArt horse sounds (mixed CC0/CC-BY) | sounds | per file | |
+
+Avoid for files on the public site: Mixamo (no redistribution of raw files), store "royalty free"/"standard" licences
+(Unity Asset Store, CGTrader free, TurboSquid, Fab Standard, BlenderKit royalty-free), Synty and other paid packs,
+Sonniss bundles (read each year's terms). No free CC0 animated horse was found.
+
 ## Getting past a blocked or refusing host
 
 - **This machine's network.** Sessions run in the **VR projects** cloud environment, which allows `quaternius.com`,
