@@ -36,7 +36,12 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
   const standing = g.filter((q) => q.role !== 'cards');
   ok('standing heights 1.7-1.9 m', standing.every((q) => q.tall >= 1.7 && q.tall <= 1.9), JSON.stringify(standing.map((q) => q.tall)));
   const bar = g.find((q) => q.role === 'barman');
-  ok('the barman stands behind the bar (between counter and back bar, along its length), on the floor', bar.x > -7.33 && bar.x < -7.12 && bar.z > -2.4 && bar.z < 4.4 && Math.abs(bar.y) < 0.01 && Math.abs(bar.lo - bar.y) < 0.08, JSON.stringify(bar));
+  const barFit = await ev(() => { const F = window.__frontier, THREE = F.THREE, q = F.world.npcs.list.find((x) => x.role === 'barman'), bb = new THREE.Box3(); F.scene.updateMatrixWorld(true);
+    q.fig.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); bb.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+    const shrink = bb.clone().expandByVector(new THREE.Vector3(-0.03, 0, -0.03)); /* (a hand's breadth of leeway) */
+    const bar = F.world.solid.filter((b) => b.max.x > -6.2 && b.min.x < -7.4 + 0.3 && b.max.y > 0.8 && b.max.y < 1.25 && b.max.z - b.min.z > 5);
+    return { into: bar.filter((b) => b.intersectsBox(shrink)).map((b) => [b.min.x, b.max.x, b.min.z, b.max.z, b.max.y].map((v) => +v.toFixed(2))), box: [bb.min.x, bb.max.x, bb.min.z, bb.max.z].map((v) => +v.toFixed(2)), barEnd: Math.max(...bar.map((b) => b.max.z)) }; });
+  ok('the barman stands at the bar (just past the counter\'s end, by the back bar), on the floor, his body not in the counter or the cupboards', bar.x > -7.5 && bar.x < -7.0 && bar.z > barFit.barEnd && bar.z < barFit.barEnd + 0.8 && Math.abs(bar.y) < 0.01 && Math.abs(bar.lo - bar.y) < 0.08 && barFit.into.length === 0, JSON.stringify([bar, barFit]));
   const cards = g.filter((q) => q.role === 'cards');
   ok('card players seated (Sitting_Idle_Loop) round one table, hips at the seat, no feet through the floor, not sunk in the seat', cards.every((q) => q.clip === 'Sitting_Idle_Loop' && Math.hypot(q.x + 2.5, q.z - 0.5) < 1.3 && q.seat && q.seat.hipY > 0.55 && q.seat.hipY < 0.72 && q.seat.footY >= 0 && q.lo > -0.02 && q.hi > 1.1 && q.hi < 1.6), JSON.stringify(cards.map((q) => [q.clip, q.seat, q.lo, q.hi])));
   const tk = g.filter((q) => q.role === 'talk'); const face = (a, b2) => { const d = Math.atan2(b2.x - a.x, b2.z - a.z) - a.yaw; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); };

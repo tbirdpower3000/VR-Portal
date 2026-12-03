@@ -81,8 +81,14 @@ export async function setup(ctx) {
 
   // ---- who is where ----
   const P = player.position, made = [];
-  // the barman: behind the bar (counter x -7.15..-6.05, back bar -7.78..-7.33), facing the room, by the till end
-  made.push(make({ name: 'barman', role: 'barman', x: -7.24, z: 2.6, y: 0, yaw: Math.PI / 2, height: 1.8, clips: ['Idle_Loop', 'Idle_Talking_Loop'], tint: [0.02, -0.1, 0.06], skin: 0x8a5a40, radius: 0.28 }));
+  // the barman: the gap behind the counter is only ~0.17 m (counter x -7.15, back cupboards -7.33), too narrow for a man, so he
+  // stands just past the counter's far end (towards the front wall), between the back bar's line and the room, facing the room.
+  // The counter and the cupboards are found in world.solid by their shape, so a moved bar moves him too.
+  const near1 = (a, b2, e) => Math.abs(a - b2) < e;
+  const counter = world.solid.filter((bx) => bx.max.x > -6.2 && bx.min.x < -6.9 && bx.max.y > 1.0 && bx.max.y < 1.25 && bx.max.z - bx.min.z > 5).reduce((m, bx) => (m && m.max.z >= bx.max.z ? m : bx), null);
+  const backBar = world.solid.find((bx) => bx.min.x < -7.5 && bx.max.x > -7.4 && near1(bx.max.y, 0.9, 0.1) && bx.max.z - bx.min.z > 5);
+  const BX = backBar && counter ? (backBar.max.x + counter.min.x) / 2 : -7.24, BZ = (counter ? counter.max.z : 4.65) + 0.34;
+  made.push(make({ name: 'barman', role: 'barman', x: BX, z: BZ, y: 0, yaw: Math.PI / 2, height: 1.8, clips: ['Idle_Loop', 'Idle_Talking_Loop'], tint: [0.02, -0.1, 0.06], skin: 0x8a5a40, radius: 0.28 }));
   // three card players at the felt table (-2.5, 0.5); its chairs stand at angles -0.35 + k * 90 degrees, 0.95 m out
   const TX = -2.5, TZ = 0.5, A0 = 0.4 + TX * 0.3;
   [[0, 'cardplayer1', 1.78, [0.0, 0, 0]], [1, 'cardplayer2', 1.82, [0.08, -0.05, -0.04]], [3, 'townsman', 1.76, [-0.05, -0.15, 0.05]]].forEach(([k, name, h, tint]) => {
