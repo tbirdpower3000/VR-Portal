@@ -1,0 +1,193 @@
+<!doctype html><html><body style="margin:0;background:#2b2622"><script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+<script type="module">
+// The outfit tailor: dresses Quaternius's Universal Base Characters (CC0) in the MODELLED clothes of his
+// "Modular Character Outfits - Fantasy" pack (CC0), offline, and writes each figure out as one .glb.
+// Every clothing part is a skinned mesh bound to the base figure's own skeleton (bone names unchanged), so the
+// game's animations (anims.glb) play on it; the body under the clothes is cut away (only head and neck kept, and the
+// hands where the sleeves have none), so no skin pokes through. Colours come from tinting the pack's own pictures.
+// Served by outfits-run.cjs: /three/ (three r160 package), /base/, /mco/, /hair/ (the packs, pictures cut to 1024).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+const L = new GLTFLoader(), cache = {}, load = (u) => cache[u] || (cache[u] = new Promise((r, j) => L.load(u, r, undefined, j)));
+const b64 = (b) => { let s = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+const exp = (obj, anims) => new Promise((r, j) => new GLTFExporter().parse(obj, (b) => r(b64(b)), j, { binary: true, animations: anims || [], maxTextureSize: 1024, onlyVisible: true }));
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// ---- colour: a picture tinted by rules on hue; every picture leaves as a JPEG of 1024 or less ----
+const rgb2hsl = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; };
+const hsl2rgb = (h, s, l) => { const f = (n) => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
+// rule: { h: [from, to] (hue band, degrees, may wrap), smin, lmin, lmax, to: hue, s: saturation multiplier or {set}, l: lightness multiplier, mix }
+function recolour(img, rules, all) {
+  const W = Math.min(1024, img.width), c = mk(W, W), x = c.getContext('2d'); x.drawImage(img, 0, 0, W, W);
+  if (!rules || !rules.length) return c;
+  const id = x.getImageData(0, 0, W, W), d = id.data;
+  for (let p = 0; p < d.length; p += 4) {
+    let [h, s, l] = rgb2hsl(d[p] / 255, d[p + 1] / 255, d[p + 2] / 255);
+    for (const R of rules) {
+      const inH = !R.h || (R.h[0] <= R.h[1] ? h >= R.h[0] && h <= R.h[1] : h >= R.h[0] || h <= R.h[1]);
+      if (!inH || s < (R.smin || 0) || l < (R.lmin || 0) || l > (R.lmax == null ? 1 : R.lmax)) continue;
+      if (R.to != null) h = R.to; if (R.s != null) s = Math.min(1, s * R.s); if (R.sset != null) s = R.sset; if (R.l != null) l = Math.min(1, l * R.l); if (R.lset != null) l = l * 0.35 + R.lset * 0.65;
+      break;
+    }
+    const o = hsl2rgb(h, s, l); d[p] = o[0] * 255; d[p + 1] = o[1] * 255; d[p + 2] = o[2] * 255;
+  }
+  x.putImageData(id, 0, 0); return c;
+}
+const tex = (c, srgb, like) => { const t = new THREE.CanvasTexture(c); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (like) { t.wrapS = like.wrapS; t.wrapT = like.wrapT; } t.userData.mimeType = 'image/jpeg'; return t; };
+const small = (t, srgb) => { if (!t || !t.image) return t; const n = tex(recolour(t.image), srgb, t); return n; };
+// a material copied from the pack's, its pictures cut to 1024 and its colour picture tinted
+function dressMat(m, rules, name) {
+  const n = new THREE.MeshStandardMaterial({ name: name || m.name, roughness: 1, metalness: 0 });
+  if (m.map) n.map = tex(recolour(m.map.image, rules), true, m.map);
+  if (m.normalMap) { n.normalMap = small(m.normalMap); n.normalScale.copy(m.normalScale); }
+  if (m.roughnessMap) { n.roughnessMap = m.roughnessMap === m.metalnessMap ? small(m.roughnessMap) : small(m.roughnessMap); n.metalnessMap = m.metalnessMap ? n.roughnessMap : null; n.metalness = m.metalnessMap ? Math.min(1, m.metalness) : 0; }
+  if (m.aoMap) n.aoMap = n.roughnessMap;
+  n.roughness = 1; n.side = m.side; return n;
+}
+
+// ---- the figures ----
+// warm earth tones: ochre, rust, tan, faded indigo; greens of the pack turned to earth, its armour-greys to leather
+const EARTH = [{ h: [70, 170], smin: 0.12, to: 32, s: 0.75, l: 0.95 }]; // the Ranger's greens to ochre-brown
+const SPEC = {
+  cowboy: { sex: 'Male', hair: ['Hair_Buzzed', 'Hair_Beard', 'Eyebrows_Regular'], hairCol: 0x4a3020, hat: 0x6a4a2c, gun: true,
+    parts: [['Male_Peasant_Body', 'Peasant', [{ h: [0, 360], lmin: 0.55, smin: 0, to: 38, s: 1.0, l: 0.92 }, { h: [15, 50], smin: 0.2, to: 22, s: 1.05, l: 0.95 }]],
+      ['Male_Peasant_Arms', 'Peasant', [{ h: [0, 360], lmin: 0.55, to: 38, l: 0.92 }]],
+      ['Male_Ranger_Legs', 'Ranger3', [{ h: [0, 360], to: 222, sset: 0.22, l: 0.85 }]],
+      ['Male_Ranger_Feet_Boots', 'Ranger', [...EARTH, { h: [0, 360], smin: 0, lmin: 0.5, to: 25, sset: 0.25, l: 0.6 }]]],
+    skin: /hand|thumb|index|middle|ring|pinky/ },
+  barman: { sex: 'Male', hair: ['Hair_SimpleParted', 'Eyebrows_Regular'], hairCol: 0x2a1c14, apron: true,
+    parts: [['Male_Peasant_Body', 'Peasant', [{ h: [0, 360], lmin: 0.5, to: 40, sset: 0.12, l: 1.08 }, { h: [0, 360], to: 18, sset: 0.3, l: 0.55 }]],
+      ['Male_Peasant_Arms', 'Peasant', [{ h: [0, 360], lmin: 0.5, to: 40, sset: 0.12, l: 1.08 }]],
+      ['Male_Peasant_Legs', 'Peasant', [{ h: [0, 360], to: 25, sset: 0.18, l: 0.55 }]],
+      ['Male_Peasant_Feet', 'Peasant', [{ h: [0, 360], to: 20, sset: 0.3, l: 0.5 }]]] },
+  cardplayer1: { sex: 'Male', hair: ['Hair_SimpleParted', 'Hair_Beard', 'Eyebrows_Regular'], hairCol: 0x6a5a48, hat: 0x3a3a3c,
+    parts: [['Male_Ranger_Body', 'Ranger3', [{ h: [40, 70], smin: 0.3, to: 40, s: 0.4, l: 0.8 }, { h: [0, 360], lmin: 0.55, to: 30, sset: 0.1, l: 1.0 }, { h: [0, 360], to: 345, s: 0.7, l: 0.7 }]],
+      ['Male_Ranger_Arms', 'Ranger3', [{ h: [0, 360], lmin: 0.55, to: 30, sset: 0.1 }, { h: [0, 360], to: 345, s: 0.7, l: 0.7 }]],
+      ['Male_Peasant_Legs', 'Peasant', [{ h: [0, 360], to: 30, sset: 0.12, l: 0.5 }]],
+      ['Male_Ranger_Feet_Boots', 'Ranger', [...EARTH, { h: [0, 360], lmin: 0.5, to: 25, sset: 0.2, l: 0.45 }]]] },
+  cardplayer2: { sex: 'Male', hair: ['Hair_Buzzed', 'Eyebrows_Regular'], hairCol: 0x8a5a2a, hat: 0x8a6a40,
+    parts: [['Male_Peasant_Body', 'Peasant2', [{ h: [0, 360], smin: 0.05, to: 14, s: 1.2, l: 0.95 }]],
+      ['Male_Peasant_Arms', 'Peasant2', [{ h: [0, 360], smin: 0.05, to: 14, s: 1.2, l: 0.95 }]],
+      ['Male_Ranger_Legs', 'Ranger3', [{ h: [0, 360], to: 35, sset: 0.3, l: 0.8 }]],
+      ['Male_Peasant_Feet', 'Peasant', []]] },
+  townsman: { sex: 'Male', hair: ['Hair_SimpleParted', 'Eyebrows_Regular'], hairCol: 0x3a2618, hat: 0x5a4632,
+    parts: [['Male_Peasant_Body', 'Peasant', [{ h: [0, 360], lmin: 0.5, to: 215, sset: 0.22, l: 0.95 }]],
+      ['Male_Peasant_Arms', 'Peasant', [{ h: [0, 360], lmin: 0.5, to: 215, sset: 0.22, l: 0.95 }]],
+      ['Male_Peasant_Legs', 'Peasant', [{ h: [0, 360], to: 35, sset: 0.35, l: 0.95 }]],
+      ['Male_Peasant_Feet', 'Peasant', []]] },
+  townswoman: { sex: 'Female', hair: ['Hair_Buns', 'Eyebrows_Female'], hairCol: 0x5a3018,
+    parts: [['Female_Peasant_Body', 'Peasant', [{ h: [0, 360], lmin: 0.5, to: 35, sset: 0.25, l: 0.98 }, { h: [0, 360], to: 8, s: 1.1, l: 0.9 }]],
+      ['Female_Peasant_Arms', 'Peasant', [{ h: [0, 360], lmin: 0.5, to: 35, sset: 0.25, l: 0.98 }, { h: [0, 360], to: 8, s: 1.1, l: 0.9 }]],
+      ['Female_Peasant_Legs', 'Peasant', [{ h: [0, 360], to: 220, sset: 0.25, l: 0.8 }]],
+      ['Female_Peasant_Feet', 'Peasant', []]] },
+  spaceman: { sex: 'Male', hair: ['Hair_Buzzed', 'Eyebrows_Regular'], hairCol: 0x3a2a20, suit: 0xc9ccd0, helmet: true,
+    parts: [['Male_Ranger_Feet_Boots', 'Ranger', [{ h: [0, 360], to: 210, sset: 0.04, lset: 0.72 }]]] },
+};
+const TEX = { Peasant: 'T_Peasant_BaseColor.png', Peasant2: 'T_Peasant_2_BaseColor.png', Ranger: 'T_Ranger_BaseColor.png', Ranger3: 'T_Ranger_3_BaseColor.png' };
+const img = (u) => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = u; });
+
+window.make = async (name) => {
+  const F = SPEC[name], g = await load('base/Superhero_' + F.sex + '_FullBody.gltf');
+  const root = THREE.SkeletonUtils ? null : null; // (unused)
+  // a fresh copy of the base figure every time (the loader's result is shared)
+  const src = g.scene, base = (await import('three/addons/utils/SkeletonUtils.js')).clone(src); base.updateMatrixWorld(true);
+  let body = null; const extras = []; base.traverse((o) => { if (o.isSkinnedMesh) { if (/Superhero|SuperHero|Sphere/.test(o.name) || /Superhero/.test(o.material.name)) body = o; else extras.push(o); } });
+  const bones = body.skeleton.bones, byName = {}; bones.forEach((b) => (byName[b.name] = b));
+  const bw = (n) => byName[n].getWorldPosition(new THREE.Vector3());
+  const fwd = bw('ball_l').sub(bw('foot_l')).setY(0).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  // the clothes: each part's skinned meshes moved onto the base skeleton, bone by bone by name
+  const clothes = [];
+  for (const [part, look, rules] of F.parts) {
+    const pg = await load('mco/' + part + '.gltf'); pg.scene.updateMatrixWorld(true);
+    const lookImg = await img('mco/' + TEX[look]); const meshes = []; pg.scene.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+    for (const o of meshes) {
+      const sk = new THREE.Skeleton(o.skeleton.bones.map((b) => { if (!byName[b.name]) throw new Error('no bone ' + b.name); return byName[b.name]; }), o.skeleton.boneInverses.map((m) => m.clone()));
+      const m = new THREE.SkinnedMesh(o.geometry.clone(), null); m.name = o.name.replace(/\.\d+$/, '_b');
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const nm = mats.map((mm) => {
+        if (/Regular/.test(mm.name)) return 'SKIN'; // (the pack's own hands, in its "regular" skin: given the base figure's)
+        const fake = { ...mm, map: { image: lookImg, wrapS: mm.map.wrapS, wrapT: mm.map.wrapT } }; return dressMat(fake, rules, 'Cloth_' + look);
+      });
+      m.material = Array.isArray(o.material) ? nm : nm[0]; m.userData.part = part;
+      m.matrix.copy(o.matrixWorld); m.matrix.decompose(m.position, m.quaternion, m.scale);
+      base.add(m); m.updateMatrixWorld(true); m.bind(sk, m.matrixWorld.clone());
+      clothes.push(m);
+    }
+  }
+  // the body under the clothes: cut away, keeping the head and neck (and hands where the sleeves bring none)
+  const SI = body.geometry.attributes.skinIndex, SW = body.geometry.attributes.skinWeight;
+  const dom = (i) => { let best = 0, bi = 0; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > best) { best = w; bi = SI.getComponent(i, k); } } return bones[bi].name; };
+  const sleevesHaveHands = clothes.some((c) => Array.isArray(c.material) && c.material.includes('SKIN'));
+  const keep = (n) => /^(Head|neck_01)$/.test(n) || (!sleevesHaveHands && F.parts.some((p) => /Arms/.test(p[0])) ? false : false) || (F.keepHands && /hand|thumb|index|middle|ring|pinky/.test(n)) || F.suit;
+  const bodyMat = body.material;
+  if (!F.suit) {
+    const idx = body.geometry.index.array, out = [];
+    for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (keep(dom(a)) || keep(dom(b)) || keep(dom(c))) out.push(a, b, c); }
+    const ng = body.geometry.clone(); ng.setIndex(out); body.geometry = ng;
+  }
+  // the skin: the base figure's own pictures, cut to 1024; hands from the sleeves take the same
+  const skin = new THREE.MeshStandardMaterial({ name: 'Body', map: small(bodyMat.map, true), normalMap: small(bodyMat.normalMap), roughnessMap: small(bodyMat.roughnessMap), roughness: 1, metalness: 0 });
+  let suitCanvas = null;
+  if (F.suit) { // the spaceman: the whole body below the neck painted as a light grey suit, the light and shade of the body kept
+    const map = bodyMat.map.image, W = 1024, c = mk(W, W), cx = c.getContext('2d'); cx.drawImage(map, 0, 0, W, W);
+    const mask = mk(W, W), mx = mask.getContext('2d'); const UV = body.geometry.attributes.uv, idx = body.geometry.index.array;
+    mx.fillStyle = mx.strokeStyle = '#fff'; mx.lineWidth = 3;
+    for (let t = 0; t < idx.length; t += 3) { const v = [idx[t], idx[t + 1], idx[t + 2]]; if (v.some((k) => /^(Head)$/.test(dom(k)))) continue; mx.beginPath(); mx.moveTo(UV.getX(v[0]) * W, UV.getY(v[0]) * W); mx.lineTo(UV.getX(v[1]) * W, UV.getY(v[1]) * W); mx.lineTo(UV.getX(v[2]) * W, UV.getY(v[2]) * W); mx.closePath(); mx.fill(); mx.stroke(); }
+    const id = cx.getImageData(0, 0, W, W), d = id.data, m = mx.getImageData(0, 0, W, W).data, sc = [(F.suit >> 16) & 255, (F.suit >> 8) & 255, F.suit & 255];
+    for (let p = 0; p < d.length; p += 4) { if (m[p] < 128) continue; const l = (0.3 * d[p] + 0.59 * d[p + 1] + 0.11 * d[p + 2]) / 255, sh = Math.min(1.15, Math.max(0.6, l / 0.45)); d[p] = Math.min(255, sc[0] * sh); d[p + 1] = Math.min(255, sc[1] * sh); d[p + 2] = Math.min(255, sc[2] * sh); }
+    cx.putImageData(id, 0, 0); skin.map = tex(c, true, bodyMat.map); skin.normalScale.set(0.4, 0.4); skin.name = 'Suit'; suitCanvas = c;
+  }
+  body.material = skin;
+  for (const c of clothes) if (Array.isArray(c.material)) c.material = c.material.map((x) => (x === 'SKIN' ? skin : x));
+  // the figure's other meshes (the base's eyes, its brows) stay; the base's own brows give way to the chosen ones
+  for (const e of extras) { if (/Hair|Eyebrow/.test(e.material.name) || /Eyebrows|^Face$/.test(e.name)) e.visible = false; else { const mm = e.material; e.material = new THREE.MeshStandardMaterial({ name: mm.name, map: small(mm.map, true), roughness: 0.3 }); } }
+  // world points of a skinned mesh as it stands (to place the hat, the belt and the helmet on the clothes, not the skin)
+  const pts = (m, filt) => { const P = m.geometry.attributes.position, out = [], v = new THREE.Vector3(), used = new Set(m.geometry.index ? m.geometry.index.array : []); for (let i = 0; i < P.count; i++) { if (m.geometry.index && !used.has(i)) continue; v.fromBufferAttribute(P, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); if (!filt || filt(v, i)) out.push(v.clone()); } return out; };
+  base.updateMatrixWorld(true);
+  const headPts = pts(body, (v, i) => dom(i) === 'Head' && v.y > bw('Head').y);
+  const top = Math.max(...headPts.map((p) => p.y)), hx = headPts.reduce((s, p) => s + p.x, 0) / headPts.length, hz = headPts.reduce((s, p) => s + p.z, 0) / headPts.length, hw = Math.max(...headPts.map((p) => Math.abs(p.x - hx)));
+  const attach = (o, bone) => { base.add(o); o.updateMatrixWorld(true); byName[bone].attach(o); };
+  const leather = (c, r) => new THREE.MeshStandardMaterial({ name: 'Leather', color: c, roughness: r, metalness: 0 });
+  // hair, brows and beard from the base kit, held to the head
+  for (const f of F.hair) { const h = await load('hair/' + f + '.gltf'); h.scene.updateMatrixWorld(true); h.scene.traverse((o) => { if (!o.isMesh) return; const gg = o.geometry.clone(); if (gg.attributes.skinIndex) { gg.deleteAttribute('skinIndex'); gg.deleteAttribute('skinWeight'); } const mat = new THREE.MeshStandardMaterial({ name: 'Hair', map: small(o.material.map, true), normalMap: small(o.material.normalMap), alphaTest: o.material.alphaTest || 0, transparent: false, side: o.material.side, roughness: 0.75, color: F.hairCol }); const mm = new THREE.Mesh(gg, mat); mm.name = f; mm.applyMatrix4(o.matrixWorld); attach(mm, 'Head'); }); }
+  // the wide-brim hat (the old tailor's), sat on the hair
+  const hairTop = top + (F.hair.some((h) => /Parted|Buns|Long/.test(h)) ? 0.025 : 0.008);
+  if (F.hat != null) {
+    const hatM = leather(F.hat, 0.85), bandM = leather(0x24160e, 0.6), hat = new THREE.Group(); hat.name = 'Hat';
+    const brimR = hw * 2.3, brim = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(brimR * 0.55, 0.0), new THREE.Vector2(brimR * 0.85, 0.008), new THREE.Vector2(brimR, 0.03), new THREE.Vector2(brimR * 0.99, 0.038), new THREE.Vector2(brimR * 0.84, 0.016), new THREE.Vector2(0, 0.01)], 40);
+    const crownR = hw * 1.16, crown = new THREE.LatheGeometry([new THREE.Vector2(crownR, 0), new THREE.Vector2(crownR * 0.98, 0.07), new THREE.Vector2(crownR * 0.9, 0.12), new THREE.Vector2(crownR * 0.55, 0.13), new THREE.Vector2(crownR * 0.3, 0.105), new THREE.Vector2(0, 0.112)], 32);
+    const band = new THREE.CylinderGeometry(crownR * 1.005, crownR * 1.01, 0.025, 32, 1, true); band.translate(0, 0.02, 0);
+    [new THREE.Mesh(brim, hatM), new THREE.Mesh(crown, hatM), new THREE.Mesh(band, bandM)].forEach((mm) => { mm.material.side = THREE.DoubleSide; hat.add(mm); });
+    hat.scale.z = 1.12; hat.position.set(hx, hairTop - 0.05, hz - 0.005); attach(hat, 'Head');
+  }
+  const pelvisY = bw('pelvis').y, beltY = pelvisY + 0.06;
+  if (F.gun) { // the gun belt, sat on the trousers' waist, the holster on the right hip
+    const legs = clothes.filter((c) => /Legs|Body/.test(c.name)); let waist = []; legs.forEach((c) => (waist = waist.concat(pts(c, (v) => Math.abs(v.y - beltY) < 0.025))));
+    const wc = waist.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / waist.length);
+    const rx = Math.max(...waist.map((p) => Math.abs(p.clone().sub(wc).dot(right)))) + 0.01, rz = Math.max(...waist.map((p) => Math.abs(p.clone().sub(wc).dot(fwd)))) + 0.012;
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(rx, rx * 1.03, 0.055, 40, 1, true), leather(0x2a1a10, 0.55)); belt.material.side = THREE.DoubleSide; belt.name = 'Belt'; belt.position.set(wc.x, beltY - 0.01, wc.z); belt.scale.z = rz / rx; belt.lookAt(belt.position.clone().add(fwd)); belt.rotateY(0); attach(belt, 'pelvis');
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.048, 0.012), new THREE.MeshStandardMaterial({ name: 'Brass', color: 0xc8a050, metalness: 1, roughness: 0.35 })); buckle.position.copy(wc).addScaledVector(fwd, rz + 0.004).setY(beltY - 0.01); buckle.lookAt(buckle.position.clone().add(fwd)); attach(buckle, 'pelvis');
+    const th = bw('thigh_r'), hol = new THREE.Group(); hol.name = 'Holster'; const hb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.09), leather(0x3a2414, 0.6)); hb.position.y = -0.08; const grip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.08, 0.05), leather(0x1a120c, 0.4)); grip.position.set(0, 0.05, -0.015); grip.rotation.x = -0.35; hol.add(hb, grip);
+    const side = th.clone().sub(wc).setY(0).normalize(); hol.position.copy(wc).addScaledVector(side, rx + 0.028).setY(beltY - 0.07); hol.lookAt(hol.position.clone().add(fwd)); attach(hol, 'thigh_r');
+  }
+  if (F.helmet) { // the glass helmet round the head, a collar ring, and the backpack, fixed to bones
+    const hc = new THREE.Vector3(hx, (top + bw('neck_01').y) / 2 + 0.01, hz + 0.01), hr = Math.max(0.17, (top - bw('neck_01').y) * 0.78);
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(hr, 32, 20), new THREE.MeshStandardMaterial({ name: 'Glass', color: 0xcfe6f2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false }));
+    glass.name = 'Helmet'; glass.position.copy(hc); attach(glass, 'Head');
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.62, 0.025, 10, 32), new THREE.MeshStandardMaterial({ name: 'SuitMetal', color: 0x9aa0a8, metalness: 0.8, roughness: 0.35 })); ring.rotation.x = Math.PI / 2; ring.name = 'Collar'; ring.position.set(hx, bw('neck_01').y - 0.01, hz - 0.005); attach(ring, 'spine_03');
+    const sp = bw('spine_03'), pack = new THREE.Group(); pack.name = 'Backpack';
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.44, 0.16), new THREE.MeshStandardMaterial({ name: 'Pack', color: 0xd8d8d4, roughness: 0.6 })); pack.add(box);
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.4, 16), new THREE.MeshStandardMaterial({ name: 'Tank', color: 0xb8582e, roughness: 0.45, metalness: 0.3 })); [-0.09, 0.09].forEach((x) => { const t = tank.clone(); t.position.set(x, 0, -0.1); pack.add(t); });
+    const back = pts(body, (v, i) => /spine_0[23]/.test(dom(i))).reduce((mn, p) => Math.min(mn, p.clone().sub(sp).dot(fwd)), 0);
+    pack.position.copy(sp).addScaledVector(fwd, back - 0.085).setY(sp.y - 0.08); pack.lookAt(pack.position.clone().add(fwd)); attach(pack, 'spine_03');
+  }
+  base.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  // drop what is hidden, so the file holds only what is seen
+  const hid = []; base.traverse((o) => { if (o.isMesh && !o.visible) hid.push(o); }); hid.forEach((o) => o.parent.remove(o));
+  let tris = 0; base.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+  const glb = await exp(base);
+  return { glb, tris, parts: F.parts.map((p) => p[0]), hat: [hx, top, hz, hw].map((x) => +x.toFixed(3)) };
+};
+window.ready = true;
+</script></body></html>

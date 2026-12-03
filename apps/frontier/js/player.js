@@ -34,6 +34,7 @@ export function createPlayer(scene, world, camera, el) {
   const blocks = hips; /* (the block-out figure: everything hangs from the hips) */
 
   // ---- the animated cowboy ----
+  const A = { want: false, k: 0, once: '', t: 0, act: {}, dur: {}, dist: 2.2, cap: 1.3 }; /* (aiming, for the weapon feature: want = right button held; k = how far the aim pose is blended in; once = a one-shot clip playing) */
   const MOD = { ready: false, failed: '', mixer: null, act: {}, w: { idle: 1, walk: 0, run: 0 } };
   const useBlocks = () => !!(document.getElementById('blocks') && document.getElementById('blocks').checked);
   const ld = new GLTFLoader(), get = (u) => new Promise((res, rej) => ld.load(u, res, undefined, rej));
@@ -46,6 +47,7 @@ export function createPlayer(scene, world, camera, el) {
       if (m) { m.roughness = Math.max(0.55, m.roughness == null ? 0.8 : m.roughness); m.metalness = 0; } });
     body.add(fig); MOD.fig = fig; MOD.mixer = new THREE.AnimationMixer(fig);
     for (const [k, n] of [['idle', 'Idle_Loop'], ['walk', 'Walk_Loop'], ['run', 'Sprint_Loop']]) { const c = g.animations.find((a) => a.name === n); if (c) { const a = MOD.mixer.clipAction(c); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); MOD.act[k] = a; } }
+    for (const [k, n, one] of [['aim', 'Pistol_Aim_Neutral'], ['shoot', 'Pistol_Shoot', 1], ['reload', 'Pistol_Reload', 1]]) { const c = g.animations.find((a) => a.name === n); if (!c) continue; const a = MOD.mixer.clipAction(c); A.dur[k] = c.duration; A.act[k] = a; if (one) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else { a.play(); a.setEffectiveWeight(0); } }
     MOD.clips = g.animations.map((a) => a.name); MOD.ready = !!(MOD.act.idle && MOD.act.walk && MOD.act.run);
   }).catch((e) => { MOD.failed = String((e && e.message) || e).slice(0, 120); });
 
@@ -81,18 +83,22 @@ export function createPlayer(scene, world, camera, el) {
     const run = input.run || k.has('ShiftLeft') || k.has('ShiftRight');
     const mag = Math.min(1, Math.hypot(f, r)), fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw); /* (forward is where the camera looks, along the ground) */
     const vx = fx * f + Math.cos(cam.yaw) * r, vz = fz * f - Math.sin(cam.yaw) * r; /* (forward, and right: forward turned a quarter clockwise) */
-    const len = Math.hypot(vx, vz) || 1, top = mag * (run ? RUN : WALK), tx = (vx / len) * top, tz = (vz / len) * top, a = Math.min(1, dt * (mag > 0.05 ? 9 : 12));
+    const aimed = A.want || !!A.once, len = Math.hypot(vx, vz) || 1, top = mag * (aimed ? A.cap : run ? RUN : WALK), tx = (vx / len) * top, tz = (vz / len) * top, a = Math.min(1, dt * (mag > 0.05 ? 9 : 12));
     P.vel.x += (tx - P.vel.x) * a; P.vel.z += (tz - P.vel.z) * a;
     P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt; push();
     const g = groundAt(P.pos.x, P.pos.z, P.pos.y);
     if (g >= P.pos.y - 0.02) { P.stepY += g - P.pos.y; P.pos.y = g; P.vel.y = 0; P.ground = true; } else { P.vel.y -= 18 * dt; P.pos.y = Math.max(g, P.pos.y + P.vel.y * dt); P.ground = P.pos.y <= g + 1e-3; if (P.ground) P.vel.y = 0; }
     P.speed = Math.hypot(P.vel.x, P.vel.z);
-    if (P.speed > 0.15) { const aim = Math.atan2(P.vel.x, P.vel.z); let d = aim - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); P.yaw += d * Math.min(1, dt * 10); }
+    A.k += ((aimed ? 1 : 0) - A.k) * Math.min(1, dt * (aimed ? 14 : 8)); if (A.once) { A.t += dt; if (A.t > (A.dur[A.once] || 0.5) + 0.05) A.once = ''; }
+    if (aimed) { let d = cam.yaw + Math.PI - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); P.yaw += d * Math.min(1, dt * 14); } /* (aiming: he faces where the camera looks) */
+    else if (P.speed > 0.15) { const aim = Math.atan2(P.vel.x, P.vel.z); let d = aim - P.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); P.yaw += d * Math.min(1, dt * 10); }
     body.rotation.y = P.yaw;
     const lib = MOD.ready && !useBlocks(); blocks.visible = !lib; if (MOD.fig) MOD.fig.visible = lib;
     if (lib) { // idle, walk and run, weighted by speed, each played at the pace of the feet
       const sp = P.speed, wi = Math.max(0, 1 - sp / 0.7), wr = Math.max(0, Math.min(1, (sp - WALK) / (RUN - WALK) * 1.3)), ww = Math.max(0, 1 - wi - wr);
-      MOD.w = { idle: wi, walk: ww, run: wr }; MOD.act.idle.setEffectiveWeight(wi); MOD.act.walk.setEffectiveWeight(ww); MOD.act.run.setEffectiveWeight(wr);
+      const mv = Math.min(1, sp / 1.0), aw = A.k * (1 - 0.5 * mv), ow = A.once && A.act[A.once] ? aw * Math.max(0, Math.min(1, A.t / 0.06, (A.dur[A.once] - A.t) / 0.2 + 0.0001)) : 0; /* (aim pose over the legs: less of it the faster he walks) */
+      MOD.w = { idle: wi * (1 - aw), walk: ww * (1 - aw), run: wr * (1 - aw), aim: aw - ow, once: ow }; MOD.act.idle.setEffectiveWeight(MOD.w.idle); MOD.act.walk.setEffectiveWeight(MOD.w.walk); MOD.act.run.setEffectiveWeight(MOD.w.run);
+      if (A.act.aim) A.act.aim.setEffectiveWeight(Math.max(0, aw - ow)); for (const k of ['shoot', 'reload']) if (A.act[k]) A.act[k].setEffectiveWeight(A.once === k ? ow : 0);
       MOD.act.walk.timeScale = Math.max(0.6, sp / 1.45); MOD.act.run.timeScale = Math.max(0.7, sp / 5.4); /* (the library's walk covers about 1.45 m a second, its sprint about 5.4) */ MOD.mixer.update(dt); }
     // the walk: legs and arms swing with the distance covered; more, and leaning in, at a run
     P.phase += P.speed * dt * (P.speed > 3 ? 1.55 : 2.6); const s = Math.min(1, P.speed / WALK), sr = Math.max(0, Math.min(1, (P.speed - WALK) / (RUN - WALK))), sw = Math.sin(P.phase), amp = 0.5 * s + 0.35 * sr;
@@ -101,9 +107,9 @@ export function createPlayer(scene, world, camera, el) {
     P.stepY *= Math.exp(-dt * 12); hips.position.y = 0.96 + Math.abs(Math.cos(P.phase)) * 0.04 * s - P.stepY * 0.0 + (1 - s) * Math.sin(performance.now() / 900) * 0.006; chest.rotation.x = 0.1 * sr + 0.03 * s;
     if (!last) return;
     // the camera: over the right shoulder, pulled in short of any wall
-    const shoulder = cam.look.set(P.pos.x, P.pos.y + 1.6, P.pos.z).addScaledVector(new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)), 0.45);
+    const shoulder = cam.look.set(P.pos.x, P.pos.y + 1.6, P.pos.z).addScaledVector(new THREE.Vector3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)), 0.45 + 0.1 * A.k);
     dir.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
-    let d = cam.dist; ray.set(shoulder, dir);
+    let d = cam.dist + (A.dist - cam.dist) * A.k; ray.set(shoulder, dir);
     for (const b of world.solid.concat(world.walk)) { if (b.containsPoint(shoulder)) continue; if (ray.intersectBox(b, hit)) { const t = hit.distanceTo(shoulder); if (t < d + 0.2) d = Math.max(0.35, t - 0.2); } }
     cam.cur += (d - cam.cur) * Math.min(1, dt * (d < cam.cur ? 30 : 4)); /* (in at once, out gently) */
     want.copy(shoulder).addScaledVector(dir, cam.cur);
@@ -112,5 +118,7 @@ export function createPlayer(scene, world, camera, el) {
       else if (b.min.y > shoulder.y && want.y > b.min.y - 0.35) want.y = Math.max(shoulder.y - 0.2, b.min.y - 0.35); } /* (under a porch roof or a balcony, never level with it: its edge cut across the view, the owner's picture) */
     camera.position.copy(want); camera.lookAt(shoulder);
   }
-  return { root, update, input, cam, get position() { return P.pos; }, state: P, legs, arms, model: MOD, blocks };
+  // aiming, for js/features/weapon.js: A.want = hold the aim pose; A.shoot() / A.reload() play the one-shot clips (returns false if busy or missing)
+  A.play = (k) => { const a = A.act[k]; if (!a || A.once) return false; a.reset(); a.setEffectiveWeight(0); a.play(); A.once = k; A.t = 0; return true; };
+  return { aim: A, root, update, input, cam, get position() { return P.pos; }, state: P, legs, arms, model: MOD, blocks };
 }

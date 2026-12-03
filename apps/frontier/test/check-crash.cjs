@@ -1,0 +1,42 @@
+// Checks the crash site (js/features/crash.js) in a desktop browser with software graphics. node apps/frontier/test/check-crash.cjs [--shots folder]
+const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '../../..'), i0 = process.argv.indexOf('--shots'), SHOTS = i0 > 0 ? process.argv[i0 + 1] : null;
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
+let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  PASS ' : '  FAIL ') + n + (p || got == null ? '' : '  (got ' + got + ')')); };
+(async () => {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(), errs = [];
+  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
+  await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('copperCreek:quality', '"low"'); } catch (e) {} });
+  await p.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/', { waitUntil: 'load' });
+  await p.waitForFunction(() => window.__frontier && window.__frontier.S.frames > 5, null, { timeout: 120000 });
+  await p.evaluate(() => window.__frontier.featuresReady);
+  const ev = (f, a) => p.evaluate(f, a), wait = (ms) => p.waitForTimeout(ms);
+  await p.click('#play').catch(() => {}); await ev(() => { window.__frontier.auto = false; });
+  const s = await ev(() => { const F = window.__frontier, C = F.world.crash, site = F.scene.getObjectByName('crashSite'); return { err: F.featureErrors.crash || null, has: F.feats.some((f) => f.name === 'crash'), n: C && C.aliens.length, large: C && C.aliens.filter((a) => a.kind === 'large').length, fly: C && C.aliens.filter((a) => a.kind !== 'large').length, kids: site && site.children.length, solid: F.world.solid.length }; });
+  ok('the feature loads with no error', s.has && !s.err && errs.length === 0, JSON.stringify(s) + ' ' + errs.join('|'));
+  ok('3 large and 4-6 small or flying aliens', s.large === 3 && s.fly >= 4 && s.fly <= 6, JSON.stringify(s));
+  const geo = await ev(() => { const F = window.__frontier, site = F.scene.getObjectByName('crashSite'); let debris = 0, sprites = 0, lights = 0; site.traverse((o) => { if (o.isSprite) sprites++; if (o.isPointLight) lights++; }); const d = site.children.find((c) => c.isGroup && c.children.length > 10 && c.children[0].isMesh && !c.children[0].isSkinnedMesh && c.children[0].geometry.type !== 'BufferGeometry'); debris = d ? d.children.length : 0;
+    const hull = F.world.solid.filter((b) => Math.abs((b.min.x + b.max.x) / 2 - 75) < 30 && Math.abs((b.min.z + b.max.z) / 2 + 75) < 30).length; return { debris, sprites, lights, hull }; });
+  ok('hull collision boxes, 10+ debris pieces, smoke sprites, flickering lights', geo.hull >= 6 && geo.debris >= 10 && geo.sprites >= 20 && geo.lights >= 2, JSON.stringify(geo));
+  const walk = await ev(async () => { const F = window.__frontier, P = F.player, ship = F.world.solid.find((b) => b.max.y - b.min.y > 2 && Math.abs((b.min.x + b.max.x) / 2 - 75) < 20); const c = ship.getCenter(new F.THREE.Vector3()); P.position.set(c.x - 14, 0, c.z); P.state.vel.set(0, 0, 0); P.cam.yaw = -Math.PI / 2; P.input.fwd = 1; await new Promise((r) => setTimeout(r, 6000)); P.input.fwd = 0; return { x: P.position.x, cx: c.x, minx: ship.min.x, inside: ship.containsPoint(P.position) }; });
+  ok('the player cannot walk through the hull', !walk.inside, JSON.stringify(walk));
+  const w0 = await ev(() => window.__frontier.world.crash.aliens.filter((a) => a.kind === 'large').map((a) => [a.root.position.x, a.root.position.z])); await wait(9000);
+  const w1 = await ev(() => window.__frontier.world.crash.aliens.filter((a) => a.kind === 'large').map((a) => [a.root.position.x, a.root.position.z, a.state]));
+  ok('large aliens wander', w1.some((q, i) => Math.hypot(q[0] - w0[i][0], q[1] - w0[i][1]) > 0.3), JSON.stringify([w0, w1]));
+  const near = await ev(async () => { const F = window.__frontier, P = F.player, a = F.world.crash.aliens[0]; P.position.set(a.root.position.x + 8, 0, a.root.position.z + 8); P.state.vel.set(0, 0, 0); await new Promise((r) => setTimeout(r, 3500)); const d = Math.atan2(P.position.x - a.root.position.x, P.position.z - a.root.position.z); let e = d - a.root.rotation.y; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); return { state: a.state, err: +e.toFixed(2) }; });
+  ok('a large alien within 15 m turns to face the player', near.state === 'notice' && near.err < 0.5, JSON.stringify(near));
+  const shot = await ev(async () => { const F = window.__frontier, a = F.world.crash.aliens[3], wait = (t) => new Promise((r) => setTimeout(r, t)), pt = a.root.position.clone(); pt.y += 0.5;
+    window.dispatchEvent(new CustomEvent('cc-shot', { detail: { point: pt, object: a.body.children[0] } })); await wait(300); const s1 = a.state; await wait(300);
+    window.dispatchEvent(new CustomEvent('cc-shot', { detail: { point: pt, object: null } })); await wait(300); const s2 = a.state, y0 = a.root.position.y; await wait(5500);
+    return { s1, s2, y0, y1: a.root.position.y, vis: a.root.visible }; });
+  ok('first hit: HitReact; second hit: Death; then it sinks and goes', shot.s1 === 'hurt' && shot.s2 === 'dead' && shot.y1 < shot.y0 - 0.5 && !shot.vis, JSON.stringify(shot));
+  if (SHOTS) {
+    fs.mkdirSync(SHOTS, { recursive: true });
+    const view = async (name, x, z, yaw, pitch, dist) => { await ev(([x, z, yaw, pitch, dist]) => { const P = window.__frontier.player; P.position.set(x, 0, z); P.state.vel.set(0, 0, 0); P.cam.yaw = yaw; P.cam.pitch = pitch; P.cam.dist = dist; P.cam.cur = dist; document.getElementById('hint').hidden = true; }, [x, z, yaw, pitch, dist]); await wait(2500); await p.screenshot({ path: path.join(SHOTS, name), timeout: 240000 }); };
+    await view('close.png', 52, -50, -2.4, 0.15, 4); await view('town-edge.png', 20, 40, Math.PI * 0.8, 0.12, 3);
+  }
+  ok('no page errors', errs.length === 0, errs.join('|'));
+  console.log(fails ? 'FAIL (' + fails + ')' : 'PASS'); await b.close(); server.close(); process.exit(fails ? 1 : 0);
+})();
