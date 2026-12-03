@@ -66,7 +66,11 @@ function paintBoard(text, paintName, wM, family) {
   // nail heads: two at each end of each plank, rusty iron with a glint
   for (let i = 0; i < n; i++) for (const x of [22, W - 22]) { const y = i * ph + ph / 2 + (r() - 0.5) * 6;
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 1.5, y + 2, 7, 0, 7); g.fill();
-    const gr = g.createRadialGradient(x - 2, y - 2, 1, x, y, 7); gr.addColorStop(0, '#b0a090'); gr.addColorStop(0.4, '#5a4636'); gr.addColorStop(1, '#2a1c12'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }export function setup(ctx) {
+    const gr = g.createRadialGradient(x - 2, y - 2, 1, x, y, 7); gr.addColorStop(0, '#b0a090'); gr.addColorStop(0.4, '#5a4636'); gr.addColorStop(1, '#2a1c12'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+  return c;
+}
+
+export function setup(ctx) {
   const { THREE, scene, renderer } = ctx;
   const group = new THREE.Group(); group.name = 'signs'; scene.add(group);
   const edgeMat = new THREE.MeshStandardMaterial({ color: 0x5a3c22, roughness: 0.95 });
