@@ -17,7 +17,7 @@
   .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 8px; }
   ul { margin: 10px 0 0; padding-left: 18px; color: var(--dim); font-size: 0.92rem; }
   a { color: var(--brass); }
-  #hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--panel); border-radius: 6px; padding: 8px 14px; font-size: 0.9rem; color: var(--dim); pointer-events: none; }
+  #hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--panel); border-radius: 6px; padding: 8px 14px; font-size: 1rem; color: var(--dim); pointer-events: none; }
   #ver { color: var(--dim); font-size: 0.85rem; }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
@@ -26,19 +26,21 @@
 <div id="view"></div>
 <div id="card">
   <h1>Copper Creek</h1>
-  <p class="sub">An open-world western. You start in the Brass Lantern saloon.</p>
-  <p class="sub" style="font-size:0.9rem">A town on the edge of the desert, and something that fell from the sky. For a computer with a keyboard and mouse.</p>
+  <p class="sub">An open-world western. You are Wade Callahan, and you start in the Brass Lantern saloon.</p>
+  <p class="sub" style="font-size:1rem">Three nights ago a light came down east of town. Come morning, your wife Eliza was gone. Find her. For a computer with a keyboard and mouse.</p>
   <button id="play">Play</button>
+  <button id="story-reset" type="button" style="width:100%;margin:0 0 6px;cursor:pointer">Start story over</button>
   <div class="row"><label for="blocks">Block-out figure</label><input type="checkbox" id="blocks" /></div>
   <div class="row"><label for="quality">Graphics</label><select id="quality"><option value="auto">Auto</option><option value="ultra">Ultra</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
   <ul>
     <li>Computer: W A S D to move, Shift to run, Space to jump, the mouse to look (click to hold it), the wheel to come closer.</li>
     <li>The revolver: right mouse button or Q to draw and aim, left button to fire, R to reload.</li>
+    <li>E talks to people and picks things up; E or a click moves the words on. The line at the top says what to do next.</li>
     <li>G changes the colour look (Technicolor, Dusty 70s, Off), C the cinematic camera, M mutes. Esc for this card.</li>
   </ul>
   <div class="row"><a href="../../home.html">VR Portal home</a><span id="ver"></span></div>
 </div>
-<div id="hint" hidden>W A S D to move, Shift to run, Space to jump, the mouse to look, right mouse to aim. Upstairs: the stairs on the right.</div>
+<div id="hint" hidden>W A S D to move, Shift to run, Space to jump, the mouse to look, right mouse to aim, E to talk. Upstairs: the stairs on the right.</div>
 <script type="module" src="js/main.js?v=0.4.0"></script><!-- (the version in the address: a new version is always fetched fresh, never an old copy kept by the browser) -->
 </body>
 </html>
