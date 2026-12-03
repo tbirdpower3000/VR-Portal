@@ -93,10 +93,12 @@ export function setup(ctx) {
     tm.makeBasis(tx, ty, tz); tracer.quaternion.setFromRotationMatrix(tm); tracer.scale.set(0.012, len, 1); tracer.position.copy(from).addScaledVector(ty, len / 2); tracer.material.opacity = 1; tracer.visible = true; tracerT = 0; S.tracers++;
   }
   // ---- the shot ----
+  // (0.6.0) only what is drawn can be hit: traverseVisible does not go into a hidden group, so a mesh whose own visible is
+  // true but whose parent (a building's hidden interior, a hidden pool) is not is skipped, with no extra work per shot
   const rc = new THREE.Raycaster(); rc.far = 300; const o3 = new THREE.Vector3(), d3 = new THREE.Vector3();
   function cast() {
     camera.getWorldPosition(o3); camera.getWorldDirection(d3); rc.camera = camera; rc.set(o3, d3);
-    const list = []; scene.traverse((o) => { if ((o.isMesh) && o.visible && !o.isSprite && !o.userData.noHit) { for (let p = o; p; p = p.parent) if (p === player.root || p === gun || (MOD.fig && p === MOD.fig)) return; list.push(o); } });
+    const list = []; scene.traverseVisible((o) => { if ((o.isMesh) && !o.isSprite && !o.userData.noHit) { for (let p = o; p; p = p.parent) if (p === player.root || p === gun || (MOD.fig && p === MOD.fig)) return; list.push(o); } });
     const h = rc.intersectObjects(list, false)[0], info = { point: h ? h.point.clone() : o3.clone().addScaledVector(d3, 100), object: h ? h.object : null, distance: h ? h.distance : 100, origin: o3.clone(), dir: d3.clone(), face: h && h.face ? h.face.normal.clone() : null, hit: !!h };
     return info;
   }

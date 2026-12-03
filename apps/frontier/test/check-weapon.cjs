@@ -67,6 +67,11 @@ server.listen(0, '127.0.0.1', async () => {
   ok('the spark is armed for two frames only', pool.sparkFrames === 2, pool.sparkFrames);
   ok('landing shots make nothing new in the scene', pool.grew === 0, pool.grew);
   await p.evaluate(() => window.__frontier.feats.find((x) => x.name === 'weapon').pools.holes.forEach((h) => { h.visible = false; })); await wait(300);
+  // (0.6.0) a mesh that is itself visible, inside a hidden group, nearer than the target: the shot goes through it to the target
+  await p.evaluate(() => { const f = window.__frontier, T = f.THREE, G = new T.Group(); G.name = 'hidden-group'; G.visible = false; const M = new T.Mesh(new T.BoxGeometry(2, 2, 0.2), new T.MeshBasicMaterial()); M.name = 'hidden-child'; const d = new T.Vector3(); f.camera.getWorldDirection(d); M.position.copy(f.camera.position).addScaledVector(d, 3); M.lookAt(f.camera.position); G.add(M); f.scene.add(G); G.updateMatrixWorld(true); window.__G = G; });
+  await until(new Function(W + '!A.once && w.state.drawn')); await p.mouse.down({ button: 'left' }); await p.mouse.up({ button: 'left' }); await until(new Function(W + 'window.__shots.length >= 3'), 30000);
+  const eh = await p.evaluate(() => { const e = window.__shots[window.__shots.length - 1], G = window.__G; G.parent.remove(G); window.__frontier.feats.find((x) => x.name === 'weapon').pools.holes.forEach((h) => { h.visible = false; }); return Object.assign({ n: window.__shots.length, childVisible: G.children[0].visible }, e); });
+  ok('a shot passes through a mesh whose group is hidden (its own visible still true) and hits the target behind it', eh.n === 3 && eh.hit && eh.name === 'target' && eh.childVisible === true, JSON.stringify(eh)); await wait(1200);
   // walking while aiming
   await p.evaluate(() => { window.__frontier.player.input.fwd = 1; }); await wait(1500); const w1 = await F(); await p.evaluate(() => { window.__frontier.player.input.fwd = 0; });
   const mv = Math.hypot(w1.pos[0] - s.pos[0], w1.pos[2] - s.pos[2]); ok('walking while aiming still works (moved, still aiming)', mv > 0.5 && w1.k > 0.9 && w1.drawn, JSON.stringify([mv, w1.k]));
