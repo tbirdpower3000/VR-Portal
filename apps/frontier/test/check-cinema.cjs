@@ -41,7 +41,7 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'cinema-indoors.png'), timeout: 240000 });
   await pg.keyboard.press('KeyC'); await pg.waitForFunction(() => document.querySelector('.cinema-bar').getBoundingClientRect().height === 0, null, { timeout: 60000 }); await wait(500);
   s = await st(); ok('C again turns it off: fov exactly 62, no bars, remembered off', !s.on && s.fov === 62 && s.bar === 0 && s.ls === 'false', JSON.stringify(s));
-  ok('no page or feature errors', errs.length === 0 && Object.keys(s.errs).length === 0, errs.join('|') + JSON.stringify(s.errs));
+  ok('no page errors and no cinema feature error (other features\' errors are their own checks\')', errs.length === 0 && !s.errs.cinema, errs.join('|') + JSON.stringify(s.errs));
   await b.close(); server.close();
   console.log(res.every(Boolean) ? 'PASS' : 'FAIL'); process.exit(res.every(Boolean) ? 0 : 1);
 })().catch((e) => { console.log('FAIL', e.message); process.exit(1); });

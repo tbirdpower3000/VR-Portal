@@ -186,11 +186,8 @@ window.make = async (name) => {
     const glass = new THREE.Mesh(new THREE.SphereGeometry(hr, 32, 20), new THREE.MeshStandardMaterial({ name: 'Glass', color: 0xcfe6f2, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false }));
     glass.name = 'Helmet'; glass.position.copy(hc); attach(glass, 'Head');
     const ring = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.62, 0.025, 10, 32), new THREE.MeshStandardMaterial({ name: 'SuitMetal', color: 0x9aa0a8, metalness: 0.8, roughness: 0.35 })); ring.rotation.x = Math.PI / 2; ring.name = 'Collar'; ring.position.set(hx, bw('neck_01').y - 0.01, hz - 0.005); attach(ring, 'spine_03');
-    const sp = bw('spine_03'), pack = new THREE.Group(); pack.name = 'Backpack';
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.44, 0.16), new THREE.MeshStandardMaterial({ name: 'Pack', color: 0xd8d8d4, roughness: 0.6 })); pack.add(box);
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.4, 16), new THREE.MeshStandardMaterial({ name: 'Tank', color: 0xb8582e, roughness: 0.45, metalness: 0.3 })); [-0.09, 0.09].forEach((x) => { const t = tank.clone(); t.position.set(x, 0, -0.1); pack.add(t); });
-    let bp = []; clothes.filter((c) => /Body/.test(c.name)).forEach((c) => (bp = bp.concat(pts(c, (v) => Math.abs(v.y - sp.y + 0.05) < 0.15)))); const back = bp.reduce((mn, p) => Math.min(mn, p.clone().sub(sp).dot(fwd)), 0);
-    pack.position.copy(sp).addScaledVector(fwd, back - 0.062).setY(sp.y - 0.08); pack.lookAt(pack.position.clone().add(fwd)); attach(pack, 'spine_03');
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(hr * 0.62 + 0.014, 0.0045, 6, 40), new THREE.MeshStandardMaterial({ name: 'TealGlow', color: 0x0c3a38, emissive: 0x2ee6d2, emissiveIntensity: 1 })); rim.position.z = -0.017; rim.name = 'CollarRim'; ring.add(rim); // (a thin teal light round the collar)
+    F.ringAt = ring.getWorldPosition(new THREE.Vector3()); F.ringR = hr * 0.62;
   }
   // ---- the small pieces that tell who each one is (neckerchief, garters, towel, watch chain, apron, ribbon) ----
   // Each is shaped on the clothes as they stand (rays from inside the figure out to the outermost cloth, plus a few
@@ -248,7 +245,6 @@ window.make = async (name) => {
   if (F.towel) { // a white bar towel over the left shoulder, hanging down the front and the back
     const set = on(/Body|Arms/), sh = bw('upperarm_l'), cl = bw('clavicle_l'), xs = cl.clone().lerp(sh, 0.55), O = V(xs.x, sh.y - 0.04, chest.z), rows = [];
     const ray = (o, d, u) => { o = o.clone().addScaledVector(right, u); return o.addScaledVector(d, reach(o, d, 0.016, set, 0.3) + 0.009); };
-    const sideR = right.clone().multiplyScalar(Math.sign(right.dot(xs.clone().sub(chest))) || 1); // (toward the shoulder)
     const line = []; for (let k = 6; k >= 1; k--) line.push((u) => ray(O.clone().setY(O.y - k * 0.035), fwd, u));
     for (let k = 0; k <= 8; k++) { const a = (k / 8) * Math.PI; line.push((u) => ray(O, fwd.clone().multiplyScalar(Math.cos(a)).addScaledVector(UP, Math.sin(a)), u)); }
     for (let k = 1; k <= 7; k++) line.push((u) => ray(O.clone().setY(O.y - k * 0.035), fwd.clone().negate(), u));
@@ -275,6 +271,40 @@ window.make = async (name) => {
     skinned(sheet(rows), M, 'Apron', (p) => { const t = Math.min(1, Math.max(0, (pelvisY + 0.07 - p.y) / 0.24)), w = weigh(p, set, 0.07); const tot = Object.values(w).reduce((s, x) => s + x, 0), o = {}; for (const b in w) o[b] = (w[b] / tot) * (1 - 0.5 * t); o.pelvis = (o.pelvis || 0) + 0.5 * t; return o; });
     const band = []; [[0.015, 0.008], [-0.012, 0.008]].forEach(([dy]) => { const row = []; for (let i = 0; i < 32; i++) { const d = dirAt((i / 32) * Math.PI * 2), o = ax.clone().setY(pelvisY + 0.07 + dy); row.push(o.addScaledVector(d, reach(o, d, 0.015, set, 0.3) + 0.01)); } band.push(row); });
     skinned(sheet(band, true), M, 'Apron_Band', (p) => weigh(p, set, 0.008));
+  }
+  if (F.helmet) { // the stranger's kit: the backpack seated flush on the back, two ribbed hoses to the collar, a chest lamp, dust
+    const set = on(/Body|Arms/), ax = V(chest.x, 0, chest.z), back = fwd.clone().negate(), PH = 0.44, PD = 0.16, cy = chest.y - 0.08;
+    // how far back the suit reaches at each height the pack covers (the widest across it), then the plane that just clears it
+    const vs = [], ds = []; for (let j = 0; j <= 10; j++) { const v = (j / 10 - 0.5) * PH; let d = 0; for (let i = 0; i <= 8; i++) { const o = ax.clone().setY(cy + v).addScaledVector(right, (i / 8 - 0.5) * 0.3); d = Math.max(d, reach(o, back, 0.015, set, 0.35)); } vs.push(v); ds.push(d); }
+    const mv = vs.reduce((s2, x) => s2 + x, 0) / vs.length, md = ds.reduce((s2, x) => s2 + x, 0) / ds.length, slope = vs.reduce((s2, v, i) => s2 + (v - mv) * (ds[i] - md), 0) / vs.reduce((s2, v) => s2 + (v - mv) * (v - mv), 0);
+    const off = Math.max(...ds.map((d, i) => d - slope * vs[i])) + 0.004; // (the pack's face: off + slope*v behind the axis)
+    const yAx = UP.clone().addScaledVector(back, slope).normalize(), zAx = fwd.clone().addScaledVector(UP, slope).normalize(), xAx = V().crossVectors(yAx, zAx).normalize();
+    const pack = new THREE.Group(); pack.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAx, yAx, zAx)); pack.position.copy(ax).setY(cy).addScaledVector(back, off).addScaledVector(zAx, -PD / 2);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, PH, PD), new THREE.MeshStandardMaterial({ name: 'Pack', color: 0xd8d8d4, roughness: 0.6 })); pack.add(box);
+    const tankM = new THREE.MeshStandardMaterial({ name: 'Tank', color: 0xb8582e, roughness: 0.45, metalness: 0.3 }); [-0.09, 0.09].forEach((x) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.4, 16), tankM); t.position.set(x, 0, -0.1); pack.add(t); });
+    base.add(pack); pack.updateMatrixWorld(true);
+    const packW = weigh(pack.localToWorld(V(0, 0.05, PD / 2)), set, 0.04); // (the weights of the back where it sits)
+    for (const m of pack.children) { const g = m.geometry.clone().applyMatrix4(m.matrixWorld); skinned(g, m.material, m === box ? 'Backpack' : 'Tank', fixedTo(packW)); }
+    base.remove(pack);
+    // two ribbed hoses from the pack's top corners over the shoulders to the collar ring
+    const hoseM = new THREE.MeshStandardMaterial({ name: 'Hose', color: 0x5a5e64, roughness: 0.55, metalness: 0.2 }), ringW = { spine_03: 1 };
+    [-1, 1].forEach((sd) => { const a = pack.localToWorld(V(0.12 * sd, PH / 2 - 0.01, -0.02)), sideDir = xAx.clone().multiplyScalar(sd), e = F.ringAt.clone().addScaledVector(sideDir, F.ringR * 0.95).addScaledVector(back, 0.02);
+      const mid = a.clone().lerp(e, 0.5).addScaledVector(UP, 0.07).addScaledVector(back, 0.02), curve = new THREE.CatmullRomCurve3([a, a.clone().addScaledVector(UP, 0.04), mid, e]), N = 48, RS = 8, fr = curve.computeFrenetFrames(N, false), pos = [], idx = [];
+      for (let i = 0; i <= N; i++) { const t = i / N, P = curve.getPointAt(t), r = 0.013 + 0.003 * Math.cos(t * N * Math.PI); for (let k = 0; k < RS; k++) { const an = (k / RS) * Math.PI * 2, d = fr.normals[i].clone().multiplyScalar(Math.cos(an)).addScaledVector(fr.binormals[i], Math.sin(an)); pos.push(P.x + d.x * r, P.y + d.y * r, P.z + d.z * r); } }
+      for (let i = 0; i < N; i++) for (let k = 0; k < RS; k++) { const p0 = i * RS + k, p1 = i * RS + ((k + 1) % RS); idx.push(p0, p1, p0 + RS, p1, p1 + RS, p0 + RS); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      const L0 = a.distanceTo(e); skinned(g, hoseM, 'Hose', (p) => { const t = Math.min(1, Math.max(0, p.distanceTo(a) / L0)), o = {}; for (const b in packW) o[b] = packW[b] * (1 - t); o.spine_03 = (o.spine_03 || 0) + t; return o; }); });
+    // a small teal lamp glowing on the chest, on the wearer's left
+    const lo = V(chest.x, chest.y + 0.03, chest.z).addScaledVector(right, 0.075), lp = lo.clone().addScaledVector(fwd, reach(lo, fwd, 0.03, set, 0.3) + 0.002), lq = new THREE.Quaternion().setFromUnitVectors(UP, fwd), lw = weigh(lp, set, 0.015);
+    const house = new THREE.CylinderGeometry(0.022, 0.024, 0.014, 18).applyQuaternion(lq).translate(lp.x, lp.y, lp.z), lens = new THREE.CylinderGeometry(0.015, 0.015, 0.004, 18).applyQuaternion(lq); const lc = lp.clone().addScaledVector(fwd, 0.008); lens.translate(lc.x, lc.y, lc.z);
+    skinned(house, new THREE.MeshStandardMaterial({ name: 'SuitMetal', color: 0x8a9098, metalness: 0.7, roughness: 0.4 }), 'ChestLamp', fixedTo(lw));
+    skinned(lens, new THREE.MeshStandardMaterial({ name: 'TealGlow', color: 0x0c3a38, emissive: 0x3cf0dc, emissiveIntensity: 1 }), 'ChestLampGlow', fixedTo(lw));
+  }
+  if (F.dust != null) { // rust-red dust, thick at the soles, gone by the knee (vertex colours over the suit's picture)
+    const knee = (bw('calf_l').y + bw('calf_r').y) / 2, dc = new THREE.Color(F.dust), v = V();
+    for (const c of clothes.filter((c2) => /Legs|Feet/.test(c2.userData.part))) { const P = c.geometry.attributes.position, col = new Float32Array(P.count * 3);
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); c.applyBoneTransform(i, v); v.applyMatrix4(c.matrixWorld); const f = 0.9 * Math.pow(Math.max(0, Math.min(1, 1 - v.y / knee)), 1.4); col[i * 3] = 1 + (dc.r - 1) * f; col[i * 3 + 1] = 1 + (dc.g - 1) * f; col[i * 3 + 2] = 1 + (dc.b - 1) * f; }
+      c.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); (Array.isArray(c.material) ? c.material : [c.material]).forEach((mm) => { if (mm.name !== 'Gloves') mm.vertexColors = true; }); }
   }
   if (F.ribbon != null && hairPts.length) { // a ribbon tied round the base of one bun
     const hc = V(hx, top - 0.09, hz), side = hairPts.reduce((m, p) => Math.max(m, p.clone().sub(hc).dot(right)), -1);
