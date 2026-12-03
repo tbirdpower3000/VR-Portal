@@ -30,6 +30,14 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.0
 const world = buildWorld(scene, renderer);
 const player = createPlayer(scene, world, camera, renderer.domElement);
 
+// ---- features (0.4.0): each in a module of its own, js/features/<name>.js, loaded after the start; each optional ----
+// A feature exports setup(ctx) (it may return a promise) giving { update(dt, t), addPasses(composer, Q, W, H) }; either
+// may be left out. One that is missing or fails is skipped and named in __frontier.featureErrors: it never stops the game.
+//   ctx: THREE, scene, camera, renderer, world, player, store, quality() (the current quality settings), VERSION
+const FEATURES = ['town', 'scenery', 'crash', 'npcs', 'weapon', 'sound', 'cinema', 'grade'], feats = [], featureErrors = {};
+const ctx = { THREE, scene, camera, renderer, world, player, get store() { return store; }, quality: () => Q, get VERSION() { return VERSION; } };
+const featuresReady = Promise.all(FEATURES.map((n) => import('./features/' + n + '.js?v=' + VERSION).then((m) => m.setup(ctx)).then((f) => { if (f) { f.name = n; feats.push(f); if (f.addPasses && Q) setQuality(qName); } }).catch((e) => { featureErrors[n] = String((e && e.message) || e).slice(0, 160); })));
+
 let composer = null, gtao = null, bloom = null, Q = null, qName = '';
 function setQuality(name) {
   qName = name; Q = QUALITY[name]; const w = innerWidth, h = innerHeight, dpr = devicePixelRatio || 1;
@@ -43,6 +51,7 @@ function setQuality(name) {
   composer.addPass(new RenderPass(scene, camera));
   gtao = null; if (Q.ao) { gtao = new GTAOPass(scene, camera, W, H); gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1, scale: 1 }); gtao.blendIntensity = 0.85; composer.addPass(gtao); }
   bloom = null; if (Q.bloom) { bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.38, 0.5, 0.92); composer.addPass(bloom); }
+  feats.forEach((f) => { if (f.addPasses) try { f.addPasses(composer, Q, W, H); } catch (e) { featureErrors[f.name] = String(e.message || e); } });
   composer.addPass(new OutputPass());
   $('quality').value = auto ? 'auto' : name;
 }
@@ -63,6 +72,7 @@ function frame() {
   const dt = Math.min(0.5, clock.getDelta()); S.t += dt; S.frames++;
   if (S.on) player.update(dt); else { player.cam.yaw += dt * 0.05; player.update(0.0001); } /* (behind the card, the camera drifts slowly round the hall) */
   world.update(dt, S.t, player);
+  for (const f of feats) if (f.update) try { f.update(dt, S.t, S.on); } catch (e) { featureErrors[f.name] = String(e.message || e); }
   if (composer) composer.render(dt); else renderer.render(scene, camera);
   // Auto: step down after two seconds of pictures slower than 26 ms; up after six seconds faster than 13 ms
   S.ms += (dt * 1000 - S.ms) * 0.05;
@@ -70,4 +80,4 @@ function frame() {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__frontier = { THREE, VERSION, S, player, world, scene, camera, renderer, setQuality, get quality() { return qName; }, get auto() { return auto; }, set auto(v) { auto = v; }, get composer() { return composer; } }; /* (for the checks) */
+window.__frontier = { feats, featureErrors, featuresReady, THREE, VERSION, S, player, world, scene, camera, renderer, setQuality, get quality() { return qName; }, get auto() { return auto; }, set auto(v) { auto = v; }, get composer() { return composer; } }; /* (for the checks) */
