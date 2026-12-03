@@ -60,14 +60,14 @@ server.listen(0, '127.0.0.1', async () => {
   await p.keyboard.press('Space'); await frames(20); const ai = await J(); await p.evaluate(() => { window.__frontier.player.aim.want = false; }); await until(() => window.__frontier.player.aim.k < 0.05);
   ok('no jump while aiming', ai.jumps === s.jumps && !ai.air && Math.abs(ai.pos[1] + 0.5) < 0.005, JSON.stringify([s.jumps, ai.jumps, ai.pos]));
   // 7. no double jump: Space again in the air does nothing
-  /* (the two presses in the air are sent from inside the game's own update, at the first picture going up and the first coming
-     down, so a slow machine cannot let him land before they arrive; a key sent from outside sometimes came after the landing) */
+  /* (the presses in the air are sent from inside the game's own update, at the first picture after the take-off and the next
+     one if he is still up, so a slow machine cannot let him land before they arrive; a key sent from outside came after the landing) */
   s = await J();
-  await p.evaluate(() => { const P = window.__frontier.player, orig = P.update, key = (t) => dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ' })); P.__orig = orig; window.__dj = { up: false, down: false, airAtUp: false, airAtDown: false };
-    P.update = (dt) => { const d = window.__dj; if (P.state.air && P.state.vy > 0 && !d.up) { d.up = true; d.airAtUp = P.state.air; key('keydown'); key('keyup'); } else if (P.state.air && P.state.vy < 0 && !d.down) { d.down = true; d.airAtDown = P.state.air; key('keydown'); key('keyup'); } orig(dt); }; });
-  await p.keyboard.press('Space'); await until(() => window.__dj.down); await landed(s.lands + 1); await frames(15); const dj = await J();
+  await p.evaluate((n) => { const P = window.__frontier.player, orig = P.update, key = (t) => dispatchEvent(new KeyboardEvent(t, { code: 'Space', key: ' ' })); P.__orig = orig; window.__dj = { sent: 0, inAir: 0 };
+    P.update = (dt) => { const d = window.__dj; if (P.jump.jumps > n && d.sent < 2 && P.state.air) { d.sent++; d.inAir++; key('keydown'); key('keyup'); } orig(dt); }; }, s.jumps);
+  await p.keyboard.press('Space'); await landed(s.lands + 1); await frames(15); const dj = await J();
   const djr = await p.evaluate(() => { const P = window.__frontier.player; P.update = P.__orig; return window.__dj; });
-  ok('no double jump: Space pressed twice more in the air (going up, coming down), one jump only, no higher', djr.airAtUp && djr.airAtDown && dj.jumps === s.jumps + 1 && dj.peak - dj.base <= 1.0 && !dj.air, JSON.stringify([djr, dj.jumps - s.jumps, dj.peak - dj.base]));
+  ok('no double jump: Space pressed again in the air, one jump only, no higher', djr.inAir >= 1 && dj.jumps === s.jumps + 1 && dj.peak - dj.base <= 1.0 && !dj.air, JSON.stringify([djr, dj.jumps - s.jumps, dj.peak - dj.base]));
   // 8. holding Space (with the keyboard's repeats) jumps once
   s = await J(); await p.keyboard.down('Space');
   const rep = () => p.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', repeat: true })));

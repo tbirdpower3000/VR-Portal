@@ -68,6 +68,7 @@ export function createPlayer(scene, world, camera, el) {
   const cam = { yaw: (world.spawnYaw || 0) + Math.PI, pitch: 0.18, dist: 3.4, cur: 3.4, look: new THREE.Vector3() };
   const input = { fwd: 0, right: 0, run: false, keys: new Set() };
   const R = 0.3, KNEE = 0.45, TALL = 1.75, WALK = 1.9, RUN = 5.0;
+  const JK = ['start', 'loop', 'land']; /* (the jump's clips, named once: nothing is made per picture) */
   const GRAV = 20, JUMP_H = 0.9, JUMP_V = Math.sqrt(2 * GRAV * JUMP_H), CLEAR = 0.85, DIP_T = 0.1, DIP = 0.08, AIR_STEER = 2.5; /* (JUMP_V = 6 m/s) */
 
   // ---- keys and mouse ----
@@ -103,7 +104,7 @@ export function createPlayer(scene, world, camera, el) {
     const aimed = A.want || !!A.once, len = Math.hypot(vx, vz) || 1, top = mag * (aimed ? A.cap : run ? RUN : WALK), tx = (vx / len) * top, tz = (vz / len) * top, a = Math.min(1, dt * (mag > 0.05 ? 9 : 12));
     if (J.want) { J.want = false; /* (one press, one try: taken now or dropped) */
       if (P.ground && !P.air && !aimed && A.k < 0.25) { P.vel.y = JUMP_V; P.ground = false; P.air = true; J.base = J.peak = P.pos.y; J.fall = 0; J.jumps++; J.phase = 'start'; J.t = 0; if (J.act.start) { J.act.start.reset(); J.act.start.play(); } } }
-    if (!P.air) { P.vel.x += (tx - P.vel.x) * a; P.vel.z += (tz - P.vel.z) * a; }
+    if (!P.air || (J.phase !== 'start' && J.phase !== 'loop')) { P.vel.x += (tx - P.vel.x) * a; P.vel.z += (tz - P.vel.z) * a; } /* (a step down is walked, not flown) */
     else if (mag > 0.05) { const s = Math.min(1, dt * AIR_STEER); P.vel.x += (tx - P.vel.x) * s; P.vel.z += (tz - P.vel.z) * s; } /* (in the air: the speed is kept, a little steering) */
     P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt;
     push(P.air ? Math.min(P.pos.y + KNEE, Math.max(P.pos.y + 0.1, J.base + CLEAR)) : P.pos.y + KNEE);
@@ -130,7 +131,7 @@ export function createPlayer(scene, world, camera, el) {
       const e = Math.min(1, dt * 16), jl = J.phase === 'land' ? Math.max(0, Math.min(1, (0.45 - J.t) / 0.2)) : 0; /* (the jump's clips over the feet: the land one fades out over its last 0.2 s) */
       J.wt.start += ((J.phase === 'start' ? 1 : 0) - J.wt.start) * e; J.wt.loop += ((J.phase === 'loop' ? 1 : 0) - J.wt.loop) * e; J.wt.land += (jl - J.wt.land) * Math.min(1, dt * 30);
       const jw = Math.min(1, J.wt.start + J.wt.loop + J.wt.land), jn = jw > 1e-4 ? jw / (J.wt.start + J.wt.loop + J.wt.land) : 0, lw = (1 - aw) * (1 - jw);
-      for (const k of ['start', 'loop', 'land']) if (J.act[k]) { const w = J.wt[k] * jn * (1 - aw); J.act[k].setEffectiveWeight(w); if (w > J.seen[k]) J.seen[k] = w; }
+      for (const k of JK) if (J.act[k]) { const w = J.wt[k] * jn * (1 - aw); J.act[k].setEffectiveWeight(w); if (w > J.seen[k]) J.seen[k] = w; }
       MOD.w.idle = wi * lw; MOD.w.walk = ww * lw; MOD.w.run = wr * lw; MOD.w.aim = aw - ow; MOD.w.once = ow; MOD.w.jump = jw * (1 - aw); MOD.act.idle.setEffectiveWeight(MOD.w.idle); MOD.act.walk.setEffectiveWeight(MOD.w.walk); MOD.act.run.setEffectiveWeight(MOD.w.run);
       if (A.act.aim) A.act.aim.setEffectiveWeight(Math.max(0, aw - ow)); for (const k of ['shoot', 'reload']) if (A.act[k]) A.act[k].setEffectiveWeight(A.once === k ? ow : 0);
       MOD.act.walk.timeScale = Math.max(0.6, sp / 1.45); MOD.act.run.timeScale = Math.max(0.7, sp / 5.4); /* (the library's walk covers about 1.45 m a second, its sprint about 5.4) */ MOD.mixer.update(dt); }

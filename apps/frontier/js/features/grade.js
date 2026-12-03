@@ -45,11 +45,12 @@ export async function setup(ctx) {
         c = pow(max(c, 0.0), 1.0 / gamma);
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c = mix(vec3(l), c, sat);                                                   /* saturation about the luma: clean primaries, nothing muddy */
-        float mx = max(c.r, c.g), m = smoothstep(-0.38, -0.22, (c.b - mx) / max(mx, 1e-3)) * smoothstep(0.2, 0.26, l);
+        float mx = max(c.r, c.g), m = smoothstep(-0.5, 0.0, (c.b - mx) / max(mx, 1e-3)) * smoothstep(0.2, 0.26, l);
         c = mix(c, c * vec3(0.55, 0.75, 1.15), m * sky);                           /* sky key: the bright, least-warm parts (the sky) deepen to blue */
         /* (keyed on blue against the brighter of red and green, relative to it: the desert sky picture is warm, its blue sits
-           20-35% under red and green, while the haze, the ground and the clouds sit 50% and more under; grey wood, as cool as the
-           sky in places, is darker than it, so the luma cuts it) */
+           10-35% under red and green, while the haze, the ground and the clouds sit 50% and more under; grey wood, as cool as the
+           sky in places, is darker than it, so the luma cuts it. The ramp is wide on purpose: a narrow one made the sky picture's
+           JPEG blocks show as patches) */
         float sh = 1.0 - smoothstep(0.0, 0.3, l), hi = smoothstep(0.2, 1.4, l);
         c += cool * sh; c *= mix(vec3(1.0), warm, hi);                              /* cool shadows, warm highlights */
         vec2 d = (vUv - 0.5) * vec2(aspect, 1.0) / aspect * 1.6;
