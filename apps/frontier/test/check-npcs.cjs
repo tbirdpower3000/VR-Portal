@@ -28,6 +28,7 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
       q.fig.traverse((o) => { if (o.isSkinnedMesh) { skinned++; if (o.frustumCulled) culled++; o.computeBoundingBox(); bb.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); geo.push(o.geometry.uuid); } });
       return { role: q.role, file: q.file, clip: q.clip(), x: +q.root.position.x.toFixed(2), y: +q.root.position.y.toFixed(2), z: +q.root.position.z.toFixed(2), yaw: q.yaw, lo: +bb.min.y.toFixed(3), hi: +bb.max.y.toFixed(3), tall: +(bb.max.y - bb.min.y).toFixed(2), skinned, culled, geo: geo.join(','), seat: q.seat || null }; }); });
   console.log('    ' + g.map((q) => q.role + '@(' + q.x + ',' + q.y + ',' + q.z + ') ' + q.clip + ' ' + q.tall + 'm').join('\n    '));
+  console.log('    renderer: ' + JSON.stringify(await ev(() => window.__frontier.renderer.info.memory)));
   ok('every skinned mesh has frustumCulled = false', g.every((q) => q.skinned > 0 && q.culled === 0), JSON.stringify(g.map((q) => [q.skinned, q.culled])));
   const byFile = {}; g.forEach((q) => { (byFile[q.file] = byFile[q.file] || new Set()).add(q.geo); });
   const loads = (f) => reqs.filter((u) => u.includes('/models/' + f)).length;

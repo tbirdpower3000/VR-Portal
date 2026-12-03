@@ -155,7 +155,9 @@ export async function setup(ctx) {
   const pp = player.position;
   function updateAlien(a, dt, t) {
     a.t += dt; const dx = pp.x - a.root.position.x, dz = pp.z - a.root.position.z, dist = Math.hypot(dx, dz);
-    if (a.state === 'dead') { if (a.t > 2) { a.root.position.y -= dt * 0.9; if (a.t > 4.2) a.root.visible = false; } return; }
+    if (a.state === 'dead') { const P = a.root.position; /* (a flyer falls to the sand first; then, 2 s after the shot, it sinks and is gone) */
+      if (P.y > GROUND) { a.vy = (a.vy || 0) - 9.8 * dt; P.y = Math.max(GROUND, P.y + a.vy * dt); a.root.rotation.z = Math.min(1.2, a.root.rotation.z + dt * 1.5); }
+      else if (a.t > 2) { P.y -= dt * 0.9; if (a.t > 4.2) a.root.visible = false; } return; }
     if (a.state === 'hurt') { if (a.t > 0.9) { a.state = 'wander'; a.t = 0; a.cur = null; a.kind === 'large' ? play(a, 'Idle') : play(a, 'Flying_Idle'); } if (a.kind !== 'large') bob(a, t, dt, true); return; }
     if (a.kind !== 'large') { bob(a, t, dt, false); return; }
     if (a.state === 'notice') { /* turn to face him, wave (or punch), then stand facing him until he goes */

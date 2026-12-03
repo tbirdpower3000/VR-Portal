@@ -31,6 +31,11 @@ export async function setup(ctx) {
   // ---- the ground under a point, as the player finds it ----
   const groundAt = (x, z, y) => { let g = -1e9; for (const b of world.walk) if (x >= b.min.x - 0.05 && x <= b.max.x + 0.05 && z >= b.min.z - 0.05 && z <= b.max.z + 0.05 && b.max.y <= y + 0.45 && b.max.y > g) g = b.max.y; return g; };
 
+  // ---- the box round a skinned figure in one pose (in its root's frame, the root at rest) ----
+  const posed = (root, act, mixer, clip) => { if (!act[clip]) return null; for (const n in act) act[n].setEffectiveWeight(n === clip ? 1 : 0); mixer.update(0); root.updateMatrixWorld(true);
+    const bb = new THREE.Box3(); root.traverse((m) => { if (m.isSkinnedMesh) { m.computeBoundingBox(); bb.union(m.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
+    for (const n in act) act[n].setEffectiveWeight(0); return bb.isEmpty() ? null : bb; };
+
   // ---- one person ----
   const list = [], v = new THREE.Vector3();
   const make = async (o) => {
@@ -47,7 +52,9 @@ export async function setup(ctx) {
         mt.roughness = Math.max(0.55, mt.roughness == null ? 0.8 : mt.roughness); mt.metalness = 0; } });
     const root = new THREE.Group(); root.name = 'npc:' + o.role; root.add(fig); scene.add(root);
     const mixer = new THREE.AnimationMixer(fig), act = {};
-    for (const n of o.clips) if (clips[n]) { const a = mixer.clipAction(clips[n]); a.play(); a.setEffectiveWeight(0); a.time = Math.random() * clips[n].duration; act[n] = a; }
+    for (const n of new Set(o.clips.concat('Idle_Loop'))) if (clips[n]) { const a = mixer.clipAction(clips[n]); a.play(); a.setEffectiveWeight(0); a.time = Math.random() * clips[n].duration; act[n] = a; }
+    { // the height, measured standing (Idle_Loop) on the skinned figure: the file's rest box is not the height he stands at
+      const bb = posed(root, act, mixer, 'Idle_Loop'); if (bb) { const k = o.height / Math.max(0.01, bb.max.y - bb.min.y); fig.position.y = -k * (bb.min.y - fig.position.y); fig.scale.multiplyScalar(k); } }
     const p = { name: o.name, role: o.role, root, fig, file, height: o.height, radius: o.radius || 0.32, mixer, act, w: {}, cur: o.clips[0], yaw: o.yaw || 0, t: Math.random() * 5, o, centre: new THREE.Vector3(),
       clip() { return p.cur; } };
     for (const n in act) p.w[n] = n === p.cur ? 1 : 0;
@@ -60,7 +67,7 @@ export async function setup(ctx) {
   // ---- seated: the hips on the seat, the feet on the floor ----
   const bone = (p, n) => { let b = null; p.fig.traverse((o) => { if (!b && o.isBone && o.name === n) b = o; }); return b; };
   const sit = (p, cx, cz, tx, tz) => {
-    p.mixer.update(0); p.root.updateMatrixWorld(true);
+    for (const n in p.act) p.act[n].setEffectiveWeight(n === 'Sitting_Idle_Loop' ? 1 : 0); p.mixer.update(0); p.root.updateMatrixWorld(true); /* (posed seated before measuring) */
     const pel = bone(p, 'pelvis'), feet = ['foot_l', 'foot_r', 'ball_l', 'ball_r'].map((n) => bone(p, n)).filter(Boolean);
     const inv = p.root.matrixWorld.clone().invert(), hip = pel.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
     let footLow = Infinity; for (const f of feet) footLow = Math.min(footLow, f.getWorldPosition(v).applyMatrix4(inv).y);

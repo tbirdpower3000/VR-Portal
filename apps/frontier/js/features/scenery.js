@@ -9,7 +9,9 @@ const CENTRE = [0, 10], TOWN = { x0: -40, x1: 40, z0: -15, z1: 45 }, CRASH = [75
 const ROCKS = ['namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'namaqualand_boulder_06', 'namaqualand_boulders_01'];
 const CLIFFS = ['namaqualand_cliff_01', 'namaqualand_cliff_02'];
 // scale is the height in metres of a model that is 1 m (plants) or 2 m (rocks) tall as stored
-const PLANTS = [['othonna_cerarioides', 0.55, 1.0], ['cheiridopsis_succulent', 0.25, 0.4], ['wild_rooibos_bush', 0.6, 1.1], ['quiver_tree_02', 1.4, 2.6]];
+const PLANTS = [['othonna_cerarioides', 0.9, 1.5], ['cheiridopsis_succulent', 0.4, 0.7], ['wild_rooibos_bush', 1.0, 1.7], ['quiver_tree_02', 2.4, 4.2]];
+// the photoscanned Namaqualand stone is a cool grey; warmed towards the red and ochre of the town's mesas
+const WARM = { rock: 0xe0a078, cliff: 0xd89468 };
 
 export async function setup(ctx) {
   const { THREE, scene, camera } = ctx;
@@ -25,7 +27,8 @@ export async function setup(ctx) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
   // one InstancedMesh for each part of a model, all given the same list of places
   const instance = (name, places) => { const src = got[name]; if (!src || !places.length) return; src.updateMatrixWorld(true);
-    src.traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, places.length); im.name = 'scenery:' + name; im.frustumCulled = false; /* (the places are all round the town) */
+    src.traverse((o) => { if (!o.isMesh) return; let mat = o.material; const tint = CLIFFS.includes(name) ? WARM.cliff : ROCKS.includes(name) ? WARM.rock : null; if (tint) { mat = mat.clone(); mat.color.setHex(tint); }
+      const im = new THREE.InstancedMesh(o.geometry, mat, places.length); im.name = 'scenery:' + name; im.frustumCulled = false; /* (the places are all round the town) */
       places.forEach((pl, i) => { m4.compose(p.set(pl.x, pl.y, pl.z), q.setFromEuler(e.set(pl.tx, pl.ry, pl.tz)), s.setScalar(pl.s)); im.setMatrixAt(i, m4); }); im.instanceMatrix.needsUpdate = true; group.add(im); }); };
 
   // rocks: 8 of each of the 5 models, 35 to 200 m out, half sunk in the dirt (a quarter of them in little groups)
@@ -35,9 +38,9 @@ export async function setup(ctx) {
     if (i % 4 === 0) { /* a smaller one leaning on it */ const a = rnd() * 6.28, d = 1.5 * sc + 1, x = pl.x + Math.cos(a) * d, z = pl.z + Math.sin(a) * d; if (!inTown(x, z, 4) && awayFromCrash(x, z, 4) && Math.hypot(x - CENTRE[0], z - CENTRE[1]) >= 35 && Math.hypot(x - CENTRE[0], z - CENTRE[1]) <= 200) { const k2 = (k + 2) % ROCKS.length, s2 = sc * 0.45; const p2 = { x, y: GROUND_Y - s2 * 2 * 0.25, z, s: s2, ry: rnd() * 6.28, tx: 0, tz: 0 }; rockPlaces[k2].push(p2); info.rocks.push({ model: ROCKS[k2], x, z, y: p2.y, s: s2 }); } } }
   ROCKS.forEach((n, i) => instance(n, rockPlaces[i]));
 
-  // plants: 34 of each kind, scattered, a good few tucked beside rocks
+  // plants: 34 of each kind, scattered, two in three tucked beside rocks
   PLANTS.forEach(([name, lo, hi]) => { const pl = [];
-    for (let i = 0; i < 34; i++) { let x, z; if (i % 3 === 0 && info.rocks.length) { const r = info.rocks[(rnd() * info.rocks.length) | 0], a = rnd() * 6.28, d = 1.5 + r.s * 2 + rnd() * 2; x = r.x + Math.cos(a) * d; z = r.z + Math.sin(a) * d; if (inTown(x, z, 2) || !awayFromCrash(x, z, 2) || Math.hypot(x - CENTRE[0], z - CENTRE[1]) < 35 || Math.hypot(x - CENTRE[0], z - CENTRE[1]) > 200) { const sp = spot(36, 200, 2); if (!sp) continue; [x, z] = sp; } } else { const sp = spot(36, 200, 2); if (!sp) continue; [x, z] = sp; }
+    for (let i = 0; i < 34; i++) { let x, z; if (i % 3 !== 0 && info.rocks.length) { const r = info.rocks[(rnd() * info.rocks.length) | 0], a = rnd() * 6.28, d = 1.5 + r.s * 2 + rnd() * 2; x = r.x + Math.cos(a) * d; z = r.z + Math.sin(a) * d; if (inTown(x, z, 2) || !awayFromCrash(x, z, 2) || Math.hypot(x - CENTRE[0], z - CENTRE[1]) < 35 || Math.hypot(x - CENTRE[0], z - CENTRE[1]) > 200) { const sp = spot(36, 200, 2); if (!sp) continue; [x, z] = sp; } } else { const sp = spot(36, 200, 2); if (!sp) continue; [x, z] = sp; }
       const sc = lo + rnd() * (hi - lo); pl.push({ x, y: GROUND_Y - 0.02, z, s: sc, ry: rnd() * 6.28, tx: 0, tz: 0 }); info.plants.push({ model: name, x, z }); }
     instance(name, pl); });
 

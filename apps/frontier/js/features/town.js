@@ -33,7 +33,7 @@ const PROPS = [
   ['crate', -10.5, 11.2, 0.15, 0, true], ['crate', -11.4, 11.0, -0.2, 0, true], ['crate', -10.9, 11.1, 0.6, 0.8, false],
   ['crate', 22.0, 21.4, 0.4, 0, true],
   ['wagon', -17.0, 16.5, 0.18, 0, true], ['cart', 21.0, 16.8, -0.45, 0, true], ['tower', 36.2, 16.5, 0.3, 0, true],
-  ['lamp', -9.8, 11.0, 0, 0, true], ['lamp', 9.8, 11.4, 0, 0, true], ['lamp', -2.6, 21.6, 0, 0, true], ['lamp', 8.7, 21.6, 0, 0, true],
+  ['lamp', -9.8, 11.0, 0, 0, true], ['lamp', 9.8, 11.4, 0, 0, true], ['lamp', -2.6, 21.6, Math.PI, 0, true], ['lamp', 8.7, 21.6, Math.PI, 0, true],
   ['wheel', -4.0, 21.9, 0.25, 0, false], ['fence', -26.0, 8.6, 0, 0, true], ['fence', -28.1, 8.6, 0, 0, true],
   ['log', 19.0, 12.2, 0.8, 0, false], ['post', -23.6, 12.0, 0.4, 0, true],
 ];
@@ -47,7 +47,7 @@ export async function setup(ctx) {
   const tinted = new Map(), tint = (m, hex) => { const k = m.uuid + hex; if (!tinted.has(k)) { const n = m.clone(); n.color.multiply(new THREE.Color(hex)); tinted.set(k, n); } return tinted.get(k); };
   const dress = (o) => o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); } });
   const box = (a) => new THREE.Box3(new THREE.Vector3(a[0], a[1], a[2]), new THREE.Vector3(a[3], a[4], a[5]));
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(), postMat = new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 0.95 });
 
   for (const [name, model, x, edge, face, hex] of BUILDINGS) {
     const src = kit[model]; if (!src) continue; const u = src.userData, size = box(u.size), body = box(u.body);
@@ -63,7 +63,11 @@ export async function setup(ctx) {
     info.solid++; info.walk++;
   }
   for (const [model, x, z, turn, lift, solid] of PROPS) {
-    const src = kit[model]; if (!src) continue; const p = src.clone(true); p.name = 'prop-' + model; p.rotation.y = turn; p.position.set(x, GROUND + lift, z); dress(p); root.add(p); p.updateMatrixWorld(true);
+    const src = kit[model]; if (!src) continue; let p = src.clone(true); p.name = 'prop-' + model; p.rotation.y = turn; p.position.set(x, GROUND + lift, z);
+    if (model === 'lamp') { /* (the pack's lamp is a lantern: hung from an arm on a wooden post, 2.6 m up) */ const k = 0.5 / 2.4, lan = p; const post = new THREE.Group(); post.name = 'prop-lamp'; post.position.copy(lan.position); post.rotation.y = turn;
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.9, 0.16).translate(0, 1.45, 0), postMat), arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.7).translate(0, 2.8, 0.3), postMat);
+      lan.position.set(0, 2.75 - 0.5, 0.55); lan.rotation.y = 0; lan.scale.setScalar(k); post.add(pole, arm, lan); p = post; }
+    dress(p); root.add(p); p.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(p); if (solid) { const s = bb.clone(); s.min.y = GROUND - 0.2; if (model === 'lamp' || model === 'post') { s.getCenter(v); s.min.x = v.x - 0.15; s.max.x = v.x + 0.15; s.min.z = v.z - 0.15; s.max.z = v.z + 0.15; } world.solid.push(s); info.solid++; }
     info.props.push({ model, x, z, solid, h: +(bb.max.y - bb.min.y).toFixed(2) });
   }
