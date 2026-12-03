@@ -1901,3 +1901,25 @@ cloth, fixed a hat, belt, buckle and holster to bones, added the kit's beard and
 vest's front edge is jagged and the boots keep the bare feet's shape (next: the kit's modelled outfits, "Modular
 Character Outfits - Fantasy", CC0, fetched: Peasant and Ranger, male and female). New tool: itch-download.sh. Checks 11/11.
 Grade: 88% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, house 10; the modelled outfits are next).
+
+## 3 Dec 2026: Copper Creek 0.4.0, the town, the desert, the crash site and the revolver
+
+The owner: "go through 1-19 and 5 more detailed oriented ones" (outfits, a revolver, townsfolk, western buildings,
+street props, the saloon, desert and sky, a crashed spacecraft, aliens, a spaceman, colour looks, light and haze, sound,
+a cinematic camera, painted signs), then "can we add a jump mechanic". Each part is its own module in
+`js/features/` (town, signs, saloon, scenery, crash, npcs, weapon, sound, cinema, grade), optional and named in
+`__frontier.featureErrors` if it fails; `?only=` loads chosen parts. Every part had a second, upgrade pass (an imagineer
+review, then a rebuild kept only where it was better): bullet holes, kick and a teal sixth round on the revolver; signs
+that take bullets and carry small notices; a dark walnut bar, a glowing jar and an interrupted card hand in the saloon;
+real cliffs framing the sun and a burnt furrow to the wreck; the ship laid down side on with rooted smoke and an arrival
+moment; townsfolk who duck at gunfire and stare at the sky; film-like framing and a three-shot reel on C; a bluer sky and
+eyes that adjust in the saloon on G; an abandoned-in-a-hurry street. The jump (Space): 0.9 m every time, onto porches
+and barrels, not through walls, not while aiming. The revolver's ray now skips hidden things. Modelled outfits for all
+seven figures. The driver's route now walks round the hall table and the barrels it had always walked into, and its last
+goal is 8 m from the wreck's middle (the hull, now side on, keeps a walker at least 6.3 m off).
+Checks: run-tests 11/11; town 10, signs 18, saloon 22, scenery 20, crash 10, npcs 20, weapon 33, jump 13, sound, cinema
+12, grade 19, all PASS; the driver's tour, all eight legs. New checks were not proven by a break (paused). Nothing under
+v1/, v2/ or home.html changed. Known: the camera's clear-line ray skips moving people; the livery shard is only a glint
+from the saloon step; the Technicolor sky is cooler, not deep blue; a full-game page in software graphics takes 6 GB or
+more, so checks run two at a time. Desktop browser only; not tried on a phone or a graphics card.
+Grade: 92% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 10, house 10; rules left out, no hand control; smooth halved: about a million triangles and no graphics-card measurement yet)
