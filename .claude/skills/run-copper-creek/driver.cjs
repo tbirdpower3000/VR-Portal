@@ -13,16 +13,23 @@ const server = http.createServer((q, s) => { let p = decodeURIComponent(q.url.sp
 // The route. Each leg: walk through the waypoints [x,z] in order (the camera is turned towards the next one, forward held,
 // run if asked) until `goal` says he has arrived; then a picture with the camera at (pitch, dist, yawOffset from his heading).
 // yaw 0 looks towards -z; forward is (-sin yaw, -cos yaw). Only the first leg is placed; the rest start where the last ended.
+// A waypoint is passed when he is within 0.5 m of it, or less than 0.5 m short of it along the line from the one before
+// (or from where the leg began): at about 1 picture a second a run covers 2.5 m a picture and can step over a 0.5 m circle
+// every time, back and forth, without ever landing in it (3 Dec 2026: 950 m run on the spot at (-2, 20)).
 const LEGS = [
   { name: 'hall', start: [0.6, 0, 1], via: [[0.6, 2.8]], goal: 'p.z > 2.6', run: false, shot: { pitch: 0.15, dist: 4, yaw: 0.6 } },
-  { name: 'stairs-foot', via: [[6.6, 3.4]], goal: 'Math.hypot(p.x - 6.6, p.z - 3.4) < 0.5', run: false, shot: { pitch: 0.2, dist: 4, yaw: 3.0 } },
+  // (round the north side of the table at (2.8, 2.6): it and its chairs at (1.9, 2.9) and (3.1, 3.5) close the straight line, gaps under 0.6 m)
+  { name: 'stairs-foot', via: [[1, 4.2], [4.5, 4.2], [6.6, 3.4]], goal: 'Math.hypot(p.x - 6.6, p.z - 3.4) < 0.5', run: false, shot: { pitch: 0.2, dist: 4, yaw: 3.0 } },
   { name: 'balcony', via: [[6.6, -5.5]], goal: 'p.y > 4.35 && p.z < -3.8', run: false, shot: { pitch: 0.3, dist: 3.5, yaw: 2.4 } },
   { name: 'balcony-along', via: [[1, -4.8]], goal: 'p.x < 2 && p.y > 4.3', run: true, shot: { pitch: 0.3, dist: 3.5, yaw: 2.4 } },
   { name: 'back-down', via: [[6.6, -4.8], [6.6, 3.6]], goal: 'p.y < 0.1 && p.z > 3', run: false, shot: { pitch: 0.15, dist: 4, yaw: 0.6 } },
   { name: 'half-doors', via: [[0.2, 4.5], [0.2, 9]], goal: 'p.z > 6', run: true, shot: { pitch: 0.1, dist: 3.4, yaw: 0.3 } },
   { name: 'street', via: [[0.2, 13], [2, 16]], goal: 'p.z > 14.5 && Math.abs(p.y + 0.5) < 0.05', run: true, shot: { pitch: 0.12, dist: 4.5, yaw: 0.3 } },
 ];
-if (TOUR) LEGS.push({ name: 'crash-site', via: [[-2, 20], [30, 0], [75, -75]], goal: 'Math.hypot(p.x - 75, p.z + 75) < 6', run: true, maxMs: 150000, shot: { pitch: 0.12, dist: 5, yaw: 0.4 } });
+// The crash site: past the lamp and the barrels at the assay office's corner (10.9, 11.1), out between the assay office and the
+// cart, then to the hull's town-side flank. Since the ship was laid side on (crash.js, YAW 3.6), its nine hull boxes cover the
+// site's middle: no standing place is nearer (75, -75) than 6.3 m (6.8 m on the town side), so arriving is within 8 m.
+if (TOUR) LEGS.push({ name: 'crash-site', via: [[-2, 20], [9, 16.5], [24, 12.5], [30, 0], [68.9, -71.9]], goal: 'Math.hypot(p.x - 75, p.z + 75) < 8', run: true, maxMs: 150000, shot: { pitch: 0.12, dist: 5, yaw: 0.4 } });
 
 server.listen(0, '127.0.0.1', async () => {
   const report = { version: null, quality: QUALITY, mode: 'desktop Chromium, software graphics (SwiftShader); not a graphics card, not a phone', tour: TOUR, features: [], featureErrors: {}, pageErrors: [], legs: [], pictures: [], ok: false };
@@ -54,11 +61,12 @@ server.listen(0, '127.0.0.1', async () => {
         if (L.start) { P.position.set(L.start[0], L.start[1], L.start[2]); P.state.vel.set(0, 0, 0); }
         P.cam.pitch = 0.15; P.cam.dist = 3.4; P.cam.cur = 3.4;
         const maxMs = L.maxMs || MAXMS, minFrames = Math.ceil(maxMs / 50), f0 = F.S.frames, t0 = performance.now(); let wp = 0, arrived = false, last = [P.position.x, P.position.z], lastT = t0, dist = 0, heading = P.cam.yaw;
-        P.input.run = !!L.run; let prev = P.position.clone();
+        P.input.run = !!L.run; let prev = P.position.clone(); const from = [P.position.x, P.position.z];
         while (true) {
           const p = P.position; if (done(p)) { arrived = true; break; }
           const el = performance.now() - t0; if ((el > maxMs && F.S.frames - f0 >= minFrames) || el > maxMs * 3) break;
-          while (wp < L.via.length - 1 && Math.hypot(L.via[wp][0] - p.x, L.via[wp][1] - p.z) < 0.5) wp++;
+          while (wp < L.via.length - 1) { const w = L.via[wp], f = wp ? L.via[wp - 1] : from, sx = w[0] - f[0], sz = w[1] - f[1], sl = Math.hypot(sx, sz) || 1;
+            if (Math.hypot(w[0] - p.x, w[1] - p.z) < 0.5 || ((w[0] - p.x) * sx + (w[1] - p.z) * sz) / sl < 0.5) wp++; else break; }
           const w = L.via[wp]; heading = Math.atan2(-(w[0] - p.x), -(w[1] - p.z)); P.cam.yaw = heading; P.input.fwd = 1;
           dist += Math.hypot(p.x - prev.x, p.z - prev.z); prev.copy(p); await wait(50);
         }
