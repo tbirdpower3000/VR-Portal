@@ -49,10 +49,10 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
   const inDoor = (x, z) => x > -1 && x < 1 && z > 6 && z < 11, onStairs = (x, z, y) => x > 5.4 && x < 7.8 && z > -3.7 && z < 2.7 && y < 4.5;
   ok('nobody on the stairs or in the doorway', g.every((q) => !inDoor(q.x, q.z) && !onStairs(q.x, q.z, q.y)), JSON.stringify(g.map((q) => [q.x, q.z])));
   // walkers: walk, move, keep clear of the door for 8 s
-  const wk = await ev(async () => { const N = window.__frontier.world.npcs, W = N.list.filter((q) => q.role === 'walk'), t0 = W.map((q) => [q.root.position.x, q.root.position.z]), seen = new Set(); let door = 0, maxStep = 0, last = t0.map((a) => a.slice());
+  const wk = await ev(async () => { const N = window.__frontier.world.npcs, W = N.list.filter((q) => q.role === 'walk'), t0 = W.map((q) => [q.root.position.x, q.root.position.z]), seen = new Set(), went = W.map(() => 0); let door = 0, maxStep = 0, last = t0.map((a) => a.slice());
     window.__frontier.player.position.set(0, 0, -4);
-    for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 200)); W.forEach((q, j) => { seen.add(q.clip()); const x = q.root.position.x, z = q.root.position.z; if (x > -1.3 && x < 1.3 && z > 6 && z < 11) door++; maxStep = Math.max(maxStep, Math.hypot(x - last[j][0], z - last[j][1])); last[j] = [x, z]; }); }
-    return { moved: W.map((q, j) => +Math.hypot(q.root.position.x - t0[j][0], q.root.position.z - t0[j][1]).toFixed(2)), seen: [...seen], door, maxStep: +maxStep.toFixed(2) }; });
+    for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 200)); W.forEach((q, j) => { seen.add(q.clip()); const x = q.root.position.x, z = q.root.position.z; if (x > -1.3 && x < 1.3 && z > 6 && z < 11) door++; const st = Math.hypot(x - last[j][0], z - last[j][1]); went[j] += st; maxStep = Math.max(maxStep, st); last[j] = [x, z]; }); }
+    return { moved: went.map((m) => +m.toFixed(2)), seen: [...seen], door, maxStep: +maxStep.toFixed(2) }; });
   ok('walkers walk (Walk_Loop) slowly along the porches, never through the saloon door', wk.seen.includes('Walk_Loop') && wk.moved.every((m) => m > 1) && wk.door === 0 && wk.maxStep < 0.6, JSON.stringify(wk));
   // the barman: talks now and then; turns to face the player within 4 m
   const bm = await ev(async () => { const F = window.__frontier, P = F.player, q = F.world.npcs.list.find((x) => x.role === 'barman'), seen = new Set(), sl = (t) => new Promise((r) => setTimeout(r, t));

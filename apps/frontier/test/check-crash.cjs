@@ -43,7 +43,7 @@ let fails = 0; const ok = (n, p, got) => { if (!p) fails++; console.log((p ? '  
     fs.mkdirSync(SHOTS, { recursive: true });
     await ev(() => window.__frontier.setQuality('medium')); await wait(1500);
     const view = async (name, x, z, yaw, pitch, dist) => { await ev(([x, z, yaw, pitch, dist]) => { const P = window.__frontier.player; P.position.set(x, 0, z); P.state.vel.set(0, 0, 0); P.cam.yaw = yaw; P.cam.pitch = pitch; P.cam.dist = dist; P.cam.cur = dist; document.getElementById('hint').hidden = true; }, [x, z, yaw, pitch, dist]); await wait(4000); for (let k = 0; k < 3; k++) { try { await p.screenshot({ path: path.join(SHOTS, name), timeout: 240000 }); break; } catch (e) { if (k === 2) throw e; await wait(3000); } } };
-    await view('close.png', 52, -50, -0.75, 0.1, 4); await view('town-edge.png', 20, 40, -0.45, 0.05, 3);
+    await view('close.png', 52, -50, -0.75, 0.1, 4); await view('town-edge.png', 38, -18, -0.57, 0.02, 3);
   }
   ok('no page errors', errs.length === 0, errs.join('|'));
   console.log(fails ? 'FAIL (' + fails + ')' : 'PASS'); await b.close(); server.close(); process.exit(fails ? 1 : 0);
