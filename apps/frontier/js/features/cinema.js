@@ -11,7 +11,7 @@ export function setup(ctx) {
   const ray = new THREE.Ray(), hit = new THREE.Vector3(), focus = new THREE.Vector3(), pos = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), eul = new THREE.Euler(0, 0, 0, 'YXZ');
   const boxes = () => world.solid.concat(world.walk);
   // things that are not walls (a wagon, a sign) also hide him: one ray through the scene's meshes, four times a second
-  const rc = new THREE.Raycaster(), seen = new THREE.Vector3(); let clear = RADIUS, nextRay = 0, rayMs = 0;
+  const rc = new THREE.Raycaster(), seen = new THREE.Vector3(); let clear = RADIUS, nextRay = 0, rayMs = 0, tries = 0;
   const isMine = (o) => { for (let p = o; p; p = p.parent) if (p === player.root) return true; return false; };
   const meshes = []; const collect = () => { meshes.length = 0; ctx.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible && !isMine(o) && !(o.material && o.material.transparent && o.material.opacity < 0.6)) meshes.push(o); }); };
   function sightLine(from, dirN, far) { const t0 = performance.now(); collect(); rc.set(from, dirN); rc.far = far; rc.near = 0.3; const h = rc.intersectObjects(meshes, false); rayMs = performance.now() - t0; return h.length ? h[0].distance : far; }
@@ -29,7 +29,7 @@ export function setup(ctx) {
     lastYaw = c.yaw; lastPitch = c.pitch; still = moved || !playing ? 0 : still + dt;
     const want = on && playing && still >= STILL ? 1 : 0, room = indoors(P);
     const wPrev = w; w = M.clamp(w + (want ? dt / IN : -dt / OUT) * (want || w > 0 ? 1 : 0), 0, 1);
-    if (w <= 0) { if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); } az = Math.atan2(camera.position.x - P.x, camera.position.z - P.z); nextRay = 0; return; }
+    if (w <= 0) { if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); } az = Math.atan2(camera.position.x - P.x, camera.position.z - P.z); nextRay = 0; tries = 0; return; }
     const e = ease(w);
     focus.set(P.x, P.y + FOCUS_H, P.z);
     if (room) { // indoors: no orbit; narrow the lens, drop the camera a little (never into anything)
@@ -43,12 +43,12 @@ export function setup(ctx) {
     dir.set(Math.sin(az), 0, Math.cos(az)); let d = RADIUS; const lowY = P.y + LOW;
     pos.set(P.x + dir.x * d, lowY, P.z + dir.z * d); const full = pos.clone().sub(focus), len = full.length(); full.normalize(); ray.set(focus, full);
     for (const b of boxes()) { if (b.containsPoint(focus)) continue; if (ray.intersectBox(b, hit)) { const s = hit.distanceTo(focus); if (s < len + 0.2) d = Math.min(d, Math.max(1.2, (s - 0.3) / len * RADIUS)); } }
-    if (t >= nextRay) { nextRay = t + 0.25; seen.set(P.x + dir.x * d, lowY, P.z + dir.z * d).sub(focus); const L = seen.length(); clear = sightLine(focus, seen.normalize(), L + 0.5) / L * d; }
+    if (t >= nextRay) { nextRay = t + 0.25; seen.set(P.x + dir.x * d, lowY, P.z + dir.z * d).sub(focus); const L = seen.length(); clear = sightLine(focus, seen.normalize(), L + 0.5) / L * d; if (clear < d - 0.5 && e < 0.5 && tries < 8) { az += 0.4; tries++; nextRay = 0; } } /* (something in the way as it starts: look for a clearer side first) */
     d = Math.min(d, clear - 0.4);
     pos.set(P.x + dir.x * d, lowY, P.z + dir.z * d); if (d < 1.5 || inside(pos)) pos.copy(camera.position); // (no room, or inside a wall: stay where the player put it)
     const fov = M.lerp(BASE_FOV, ORBIT_FOV, e);
     // aim: at the cowboy sideways, tipped up so the horizon sits a third up from the bottom of the picture
-    const yaw = Math.atan2(-(pos.x - P.x), -(pos.z - P.z)), pitch = Math.atan(Math.tan(M.degToRad(fov) / 2) / 3);
+    const yaw = Math.atan2(pos.x - P.x, pos.z - P.z) /* (a camera looks down its -z: face him) */, pitch = Math.atan(Math.tan(M.degToRad(fov) / 2) / 3);
     eul.set(pitch, yaw, 0); q.setFromEuler(eul);
     const from = hit.copy(camera.position); camera.position.lerp(pos, e); if (inside(camera.position)) camera.position.copy(from); camera.quaternion.slerp(q, e); camera.fov = fov; camera.updateProjectionMatrix();
   }

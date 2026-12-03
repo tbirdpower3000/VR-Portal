@@ -32,9 +32,9 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
   ok('horizon on the lower third (view tipped up by about a sixth of the lens, camera low)', Math.abs(hz.pitchDeg - Math.atan(Math.tan(15 * Math.PI / 180) / 3) * 180 / Math.PI) < 1.5 && hz.camY < 1.2, JSON.stringify(hz));
   const vis = await ev(() => { const F = window.__frontier, T = F.THREE, c = F.camera, P = F.player, f = new T.Vector3(P.position.x, P.position.y + 1.4, P.position.z), d = f.clone().sub(c.position), L = d.length(), ms = [];
     F.scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible) { for (let p = o; p; p = p.parent) if (p === P.root) return; ms.push(o); } });
-    const h = new T.Raycaster(c.position.clone(), d.normalize(), 0.05, L - 0.4).intersectObjects(ms, false); const n = f.clone().project(c);
-    return { blocked: h.length ? (h[0].object.name || h[0].object.type) + '@' + h[0].distance.toFixed(2) : '', sx: +n.x.toFixed(2), sy: +n.y.toFixed(2), dist: +L.toFixed(2), rayMs: +F.feats.find((x) => x.name === 'cinema').rayMs.toFixed(1) }; });
-  ok('the cowboy is in the picture with nothing in front of him', !vis.blocked && Math.abs(vis.sx) < 0.8 && Math.abs(vis.sy) < 0.9, JSON.stringify(vis));
+    const h = new T.Raycaster(c.position.clone(), d.normalize(), 0.05, L - 0.4).intersectObjects(ms, false); const n = f.clone().project(c), cs = f.clone().applyMatrix4(c.matrixWorldInverse);
+    return { blocked: h.length ? (h[0].object.name || h[0].object.type) + '@' + h[0].distance.toFixed(2) : '', sx: +n.x.toFixed(2), sy: +n.y.toFixed(2), dist: +L.toFixed(2), front: cs.z < 0, rayMs: +F.feats.find((x) => x.name === 'cinema').rayMs.toFixed(1) }; });
+  ok('the cowboy is in the picture with nothing in front of him', !vis.blocked && vis.front && Math.abs(vis.sx) < 0.7 && Math.abs(vis.sy) < 0.7 /* (inside the band the bars leave) */, JSON.stringify(vis));
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, 'cinema-orbit.png'), timeout: 240000 }); }
   await ev(() => { window.__frontier.player.input.fwd = 1; window.__t1 = window.__frontier.S.t; });
   await pg.waitForFunction(() => window.__frontier.S.t - window.__t1 > 0.5, null, { timeout: 240000 });
