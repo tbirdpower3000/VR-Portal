@@ -20,8 +20,8 @@ server.listen(0, '127.0.0.1', async () => {
   const W = 'const f = window.__frontier, w = f.feats.find((x) => x.name === "weapon"), A = f.player.aim, ch = +getComputedStyle(document.getElementById("crosshair")).opacity; return ';
   const wait = (ms) => p.waitForTimeout(ms), shot = async (n) => { if (SHOTS && /^[23]-/.test(n)) { /* (two pictures only: aiming and the shot; each costs a lot on software graphics) */ fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
   // a place with room: the street, camera turned along it
-  await p.evaluate(() => { const P = window.__frontier.player; P.cam.yaw = 0; P.cam.pitch = 0.1; P.cam.dist = 3.4; });
-  await wait(1500); let s = await F();
+  await p.evaluate(() => { const P = window.__frontier.player; P.position.set(2, -0.5, 16); P.cam.yaw = Math.PI / 2; P.cam.pitch = 0.1; P.cam.dist = 3.4; }); /* (the street, the run-copper-creek driver's 'street' stop; the camera looks along it) */
+  await until(() => window.__frontier.player.cam.cur > 3.2, 60000); let s = await F();
   ok('weapon feature loaded without error', !s.err && s.where, s.err);
   ok('revolver is in the holster at the start (parent is thigh_r)', s.where === 'holster' && s.vis, s.where);
   ok('revolver is about 0.27 m long', s.len > 0.2 && s.len < 0.4, s.len);

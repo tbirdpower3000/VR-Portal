@@ -1,6 +1,8 @@
 // Checks the saloon's small things (js/features/saloon.js): bottles on the back bar, kegs, glasses on the bar, cards, chips,
 // glasses and bottles on the tables, lanterns; few triangles and draw calls; nothing in the walk behind the bar, on a chair,
 // the stairs or in the front door; the floor kegs are the only new collision boxes; the lantern lights only at High/Ultra.
+// And the three touches: the bar top and stool tops dark walnut, a pool of light under every lantern; the teal jar alone on
+// the top shelf's middle; the interrupted hand at the felt table (five aces, a knife through one, a tipped glass, a teal chip).
 //   node apps/frontier/test/check-saloon.cjs [--shots folder]   Prints PASS or FAIL.
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '../../..'), i = process.argv.indexOf('--shots'), SHOTS = i > 0 ? process.argv[i + 1] : null;
@@ -19,7 +21,14 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
     const meshes = []; if (g) g.traverse((o) => { if (o.isMesh) meshes.push({ n: o.name, tris: o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3 }); });
     const old = F.scene.children.filter((o) => o.isInstancedMesh && !o.visible).length;
     const inSolid = I ? I.colliders.every((c) => F.world.solid.some((b) => Math.abs(b.min.x - c[0][0]) < 1e-3 && Math.abs(b.min.z - c[0][2]) < 1e-3 && Math.abs(b.max.x - c[1][0]) < 1e-3 && Math.abs(b.max.z - c[1][2]) < 1e-3)) : false;
-    return { has: !!F.feats.find((f) => f.name === 'saloon'), err: F.featureErrors.saloon || null, I, meshes, old, inSolid }; });
+    // the bar's wood as the scene has it: the mesh world.js made, now with a second material for the bar top and stool tops
+    const bm = F.scene.children.find((o) => o.isMesh && Array.isArray(o.material) && o.material.some((m) => m.name === 'saloon:walnut')), wal = bm && bm.material.find((m) => m.name === 'saloon:walnut'), grp = bm && bm.geometry.groups.find((x) => x.materialIndex === bm.material.indexOf(wal));
+    const top = []; if (grp) { const ix = bm.geometry.index.array, ps = bm.geometry.attributes.position; let n = 0, up = 0; for (let i = grp.start; i < grp.start + grp.count; i++) { const y = ps.getY(ix[i]); if (Math.abs(y - 1.15) < 1e-3) up++; n++; } top.push(n / 3, up); }
+    const wood = wal ? { r: wal.color.r, g: wal.color.g, b: wal.color.b, hex: wal.color.getHexString(), rough: wal.roughness, roughMap: !!wal.roughnessMap, map: !!wal.map, em: wal.emissive.getHex() * (wal.emissiveIntensity || 0), tris: top[0], upVerts: top[1], groups: bm.geometry.groups.length } : null;
+    const tealMesh = g && g.getObjectByName('saloon:teal'), glowMesh = g && g.getObjectByName('saloon:glow');
+    const teal = tealMesh ? { em: tealMesh.material.emissive.getHexString(), tris: tealMesh.geometry.index.count / 3 } : null, glow = glowMesh ? { add: glowMesh.material.blending === 2, depthWrite: glowMesh.material.depthWrite } : null;
+    const lamps = F.scene.children.filter((o) => o.isPointLight && o.userData.saloon).map((l) => ({ on: l.visible, teal: !!l.userData.teal, range: l.distance, shadow: l.castShadow, c: l.color.getHexString() }));
+    return { has: !!F.feats.find((f) => f.name === 'saloon'), err: F.featureErrors.saloon || null, I, meshes, old, inSolid, wood, teal, glow, lamps }; });
   const I = s.I || {};
   ok('the saloon feature loads with no error and its dressing is in the scene', s.has && !s.err && !!s.I, s.err);
   const shelf = (I.bottles || []);
@@ -43,9 +52,25 @@ const res = []; const ok = (n, p, got) => { res.push(!!p); console.log((p ? '  o
   ok('nothing in the walk behind the bar, on a chair, the stairs, the front door or the stools', bad.length === 0 && (I.items || []).length > 50, bad.slice(0, 5).join('; '));
   const floor = (I.items || []).filter((x) => x.box[0][1] < 0.7 && x.tag !== 'felt' && !/^t\d/.test(x.tag));
   ok('on the floor only kegs, in the back left corner', floor.every((x) => x.tag === 'keg' && x.box[1][0] < -6.2 && x.box[1][2] < -3.9), JSON.stringify(floor.filter((x) => x.tag !== 'keg').slice(0, 3)));
+  // ---- the three touches ----
+  const W = s.wood || {}, lum = 0.2126 * W.r + 0.7152 * W.g + 0.0722 * W.b; /* (the colour as the renderer works with it, 0 black to 1 white) */
+  ok('the bar top and stool tops are a dark varnished wood of their own (dark, no pale picture, smooth, no glow), still one mesh', !!s.wood && lum < 0.08 && W.r > W.g && W.g > W.b && !W.map && !W.roughMap && Math.abs(W.rough - 0.35) < 0.06 && W.em === 0 && W.tris >= 12 + 6 * 20 && W.upVerts >= 6 && W.groups === 2 && !!I.barTop, JSON.stringify(s.wood));
+  const under = (I.lanterns || []).every((l) => (I.pools || []).some((p) => Math.abs(p.x - l.x) < 0.01 && Math.abs(p.z - l.z) < 0.01 && p.y < l.y + 0.01 && [0.81, 1.15].includes(p.y)));
+  ok('a pool of warm light on the surface under every lantern, drawn at every quality (it adds light, it is not a lamp)', under && (I.pools || []).length >= (I.lanterns || []).length && !!s.glow && s.glow.add && !s.glow.depthWrite, JSON.stringify(I.pools));
+  const J = I.jar || {}, jb = shelf.filter((x) => x.jar), top3 = shelf.filter((x) => x.y === 2.44 && !x.jar), gap = top3.reduce((d, x) => Math.min(d, Math.abs(x.z - J.z)), 9);
+  ok('one squat jar counted with the bottles: top shelf, by the middle (the post is on it), nothing within 25 cm, glowing teal', jb.length === 1 && jb[0].shape === 'jar' && J.y === 2.44 && Math.abs(J.z - 1) < 0.25 && gap > 0.25 && !!s.teal && ((n) => ((n >> 8) & 255) > (n >> 16) + 60 && (n & 255) > (n >> 16) + 60)(parseInt(s.teal.em, 16)) && J.glow > 0, JSON.stringify(J) + ' gap ' + gap.toFixed(2));
+  const cool = shelf.filter((x) => { if (x.jar) return false; const n = parseInt(x.colour.slice(1), 16), r = n >> 16, gg = (n >> 8) & 255, bl = n & 255; return bl > r + 20 && bl > gg + 20; });
+  ok('no other cool colour among the shelf bottles', cool.length === 0, JSON.stringify(cool.slice(0, 2)));
+  const it = (t) => (I.items || []).filter((x) => x.tag === t), over = (a, b2) => a[0][0] < b2[1][0] && a[1][0] > b2[0][0] && a[0][2] < b2[1][2] && a[1][2] > b2[0][2];
+  const pin = it('felt:pinned')[0], knife = it('felt:knife'), tip = it('felt:tipped')[0], pud = it('felt:puddle')[0], tc = it('felt:teal')[0], onFelt = (x) => Math.hypot((x.box[0][0] + x.box[1][0]) / 2 + 2.5, (x.box[0][2] + x.box[1][2]) / 2 - 0.5) < 0.58 && x.box[0][1] > 0.79;
+  ok('the interrupted hand: five aces showing on the felt, a knife standing through the last', it('felt:ace').length === 4 && !!pin && knife.length >= 3 && knife.some((k) => over(k.box, pin.box) && k.box[0][1] < 0.812) && Math.max(...knife.map((k) => k.box[1][1])) > 0.81 + 0.18 && [pin, ...it('felt:ace'), ...knife].every(onFelt), JSON.stringify([pin, knife[0]]));
+  ok('a glass on its side with a flat amber puddle at its mouth, chips spilled, one teal chip in the pot', !!tip && tip.box[1][1] - tip.box[0][1] < 0.08 && tip.box[1][1] < 0.9 && !!pud && pud.box[1][1] - pud.box[0][1] < 0.002 && Math.hypot(pud.box[0][0] - tip.box[0][0], pud.box[0][2] - tip.box[0][2]) < 0.2 && it('felt:spill').length >= 6 && !!tc && Math.hypot((tc.box[0][0] + tc.box[1][0]) / 2 + 2.5, (tc.box[0][2] + tc.box[1][2]) / 2 - 0.5) < 0.25 && [tip, pud, tc, ...it('felt:spill')].every(onFelt), JSON.stringify([tip, pud, tc]));
+  const tl = s.lamps.filter((l) => l.teal);
+  ok('the jar\'s light: one, teal, short (1.2 m or so), no shadow; every saloon light off at Low', tl.length === 1 && tl[0].range > 0.9 && tl[0].range < 1.4 && !tl[0].shadow && s.lamps.length === (I.lanterns || []).length + 1 && s.lamps.every((l) => !l.on && !l.shadow), JSON.stringify(s.lamps));
   ok('the lantern lights are off at Low', I.lightsOn === false, I.lightsOn);
   await pg.evaluate(() => { window.__frontier.auto = false; window.__frontier.setQuality('high'); }); await pg.waitForTimeout(1200);
-  const hi = await pg.evaluate(() => window.__saloon.lightsOn); ok('and on at High', hi === true, hi);
+  const hi = await pg.evaluate(() => ({ on: window.__saloon.lightsOn, all: window.__frontier.scene.children.filter((o) => o.isPointLight && o.userData.saloon).every((l) => l.visible), g: window.__saloon.jar.glow })); ok('and on at High, the jar\'s with them', hi.on === true && hi.all, JSON.stringify(hi));
+  await pg.waitForTimeout(1500); const g2 = await pg.evaluate(() => window.__saloon.jar.glow); ok('the jar\'s glow moves (' + hi.g + ' then ' + g2 + ')', g2 !== hi.g && g2 > 0);
   if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, 'saloon.png'), timeout: 240000 }); }
   ok('no page errors from the saloon, no feature error', errs.filter((e) => /saloon/i.test(e)).length === 0 && !(await pg.evaluate(() => window.__frontier.featureErrors.saloon)), errs.slice(0, 3).join('|'));
   await b.close(); server.close();

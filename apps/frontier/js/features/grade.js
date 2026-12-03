@@ -12,7 +12,7 @@ export async function setup(ctx) {
   const PRESETS = {
     'Technicolor': {
       sat: 1.2, lift: [0.002, 0.002, 0.006], gamma: [1.0, 1.0, 1.0], gain: [1.05, 1.0, 0.95], warm: [1.07, 1.0, 0.9], cool: [0.0, 0.004, 0.012],
-      vig: 0.16, grain: 0.012, sun: [0xffcc90, 1.08], fill: [0x9cc0ee, 1.0], lamp: 1.1, fog: [0xe3b27a, 0.0050], shaft: 1.0,
+      vig: 0.16, grain: 0.012, sun: [0xffcc90, 1.08], fill: [0x9cc0ee, 1.0], lamp: 1.1, fog: [0xd6a674, 0.0044], shaft: 1.0,
     },
     'Dusty 70s': {
       sat: 0.9, lift: [0.006, 0.005, 0.003], gamma: [1.0, 0.99, 0.97], gain: [1.06, 0.99, 0.9], warm: [1.1, 1.0, 0.84], cool: [0.0, 0.003, 0.008],
