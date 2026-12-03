@@ -3,8 +3,10 @@
 // and mouse, relative to where the camera looks.
 //   Keys: W A S D or arrows to move, Shift to run, mouse to look (click the view to hold the mouse), wheel to zoom.
 //   (A desktop game: the owner, 3 Dec 2026, "I just want this to be played on desktop".)
-// (0.2.0) The cowboy is Quaternius's animated Cowboy_Male (CC0, models/CREDITS.txt): idle, walk and run blended by
-// speed, each at the pace of the feet. The block-out figure stays: it shows until the model has loaded, if it cannot
+// (0.3.0) The cowboy is a figure of real proportions: Quaternius's Universal Base Characters, dressed as a cowboy by
+// the asset-pipeline's tailor, moved by the Universal Animation Library (both CC0, models/CREDITS.txt); idle, walk
+// and run (a sprint) blended by speed, each at the pace of the feet. (0.2.0's chibi pack figure read wrong beside life-
+// size doors: "the proportions are off".) The block-out figure stays: it shows until the model has loaded, if it cannot
 // load, and when Block-out figure is ticked on the start card.
 // Collision: the player is an upright cylinder (radius 0.3 m, 1.75 m tall); a box is in the way if it reaches above
 // the knee, so a step (up to 0.45 m) is climbed and a table is not; standing on the highest walkable top below the knee.
@@ -34,16 +36,18 @@ export function createPlayer(scene, world, camera, el) {
   // ---- the animated cowboy ----
   const MOD = { ready: false, failed: '', mixer: null, act: {}, w: { idle: 1, walk: 0, run: 0 } };
   const useBlocks = () => !!(document.getElementById('blocks') && document.getElementById('blocks').checked);
-  new GLTFLoader().load('models/cowboy.glb?v=0.2.1', (g) => {
-    const fig = g.scene, box = new THREE.Box3().setFromObject(fig), s = 1.45 / Math.max(0.01, box.max.y - box.min.y); /* (1.45 m: the pack's figures have heads a third of their height, and at a man's 1.8 m he loomed over the doors; the owner: "the character model is too big") */
+  const ld = new GLTFLoader(), get = (u) => new Promise((res, rej) => ld.load(u, res, undefined, rej));
+  Promise.all([get('models/cowboy.glb?v=0.3.0'), get('models/anims.glb?v=0.3.0')]).then(([g, an]) => {
+    g.animations = an.animations; /* (the animations come apart from the figure: same skeleton, same bone names) */
+    const fig = g.scene, box = new THREE.Box3().setFromObject(fig), s = 1.86 / Math.max(0.01, box.max.y - box.min.y); /* (1.86 m with his hat: a man of about 1.78) */
     fig.scale.setScalar(s); fig.position.y = -box.min.y * s;
     fig.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       const m = o.material; if (m && /skin/i.test(m.name || '')) m.color.setHex(0x7a5038); /* (a weathered skin tone, where the pack's figures are dark; set as an sRGB colour: given as linear numbers it came out near white and glowed, the owner's picture, 3 Dec 2026) */
       if (m) { m.roughness = Math.max(0.55, m.roughness == null ? 0.8 : m.roughness); m.metalness = 0; } });
     body.add(fig); MOD.fig = fig; MOD.mixer = new THREE.AnimationMixer(fig);
-    for (const [k, n] of [['idle', 'Idle'], ['walk', 'Walk'], ['run', 'Run']]) { const c = g.animations.find((a) => a.name === n); if (c) { const a = MOD.mixer.clipAction(c); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); MOD.act[k] = a; } }
+    for (const [k, n] of [['idle', 'Idle_Loop'], ['walk', 'Walk_Loop'], ['run', 'Sprint_Loop']]) { const c = g.animations.find((a) => a.name === n); if (c) { const a = MOD.mixer.clipAction(c); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); MOD.act[k] = a; } }
     MOD.clips = g.animations.map((a) => a.name); MOD.ready = !!(MOD.act.idle && MOD.act.walk && MOD.act.run);
-  }, undefined, (e) => { MOD.failed = String((e && e.message) || e).slice(0, 120); });
+  }).catch((e) => { MOD.failed = String((e && e.message) || e).slice(0, 120); });
 
   // ---- state ----
   const P = { pos: root.position, vel: new THREE.Vector3(), yaw: world.spawnYaw || 0, ground: true, speed: 0, phase: 0, stepY: 0 };
@@ -89,7 +93,7 @@ export function createPlayer(scene, world, camera, el) {
     if (lib) { // idle, walk and run, weighted by speed, each played at the pace of the feet
       const sp = P.speed, wi = Math.max(0, 1 - sp / 0.7), wr = Math.max(0, Math.min(1, (sp - WALK) / (RUN - WALK) * 1.3)), ww = Math.max(0, 1 - wi - wr);
       MOD.w = { idle: wi, walk: ww, run: wr }; MOD.act.idle.setEffectiveWeight(wi); MOD.act.walk.setEffectiveWeight(ww); MOD.act.run.setEffectiveWeight(wr);
-      MOD.act.walk.timeScale = Math.max(0.6, sp / 1.7); MOD.act.run.timeScale = Math.max(0.7, sp / 4.6); MOD.mixer.update(dt); }
+      MOD.act.walk.timeScale = Math.max(0.6, sp / 1.45); MOD.act.run.timeScale = Math.max(0.7, sp / 5.4); /* (the library's walk covers about 1.45 m a second, its sprint about 5.4) */ MOD.mixer.update(dt); }
     // the walk: legs and arms swing with the distance covered; more, and leaning in, at a run
     P.phase += P.speed * dt * (P.speed > 3 ? 1.55 : 2.6); const s = Math.min(1, P.speed / WALK), sr = Math.max(0, Math.min(1, (P.speed - WALK) / (RUN - WALK))), sw = Math.sin(P.phase), amp = 0.5 * s + 0.35 * sr;
     legs[0].top.rotation.x = sw * amp; legs[1].top.rotation.x = -sw * amp; legs[0].knee.rotation.x = Math.max(0, -Math.cos(P.phase)) * (0.7 * s + 0.6 * sr); legs[1].knee.rotation.x = Math.max(0, Math.cos(P.phase)) * (0.7 * s + 0.6 * sr);

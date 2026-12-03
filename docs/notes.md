@@ -1889,3 +1889,15 @@ a figure of real proportions, Quaternius's Universal Base Characters, next). "I 
 the old files; the game's files are now asked for by version. GitHub had stayed red on 0.2.0: its machine drew a picture
 only every half second at Medium; the checks now run at Low and wait in pictures as well as seconds. Checks 11/11.
 Grade: 88% (asked 15 of 20: the proportions wait on the next figure; safe 20, smooth 7.5, body 10, owner 10, clear 5, house 10).
+
+## 3 Dec 2026: Copper Creek 0.3.0, a cowboy of real proportions
+
+The owner: "the proportions are off" (the chibi pack figure). Fetched from itch.io (new environment host: itch's file
+storage, approved): Quaternius Universal Base Characters (CC0, real proportions, 65-bone skeleton, no animations) and
+the Universal Animation Library (CC0, same skeleton: 22 clips kept). A tailor page (kept in the asset-pipeline skill)
+painted the clothes onto the body's own picture by the bone each patch moves with, flattened the body's bumps under
+cloth, fixed a hat, belt, buckle and holster to bones, added the kit's beard and eyebrows, and exported two .glb files
+(11 MB figure at 1024 pictures, 5.6 MB animations). A render check before use: idle, walk and pistol aim read right; the
+vest's front edge is jagged and the boots keep the bare feet's shape (next: the kit's modelled outfits, "Modular
+Character Outfits - Fantasy", CC0, fetched: Peasant and Ranger, male and female). New tool: itch-download.sh. Checks 11/11.
+Grade: 88% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 5, house 10; the modelled outfits are next).

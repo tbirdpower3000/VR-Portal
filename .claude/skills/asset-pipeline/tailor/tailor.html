@@ -1,0 +1,78 @@
+<!doctype html><html><body><script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+<script type="module">
+// The tailor: dresses Quaternius's base character (CC0) as a cowboy once, offline, and writes it out as one .glb;
+// cuts the game's animations out of the Universal Animation Library (CC0) into a second .glb.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+const L = new GLTFLoader(), load = (u) => new Promise((r, j) => L.load(u, r, undefined, j));
+const exp = (obj, anims) => new Promise((r) => new GLTFExporter().parse(obj, (b) => { let s = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); r(btoa(s)); }, (e) => { throw e; }, { binary: true, animations: anims || [], maxTextureSize: 1024, onlyVisible: false }));
+const C = { shirt: 0xcbb48c, vest: 0x47301f, jeans: 0x3a4658, boots: 0x3a2416, belt: 0x2a1a10, scarf: 0x8e2b22 };
+const REG = ['skin', 'shirt', 'vest', 'jeans', 'boots', 'belt', 'scarf'];
+window.dress = async () => {
+  const g = await load('base/Superhero_Male_FullBody.gltf'), root = g.scene; root.updateMatrixWorld(true);
+  let body = null; root.traverse((o) => { if (o.isSkinnedMesh && /Superhero/.test(o.material.name)) body = o; });
+  const geo = body.geometry, P = geo.attributes.position, UV = geo.attributes.uv, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, bones = body.skeleton.bones;
+  const bw = (n) => { const b = bones.find((x) => x.name === n); return b.getWorldPosition(new THREE.Vector3()); };
+  const fwd = bw('ball_l').sub(bw('foot_l')).setY(0).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const pelvisY = bw('pelvis').y, beltY = pelvisY + 0.07, spineC = bw('spine_02'), bootY = bw('calf_l').y * 0.42 + bw('foot_l').y * 0.58 + 0.14;
+  const v = new THREE.Vector3(), N = P.count, reg = new Uint8Array(N), wp = [];
+  for (let i = 0; i < N; i++) {
+    let best = 0, bi = 0; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > best) { best = w; bi = SI.getComponent(i, k); } }
+    const name = bones[bi].name; v.fromBufferAttribute(P, i).applyMatrix4(body.matrixWorld); wp.push(v.clone());
+    const f = v.clone().sub(spineC).dot(fwd), lat = Math.abs(v.clone().sub(spineC).dot(right));
+    let r = 0;
+    if (/^(Head)$/.test(name)) r = 0;
+    else if (/neck/.test(name)) r = 6;
+    else if (/spine|clavicle/.test(name) || (name === 'pelvis' && v.y > beltY + 0.035)) r = f > 0 && lat < 0.055 ? 1 : 2;
+    else if (name === 'pelvis' && v.y > beltY - 0.035) r = 5;
+    else if (/upperarm|lowerarm/.test(name)) r = 1;
+    else if (/hand|thumb|index|middle|ring|pinky/.test(name)) r = 0;
+    else if (/pelvis|thigh|calf/.test(name)) r = v.y < bootY ? 4 : 3;
+    else if (/foot|ball/.test(name)) r = 4;
+    reg[i] = r;
+  }
+  // paint the regions into the body's own picture: cloth colours, the original's light and shade kept under them
+  const map = body.material.map.image, W = map.width, H = map.height;
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const mask = mk(W, H), mx = mask.getContext('2d'); mx.fillStyle = 'rgb(0,0,0)'; mx.fillRect(0, 0, W, H);
+  const idx = geo.index.array;
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; const r = Math.max(reg[a], reg[b], reg[c]) && (reg[a] === reg[b] || reg[a] === reg[c]) ? reg[a] : reg[b] === reg[c] ? reg[b] : Math.max(reg[a], reg[b], reg[c]); if (!r) continue;
+    mx.fillStyle = mx.strokeStyle = 'rgb(' + r * 30 + ',0,0)'; mx.lineWidth = 3; mx.beginPath(); mx.moveTo(UV.getX(a) * W, UV.getY(a) * H); mx.lineTo(UV.getX(b) * W, UV.getY(b) * H); mx.lineTo(UV.getX(c) * W, UV.getY(c) * H); mx.closePath(); mx.fill(); mx.stroke(); }
+  const col = mk(W, H), cx = col.getContext('2d'); cx.drawImage(map, 0, 0); const src = cx.getImageData(0, 0, W, H), m = mx.getImageData(0, 0, W, H).data, d = src.data;
+  const rgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255], cols = REG.map((n) => (C[n] != null ? rgb(C[n]) : null));
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let p = 0; p < d.length; p += 4) { const r = Math.round(m[p] / 30); if (!r) continue; const l = (0.3 * d[p] + 0.59 * d[p + 1] + 0.11 * d[p + 2]) / 255, sh = Math.min(1.2, Math.max(0.55, l / 0.6)) * (0.94 + rnd() * 0.08), c = cols[r];
+    d[p] = Math.min(255, c[0] * sh); d[p + 1] = Math.min(255, c[1] * sh); d[p + 2] = Math.min(255, c[2] * sh); }
+  cx.putImageData(src, 0, 0);
+  // the cloth smoother than the body under it: its bumps mostly flattened
+  const nimg = body.material.normalMap.image, nc = mk(1024, 1024), nx = nc.getContext('2d'); nx.drawImage(nimg, 0, 0, 1024, 1024); const nd = nx.getImageData(0, 0, 1024, 1024), smallMask = mk(1024, 1024).getContext('2d'); smallMask.drawImage(mask, 0, 0, 1024, 1024); const sm = smallMask.getImageData(0, 0, 1024, 1024).data;
+  for (let p = 0; p < nd.data.length; p += 4) if (sm[p] > 15) { nd.data[p] = nd.data[p] * 0.35 + 128 * 0.65; nd.data[p + 1] = nd.data[p + 1] * 0.35 + 128 * 0.65; nd.data[p + 2] = nd.data[p + 2] * 0.35 + 255 * 0.65; } nx.putImageData(nd, 0, 0);
+  const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  body.material = new THREE.MeshStandardMaterial({ name: 'Cowboy', map: tex(col, true), normalMap: tex(nc), roughness: 0.82, metalness: 0 });
+  // the hat, the belt and the holster, each fixed to a bone so they move with him
+  const headPts = wp.filter((p, i) => reg[i] === 0 && p.y > bw('Head').y); const top = Math.max(...headPts.map((p) => p.y)), hx = headPts.reduce((s, p) => s + p.x, 0) / headPts.length, hz = headPts.reduce((s, p) => s + p.z, 0) / headPts.length, hw = Math.max(...headPts.map((p) => Math.abs(p.x - hx)));
+  const leather = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), hatM = leather(0x6a4a2c, 0.85), bandM = leather(0x24160e, 0.6);
+  const hat = new THREE.Group(); hat.name = 'Hat';
+  const brimR = hw * 2.25, brim = new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(brimR * 0.55, 0.0), new THREE.Vector2(brimR * 0.85, 0.008), new THREE.Vector2(brimR, 0.03), new THREE.Vector2(brimR * 0.99, 0.038), new THREE.Vector2(brimR * 0.84, 0.016), new THREE.Vector2(0, 0.01)], 40);
+  const crownR = hw * 1.12, crown = new THREE.LatheGeometry([new THREE.Vector2(crownR, 0), new THREE.Vector2(crownR * 0.98, 0.07), new THREE.Vector2(crownR * 0.9, 0.12), new THREE.Vector2(crownR * 0.55, 0.13), new THREE.Vector2(crownR * 0.3, 0.105), new THREE.Vector2(0, 0.112)], 32);
+  const band = new THREE.CylinderGeometry(crownR * 1.005, crownR * 1.01, 0.025, 32, 1, true); band.translate(0, 0.02, 0);
+  [new THREE.Mesh(brim, hatM), new THREE.Mesh(crown, hatM), new THREE.Mesh(band, bandM)].forEach((mm) => { mm.castShadow = true; hat.add(mm); });
+  hat.scale.z = 1.12; hat.position.set(hx, top - 0.045, hz); root.add(hat); hat.updateMatrixWorld(true); bones.find((x) => x.name === 'Head').attach(hat);
+  const waist = wp.filter((p, i) => Math.abs(p.y - beltY) < 0.03), wc = waist.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / waist.length), wr = Math.max(...waist.map((p) => Math.hypot(p.x - wc.x, p.z - wc.z))) + 0.008;
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(wr, wr * 1.02, 0.05, 40, 1, true), leather(0x2a1a10, 0.55)); belt.name = 'Belt'; belt.position.set(wc.x, beltY, wc.z); belt.scale.z = 0.8; root.add(belt); belt.updateMatrixWorld(true); bones.find((x) => x.name === 'pelvis').attach(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 0.012), new THREE.MeshStandardMaterial({ color: 0xc8a050, metalness: 1, roughness: 0.3 })); buckle.position.copy(wc).addScaledVector(fwd, wr * 0.8 + 0.006).setY(beltY); buckle.lookAt(buckle.position.clone().add(fwd)); root.add(buckle); buckle.updateMatrixWorld(true); bones.find((x) => x.name === 'pelvis').attach(buckle);
+  const th = bw('thigh_r'), hol = new THREE.Group(); hol.name = 'Holster'; const hb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.09), leather(0x3a2414, 0.6)); hb.position.y = -0.08; const grip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.08, 0.05), leather(0x1a120c, 0.4)); grip.position.set(0, 0.05, -0.015); grip.rotation.x = -0.35; hol.add(hb, grip);
+  const side = th.clone().sub(wc).setY(0).normalize(); hol.position.copy(th).addScaledVector(side, 0.09).setY(beltY - 0.08); hol.lookAt(hol.position.clone().add(fwd)); root.add(hol); hol.updateMatrixWorld(true); bones.find((x) => x.name === 'thigh_r').attach(hol);
+  // beard and eyebrows from the same kit, held to the head
+  for (const f of ['Hair_Beard', 'Eyebrows_Regular']) { const h = await load('hair/' + f + '.gltf'); h.scene.updateMatrixWorld(true); h.scene.traverse((o) => { if (!o.isMesh) return; const gg = o.geometry.clone(); gg.deleteAttribute('skinIndex'); gg.deleteAttribute('skinWeight'); const mm = new THREE.Mesh(gg, o.material); mm.name = f; mm.applyMatrix4(o.matrixWorld); if (mm.material.color) mm.material.color.setHex(0x5a3a22); root.add(mm); mm.updateMatrixWorld(true); bones.find((x) => x.name === 'Head').attach(mm); }); }
+  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const cow = await exp(root);
+  // the animations the game uses, from the library, without its figure
+  const ual = await load('anim/UAL1_Standard.glb'), keep = /^(Idle_Loop|Walk_Loop|Jog_Fwd_Loop|Sprint_Loop|Jump_Start|Jump_Loop|Jump_Land|Pistol_Idle_Loop|Pistol_Aim_Neutral|Pistol_Shoot|Pistol_Reload|Crouch_Idle_Loop|Crouch_Fwd_Loop|Sitting_Idle_Loop|Sitting_Enter|Sitting_Exit|Interact|Idle_Talking_Loop|Hit_Chest|Death01|Roll|PickUp_Table)$/;
+  const clips = ual.animations.filter((a) => keep.test(a.name)), rm = []; ual.scene.traverse((o) => { if (o.isMesh) rm.push(o); }); rm.forEach((o) => o.parent.remove(o));
+  const anims = await exp(ual.scene, clips);
+  return { cow, anims, clips: clips.map((c) => c.name), regions: REG.map((n, k) => n + ':' + reg.filter((x) => x === k).length).join(' '), hat: [hx, top, hz, hw].map((x) => +x.toFixed(3)), waist: +wr.toFixed(3) };
+};
+window.ready = true;
+</script></body></html>

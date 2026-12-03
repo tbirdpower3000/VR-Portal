@@ -1,5 +1,11 @@
-cowboy.glb: Cowboy_Male from the "Ultimate Animated Character Pack" by Quaternius
-(https://quaternius.com/packs/ultimatedanimatedcharacter.html), released under CC0 1.0 Universal (public domain):
-https://creativecommons.org/publicdomain/zero/1.0/
-Packed from glTF to binary glTF (.glb); otherwise unchanged (its 17 animations kept). The pack's own licence file is
-LICENSE-Quaternius.txt.
+cowboy.glb: the male figure of the "Universal Base Characters" kit (Standard, free) by Quaternius
+(https://quaternius.itch.io/universal-base-characters), with its beard and eyebrows from the same kit, released under
+CC0 1.0 Universal (public domain): https://creativecommons.org/publicdomain/zero/1.0/  (LICENSE-Universal-Base-Characters.txt)
+Dressed for Copper Creek: shirt, vest, jeans, boots, belt and scarf painted onto its own picture by the part of the
+skeleton each patch moves with; a hat, a gun belt and a holster added, fixed to its bones; pictures at 1024.
+
+anims.glb: 22 animations (idle, walk, jog, sprint, jumps, pistol, crouch, sit, interact and others) from the "Universal
+Animation Library" (Standard, free) by Quaternius (https://quaternius.itch.io/universal-animation-library), CC0 1.0
+(LICENSE-Universal-Animation-Library.txt), without its figure.
+
+The tailor that made them is kept with the asset-pipeline skill (.claude/skills/asset-pipeline/tailor/).

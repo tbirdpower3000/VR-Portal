@@ -17,6 +17,8 @@ node .claude/skills/asset-pipeline/blockout.cjs parts.json out.glb   # a blocky 
 node .claude/skills/asset-pipeline/inspect.cjs model.glb ...         # size, triangles, bones, animations, pictures
 node .claude/skills/asset-pipeline/pack.cjs model.gltf model.glb     # a .gltf with embedded data -> one .glb
 node .claude/skills/asset-pipeline/fbx2glb.cjs in.fbx out.glb        # an FBX (animations kept) -> .glb, in a desktop browser
+bash .claude/skills/asset-pipeline/itch-download.sh <itch page> <dir> [filter]   # a free itch.io pack, as a person would
+# tailor/: dresses a base character in code (clothes painted by bone, hat and belt fixed to bones), cuts animations
 ```
 
 `examples/zombie-block.json` is Zombie Siege's block zombie as data. `libraries.md` lists where assets come from,
