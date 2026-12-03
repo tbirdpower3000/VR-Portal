@@ -29,7 +29,7 @@ export function setup(ctx) {
     lastYaw = c.yaw; lastPitch = c.pitch; still = moved || !playing ? 0 : still + dt;
     const want = on && playing && still >= STILL ? 1 : 0, room = indoors(P);
     const wPrev = w; w = M.clamp(w + (want ? dt / IN : -dt / OUT) * (want || w > 0 ? 1 : 0), 0, 1);
-    if (w <= 0) { if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); } az = Math.atan2(camera.position.x - P.x, camera.position.z - P.z); return; }
+    if (w <= 0) { if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); } az = Math.atan2(camera.position.x - P.x, camera.position.z - P.z); nextRay = 0; return; }
     const e = ease(w);
     focus.set(P.x, P.y + FOCUS_H, P.z);
     if (room) { // indoors: no orbit; narrow the lens, drop the camera a little (never into anything)
