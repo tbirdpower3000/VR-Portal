@@ -28,7 +28,11 @@ server.listen(0, '127.0.0.1', async () => {
   const report = { version: null, quality: QUALITY, mode: 'desktop Chromium, software graphics (SwiftShader); not a graphics card, not a phone', tour: TOUR, features: [], featureErrors: {}, pageErrors: [], legs: [], pictures: [], ok: false };
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const p = await (await b.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 })).newPage();
-  p.on('pageerror', (e) => report.pageErrors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') report.pageErrors.push(m.text().slice(0, 200)); });
+  // A feature module not yet written (js/features/<name>.js) is a 404 the game skips by design: it shows in featureErrors
+  // and missingFiles, not as a page error. Any other missing file (a model, a texture, a script) fails the run.
+  report.missingFiles = [];
+  p.on('pageerror', (e) => report.pageErrors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) report.pageErrors.push(m.text().slice(0, 200)); });
+  p.on('response', (r) => { if (r.status() >= 400) { const u = new URL(r.url()).pathname; report.missingFiles.push(u); if (!/\/apps\/frontier\/js\/features\/[a-z]+\.js$/.test(u)) report.pageErrors.push('missing file (' + r.status() + '): ' + u); } });
   await p.addInitScript((q) => { try { localStorage.clear(); localStorage.setItem('copperCreek:quality', JSON.stringify(q)); } catch (e) {} }, QUALITY);
   const t00 = Date.now();
   try {

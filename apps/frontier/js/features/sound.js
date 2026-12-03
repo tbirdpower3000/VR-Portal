@@ -108,7 +108,7 @@ export async function setup(ctx) {
   }
 
   // ---- every picture ----
-  const lastDoor = [0, 0], doorCool = [0, 0]; let lastIdx = null, prevSpeed = 0, T = 0;
+  const lastDoor = [0, 0], doorCool = [0, 0]; let lastIdx = null, T = 0; const FW = new ctx.THREE.Vector3(); /* (one, reused: nothing new each picture) */
   function update(dt, t, playing) {
     S.playing = !!playing; windTick(dt); T += dt; const P = player.position, ps = player.state;
     S.ctxState = A ? A.state : 'none';
@@ -122,7 +122,7 @@ export async function setup(ctx) {
     out.gain.setTargetAtTime(S.master, now, 0.15);
     windG.gain.setTargetAtTime(S.windLevel * (S.inside ? 0.12 : 0.3), now, 0.8); windLP.frequency.setTargetAtTime(S.inside ? 380 : 700 + 500 * S.windLevel, now, 0.5); windBP.frequency.setTargetAtTime(500 + 500 * Math.sin(T * 0.23) + 300 * S.windLevel, now, 0.5);
     pianoBus.gain.setTargetAtTime(pg * 0.9, now, 0.1); pianoLP.frequency.setTargetAtTime(S.pianoCutoff, now, 0.25);
-    if (pianoPan) { const fw = new ctx.THREE.Vector3(); camera.getWorldDirection(fw); const ang = Math.atan2(PIANO[0] - camera.position.x, PIANO[2] - camera.position.z) - Math.atan2(fw.x, fw.z); pianoPan.pan.setTargetAtTime(clamp(-Math.sin(ang) * 0.7 * clamp(dist / 4, 0, 1), -0.8, 0.8), now, 0.1); }
+    if (pianoPan) { camera.getWorldDirection(FW); const fw = FW; const ang = Math.atan2(PIANO[0] - camera.position.x, PIANO[2] - camera.position.z) - Math.atan2(fw.x, fw.z); pianoPan.pan.setTargetAtTime(clamp(-Math.sin(ang) * 0.7 * clamp(dist / 4, 0, 1), -0.8, 0.8), now, 0.1); }
     if (A.state === 'running' && playing) pianoPlan();
     if (A.state !== 'running' || !playing) { lastIdx = idx; return; }
     if (idx !== lastIdx && moving) { footstep(P.y > -0.25, ps.speed > 3); }

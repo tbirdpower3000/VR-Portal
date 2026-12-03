@@ -20,7 +20,7 @@ export function setup(ctx) {
     const W = innerWidth, H = innerHeight, bh = bars > 0 ? Math.max(0, (H - W / RATIO) / 2) * ease(bars) : 0, px = bh.toFixed(1) + 'px';
     if (top.style.height !== px) { top.style.height = px; bot.style.height = px; }
     // stillness
-    const P = player.position, c = player.cam, moved = player.state.speed > 0.1 || Math.abs(c.yaw - lastYaw) > 1e-4 || Math.abs(c.pitch - lastPitch) > 1e-4;
+    const P = player.position, c = player.cam, I = player.input || {}, moved = player.state.speed > 0.1 || !!(I.fwd || I.right) || (I.keys && I.keys.size > 0) || !!(player.aim && (player.aim.want || player.aim.once)) || Math.abs(c.yaw - lastYaw) > 1e-4 || Math.abs(c.pitch - lastPitch) > 1e-4;
     lastYaw = c.yaw; lastPitch = c.pitch; still = moved || !playing ? 0 : still + dt;
     const want = on && playing && still >= STILL ? 1 : 0, room = indoors(P);
     const wPrev = w; w = M.clamp(w + (want ? dt / IN : -dt / OUT) * (want || w > 0 ? 1 : 0), 0, 1);
@@ -29,7 +29,8 @@ export function setup(ctx) {
     focus.set(P.x, P.y + FOCUS_H, P.z);
     if (room) { // indoors: no orbit; narrow the lens, drop the camera a little (never into anything)
       camera.fov = M.lerp(BASE_FOV, ROOM_FOV, e); camera.updateProjectionMatrix();
-      pos.copy(camera.position); pos.y = Math.max(P.y + 0.6, pos.y - 0.25 * e); if (!inside(pos)) { camera.position.y = pos.y; camera.lookAt(focus); }
+      pos.copy(camera.position); pos.y = Math.max(P.y + 0.6, pos.y - 0.25 * e); if (!inside(pos)) camera.position.y = pos.y;
+      m4.lookAt(camera.position, focus, up); q.setFromRotationMatrix(m4); camera.quaternion.slerp(q, e); /* (eased, no snap) */
       return;
     }
     if (w > wPrev || want) az += dt * 0.12; // slow drift, from wherever the camera was
@@ -37,12 +38,12 @@ export function setup(ctx) {
     dir.set(Math.sin(az), 0, Math.cos(az)); let d = RADIUS; const lowY = P.y + LOW;
     pos.set(P.x + dir.x * d, lowY, P.z + dir.z * d); const full = pos.clone().sub(focus), len = full.length(); full.normalize(); ray.set(focus, full);
     for (const b of boxes()) { if (b.containsPoint(focus)) continue; if (ray.intersectBox(b, hit)) { const s = hit.distanceTo(focus); if (s < len + 0.2) d = Math.min(d, Math.max(1.2, (s - 0.3) / len * RADIUS)); } }
-    pos.set(P.x + dir.x * d, lowY, P.z + dir.z * d); if (inside(pos)) pos.copy(camera.position); // (never inside a wall: stay where the player put it)
+    pos.set(P.x + dir.x * d, lowY, P.z + dir.z * d); if (d < 1.5 || inside(pos)) pos.copy(camera.position); // (no room, or inside a wall: stay where the player put it)
     const fov = M.lerp(BASE_FOV, ORBIT_FOV, e);
     // aim: at the cowboy sideways, tipped up so the horizon sits a third up from the bottom of the picture
     const yaw = Math.atan2(-(pos.x - P.x), -(pos.z - P.z)), pitch = Math.atan(Math.tan(M.degToRad(fov) / 2) / 3);
     eul.set(pitch, yaw, 0); q.setFromEuler(eul);
-    camera.position.lerp(pos, e); camera.quaternion.slerp(q, e); camera.fov = fov; camera.updateProjectionMatrix();
+    const from = hit.copy(camera.position); camera.position.lerp(pos, e); if (inside(camera.position)) camera.position.copy(from); camera.quaternion.slerp(q, e); camera.fov = fov; camera.updateProjectionMatrix();
   }
   return { update, get on() { return on; }, get weight() { return w; }, get bars() { return bars; } };
 }

@@ -89,7 +89,6 @@ const img = (u) => new Promise((r, j) => { const i = new Image(); i.onload = () 
 
 window.make = async (name) => {
   const F = SPEC[name], g = await load('base/Superhero_' + F.sex + '_FullBody.gltf');
-  const root = THREE.SkeletonUtils ? null : null; // (unused)
   // a fresh copy of the base figure every time (the loader's result is shared)
   const src = g.scene, base = (await import('three/addons/utils/SkeletonUtils.js')).clone(src); base.updateMatrixWorld(true);
   let body = null; const extras = []; base.traverse((o) => { if (o.isSkinnedMesh) { if (/Superhero|SuperHero|Sphere/.test(o.name) || /Superhero/.test(o.material.name)) body = o; else extras.push(o); } });
@@ -118,8 +117,7 @@ window.make = async (name) => {
   // the body under the clothes: cut away, keeping the head and neck (and hands where the sleeves bring none)
   const SI = body.geometry.attributes.skinIndex, SW = body.geometry.attributes.skinWeight;
   const dom = (i) => { let best = 0, bi = 0; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (w > best) { best = w; bi = SI.getComponent(i, k); } } return bones[bi].name; };
-  const sleevesHaveHands = clothes.some((c) => Array.isArray(c.material) && c.material.includes('SKIN'));
-  const keep = (n) => /^(Head|neck_01)$/.test(n) || (!sleevesHaveHands && F.parts.some((p) => /Arms/.test(p[0])) ? false : false) || (F.keepHands && /hand|thumb|index|middle|ring|pinky/.test(n)) || F.suit;
+    const keep = (n) => /^(Head|neck_01)$/.test(n) || (F.keepHands && /hand|thumb|index|middle|ring|pinky/.test(n)) || F.suit;
   const bodyMat = body.material;
   if (!F.suit) {
     const idx = body.geometry.index.array, out = [];
@@ -139,7 +137,7 @@ window.make = async (name) => {
     cx.putImageData(id, 0, 0); skin.map = tex(c, true, bodyMat.map); skin.normalScale.set(0.4, 0.4); skin.name = 'Suit'; suitCanvas = c;
   }
   body.material = skin;
-  for (const c of clothes) if (Array.isArray(c.material)) c.material = c.material.map((x) => (x === 'SKIN' ? skin : x));
+  for (const c of clothes) c.material = Array.isArray(c.material) ? c.material.map((x) => (x === 'SKIN' ? skin : x)) : c.material === 'SKIN' ? skin : c.material;
   // the figure's other meshes (the base's eyes, its brows) stay; the base's own brows give way to the chosen ones
   for (const e of extras) { if (/Hair|Eyebrow/.test(e.material.name) || /Eyebrows|^Face$/.test(e.name)) e.visible = false; else { const mm = e.material; e.material = new THREE.MeshStandardMaterial({ name: mm.name, map: small(mm.map, true), roughness: 0.3 }); } }
   // world points of a skinned mesh as it stands (to place the hat, the belt and the helmet on the clothes, not the skin)
