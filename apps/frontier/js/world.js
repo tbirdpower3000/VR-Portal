@@ -148,8 +148,7 @@ export function buildWorld(scene, renderer, q) {
     wall('x', z - face * d / 2, x - w / 2, x + w / 2, -0.5, h, T, m, [], { tex: 3 }); wall('z', x - w / 2, z - d / 2, z + d / 2, -0.5, h, T, m, [], { tex: 3 }); wall('z', x + w / 2, z - d / 2, z + d / 2, -0.5, h, T, m, [], { tex: 3 });
     b(x, h, z, w, 0.2, d, M.raw); b(x, -0.5, fz + face * 1.4, w + 0.6, 0.45, 2.6, M.raw, { walk: true }); b(x, -0.5 + 3.4, fz + face * 1.4, w + 0.6, 0.15, 2.8, M.raw); for (const sx of [-1, 1]) b(x + sx * w / 2, -0.05, fz + face * 2.6, 0.2, 3.45, 0.2, M.raw);
     b(x, -0.5, fz - face * 0.02, 1.2, 2.5, 0.06, M.door, { solid: false }); };
-  shop(-12, 30, 12, 10, 5.5, -1, M.boardsGrey); shop(3, 30, 9, 9, 6, -1, M.boardsRed); shop(15, 30, 10, 10, 5, -1, M.boards);
-  shop(-15, 0, 10, 12, 6, 1, M.boardsRed); shop(15, 0, 9, 12, 5, 1, M.boardsGrey);
+  // (the box shops that stood across the street and beside the saloon are replaced by real buildings: js/features/town.js)
   // hitching rails, a trough, barrels, a wagon, cacti
   for (const x of [-6, 6]) { b(x - 1.4, -0.5, 13, 0.14, 1.1, 0.14, M.raw); b(x + 1.4, -0.5, 13, 0.14, 1.1, 0.14, M.raw); b(x, 0.45, 13, 3, 0.1, 0.1, M.raw); }
   b(0, -0.5, 13.2, 2.2, 0.6, 0.7, M.raw);
@@ -163,7 +162,7 @@ export function buildWorld(scene, renderer, q) {
   for (const [m, list] of byMat) { const g = mergeGeometries(list); const mesh = new THREE.Mesh(g, m); mesh.castShadow = m !== M.glass && m !== M.ground; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.updateMatrix(); scene.add(mesh); }
 
   // ---- sky, sun, haze ----
-  const sky = new Sky(); sky.scale.setScalar(4500); const su = sky.material.uniforms; su.turbidity.value = 9; su.rayleigh.value = 2.2; su.mieCoefficient.value = 0.006; su.mieDirectionalG.value = 0.85; scene.add(sky);
+  const sky = new Sky(); sky.name = 'sky'; sky.scale.setScalar(4500); const su = sky.material.uniforms; su.turbidity.value = 9; su.rayleigh.value = 2.2; su.mieCoefficient.value = 0.006; su.mieDirectionalG.value = 0.85; scene.add(sky);
   const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 13), THREE.MathUtils.degToRad(-115)); su.sunPosition.value.copy(sunDir); /* (late afternoon, low in the west: long shadows across the street and in through the side windows) */
   const sun = new THREE.DirectionalLight(0xffd0a0, 3.2); sun.position.copy(sunDir).multiplyScalar(80); sun.castShadow = true; const sc = sun.shadow.camera; sc.left = -32; sc.right = 32; sc.top = 32; sc.bottom = -32; sc.near = 1; sc.far = 220; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.025; scene.add(sun); scene.add(sun.target);
   scene.add(new THREE.HemisphereLight(0xa8c0dc, 0x6a4a30, 0.55));

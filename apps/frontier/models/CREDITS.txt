@@ -1,11 +1,19 @@
 cowboy.glb: the male figure of the "Universal Base Characters" kit (Standard, free) by Quaternius
 (https://quaternius.itch.io/universal-base-characters), with its beard and eyebrows from the same kit, released under
 CC0 1.0 Universal (public domain): https://creativecommons.org/publicdomain/zero/1.0/  (LICENSE-Universal-Base-Characters.txt)
-Dressed for Copper Creek: shirt, vest, jeans, boots, belt and scarf painted onto its own picture by the part of the
-skeleton each patch moves with; a hat, a gun belt and a holster added, fixed to its bones; pictures at 1024.
+Dressed for Copper Creek in modelled clothes from the "Modular Character Outfits - Fantasy" pack (Standard, free) by
+Quaternius (https://quaternius.itch.io/modular-character-outfits-fantasy), CC0 1.0
+(LICENSE-Modular-Character-Outfits-Fantasy.txt): tunic, sleeves, trousers and boots, each bound to the figure's own
+skeleton, the pack's pictures tinted; the body under the clothes removed; a hat, a gun belt and a holster added, fixed to
+its bones; pictures at 1024.
+
+people/ (barman, cardplayer1, cardplayer2, townsman, townswoman, spaceman): the male and female figures of the same
+"Universal Base Characters" kit with its hair and eyebrows, dressed the same way in parts of the same outfits pack
+(both CC0 1.0); hats, and the spaceman's helmet, collar and backpack, added and fixed to bones.
 
 anims.glb: 22 animations (idle, walk, jog, sprint, jumps, pistol, crouch, sit, interact and others) from the "Universal
 Animation Library" (Standard, free) by Quaternius (https://quaternius.itch.io/universal-animation-library), CC0 1.0
 (LICENSE-Universal-Animation-Library.txt), without its figure.
 
-The tailor that made them is kept with the asset-pipeline skill (.claude/skills/asset-pipeline/tailor/).
+The tailors that made them are kept with the asset-pipeline skill (.claude/skills/asset-pipeline/tailor/: outfits.html
+for the figures, tailor.html for the animations).

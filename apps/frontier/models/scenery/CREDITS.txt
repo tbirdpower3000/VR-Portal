@@ -1,15 +1,21 @@
 Scenery for Copper Creek: rocks, boulders, cliffs, desert plants and the sky. All from Poly Haven (https://polyhaven.com),
 released under CC0 1.0 Universal (public domain): https://creativecommons.org/publicdomain/zero/1.0/  No credit is required;
-it is given here anyway. Models are the Namaqualand collection (Rico Cilliers and others; photoscanned desert of South Africa).
+it is given here anyway. The rocks, cliffs and plants are from the Namaqualand collection (photoscanned desert of South Africa).
 
 Each model was cut down for a phone (the original has 60,000 to 800,000 triangles and 8K pictures): fewer triangles
 (meshoptimizer), the 1K colour picture only, saved as one .glb. Shapes and pictures are otherwise theirs.
 
-namaqualand_boulder_03 .. _06, namaqualand_boulders_01  https://polyhaven.com/a/namaqualand_boulder_03 (and _04, _05, _06, namaqualand_boulders_01)
-namaqualand_cliff_01, namaqualand_cliff_02              https://polyhaven.com/a/namaqualand_cliff_01 (and _02)
-quiver_tree_02                                           https://polyhaven.com/a/quiver_tree_02
-othonna_cerarioides                                      https://polyhaven.com/a/othonna_cerarioides
-cheiridopsis_succulent                                   https://polyhaven.com/a/cheiridopsis_succulent
-wild_rooibos_bush                                        https://polyhaven.com/a/wild_rooibos_bush
-sky.jpg   the upper half of the HDRI "Valley of Desolation" (https://polyhaven.com/a/valley_of_desolation), its tone-mapped
-          picture reduced to 2048 wide, with the ground half replaced by a fade to the haze colour.
+namaqualand_boulder_03   https://polyhaven.com/a/namaqualand_boulder_03
+namaqualand_boulder_04   https://polyhaven.com/a/namaqualand_boulder_04
+namaqualand_boulder_05   https://polyhaven.com/a/namaqualand_boulder_05
+namaqualand_boulder_06   https://polyhaven.com/a/namaqualand_boulder_06
+namaqualand_boulders_01  https://polyhaven.com/a/namaqualand_boulders_01
+namaqualand_cliff_01     https://polyhaven.com/a/namaqualand_cliff_01
+namaqualand_cliff_02     https://polyhaven.com/a/namaqualand_cliff_02
+quiver_tree_02           https://polyhaven.com/a/quiver_tree_02
+othonna_cerarioides      https://polyhaven.com/a/othonna_cerarioides
+cheiridopsis_succulent   https://polyhaven.com/a/cheiridopsis_succulent
+wild_rooibos_bush        https://polyhaven.com/a/wild_rooibos_bush
+sky.jpg                  https://polyhaven.com/a/kloppenheim_06_puresky  (HDRI "Kloppenheim 06 (Pure Sky)", by Greg Zaal, sky edits by Jarod Guest)
+                         its tone-mapped picture reduced to 2048 x 1024, warmed a little (more red, less blue), with the
+                         ground half replaced by a fade to the haze colour.

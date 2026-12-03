@@ -1,5 +1,6 @@
 // Runs the outfit tailor (outfits.html) in a headless browser and writes each figure as a .glb, or draws the sheet.
 //   node outfits-run.cjs <packs folder: base/ mco/ hair/> <three r160 package> <outdir> [figure ...]
+// The sheet comes as two pictures (<sheet>.png, <sheet>-2.png), four figures to each.
 //   node outfits-run.cjs <packs folder> <three> <dir with the .glb files> --sheet <anims.glb> <sheet.png>
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const [B, T, OUT, ...rest] = process.argv.slice(2), HERE = __dirname, sheet = rest[0] === '--sheet';

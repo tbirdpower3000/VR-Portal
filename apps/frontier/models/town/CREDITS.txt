@@ -1,0 +1,16 @@
+town-kit.glb (2.3 MB, about 17,500 triangles) holds the buildings and street props of Copper Creek's town.
+
+Buildings (church, two-storey house, sheriff's office, barn, two-storey store with a corner porch): from
+"CC0 Asset Pack - Old West Town" by NaiveGoblin, https://naivegoblin.itch.io/old-west-asset-pack
+Licence: CC0 1.0 Universal (public domain), see LICENSE-CC0.txt.
+Changed for the game: each building cut out of the pack's one town file, scaled by 1.44 (its doors 2.2 m high),
+turned to face +z, its painted lettering ("SALOON", "SHERIFF") and their boards taken off; colour pictures only,
+re-saved as JPEG (no normal or roughness maps), materials made MeshStandardMaterial.
+
+Street props (barrels, water and hay barrels, crate, hand cart, covered wagon, street lamp, lantern, water tower,
+wagon wheel, hitching rail, sign post, chest, bottle, bull's head, fence, wanted poster, log, bench, table): from
+"Low poly CC0: Western Objects Pack" by Lucian Pavel,
+https://opengameart.org/content/low-poly-cc0-western-objects-pack
+Licence: CC0 1.0 Universal (public domain), see LICENSE-CC0.txt.
+Changed for the game: converted from FBX, centred, stood on the ground, sized in metres, its small palette pictures
+attached by material name.

@@ -32,7 +32,7 @@ export async function setup(ctx) {
   const rockPlaces = ROCKS.map(() => []);
   for (let i = 0; i < 44; i++) { const k = i % ROCKS.length; let sp = spot(36, 200, 4); if (!sp) continue; const sc = (0.5 + Math.pow(rnd(), 1.6) * 1.9) * (1 + Math.hypot(sp[0], sp[1]) / 250); const y = GROUND_Y - sc * 2 * (0.12 + rnd() * 0.18) /* (2 m tall as stored; about a third sunk) */;
     const pl = { x: sp[0], y, z: sp[1], s: sc, ry: rnd() * Math.PI * 2, tx: (rnd() - 0.5) * 0.18, tz: (rnd() - 0.5) * 0.18 }; rockPlaces[k].push(pl); info.rocks.push({ model: ROCKS[k], x: pl.x, z: pl.z, y: pl.y, s: pl.s });
-    if (i % 4 === 0) { /* a smaller one leaning on it */ const a = rnd() * 6.28, d = 1.5 * sc + 1, x = pl.x + Math.cos(a) * d, z = pl.z + Math.sin(a) * d; if (!inTown(x, z, 4) && awayFromCrash(x, z, 4) && Math.hypot(x - CENTRE[0], z - CENTRE[1]) >= 35) { const k2 = (k + 2) % ROCKS.length, s2 = sc * 0.45; const p2 = { x, y: GROUND_Y - s2 * 2 * 0.25, z, s: s2, ry: rnd() * 6.28, tx: 0, tz: 0 }; rockPlaces[k2].push(p2); info.rocks.push({ model: ROCKS[k2], x, z, y: p2.y, s: s2 }); } } }
+    if (i % 4 === 0) { /* a smaller one leaning on it */ const a = rnd() * 6.28, d = 1.5 * sc + 1, x = pl.x + Math.cos(a) * d, z = pl.z + Math.sin(a) * d; if (!inTown(x, z, 4) && awayFromCrash(x, z, 4) && Math.hypot(x - CENTRE[0], z - CENTRE[1]) >= 35 && Math.hypot(x - CENTRE[0], z - CENTRE[1]) <= 200) { const k2 = (k + 2) % ROCKS.length, s2 = sc * 0.45; const p2 = { x, y: GROUND_Y - s2 * 2 * 0.25, z, s: s2, ry: rnd() * 6.28, tx: 0, tz: 0 }; rockPlaces[k2].push(p2); info.rocks.push({ model: ROCKS[k2], x, z, y: p2.y, s: s2 }); } } }
   ROCKS.forEach((n, i) => instance(n, rockPlaces[i]));
 
   // plants: 34 of each kind, scattered, a good few tucked beside rocks

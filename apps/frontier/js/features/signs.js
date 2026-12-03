@@ -1,0 +1,129 @@
+// Shop signs for Copper Creek's street: hand-painted wooden boards lettered in Rye (fonts/rye-latin-400.woff2, SIL OFL,
+// see fonts/OFL.txt). Each sign is a thin plank board with a canvas picture on its face: planks with grain, nail heads,
+// cream or ochre paint that is faded and chipped, and letters with a drop shadow. The board goes on a building's
+// street-facing front, above its door: on the building models (scene objects named bld-<name>) when they are there,
+// else on the box buildings of world.js. The boards are placed in the background, so the game never waits on them.
+//   setup(ctx) returns { update, ready, signs }; ready resolves to the list of placed signs (for the checks).
+
+const SIGNS = [ /* (key: the model's name after bld-; box: the world.js shop it falls back to, by its door's x and front z) */
+  { key: 'store', text: 'GENERAL STORE', paint: 'cream', w: 4.6, box: { x: -12, fz: 25, face: -1 } },
+  { key: 'bank', text: 'BANK', paint: 'ochre', w: 2.8, box: { x: 3, fz: 25.5, face: -1 } },
+  { key: 'hotel', text: 'HOTEL', paint: 'cream', w: 3.0, box: { x: 15, fz: 25, face: -1 } },
+  { key: 'sheriff', text: 'SHERIFF', paint: 'ochre', w: 3.2, box: { x: -15, fz: 6, face: 1 } },
+  { key: 'barber', text: 'BARBER', paint: 'cream', w: 3.0, box: { x: 15, fz: 6, face: 1 } },
+  { key: 'assayer', text: 'ASSAYER', paint: 'ochre', w: 3.2, box: null } /* (only if a model of it is there) */
+];
+const H = 0.9, DEPTH = 0.07, STREET_Z = 17, BOX_GROUND = -0.5, BOX_DOOR_TOP = 2.0;
+const SALOON_DOOR = { x0: -1, x1: 1, z0: 6, z1: 11 }, KEEP_CLEAR = 2;
+const PAINT = { cream: { base: '#e8d6aa', ink: '#5a1e12', trim: '#7a2a16' }, ochre: { base: '#c8913a', ink: '#2a1a10', trim: '#3a2414' } };
+
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }
+const seedOf = (t) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+async function loadRye() {
+  try {
+    if (document.fonts && [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Rye' && f.status === 'loaded')) return 'Rye';
+    const url = new URL('../../fonts/rye-latin-400.woff2', import.meta.url).href.split('?')[0];
+    const ff = new FontFace('Rye', 'url(' + url + ') format("woff2")'); await ff.load(); document.fonts.add(ff);
+    await document.fonts.load('64px Rye', 'GENERAL STORE'); return document.fonts.check('64px Rye') ? 'Rye' : 'fallback';
+  } catch (e) { return 'fallback'; }
+}
+
+// ---- the picture on the board's face ----
+function paintBoard(text, paintName, wM, family) {
+  const W = 1024, Hpx = Math.round(W * H / wM), r = rng(seedOf(text)), P = PAINT[paintName];
+  const c = document.createElement('canvas'); c.width = W; c.height = Hpx; const g = c.getContext('2d');
+  // the planks: weathered brown wood with grain, dark gaps between them
+  const n = 3, ph = Hpx / n;
+  for (let i = 0; i < n; i++) {
+    const y = i * ph, tone = 70 + r() * 25; g.fillStyle = 'rgb(' + (tone + 40 | 0) + ',' + (tone + 12 | 0) + ',' + (tone - 18 | 0) + ')'; g.fillRect(0, y, W, ph);
+    for (let k = 0; k < 46; k++) { /* (grain: long wavy lines, darker and lighter) */
+      const yy = y + r() * ph, amp = 1 + r() * 4, f = 0.004 + r() * 0.01, p0 = r() * 6; g.strokeStyle = r() < 0.6 ? 'rgba(40,22,10,' + (0.15 + r() * 0.25) + ')' : 'rgba(200,160,110,' + (0.08 + r() * 0.12) + ')';
+      g.lineWidth = 0.6 + r() * 1.6; g.beginPath(); for (let x = 0; x <= W; x += 16) g.lineTo(x, yy + Math.sin(x * f + p0) * amp + Math.sin(x * f * 3.1) * amp * 0.3); g.stroke(); }
+    if (r() < 0.8) { const kx = 60 + r() * (W - 120), ky = y + ph * (0.3 + r() * 0.4); g.fillStyle = 'rgba(45,24,10,0.55)'; g.beginPath(); g.ellipse(kx, ky, 10 + r() * 10, 4 + r() * 4, 0, 0, 7); g.fill(); } /* (a knot) */
+    g.fillStyle = 'rgba(20,10,4,0.85)'; g.fillRect(0, y, W, 3); }
+  // the paint: its own layer, so chips can be cut out of it and show the wood
+  const pc = document.createElement('canvas'); pc.width = W; pc.height = Hpx; const p = pc.getContext('2d');
+  p.fillStyle = P.base; p.fillRect(14, 10, W - 28, Hpx - 20);
+  p.strokeStyle = P.trim; p.lineWidth = 7; p.strokeRect(30, 24, W - 60, Hpx - 48); p.lineWidth = 2; p.strokeRect(42, 36, W - 84, Hpx - 72);
+  let size = Hpx * 0.56; const font = (s) => s + 'px ' + (family === 'Rye' ? 'Rye, ' : '') + 'Georgia, serif'; p.font = font(size);
+  const maxW = W - 150, mw = p.measureText(text).width; if (mw > maxW) { size *= maxW / mw; p.font = font(size); }
+  p.textAlign = 'center'; p.textBaseline = 'middle'; const ty = Hpx / 2 + size * 0.06;
+  p.fillStyle = 'rgba(20,10,4,0.55)'; p.fillText(text, W / 2 + size * 0.05, ty + size * 0.06); /* (the drop shadow, painted on) */
+  p.fillStyle = P.ink; p.fillText(text, W / 2, ty);
+  // faded: brush streaks along the grain, lighter where the sun took it
+  for (let k = 0; k < 60; k++) { p.fillStyle = 'rgba(255,245,220,' + (0.03 + r() * 0.07) + ')'; p.fillRect(r() * W, r() * Hpx, 80 + r() * 300, 1 + r() * 4); }
+  // chipped: bits of paint gone, mostly at the edges and along the plank gaps
+  p.globalCompositeOperation = 'destination-out';
+  const chip = (x, y, s) => { p.beginPath(); const m = 5 + (r() * 4 | 0); for (let j = 0; j < m; j++) { const a = j / m * 6.283, rr = s * (0.5 + r() * 0.7); p.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.6); } p.closePath(); p.fill(); };
+  for (let k = 0; k < 70; k++) { const edge = r() < 0.5, x = edge ? (r() < 0.5 ? 14 + r() * 40 : W - 14 - r() * 40) : r() * W, y = edge ? r() * Hpx : (r() < 0.6 ? ((r() * n | 0) * ph + (r() - 0.5) * 10) : r() * Hpx); chip(x, y, 3 + r() * (edge ? 14 : 8)); }
+  for (let k = 0; k < 200; k++) chip(r() * W, r() * Hpx, 0.8 + r() * 2); /* (fine flecks) */
+  p.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 0.93; g.drawImage(pc, 0, 0); g.globalAlpha = 1;
+  // grain showing through the thin paint, and the plank gaps over it
+  for (let k = 0; k < 30; k++) { const yy = r() * Hpx; g.strokeStyle = 'rgba(60,35,15,' + (0.04 + r() * 0.06) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, yy); for (let x = 0; x <= W; x += 32) g.lineTo(x, yy + Math.sin(x * 0.01 + k) * 2); g.stroke(); }
+  for (let i = 1; i < n; i++) { g.fillStyle = 'rgba(20,10,4,0.8)'; g.fillRect(0, i * ph - 1, W, 3); }
+  // nail heads: two at each end of each plank, rusty iron with a glint
+  for (let i = 0; i < n; i++) for (const x of [22, W - 22]) { const y = i * ph + ph / 2 + (r() - 0.5) * 6;
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 1.5, y + 2, 7, 0, 7); g.fill();
+    const gr = g.createRadialGradient(x - 2, y - 2, 1, x, y, 7); gr.addColorStop(0, '#b0a090'); gr.addColorStop(0.4, '#5a4636'); gr.addColorStop(1, '#2a1c12'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+  return c;
+}
+
+export function setup(ctx) {
+  const { THREE, scene, renderer } = ctx;
+  const group = new THREE.Group(); group.name = 'signs'; scene.add(group);
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0x5a3c22, roughness: 0.95 });
+  const aniso = Math.min(8, (renderer.capabilities && renderer.capabilities.getMaxAnisotropy()) || 1);
+  const placed = [];
+
+  const nearSaloonDoor = (x, z) => Math.hypot(Math.max(SALOON_DOOR.x0 - x, 0, x - SALOON_DOOR.x1), Math.max(SALOON_DOOR.z0 - z, 0, z - SALOON_DOOR.z1)) < KEEP_CLEAR;
+
+  function makeSign(s, family, pos, nz, anchor) {
+    if (nearSaloonDoor(pos.x, pos.z)) return null;
+    const tex = new THREE.CanvasTexture(paintBoard(s.text, s.paint, s.w, family)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso;
+    const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, metalness: 0 });
+    const mats = [edgeMat, edgeMat, edgeMat, edgeMat, face, edgeMat]; /* (+z is the painted face) */
+    const m = new THREE.Mesh(new THREE.BoxGeometry(s.w, H, DEPTH), mats); m.name = 'sign-' + s.key;
+    m.position.copy(pos); m.position.z += nz * (DEPTH / 2 + 0.03); m.rotation.y = nz > 0 ? 0 : Math.PI; m.castShadow = true; m.receiveShadow = true;
+    m.userData = { text: s.text, font: family, anchor, paint: s.paint, width: s.w, height: H, normal: new THREE.Vector3(0, 0, nz) };
+    group.add(m); placed.push(m); return m;
+  }
+
+  // the front of a building model: cast rays from the street at sign height and take the wall behind any posts
+  function frontOf(obj) {
+    obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(obj); if (bb.isEmpty()) return null;
+    const cx = (bb.min.x + bb.max.x) / 2, nz = (bb.min.z + bb.max.z) / 2 > STREET_Z ? -1 : 1;
+    let y = bb.min.y + BOX_DOOR_TOP - BOX_GROUND + 1.2 + 0.2; y = Math.min(y, bb.max.y - H / 2 - 0.1);
+    const edge = nz < 0 ? bb.min.z : bb.max.z, rc = new THREE.Raycaster(); let wall = null;
+    for (const dx of [-0.4, 0, 0.4]) { rc.set(new THREE.Vector3(cx + dx, y, edge + nz * 2), new THREE.Vector3(0, 0, -nz)); rc.far = (bb.max.z - bb.min.z) * 0.6 + 2;
+      const hit = rc.intersectObject(obj, true).find((h) => h.object.visible !== false); if (hit && (wall === null || hit.point.z * -nz > wall * -nz)) wall = hit.point.z; }
+    return { pos: new THREE.Vector3(cx, y, wall === null ? edge : wall), nz, bb };
+  }
+
+  async function place() {
+    const family = await loadRye();
+    const F0 = Date.now(); /* (wait for the town's models: until the other features are ready, or about 10 s) */
+    let settled = false; const F = () => window.__frontier;
+    if (!F()) Promise.resolve().then(function poll() { if (F()) F().featuresReady.then(() => { settled = true; }); else if (!settled) setTimeout(poll, 100); });
+    else F().featuresReady.then(() => { settled = true; });
+    const hasBld = () => { let y = false; scene.traverse((o) => { if (!y && /^bld-/.test(o.name || '')) y = true; }); return y; };
+    while (Date.now() - F0 < 10000) { /* (town may load its models after its setup returns: then keep looking for them) */
+      const f = F(), town = f && f.feats.some((x) => x.name === 'town');
+      if (f && ('town' in f.featureErrors || (town && hasBld()) || (settled && !town))) break;
+      await new Promise((r) => setTimeout(r, 250)); }
+    if (hasBld()) await new Promise((r) => setTimeout(r, 1500)); /* (a moment for the rest of the models to arrive) */
+    const models = []; scene.traverse((o) => { if (/^bld-/.test(o.name || '')) models.push(o); });
+    const boxes = models.map((o) => new THREE.Box3().setFromObject(o));
+    const inModel = (x, z) => boxes.some((b) => x > b.min.x - 0.5 && x < b.max.x + 0.5 && z > b.min.z - 0.5 && z < b.max.z + 0.5);
+    for (const s of SIGNS) {
+      const o = models.find((m) => m.name === 'bld-' + s.key); let f = o && frontOf(o);
+      if (f) { makeSign(s, family, f.pos, f.nz, o.name); continue; }
+      if (!s.box || inModel(s.box.x, s.box.fz)) continue; /* (a model stands where its box was: no sign floating in front of it) */
+      makeSign(s, family, new THREE.Vector3(s.box.x, BOX_GROUND + 4.1, s.box.fz + s.box.face * 0.13), s.box.face, 'box'); /* (on the false front's outer face (its walls are 0.25 thick), above the porch roof: door top + 1.6) */
+    }
+    return placed;
+  }
+  const ready = place().catch((e) => { console.warn('signs:', e); return placed; });
+  return { update() {}, ready, signs: placed };
+}

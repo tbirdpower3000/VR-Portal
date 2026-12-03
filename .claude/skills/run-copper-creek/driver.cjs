@@ -31,6 +31,8 @@ server.listen(0, '127.0.0.1', async () => {
   // A feature module not yet written (js/features/<name>.js) is a 404 the game skips by design: it shows in featureErrors
   // and missingFiles, not as a page error. Any other missing file (a model, a texture, a script) fails the run.
   report.missingFiles = [];
+  // The renderer killed for lack of memory (several browsers on one machine) is the machine, not the game: say so, exit 3.
+  p.on('crash', () => { report.browserCrashed = 'The browser page was killed, most likely for lack of memory on a busy machine (see dmesg for oom-kill). Not a fault of the game: run again when fewer browsers are running.'; });
   p.on('pageerror', (e) => report.pageErrors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) report.pageErrors.push(m.text().slice(0, 200)); });
   p.on('response', (r) => { if (r.status() >= 400) { const u = new URL(r.url()).pathname; report.missingFiles.push(u); if (!/\/apps\/frontier\/js\/features\/[a-z]+\.js$/.test(u)) report.pageErrors.push('missing file (' + r.status() + '): ' + u); } });
   await p.addInitScript((q) => { try { localStorage.clear(); localStorage.setItem('copperCreek:quality', JSON.stringify(q)); } catch (e) {} }, QUALITY);
@@ -74,7 +76,8 @@ server.listen(0, '127.0.0.1', async () => {
   } catch (e) { report.pageErrors.push('driver: ' + String(e && e.message || e).slice(0, 300)); }
   report.totalSeconds = Math.round((Date.now() - t00) / 1000);
   report.note = 'Speeds are software graphics on a busy machine: they rank costs between versions and say nothing of a graphics card or a phone. Nothing here was tried on a phone.';
-  report.ok = report.pageErrors.length === 0 && report.legs.length === LEGS.length && report.legs.every((l) => l.arrived);
+  if (report.browserCrashed) report.pageErrors = report.pageErrors.filter((e) => !/Target crashed|Target page, context or browser has been closed/.test(e));
+  report.ok = !report.browserCrashed && report.pageErrors.length === 0 && report.legs.length === LEGS.length && report.legs.every((l) => l.arrived);
   console.log(JSON.stringify(report, null, 1));
-  await b.close().catch(() => {}); server.close(); process.exit(report.ok ? 0 : 1);
+  await b.close().catch(() => {}); server.close(); process.exit(report.ok ? 0 : report.browserCrashed ? 3 : 1);
 });

@@ -30,7 +30,9 @@ One JSON report on stdout (progress lines on stderr):
   (`at`), metres walked, seconds, frames drawn, `fps`, and `triangles` and `drawCalls` for one plain
   `renderer.render` at that stop (without the post effects).
 - `pictures`: `00-start.png`, then one per leg (`01-hall.png` ...), the camera behind him and turned a little to one side.
-- Exit code 1 if there was any page error or any leg did not arrive. A feature listed in `featureErrors` alone does not
+- Exit code 1 if there was any page error or any leg did not arrive. Exit code 3 (with `browserCrashed`) if the browser
+  page was killed, which on this shared machine means it ran out of memory (`dmesg | grep oom-kill`). That is the
+  machine, not the game: run again when fewer browsers are running. A feature listed in `featureErrors` alone does not
   fail the run. Look at it anyway, and look at the pictures: a clean report can still come with a wrong picture.
 
 Each leg ends as soon as he gets there. Otherwise it stops after its time budget, but only once enough frames have

@@ -11,7 +11,7 @@ const files = fs.readdirSync(DIR), bytes = files.reduce((n, f) => n + fs.statSyn
 ok('the scenery files add up to under 30 MB', bytes < 30e6, (bytes / 1e6).toFixed(1) + ' MB');
 const cred = fs.existsSync(path.join(DIR, 'CREDITS.txt')) ? fs.readFileSync(path.join(DIR, 'CREDITS.txt'), 'utf8') : '';
 const glbs = files.filter((f) => f.endsWith('.glb'));
-ok('CREDITS.txt names Poly Haven, CC0 and a link for every model', /Poly Haven/.test(cred) && /CC0/.test(cred) && glbs.every((f) => cred.includes('polyhaven.com/a/' + f.replace('.glb', '')) || cred.includes(f.replace('.glb', ''))), glbs.join(','));
+ok('CREDITS.txt names Poly Haven, CC0 and a link for every model', /Poly Haven/.test(cred) && /CC0/.test(cred) && glbs.every((f) => cred.includes('polyhaven.com/a/' + f.replace('.glb', ''))), glbs.join(','));
 const jpegSize = (d) => { let p = 2; while (p < d.length) { const mk = d[p + 1], len = d.readUInt16BE(p + 2); if (mk >= 0xc0 && mk <= 0xc2) return [d.readUInt16BE(p + 7), d.readUInt16BE(p + 5)]; p += 2 + len; } return [0, 0]; };
 const big = [];
 for (const f of glbs) { const b = fs.readFileSync(path.join(DIR, f)), L = b.readUInt32LE(12), j = JSON.parse(b.slice(20, 20 + L)), bin = 20 + L + 8;
@@ -21,12 +21,13 @@ ok('every picture inside the models is 1K (1024) or less', big.length === 0, big
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage(), errs = [];
-  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+  p.on('response', (r) => { if (r.status() >= 400 && /scenery/.test(r.url())) errs.push(r.status() + ' ' + r.url()); }); /* (other features' missing files are theirs to report) */
   await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('copperCreek:quality', '"low"'); } catch (e) {} });
   await p.goto('http://127.0.0.1:' + server.address().port + '/apps/frontier/', { waitUntil: 'load' });
   await p.waitForFunction(() => window.__frontier && window.__frontier.S.frames > 5, null, { timeout: 180000 });
   await p.evaluate(() => window.__frontier.featuresReady);
-  const s = await p.evaluate(() => { const F = window.__frontier, I = F.scene.userData.sceneryInfo || {}, g = F.scene.getObjectByName('scenery'), sky = F.scene.getObjectByName('sky'), dome = F.scene.getObjectByName('skydome');
+  const s = await p.evaluate(() => { const F = window.__frontier, I = F.scene.userData.sceneryInfo || {}, g = F.scene.getObjectByName('scenery'), sky = F.scene.getObjectByName('sky') || F.scene.children.find((o) => o.material && o.material.uniforms && o.material.uniforms.sunPosition), dome = F.scene.getObjectByName('skydome');
     const ims = []; if (g) g.traverse((o) => { if (o.isInstancedMesh) ims.push({ n: o.name, c: o.count }); });
     return { err: F.featureErrors.scenery || null, loaded: F.feats.some((f) => f.name === 'scenery'), rocks: I.rocks || [], plants: I.plants || [], cliffs: I.cliffs || [], ims, skyHidden: sky ? !sky.visible : null, dome: dome ? { vis: dome.visible, r: dome.geometry.parameters.radius } : null }; });
   ok('the scenery feature loads with no error', s.loaded && !s.err, s.err);
@@ -40,6 +41,6 @@ ok('every picture inside the models is 1K (1024) or less', big.length === 0, big
   ok('a few large cliffs on the horizon (130 m or more out), none on the crash site', s.cliffs.length >= 3 && s.cliffs.every((c) => Math.hypot(c.x, c.z - 10) > 130 && Math.hypot(c.x - 75, c.z + 75) >= 30), JSON.stringify(s.cliffs.map((c) => [Math.round(c.x), Math.round(c.z)])));
   ok('the desert sky photo is on a big dome and the procedural sky is hidden', s.dome && s.dome.vis && s.dome.r >= 1000 && s.skyHidden === true, JSON.stringify([s.dome, s.skyHidden]));
   await p.waitForTimeout(1500);
-  ok('no page errors', errs.length === 0, errs.join(' | '));
+  ok('no page errors, and no scenery file missing', errs.length === 0, errs.join(' | '));
   console.log(res.every(Boolean) ? 'PASS' : 'FAIL'); await b.close(); server.close(); process.exit(res.every(Boolean) ? 0 : 1);
 })().catch((e) => { console.log('FAIL ' + e.message); process.exit(1); });
