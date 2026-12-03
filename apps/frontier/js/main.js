@@ -34,7 +34,7 @@ const player = createPlayer(scene, world, camera, renderer.domElement);
 // A feature exports setup(ctx) (it may return a promise) giving { update(dt, t), addPasses(composer, Q, W, H) }; either
 // may be left out. One that is missing or fails is skipped and named in __frontier.featureErrors: it never stops the game.
 //   ctx: THREE, scene, camera, renderer, world, player, store, quality() (the current quality settings), VERSION
-const ALL_FEATURES = ['town', 'signs', 'saloon', 'scenery', 'crash', 'npcs', 'weapon', 'sound', 'cinema', 'grade'], feats = [], featureErrors = {};
+const ALL_FEATURES = ['town', 'signs', 'saloon', 'scenery', 'crash', 'npcs', 'weapon', 'sound', 'cinema', 'grade', 'health', 'story'], feats = [], featureErrors = {};
 // (?only=town,signs loads just those parts, ?only=none none of them: a check of one part need not wait for the rest)
 const onlyArg = new URLSearchParams(location.search).get('only');
 const FEATURES = onlyArg == null ? ALL_FEATURES : ALL_FEATURES.filter((n) => onlyArg.split(',').includes(n));
