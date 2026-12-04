@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.88.0, v1 engine 1.24.0. Eighteen tiles: seven games, seven tools, four of the home's own.
+- Home and v2 engine 2.96.0, v1 engine 1.27.0. Eighteen tiles: seven games, seven tools, four of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -86,8 +86,8 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Zombie Siege 1.9.0: animated zombies | Zombie Siege start page (Block zombies brings the old ones back) | do the four zombies read well and walk smoothly; any stutter with many on the beach; do hits land where you aim at the body | 2026-12-02 | waiting |  |
 | Sailing 0.3.0: drawn dolphins and whale | Sailing (Flat drawings on its setup page brings the old ones back) | do the dolphins and the whale read as drawn in the same pen; easier to spot; does the whale's back and flukes show; any stutter | 2026-12-02 | waiting |  |
 | Copper Creek 0.5.0 (chapter one of the story; town, desert, sunk wreck, hostile aliens, revolver, jump, grit) | https://tbirdpower3000.github.io/Western-Game/ on a desktop (moved to its own repository, tbirdpower3000/Western-Game, on 3 Dec 2026) (Graphics: Auto). E talks; Space jumps; right mouse or Q aims, left fires, R reloads; G look; C camera; M mute | does it run smoothly (which setting Auto settles on); can you follow the story from the saloon to the cliffs; do the aliens feel threatening and fair; does the wreck now look driven into the ground; is the jump right | 2026-12-03 | waiting |  |
-| Drone tracking and rolling zoom (2.94.0) | Bird tracker > Follow until 'Follow: drones'; look at a drone (or a far bird) on a clear sky | Is the speck found and boxed; does the Close up window help; does the camera zoom in smoothly, and does the room stay steady (a black edge is expected); copy the report: the Camera zoom line says what your phone allows | 2026-12-04 | waiting |  |
 | Self-test on the phone (2.95.0) | Settings > Self-test > Run (about 40 s; keep looking ahead) | Does it run through without trouble; copy the report: the Self-test lines show how smoothly your phone draws each scene and simulation | 2026-12-04 | waiting |  |
+| Drone tracking and rolling zoom (2.94.0; 2.96.0 keeps a speck you follow with your head, finer, deep blue skies) | Bird tracker > Follow until 'Follow: drones'; look at a drone (or a far bird) on a clear sky, and follow it with your head | Is the speck found and boxed, and kept while you follow it; does the Close up window help; does the camera zoom in smoothly, and does the room stay steady (a black edge is expected); copy the report: the Camera zoom line says what your phone allows | 2026-12-04 | waiting |  |
 
 ## Known and open
 

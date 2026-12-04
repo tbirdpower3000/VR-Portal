@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.95.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.96.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -560,7 +560,7 @@
   const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6, share: THINGS }), opened: 0, note: '', dial: null, drawn: 0, found: 0,
     /* the speck finder for "Follow: drones" (VRE.speck: no recogniser, nothing to fetch); the angle across the see-through picture had when the
        tracker opened (across), so it can be divided by the camera's zoom and put back after; the highest zoom reached, for the report */
-    s: VRE.speck ? VRE.speck({ w: 160 }) : null, across: null, zoomTop: 1, zoomShut: false, zoomAuto: false, zoomDrawn: 0, zoomBorn: -1e9, unzoom: 0 };
+    s: VRE.speck ? VRE.speck({ w: 320 }) : null, /* (2.96.0: 320 small pixels across, not 160: in the drone simulator a 0.38 m drone 30 m off was one faint small pixel at 160 and never found; at 320 it was found) */ across: null, zoomTop: 1, zoomShut: false, zoomAuto: false, zoomDrawn: 0, zoomBorn: -1e9, unzoom: 0 };
   // the camera's zoom and focus (what the phone allows; made when the camera first goes live, again if the camera is changed)
   const ZOOM = { z: null, tr: null, get() { const tr = sh.S.stream && sh.S.stream.getVideoTracks()[0]; if (!tr) { this.z = null; this.tr = null; return null; } if (!this.z || this.tr !== tr) { this.tr = tr; this.z = VRE.camZoom ? VRE.camZoom(tr) : null; if (this.z) this.z.probe(); } return this.z; } };
   /* The bird tracker's zoom (all of it here, so it can be read in one place):

@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.95.0, v1 engine 1.27.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.96.0, v1 engine 1.27.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -71,11 +71,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.96.0** (4 Dec 2026): the Bird tracker's drone finder keeps hold of what you follow with your head, finds smaller specks, and works against a deep blue sky.
 - **2.95.0** (4 Dec 2026): a self-test in Settings: the app runs its scenes and simulations by itself and measures how smoothly the phone draws each.
 - **2.94.0** (4 Dec 2026): drone tracking in the Bird tracker: a small speck moving on the sky is followed, shown close up, with the camera zooming in as it gets further away.
 - **2.93.0** (2 Dec 2026): 3D models drawn in pen and ink; in Sailing (0.3.0) the dolphins and the whale are swimming models drawn that way.
 - **2.92.0** (2 Dec 2026): the drawn arm is cleaner: a ring round the hand in place of a wire sphere, a solid elbow hinge, and nothing drawn close to the eyes.
-- **2.91.0** (2 Dec 2026): the tracked arm has joints at the shoulder, elbow and wrist, moved from the hand each moment; the drawn arm shows a hinge at the elbow. v1 1.27.0 gives games the joints.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

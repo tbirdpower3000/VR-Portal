@@ -8,15 +8,23 @@
   // for here: when the head turns, a still speck moves across the picture as if it were flying, and a moving one may
   // seem still. The tracker's room directions handle that, after this has said where in the picture the speck is.
   //   const S = VRE.speck({ w: 160 })   w: how many small pixels across the shrunken picture is
-  //   S.look(source, nowMs)  source, a video or a canvas; gives a list of sightings in the recogniser's own form,
-  //                          { name: 'drone?', score, x, y, w, h, cx, cy }, all in parts of the picture (0..1)
+  //   S.look(source, nowMs, near)  source, a video or a canvas; gives a list of sightings in the recogniser's own form,
+  //                          { name: 'drone?', score, x, y, w, h, cx, cy }, all in parts of the picture (0..1).
+  //                          near (2.96.0), { cx, cy } in parts of the picture or nothing: where the tracker expects the
+  //                          speck it is already following. A spot there is given even if it has not moved in the picture:
+  //                          a drone followed with the head stays near the middle of the picture, and was let go as still.
+  //                          A new spot anywhere else must still move first (a mark on the lens never moves in the picture).
+  // The sky (2.96.0): bright for its own height in this picture, not bright by a fixed number. A clear sky is a deeper
+  // blue high up than near the horizon, and in a phone's picture its top can be darker than 110 of 255, where nothing
+  // was found; now each row's sky is what is at least 0.8 of the brightness of that row's brighter quarter (never below
+  // 60, never asked to be above 110).
   //   S.looks, S.ms (how long the last look took), S.found (sightings given, all told)
   VRE.speck = function (o) {
     o = o || {};
     const W = Math.max(16, Math.round(o.w || 160));
     // the numbers it goes by, in one place (so they can be tuned without reading the rest)
     const SKY_PART = 0.7; /* (the sky is looked for in the upper 70% of the picture only) */
-    const SKY_BRIGHT = 110; /* (sky is at least this bright, of 255) */
+    const SKY_BRIGHT = 110, SKY_FLOOR = 60, SKY_SHARE = 0.8; /* (sky is at least 0.8 of the brightness of the upper part's brighter quarter, between 60 and 110 of 255) */
     const SKY_EVEN = 12; /* (and differs from its neighbours by no more than this: plain sky, not a tree or a roof) */
     const DARKER = 25; /* (a spot is at least this much darker than the sky round it) */
     const AREA_MIN = 1, AREA_MAX = 40; /* (a spot is 1 to 40 small pixels: bigger is a cloud's edge or a bird close by) */
@@ -28,6 +36,7 @@
     const S = { looks: 0, ms: 0, found: 0 };
     // kept between looks (nothing new is made for each picture, except what the browser makes inside getImageData)
     let cv = null, cx2 = null, H = 0, lum = null, sky = null, seen = null, stack = null, comp = null;
+    const hist = new Uint32Array(256), rowCut = new Uint8Array(4096); /* (how many small pixels of a row at each brightness; each row's sky cut) */
     const out = [], pool = [];
     for (let i = 0; i < MAX; i++) pool.push({ name: 'drone?', score: 0, x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0 });
     // the spots of this look: where, how big, how dark
@@ -57,9 +66,13 @@
       // how bright each small pixel is (the usual weights for red, green and blue as the eye sees them)
       const px = cx2.getImageData(0, 0, W, H).data;
       for (let i = 0, j = 0; i < W * H; i++, j += 4) lum[i] = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
+      // how bright the sky is at each height: the brightness three quarters of the way up each row's small pixels
+      for (let y = 0; y < top && y < 4096; y++) { hist.fill(0); for (let x = 0; x < W; x++) hist[lum[y * W + x]]++;
+        let q = 0, at = Math.floor(W * 0.75), b75 = 255; for (let v = 0; v < 256; v++) { q += hist[v]; if (q > at) { b75 = v; break; } }
+        rowCut[y] = Math.max(SKY_FLOOR, Math.min(SKY_BRIGHT, Math.round(b75 * SKY_SHARE))); }
       // plain sky: bright, and even with the small pixels beside it
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const i = y * W + x; let ok = y < top && lum[i] >= SKY_BRIGHT;
+        const i = y * W + x; let ok = y < top && lum[i] >= rowCut[y];
         if (ok) {
           const v = lum[i];
           if (x > 0 && Math.abs(v - lum[i - 1]) > SKY_EVEN) ok = false;
@@ -133,7 +146,7 @@
         }
       }
     };
-    S.look = (source, nowMs) => {
+    S.look = (source, nowMs, near) => {
       const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
       out.length = 0; S.looks++;
       try {
@@ -142,11 +155,15 @@
         cx2.drawImage(source, 0, 0, W, H);
         findSpots(); follow();
         for (let s = 0; s < nSpots && out.length < MAX; s++) {
-          const sp = spots[s], T = tracks[sp.track]; if (!T || T.held < 2) continue; /* (seen once only: it cannot have moved yet) */
-          const back = Math.min(BACK, T.held - 1), old = (T.head - back + BACK + 1) % (BACK + 1);
-          const dx = T.hx[T.head] - T.hx[old], dy = T.hy[T.head] - T.hy[old];
-          if (dx * dx + dy * dy < MOVED * MOVED) continue; /* (still: a mark on the lens, or something not flying) */
-          const c = Math.min(1, Math.max(0, (sp.contrast - DARKER) / 75)), held = Math.min(1, (T.held - 2) / 6);
+          const sp = spots[s], T = tracks[sp.track]; if (!T) continue;
+          const kept = !!near && near.cx >= 0 && near.cx <= 1 && Math.hypot(sp.x - near.cx * W, sp.y - near.cy * H) <= MATCH; /* (where the one followed should be) */
+          if (!kept) {
+            if (T.held < 2) continue; /* (seen once only: it cannot have moved yet) */
+            const back = Math.min(BACK, T.held - 1), old = (T.head - back + BACK + 1) % (BACK + 1);
+            const dx = T.hx[T.head] - T.hx[old], dy = T.hy[T.head] - T.hy[old];
+            if (dx * dx + dy * dy < MOVED * MOVED) continue; /* (still: a mark on the lens, or something not flying) */
+          }
+          const c = Math.min(1, Math.max(0, (sp.contrast - DARKER) / 75)), held = Math.max(0, Math.min(1, (T.held - 2) / 6));
           const g = pool[out.length];
           g.score = Math.min(0.95, 0.3 + 0.4 * c + 0.25 * held); /* (clearer and longer held, more sure; never quite sure) */
           g.cx = sp.x / W; g.cy = sp.y / H;

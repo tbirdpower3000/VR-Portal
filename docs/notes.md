@@ -1975,3 +1975,37 @@ processor. Built as a bot inside the app, measuring the phone's own drawing. Dec
 - In sped-up runs (the checks) the drone finder looks every 50 ms so it gets the two looks it needs.
 Grade: 90% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 5; clear is half until its words are read through the lenses; house half: the replay bot with a recorded real hand, the stronger version, is not built yet).
 
+
+## 4 Dec 2026: a drone and bird tracking simulator, and three faults in the speck finder (2.96.0)
+
+The owner asked for a physics simulator of the phone tracking a drone, "so I can improve the software", then for birds,
+for an iPhone 15 Pro, and for general shapes of a DJI-class quadcopter, a cross-winged loitering drone and a
+delta-wing drone from public figures. It lives in its own repository, `bird-tracking` (README there), and loads this engine from the site.
+
+- **How it works.** `drone.js`: a quadcopter (thrust tilted by its flight controller, drag worked out from its top
+  speed and tilt, wind with gusts it does not know about) and a wing (flies at its own speed, turns by banking, no
+  tighter than its bank allows; birds beat their wings). Checked by `drone.test.cjs` against sums done by hand (top
+  speed 16 m/s at 30 degrees; hover thrust = weight; the tightest turn at 51 m/s and 30 degrees is 459 m, flown at 464).
+  `models.js`: general shapes at real size. `index.html`: the camera's picture drawn on the graphics card as the
+  iPhone 15 Pro's ultra-wide camera would take it (Apple: 13 mm, 120 degrees corner to corner, so about 108 across a
+  16:9 picture; 60 ms late; 6 ms of blur), and the Bird tracker's own parts (`VRE.birds`, `VRE.speck`, `VRE.things`)
+  fed those pictures through `B.update`, as the home calls it. The picture is drawn only when the tracker looks.
+- **Faults found in `VRE.speck`** (each shown by a flight, then by a check in the quick set): a speck followed with the
+  head stays still in the picture and was dropped as "not moving"; a clear deep blue sky (under 110 of 255 high up) was
+  not counted as sky; at 160 dots across, a 0.38 m quadcopter at 30 m was one faint dot. Fixes: the tracker passes
+  where its target should be (`look(source, now, near)`); the sky is judged row by row (0.8 of the row's brighter
+  quarter, 60 to 110); the home uses 320 dots across.
+- **Measured** (72 flights, desktop, RTX 3060): see CHANGELOG 2.96.0. Nothing is found under 4 dots wide; through the
+  ultra-wide lens most drones at their usual distances are that small. The recogniser (Follow: anything) found none
+  of the drones and almost none of the birds (they were 5 to 30 dots wide; it looks at a 320 by 320 copy of the whole
+  picture).
+- **What this cannot say:** a phone's real picture (noise, its own sharpening, auto exposure), real skies, birds on
+  real wings, and how long a look takes on the phone. The simulator's sky finder (full-size picture) is a yardstick
+  only: it finds smaller specks but gave many false sightings on clouds and the treeline.
+- **Next, by the numbers:** a narrower lens. The 15 Pro's 3x camera sees about 25 degrees across, so a drone is about
+  four times as many dots wide; whether a web page can get that camera, or zoom to it (2.94.0's camZoom reports what
+  the camera offers), is the open question for the phone report.
+
+Checks: quick 62/62 (one new: a still followed speck is kept, not one elsewhere; a dot on a deep blue sky is found).
+Not proven by a deliberate break (paused by the owner). Not tried on a phone.
+Grade: 92% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 10, rules 5, house 10; smooth is half: a look at 320 dots was measured on the desktop, 6 to 8 ms, not on the phone).

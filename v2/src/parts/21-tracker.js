@@ -109,6 +109,11 @@
         if (V.turn) { const a = -V.turn * D, c = Math.cos(a), s2 = Math.sin(a), ox = dx; dx = ox * c - dy * s2; dy = ox * s2 + dy * c; } /* (the picture's quarter turn, undone) */
         out.cx = dx / k + 0.5; out.cy = 0.5 - dy / (k * (V.aspect || 0.75)); out.ok = true; return out;
       };
+      // (2.96.0) where the speck being followed should be in this picture, for the speck finder: it keeps a spot there even
+      // if the spot has not moved in the picture, as happens when the wearer follows it with their head. Nothing when
+      // nothing is being followed, so a new speck must still move to be believed.
+      const nearAt = { cx: 0, cy: 0, ok: false }, nearDir = new THREE.Vector3();
+      const nearOf = (t) => { if (!B.k.n || B.k.age(t) > 0.6) return null; B.k.at(t, nearDir); B.toPic(nearDir, nearAt); return nearAt.ok ? nearAt : null; };
       // what it will follow: birds only; or any of the ten animals the recogniser knows; or anything it knows
       const ANIMALS = ['bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe'];
       // (drones: only the speck finder's 'drone?' sightings; and the other choices never take one of those)
@@ -136,7 +141,7 @@
         const t = nowMs / 1000;
         // following drones: the speck finder looks in place of the recogniser (it needs no model loaded, so no T.ready);
         // it is asked through o.speck each time, so a test can put its own look in place
-        if (B.follow === 'drones' && o.speck) { if (nowMs - lastLook >= B.every) { lastLook = nowMs; B.every = Math.max(BASE, Math.min(700, (o.speck.ms || 0) * 6)); const aspect = video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75; B.take(o.speck.look(video, nowMs), t, Object.assign({ aspect }, view)); } }
+        if (B.follow === 'drones' && o.speck) { if (nowMs - lastLook >= B.every) { lastLook = nowMs; B.every = Math.max(BASE, Math.min(700, (o.speck.ms || 0) * 6)); const aspect = video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75; B.take(o.speck.look(video, nowMs, nearOf(t)), t, Object.assign({ aspect }, view)); } }
         else if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; B.every = Math.max(BASE, Math.min(700, (T.ms || 0) * 6)); /* (a look stops the picture for as long as it takes: on a slow phone they are spaced out to six times a look's length) */ T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
         const k = B.k, age = k.age(t);
         if (!k.n || age > COAST) { if (B.target) B.lost++; B.target = null; B.picTrailN = 0; B.picNow.ok = B.picLead.ok = false; g.visible = false; return null; }

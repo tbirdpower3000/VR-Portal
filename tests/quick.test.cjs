@@ -282,6 +282,16 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   });
   ok('the speck finder: a dark 3 by 3 dot moving 2 pixels a look across a bright sky is found from the second look with its box centre within 0.03 of the dot, and nothing on the first look; a still dark dot is not found; a plain sky gives nothing',
     spk.first === 0 && spk.seen.length === 5 && spk.seen.every(Boolean) && spk.stillFound === 0 && spk.plainFound === 0, JSON.stringify(spk));
+  // (2.96.0) the two faults the drone simulator found (the bird-tracking repository): a speck followed with the head stays still in the
+  // picture and was let go; and on a clear deep blue sky, darker than 110 of 255 high up, nothing was ever found
+  const spk2 = await pg.evaluate(() => {
+    const mk = (x, y, top, bottom) => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, top); gr.addColorStop(1, bottom); g.fillStyle = gr; g.fillRect(0, 0, 160, 120); if (x != null) { g.fillStyle = '#202020'; g.fillRect(x, y, 3, 3); } return c; };
+    const still = (near) => { const s = VRE.speck({ w: 160 }); let n = 0; for (let i = 0; i < 6; i++) n += s.look(mk(60, 30, '#dff0ff', '#a8d0f0'), 1000 + i * 250, near).length; return n; };
+    const deep = () => { const s = VRE.speck({ w: 160 }); const r = []; for (let i = 0; i < 6; i++) r.push(s.look(mk(40 + i * 2, 20, '#1f4f9a', '#4f7fc0'), 1000 + i * 250).length); return r; };
+    return { followed: still({ cx: 61.5 / 160, cy: 31.5 / 120 }), elsewhere: still({ cx: 120 / 160, cy: 80 / 120 }), deep: deep(), deepPlain: (() => { const s = VRE.speck({ w: 160 }); let n = 0; for (let i = 0; i < 4; i++) n += s.look(mk(null, null, '#1f4f9a', '#4f7fc0'), 1000 + i * 250).length; return n; })() };
+  });
+  ok('the speck finder (2.96.0): a still dark dot where the tracker says the followed speck should be is given in at least 5 of 6 looks, and not when the tracker points elsewhere; on a deep blue sky (73 of 255 at the top) a moving dot is found from the second look, and the plain deep sky gives nothing',
+    spk2.followed >= 5 && spk2.elsewhere === 0 && spk2.deep[0] === 0 && spk2.deep.slice(1).every((n) => n >= 1) && spk2.deepPlain === 0, JSON.stringify(spk2));
   // the camera's zoom (v2 part 39): eases toward the goal, asks the camera at most four times a second, and says what it offers
   const zm = await pg.evaluate(async () => {
     let calls = 0; const stamps = [];
