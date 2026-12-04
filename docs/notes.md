@@ -2009,3 +2009,11 @@ delta-wing drone from public figures. It lives in its own repository, `bird-trac
 Checks: quick 62/62 (one new: a still followed speck is kept, not one elsewhere; a dot on a deep blue sky is found).
 Not proven by a deliberate break (paused by the owner). Not tried on a phone.
 Grade: 92% (asked 20, safe 20, smooth 7.5, body 10, owner 10, clear 10, rules 5, house 10; smooth is half: a look at 320 dots was measured on the desktop, 6 to 8 ms, not on the phone).
+
+## 4 Dec 2026: the stand-in hand can make each look slow (tests only)
+
+`tests/fake-hands-v2.mjs`: `__fake.slowLook` (ms) makes each look of the stand-in hand finder take that long, as the
+real one does on a slow phone (20 to 60 ms). Made for Zombie Siege 1.9.3, whose steady shot misread knocked pinches as
+sweeps when looks were slow: the QC bot found the cause after three failed fixes (two clocks: the gun's history by the
+picture's time, the pinch by the time after the look). Unset, nothing changes. No version change: no page changed.
+Grade: 100% (asked 20, safe 20, house 10; the rest does not apply to a test helper).

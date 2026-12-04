@@ -12,7 +12,7 @@ export const HandLandmarker = {
         const f = window.__fake || { on: false };
         if (now <= last) broken = true;
         if (broken) throw new Error('stand-in: Packet timestamp mismatch');
-        last = now;
+        last = now; { const w = +(f.slowLook || 0); if (w) { const e = performance.now() + w; while (performance.now() < e); } } /* (slowLook: each look takes this many ms, as the real hand finder does on a slow phone (20 to 60); 0 or unset, as before) */
         (window.__looks = window.__looks || []).push(now);
         if (!f.on) return { landmarks: [], worldLandmarks: [], handednesses: [] };
         if (f.real) { // hands with real places (f.hs: [{ x, y, pinch }], the middle knuckle of each, across and down the whole picture), found only

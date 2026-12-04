@@ -554,18 +554,18 @@
    "was": "waiting"
   },
   {
-   "id": "drone-tracking-and-rolling-zoom-2-94-0",
-   "thing": "Drone tracking and rolling zoom (2.94.0)",
-   "how": "Bird tracker > Follow until 'Follow: drones'; look at a drone (or a far bird) on a clear sky",
-   "look": "Is the speck found and boxed; does the Close up window help; does the camera zoom in smoothly, and does the room stay steady (a black edge is expected); copy the report: the Camera zoom line says what your phone allows",
-   "since": "2026-12-04",
-   "was": "waiting"
-  },
-  {
    "id": "self-test-on-the-phone-2-95-0",
    "thing": "Self-test on the phone (2.95.0)",
    "how": "Settings > Self-test > Run (about 40 s; keep looking ahead)",
    "look": "Does it run through without trouble; copy the report: the Self-test lines show how smoothly your phone draws each scene and simulation",
+   "since": "2026-12-04",
+   "was": "waiting"
+  },
+  {
+   "id": "drone-tracking-and-rolling-zoom-2-94-0-2-96-0-keeps-a-speck-",
+   "thing": "Drone tracking and rolling zoom (2.94.0; 2.96.0 keeps a speck you follow with your head, finer, deep blue skies)",
+   "how": "Bird tracker > Follow until 'Follow: drones'; look at a drone (or a far bird) on a clear sky, and follow it with your head",
+   "look": "Is the speck found and boxed, and kept while you follow it; does the Close up window help; does the camera zoom in smoothly, and does the room stay steady (a black edge is expected); copy the report: the Camera zoom line says what your phone allows",
    "since": "2026-12-04",
    "was": "waiting"
   }
