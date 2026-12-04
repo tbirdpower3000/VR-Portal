@@ -106,6 +106,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 |---|---|---|---|
 | Copper Creek cinematic camera lost the cowboy (solved 3 Dec) | 1 | Moving the framing numbers (strike 1); the real cause was the camera facing away (a wrong sign in its yaw), and its check now requires him in front of the camera | 2026-12-03 |
 | Zombie Siege steady-shot check red on GitHub's slower machine | 2 | 1.9.0: each knock step waits for a look (stretched the knock to half a second); 1.9.1: back to 30 ms steps (still red on 4 Dec, VR-Portal 2.94.0's run) | 2026-12-04 |
+| Water slosh check red on GitHub's slower machine | 1 | 1 Dec: threshold 0.05 to 0.02 (red again 4 Dec at 0.020) | 2026-12-04 |
 
 ## Dead ends and lessons
 
@@ -182,4 +183,5 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - 2026-12-02: 2.88.0: HVAC work moved to its own repo, tbirdpower3000/hvac-tools (calculator, 3D preview, Python tools, skills); a tile here opens its calculator page.
 - 2026-12-02: 2 Dec: Zombie Siege 1.9.0, Quaternius zombies (CC0) via the Google Drive connector (Drive refuses this machine's anonymous downloads); hit box from each figure's trunk in mid-stride; a new VR projects environment allows the asset hosts
 - 2026-12-04: 4 Dec: measured instead of a third guess: GitHub's numbers had the gun still turning 2 degrees in the 150 ms before the fingers closed (before: 2), read as a sweep. Zombie Siege 1.9.2: the check lets the gun settle first.
+- 2026-12-04: 4 Dec: Water slosh check: measured the cause (one reading at an instant) and now keeps the peak tilt over the turn and 0.3 s after, rather than lowering the line again.
 

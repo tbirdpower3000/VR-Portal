@@ -503,7 +503,7 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), st0 = VRE.styleName, live = () => K.home.icons.filter((i) => i.mesh.children.some((c) => c.userData.water && c.visible)).length, out = {};
     VRE.setStyle('glass'); K.home.restyle(); await wait(200); out.glass = live();
     VRE.setStyle('water'); K.home.restyle(); await wait(300); out.water = live(); out.vials = K.home.icons.filter((i) => i.mesh.material.map.image.vial).length; out.still = Math.abs(K.WATER.tilt);
-    for (let a = 0; a <= 30; a += 3) { K.sh.head.test.look(a, 0); await wait(16); } await wait(60); out.slosh = Math.abs(K.WATER.tilt);
+    let peak = 0; for (let a = 0; a <= 30; a += 3) { K.sh.head.test.look(a, 0); await wait(16); peak = Math.max(peak, Math.abs(K.WATER.tilt)); } for (let k = 0; k < 20; k++) { await wait(16); peak = Math.max(peak, Math.abs(K.WATER.tilt)); } out.slosh = peak; /* (4 Dec 2026: the largest tilt during the turn and the 0.3 s after, not one instant: on GitHub's slower machine the one reading caught the slosh already settling, 0.020; the threshold had been lowered once for this, 0.05 to 0.02) */
     await wait(3500); out.settled = Math.abs(K.WATER.tilt); K.sh.head.test.look(0, 0);
     /* (2.67.0) opening a tile bursts its water into the space the window opens into, then it drains and is gone; the game's card wears the badge */
     const b0 = K.WATER.bursts || 0; K.home.icons.find((i) => i.app.app === 'settings').target.on.select(); await wait(120);
