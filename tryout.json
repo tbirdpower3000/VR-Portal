@@ -560,6 +560,14 @@
    "look": "Is the speck found and boxed; does the Close up window help; does the camera zoom in smoothly, and does the room stay steady (a black edge is expected); copy the report: the Camera zoom line says what your phone allows",
    "since": "2026-12-04",
    "was": "waiting"
+  },
+  {
+   "id": "self-test-on-the-phone-2-95-0",
+   "thing": "Self-test on the phone (2.95.0)",
+   "how": "Settings > Self-test > Run (about 40 s; keep looking ahead)",
+   "look": "Does it run through without trouble; copy the report: the Self-test lines show how smoothly your phone draws each scene and simulation",
+   "since": "2026-12-04",
+   "was": "waiting"
   }
  ]
 }

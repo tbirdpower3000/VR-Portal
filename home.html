@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.94.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.95.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -134,6 +134,7 @@
       EFFORT.e ? EFFORT.e.line() + ' (home only)' : 'Arm effort: no hand seen',
       'Rest adds up: ' + (sh.pointer.belief && sh.pointer.belief() ? 'on' : 'off') + ' (Tuning; switched ' + TUNING.beliefFlips + ' times; picked by it ' + (sh.pointer.state.beliefPicks || 0) + ' times)',
       'Quick pinch: ' + (VRE.pinchTimedOn && VRE.pinchTimedOn() ? 'on' : 'off') + ' (Tuning; switched ' + TUNING.quickFlips + ' times)',
+      ...(SELF.t ? SELF.t.lines() : ['Self-test: not run']), /* (2.95.0) */
       'Pinch learning: ' + (VRE.pinchLearnOn && VRE.pinchLearnOn() ? 'on' : 'off') + ' (Tuning; switched ' + TUNING.pinchFlips + ' times this visit)', /* (2.79.0: what each hand's pinches were like, and where the rule closes and opens) */
       ...(VRE.pinchSense && VRE.pinchSense.lines ? VRE.pinchSense.lines() : []),
       'Games run inside: ' + (LOG.games.length ? LOG.games.map((g) => g.name + ' (ready in ' + g.readyMs + ' ms, ' + g.secs + ' s, looked ' + g.looks + ' times, hand found in ' + g.foundPct + '%)').join('; ') : 'none'),
@@ -216,17 +217,33 @@
         finger: SW('set14', 0, 3, 'Finger brush', () => paint.S.aim === 'finger', () => { paint.aim(paint.S.aim === 'finger' ? 'spread' : 'finger'); }),
         tryout: BT('set19', 1, 7, 'Try-out', () => APPS.tryout()), /* (2.75.0: what is new, one thing at a time, with an answer to each) */
         handm: SW('set18', 0, 7, 'Show my hand', () => HANDM.on, () => { HANDM.on = !HANDM.on; VRE.store.set('vrHomeHandModel', HANDM.on); }), /* (2.58.0: the drawn hand over the tiles) */
+        self: BT('set21', 1, 8, 'Self-test', () => APPS.selftest()), /* (2.95.0: a bot runs the home's scenes and simulations on this phone and measures them) */
         lead: SW('set20', 0, 8, 'Lead the search', () => LEADS.on, () => { LEADS.on = !LEADS.on; VRE.store.set('vrHomeLead', LEADS.on); }), /* (2.90.0: the hand finder looks where the hand is going) */
         two: SW('set04', 1, 0, 'Two hands', () => TWOH.on, () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
         depth: SW('set03', 1, 2, 'Depth', () => DEPTH.on, () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       };
       return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 1.29, /* (0.96 until the Tuning button, 1.07 until Show my hand, 1.18 until Lead the search: one more row each) */ sections: ['Controls', 'Things to try', 'Look and about'],
         draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.7; x.font = VRE.type.font(600, 60); VRE.type.track(x, 0.08); x.textAlign = 'left'; x.textBaseline = 'middle'; ['Controls', 'Things to try', 'Look and about'].forEach((s, k) => x.fillText(s.toUpperCase(), 34, HEADY[k])); VRE.type.track(x, 0); x.globalAlpha = 1; /* (60 points: 2.3 degrees, the least that reads through the lenses) */ },
-        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning, sp.rest, sp.handm, sp.tryout, sp.lead] }); },
+        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning, sp.rest, sp.handm, sp.tryout, sp.lead, sp.self] }); },
     // ---- Try-out: what is new, one thing at a time, with the owner's answer to each (2.75.0) ----
     // The things waiting to be judged are listed in tryout.json (written from the project's memory). The window shows
     // one: what it is, how to turn it on, what to look for. Go and try it, come back, and answer; the next comes up.
     // The answers go out in the report. The engine's part (VRE.tryout) keeps the list and the answers.
+    // ---- Self-test (2.95.0): a bot runs the home's scenes and simulations on this phone and measures each ----
+    // The owner: "use part of my VR for the simulation and the other for a bot on the simulation". The bot's progress is
+    // the note in front of you; the rest of the view is the app, running each thing in turn for a few seconds while the
+    // engine's frame meter (VRE.selftest) counts the pictures. It never turns the view. What was open is put back after.
+    selftest: () => {
+      if (!VRE.selftest) return null;
+      const T = SELF.t || (SELF.t = VRE.selftest()), again = () => { const w = wins.get('selftest'); if (w) w.redraw(); };
+      if (wins.get('selftest')) return wins.get('selftest');
+      return wins.open({ id: 'selftest', title: 'Self-test', w: 1.2, h: 0.96, onClose() { setTimeout(tidy, 0); },
+        draw(x, W) {
+          const r = T.results, head = T.running ? ['Running: step ' + (T.at + 1) + ' of ' + T.total + '...'] : r.length ? ['Done: ' + r.length + ' steps. The figures are in the report too.'] : ['A bot opens the scenes and windows and runs the simulations, about 40 seconds, and measures how smoothly this phone draws each.', 'The view stays yours: keep looking ahead.'];
+          const body = r.length && !T.running ? r.slice(-5).map((s) => s.name + ': ' + s.fps + ' a second, ' + s.late + '% late' + (s.err ? ' (error)' : '')) : [];
+          wins.text(x, W, head.concat(body), { px: 50, y: 70, x: 40, w: W - 80 });
+        },
+        spots: [{ id: 'self-run', x: 40, y: 830, w: 520, h: 96, label: () => (T.running ? 'Running...' : SELF.t && SELF.t.results.length ? 'Run again' : 'Run the self-test'), select() { if (!T.running) SELF.go(); } }] }); },
     tryout: () => {
       if (wins.get('tryout')) return wins.get('tryout');
       const T = TRYOUT.t || (TRYOUT.t = VRE.tryout()), again = () => { const w = wins.get('tryout'); if (w) w.redraw(); };
@@ -640,6 +657,31 @@
     else { pass.across(BIRDS.across); BIRDS.across = null; BIRDS.unzoom = 0; }
   };
   const EFFORT = { e: null, at: -1, f: new THREE.Vector3() }; /* (the arm's effort in the home, 2.80.0: VRE.effort, fed each new look) */
+  // the self-test's state and its list of steps (2.95.0)
+  const SELF = { t: null, runs: 0, fast: false, steps() {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), shut = () => wins.list.slice().forEach((w) => w.close());
+    const L = [{ name: 'the home, still', ms: 3000 }];
+    const was = SCENE.now;
+    SCENE.names.forEach((n) => L.push({ name: 'scene: ' + n, ms: 2000, start() { SCENE.now = n; SCENE.apply(); }, end() { SCENE.now = was; SCENE.apply(); } }));
+    L.push({ name: '3D viewer', ms: 3000, async start() { APPS.models(); for (let k = 0; k < 40 && !(MODELS.v && MODELS.v.on && !MODELS.busy); k++) await wait(100); }, end() { shut(); } });
+    L.push({ name: 'wind tunnel', ms: 4000, async start() { APPS.models(); for (let k = 0; k < 40 && !(MODELS.v && MODELS.v.on && !MODELS.busy); k++) await wait(100); if (FLOW.f) { FLOW.want = true; FLOW.f.set(true); } },
+      extra() { const i = FLOW.f && FLOW.f.info ? FLOW.f.info() : null; return i ? i.steps + ' steps a picture, ' + i.ms + ' ms' : 'no wind tunnel'; }, end() { if (FLOW.f) { FLOW.want = false; FLOW.f.set(false); } shut(); } });
+    L.push({ name: 'Paint', ms: 2000, start() { if (!paint.on) paint.toggle(); }, end() { if (paint.on) paint.toggle(); } });
+    // the drone finder on a made-up sky: a bright gradient with a dark dot crossing it, looked at four times a second
+    const sky = { c: null, x: 0, sp: null, timer: 0, looks: 0, found: 0, ms: 0 };
+    L.push({ name: 'drone finder on a made-up sky', ms: 3000,
+      start() { if (!VRE.speck) return; sky.c = sky.c || Object.assign(document.createElement('canvas'), { width: 640, height: 360 }); sky.sp = sky.sp || VRE.speck({ w: 160 }); sky.x = 80; sky.looks = sky.found = 0; sky.ms = 0;
+        const g = sky.c.getContext('2d'); sky.timer = setInterval(() => { const gr = g.createLinearGradient(0, 0, 0, 360); gr.addColorStop(0, '#9cc8f0'); gr.addColorStop(1, '#dcecf8'); g.fillStyle = gr; g.fillRect(0, 0, 640, 360); g.fillStyle = '#20242a'; g.fillRect(sky.x, 90, 8, 6); sky.x += 9; if (sky.x > 560) sky.x = 80;
+          const t0 = performance.now(), l = sky.sp.look(sky.c, t0); sky.ms += performance.now() - t0; sky.looks++; if (l && l.length) sky.found++; }, SELF.fast ? 50 : 250); }, /* (four looks a second, as the tracker makes; faster when the checks speed the steps up, so the finder gets its two looks) */
+      extra() { return sky.looks ? 'a look ' + (sky.ms / sky.looks).toFixed(1) + ' ms, found the dot in ' + sky.found + ' of ' + sky.looks + ' looks' : 'no drone finder'; },
+      end() { clearInterval(sky.timer); } });
+    return L;
+  }, async go() {
+    const w = wins.get('selftest'); if (w) w.close();
+    const steps = SELF.steps(), T = SELF.t || (SELF.t = VRE.selftest()); SELF.runs++;
+    const t = T.run(steps.map((s, i) => Object.assign({}, s, { start() { sh.note(['Self-test ' + (i + 1) + ' of ' + steps.length, s.name], SELF.fast ? 400 : Math.max(1500, (s.ms || 3000) + 300)); return s.start ? s.start() : null; } })), { fast: SELF.fast });
+    await t; APPS.selftest(); return T.results;
+  } };
   const TUNING = { last: '', moves: 0, pinch: false, pinchFlips: 0, belief: false, beliefFlips: 0, quick: false, quickFlips: 0 }; /* (the Tuning window: the slider last touched, and how many times one was moved this visit) */
   /* The wind tunnel in the 3D viewer (2.74.0): a cut through the model with air flowing past it, worked out as you watch. */
   const FLOW = { f: null, want: false, used: 0 };
@@ -820,7 +862,7 @@
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, ZOOM, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
+    window.__home = { SELF, LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, ZOOM, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

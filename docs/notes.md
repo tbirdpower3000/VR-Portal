@@ -1963,3 +1963,15 @@ Decisions:
   only when offered.
 Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 5; clear is half until the close-up is read through the lenses; house half: focus control is only reported, not used).
 
+## 4 Dec 2026: 2.95.0, the self-test
+
+Asked: use part of the VR Portal app for the simulation and part for a bot on it, instead of the cloud computer's
+processor. Built as a bot inside the app, measuring the phone's own drawing. Decisions:
+- The bot never turns the view: on a phone the head's sensors alone set it (the test hook only works on a computer with
+  none), so nothing moves that the head did not move. It opens things in front of you, as buttons do.
+- A Settings button, not a tile: a tile added to Tools put a tile under the ring at start and changed the wheel's
+  sections (the quick set's first and wheel checks caught it).
+- The frame meter keeps counts only; the first 0.4 s after opening a thing is not counted (loading is not drawing).
+- In sped-up runs (the checks) the drone finder looks every 50 ms so it gets the two looks it needs.
+Grade: 90% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 5; clear is half until its words are read through the lenses; house half: the replay bot with a recorded real hand, the stronger version, is not built yet).
+
