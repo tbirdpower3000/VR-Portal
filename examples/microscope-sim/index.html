@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Robotic microscope: the rail slide, simulated</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1220; color: #e9eef5; font: 15px/1.45 "Instrument Sans", system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; touch-action: none; }
+  #hud { position: fixed; left: 14px; top: 12px; background: rgba(7, 11, 20, 0.78); border: 1px solid rgba(233, 238, 245, 0.14); border-radius: 10px; padding: 10px 14px; width: 320px; }
+  #hud h1 { font-size: 1rem; margin: 0 0 6px; } #hud .muted { color: #9fb0c6; font-size: 0.86rem; }
+  #hud b.ok { color: #8fd18f; } #hud b.bad { color: #ff7a6b; }
+  #hud table { border-collapse: collapse; margin-top: 6px; font-size: 0.88rem; } #hud td { padding: 1px 8px 1px 0; }
+  #hud button { font: inherit; color: #070b14; background: #ffd88a; border: 0; border-radius: 8px; padding: 6px 14px; font-weight: 600; cursor: pointer; }
+  #step { font-family: "JetBrains Mono", ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>Microscope on its rail <span class="muted" id="ver"></span></h1>
+  <div id="step">loading</div>
+  <table>
+    <tr><td>Block moved</td><td id="dz">-</td></tr>
+    <tr><td>Lens tip above the desk</td><td id="lens">-</td></tr>
+    <tr><td>Touching</td><td id="hit">-</td></tr>
+  </table>
+  <div style="margin-top:8px"><button id="play">Play the routine</button></div>
+  <label class="muted" style="display:block;margin-top:6px">Or move the block yourself<br /><input type="range" id="pos" min="-60" max="200" step="0.5" value="0" style="width:100%" /></label>
+  <div class="muted">Drag on the picture to turn it. Times here are for watching, not the speed of a motor.</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../v2/vr-engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
+  if (!window.THREE || !window.VRE) { $('step').textContent = 'The page could not load its parts.'; return; }
+  $('ver').textContent = 'engine ' + VRE.version;
+  const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b1220);
+  const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.01, 50); scene.add(camera);
+  addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+  // the engine's 3D viewer, as the home's 3D viewer tile uses it; there is no hand or gaze pointer on this page
+  const pointer = { add: (t) => t, remove() {} };
+  const V = VRE.viewer({ scene, camera, pointer });
+  const S = { sim: null, dz: 0, step: 'loading', hit: [], ready: false, frames: 0 };
+  window.__mic = S;
+  const MOVERS = ['carriage', 'arm', 'scope'], RED = new THREE.Color(0xff3b2f);
+  const NAME = { base: 'foot', 'column-left': 'left column', 'column-right': 'right column', bridge: 'bridge plate', 'support-left': 'left support', 'support-right': 'right support', crown: 'crown', 'rail-steel': 'end of rail', desk: 'desk', carriage: 'rail block', arm: 'arm', scope: 'microscope', slider: "rail's carriage" };
+  let slider = null, desk = null; const keep = new Map();
+  const frameAt = (dz) => { const f = S.sim.frames, i = Math.round((dz - f[0].dz) / S.sim.step_mm); return f[Math.max(0, Math.min(f.length - 1, i))]; };
+  const place = (dz) => {
+    S.dz = dz; MOVERS.forEach((id) => { V.groups[id].position.y = dz; }); slider.position.y = slider.userData.y0 + dz;
+    const f = frameAt(dz); S.hit = f.hit.slice(); if (f.off) S.hit.push('slider>rail-steel');
+    const bad = new Set(); S.hit.forEach((h) => { const [m, x] = h.split(/[>:]/); bad.add(m); bad.add(x); });
+    keep.forEach((c, m) => { m.color.copy(c); }); /* (each part's own colour back, then the touching ones red) */
+    bad.forEach((id) => { const g = id === 'slider' || id === 'rail-steel' ? null : V.groups[id]; if (g) g.userData.mats.forEach((m) => m.color.copy(RED)); });
+    if (bad.has('slider') || bad.has('rail-steel')) slider.material.color.copy(RED);
+    desk.material.color.setHex(bad.has('desk') ? 0x7a2a24 : 0x3a4456);
+    $('dz').textContent = (dz > 0 ? '+' : '') + dz.toFixed(1) + ' mm'; $('lens').textContent = f.lens.toFixed(1) + ' mm';
+    $('hit').innerHTML = S.hit.length ? '<b class="bad">' + [...new Set(S.hit.map((h) => { const [m, x] = h.split(/[>:]/); return NAME[m] + ' into ' + NAME[x]; }))].join(', ') + '</b>' : '<b class="ok">nothing</b>';
+  };
+  // the routine: up to the top stop, 10 mm past it (to show what it meets), down to 5 mm above the desk, five 1 mm focus
+  // steps, down to the bottom stop, 30 mm past it, back to where the model shows it. Each leg: [to, seconds, words]
+  const legs = (t) => [[t.up_mm, 4, 'up to the top stop'], [t.up_mm + 10, 1.2, '10 mm past the top stop'], [t.up_mm, 1.2, 'back'],
+    [t.down_mm + 5, 5, 'down to 5 mm above the desk'], [t.down_mm + 6, 0.6, 'focus step 1'], [t.down_mm + 7, 0.6, 'focus step 2'], [t.down_mm + 8, 0.6, 'focus step 3'], [t.down_mm + 9, 0.6, 'focus step 4'], [t.down_mm + 10, 0.6, 'focus step 5'],
+    [t.down_mm, 1.5, 'down to the bottom stop'], [t.down_mm - 30, 2, '30 mm past the bottom stop'], [0, 3, 'back to where the model shows it']];
+  let route = [], t0 = 0;
+  const run = (now) => { let t = (now - t0) / 1000, from = 0; for (const [to, sec, words] of route) { if (t < sec) { S.step = words; const k = t / sec, e = k * k * (3 - 2 * k); return from + (to - from) * e; } t -= sec; from = to; } S.step = 'done'; return 0; };
+  async function go() {
+    S.sim = await (await fetch('sim-rail.json', { cache: 'no-cache' })).json();
+    const model = await VRE.viewer.fetch('../../models/robotic-microscope-assembled/model.json');
+    await V.open(model); V.pull(0); V.view(q.get('view') || 'corner');
+    if (V.err) throw new Error(V.err);
+    V.root.position.set(0, -0.02, -0.95); V.root.updateMatrixWorld(true); camera.lookAt(0, -0.02, -0.95);
+    slider = V.groups.rail.children[1]; slider.userData.y0 = slider.position.y;
+    Object.values(V.groups).forEach((g) => g.userData.mats.forEach((m) => keep.set(m, m.color.clone())));
+    desk = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshLambertMaterial({ color: 0x3a4456, side: THREE.DoubleSide })); desk.rotation.x = -Math.PI / 2; desk.position.set(0, -0.3, -60); V.inner.add(desk);
+    route = legs(S.sim.travel); t0 = performance.now(); S.ready = true;
+  }
+  let fixed = q.has('dz') ? +q.get('dz') : null;
+  $('play').onclick = () => { fixed = null; t0 = performance.now(); };
+  $('pos').oninput = (e) => { fixed = +e.target.value; };
+  // drag on the picture to turn the model (the viewer's own turn and tilt)
+  let drag = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { if (S.ready) drag = { x: e.clientX, y: e.clientY, yaw: V.yaw, pitch: V.pitch }; });
+  addEventListener('pointermove', (e) => { if (!drag) return; V.yaw = drag.yaw + (e.clientX - drag.x) * 0.008; V.pitch = Math.max(-1.2, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * 0.008)); V.root.rotation.set(V.pitch, V.yaw, 0, 'YXZ'); });
+  addEventListener('pointerup', () => { drag = null; });
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (S.ready) { const dz = fixed != null ? fixed : run(now); place(dz); if (fixed != null) S.step = 'held at ' + fixed + ' mm'; else $('pos').value = dz; $('step').textContent = S.step; }
+    renderer.render(scene, camera); S.frames++;
+  }
+  requestAnimationFrame(frame);
+  go().catch((e) => { S.err = String(e && e.message || e); $('step').textContent = 'Could not load: ' + S.err; });
+})();
+</script>
+</body>
+</html>

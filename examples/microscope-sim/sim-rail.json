@@ -1,0 +1,6537 @@
+{
+ "about": "The assembled robotic microscope: the rail block slid up and down its rail, with the arm and the microscope on it. dz is the move from where the model shows the block (mm, up positive). Worked out by examples/microscope-sim/sim_rail.cjs from models/robotic-microscope-assembled.",
+ "units": {
+  "dz": "mm",
+  "lens_mm": "mm above the desk",
+  "mm3": "cubic millimetres of new overlap",
+  "cell": "mm"
+ },
+ "cell_mm": 0.5,
+ "step_mm": 0.5,
+ "touch_mm3": 1,
+ "moving": [
+  {
+   "id": "slider",
+   "name": "Rail's sliding carriage (bought part)"
+  },
+  {
+   "id": "carriage",
+   "name": "Rail block (carries the arm)"
+  },
+  {
+   "id": "arm",
+   "name": "Arm link, 209 mm"
+  },
+  {
+   "id": "scope",
+   "name": "Digital microscope (bought part)"
+  }
+ ],
+ "fixed": [
+  {
+   "id": "base",
+   "name": "Forked foot"
+  },
+  {
+   "id": "column-left",
+   "name": "Column, left (343 mm)"
+  },
+  {
+   "id": "column-right",
+   "name": "Column, right (343 mm)"
+  },
+  {
+   "id": "bridge",
+   "name": "Bridge plate with rail post"
+  },
+  {
+   "id": "support-left",
+   "name": "Support, left (100 mm)"
+  },
+  {
+   "id": "support-right",
+   "name": "Support, right (100 mm)"
+  },
+  {
+   "id": "crown",
+   "name": "Forked crown"
+  },
+  {
+   "id": "rail-steel",
+   "name": "Steel rail (bought part)"
+  }
+ ],
+ "rail_mm": [
+  40,
+  383
+ ],
+ "slider_mm": [
+  92.5,
+  132.5
+ ],
+ "lens_bottom_at_rest_mm": 20,
+ "travel": {
+  "down_mm": -20,
+  "up_mm": 168,
+  "total_mm": 188,
+  "lens_lowest_mm": 0,
+  "lens_highest_mm": 188,
+  "stops_going_down": [
+   "Digital microscope (bought part) meets The desk"
+  ],
+  "stops_going_up": [
+   "Rail block (carries the arm) meets Bridge plate with rail post"
+  ],
+  "rail_alone_allows_mm": [
+   -52.5,
+   250.5
+  ]
+ },
+ "beyond_down": [
+  {
+   "moving": "scope",
+   "fixed": "desk",
+   "from_dz_mm": -20.5,
+   "what": "Digital microscope (bought part) / The desk"
+  },
+  {
+   "moving": "carriage",
+   "fixed": "base",
+   "from_dz_mm": -48.5,
+   "what": "Rail block (carries the arm) / Forked foot"
+  },
+  {
+   "moving": "slider",
+   "fixed": "rail-end",
+   "from_dz_mm": -53,
+   "what": "Rail's sliding carriage (bought part) / the end of the rail"
+  },
+  {
+   "moving": "arm",
+   "fixed": "base",
+   "from_dz_mm": -78.5,
+   "what": "Arm link, 209 mm / Forked foot"
+  },
+  {
+   "moving": "slider",
+   "fixed": "base",
+   "from_dz_mm": -81,
+   "what": "Rail's sliding carriage (bought part) / Forked foot"
+  }
+ ],
+ "beyond_up": [
+  {
+   "moving": "carriage",
+   "fixed": "bridge",
+   "from_dz_mm": 168.5,
+   "what": "Rail block (carries the arm) / Bridge plate with rail post"
+  },
+  {
+   "moving": "slider",
+   "fixed": "bridge",
+   "from_dz_mm": 223,
+   "what": "Rail's sliding carriage (bought part) / Bridge plate with rail post"
+  },
+  {
+   "moving": "slider",
+   "fixed": "rail-end",
+   "from_dz_mm": 251,
+   "what": "Rail's sliding carriage (bought part) / the end of the rail"
+  }
+ ],
+ "rest_overlaps": [
+  {
+   "a": "slider",
+   "b": "carriage",
+   "mm3": 6348,
+   "what": "Rail's sliding carriage (bought part) / Rail block (carries the arm)"
+  },
+  {
+   "a": "slider",
+   "b": "arm",
+   "mm3": 2335,
+   "what": "Rail's sliding carriage (bought part) / Arm link, 209 mm"
+  },
+  {
+   "a": "bridge",
+   "b": "rail-steel",
+   "mm3": 1152,
+   "what": "Bridge plate with rail post / Steel rail (bought part)"
+  },
+  {
+   "a": "rail-steel",
+   "b": "slider",
+   "mm3": 960,
+   "what": "Steel rail (bought part) / Rail's sliding carriage (bought part)"
+  },
+  {
+   "a": "rail-steel",
+   "b": "carriage",
+   "mm3": 807,
+   "what": "Steel rail (bought part) / Rail block (carries the arm)"
+  },
+  {
+   "a": "arm",
+   "b": "scope",
+   "mm3": 362,
+   "what": "Arm link, 209 mm / Digital microscope (bought part)"
+  },
+  {
+   "a": "support-left",
+   "b": "crown",
+   "mm3": 158,
+   "what": "Support, left (100 mm) / Forked crown"
+  },
+  {
+   "a": "support-right",
+   "b": "crown",
+   "mm3": 158,
+   "what": "Support, right (100 mm) / Forked crown"
+  },
+  {
+   "a": "base",
+   "b": "column-right",
+   "mm3": 63,
+   "what": "Forked foot / Column, right (343 mm)"
+  },
+  {
+   "a": "base",
+   "b": "column-left",
+   "mm3": 51,
+   "what": "Forked foot / Column, left (343 mm)"
+  },
+  {
+   "a": "base",
+   "b": "rail-steel",
+   "mm3": 28,
+   "what": "Forked foot / Steel rail (bought part)"
+  }
+ ],
+ "frames": [
+  {
+   "dz": -140,
+   "lens": -120,
+   "hit": [
+    "scope>desk:120mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -139.5,
+   "lens": -119.5,
+   "hit": [
+    "scope>desk:119.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -139,
+   "lens": -119,
+   "hit": [
+    "scope>desk:119mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -138.5,
+   "lens": -118.5,
+   "hit": [
+    "scope>desk:118.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -138,
+   "lens": -118,
+   "hit": [
+    "scope>desk:118mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -137.5,
+   "lens": -117.5,
+   "hit": [
+    "scope>desk:117.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -137,
+   "lens": -117,
+   "hit": [
+    "scope>desk:117mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -136.5,
+   "lens": -116.5,
+   "hit": [
+    "scope>desk:116.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -136,
+   "lens": -116,
+   "hit": [
+    "scope>desk:116mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -135.5,
+   "lens": -115.5,
+   "hit": [
+    "scope>desk:115.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -135,
+   "lens": -115,
+   "hit": [
+    "scope>desk:115mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -134.5,
+   "lens": -114.5,
+   "hit": [
+    "carriage>base:686",
+    "arm>base:32",
+    "scope>desk:114.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -134,
+   "lens": -114,
+   "hit": [
+    "carriage>base:1434",
+    "arm>base:74",
+    "scope>desk:114mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -133.5,
+   "lens": -113.5,
+   "hit": [
+    "carriage>base:2205",
+    "arm>base:125",
+    "scope>desk:113.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -133,
+   "lens": -113,
+   "hit": [
+    "carriage>base:2989",
+    "arm>base:177",
+    "scope>desk:113mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -132.5,
+   "lens": -112.5,
+   "hit": [
+    "carriage>base:3769",
+    "arm>base:229",
+    "scope>desk:112.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -132,
+   "lens": -112,
+   "hit": [
+    "slider>base:162",
+    "carriage>base:4504",
+    "arm>base:281",
+    "scope>desk:112mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -131.5,
+   "lens": -111.5,
+   "hit": [
+    "slider>base:324",
+    "carriage>base:5213",
+    "arm>base:327",
+    "scope>desk:111.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -131,
+   "lens": -111,
+   "hit": [
+    "slider>base:486",
+    "carriage>base:5907",
+    "arm>base:364",
+    "scope>desk:111mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -130.5,
+   "lens": -110.5,
+   "hit": [
+    "slider>base:648",
+    "carriage>base:6589",
+    "arm>base:395",
+    "scope>desk:110.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -130,
+   "lens": -110,
+   "hit": [
+    "slider>base:810",
+    "carriage>base:7266",
+    "arm>base:423",
+    "scope>desk:110mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -129.5,
+   "lens": -109.5,
+   "hit": [
+    "slider>base:972",
+    "carriage>base:7942",
+    "arm>base:448",
+    "scope>desk:109.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -129,
+   "lens": -109,
+   "hit": [
+    "slider>base:1134",
+    "carriage>base:8619",
+    "arm>base:472",
+    "scope>desk:109mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -128.5,
+   "lens": -108.5,
+   "hit": [
+    "slider>base:1296",
+    "carriage>base:9296",
+    "arm>base:496",
+    "scope>desk:108.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -128,
+   "lens": -108,
+   "hit": [
+    "slider>base:1458",
+    "carriage>base:9973",
+    "arm>base:520",
+    "scope>desk:108mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -127.5,
+   "lens": -107.5,
+   "hit": [
+    "slider>base:1620",
+    "carriage>base:10649",
+    "arm>base:544",
+    "scope>desk:107.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -127,
+   "lens": -107,
+   "hit": [
+    "slider>base:1782",
+    "carriage>base:11331",
+    "arm>base:566",
+    "scope>desk:107mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -126.5,
+   "lens": -106.5,
+   "hit": [
+    "slider>base:1944",
+    "carriage>base:12025",
+    "arm>base:590",
+    "scope>desk:106.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -126,
+   "lens": -106,
+   "hit": [
+    "slider>base:2106",
+    "carriage>base:12734",
+    "arm>base:615",
+    "scope>desk:106mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -125.5,
+   "lens": -105.5,
+   "hit": [
+    "slider>base:2268",
+    "carriage>base:13469",
+    "arm>base:644",
+    "scope>desk:105.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -125,
+   "lens": -105,
+   "hit": [
+    "slider>base:2430",
+    "carriage>base:14249",
+    "arm>base:677",
+    "scope>desk:105mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -124.5,
+   "lens": -104.5,
+   "hit": [
+    "slider>base:2592",
+    "carriage>base:15043",
+    "arm>base:716",
+    "scope>desk:104.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -124,
+   "lens": -104,
+   "hit": [
+    "slider>base:2754",
+    "carriage>base:15828",
+    "arm>base:766",
+    "scope>desk:104mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -123.5,
+   "lens": -103.5,
+   "hit": [
+    "slider>base:2916",
+    "carriage>base:16601",
+    "arm>base:817",
+    "scope>desk:103.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -123,
+   "lens": -103,
+   "hit": [
+    "slider>base:3078",
+    "carriage>base:17366",
+    "arm>base:867",
+    "scope>desk:103mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -122.5,
+   "lens": -102.5,
+   "hit": [
+    "slider>base:3240",
+    "carriage>base:17507",
+    "arm>base:884",
+    "scope>desk:102.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -122,
+   "lens": -102,
+   "hit": [
+    "slider>base:3402",
+    "carriage>base:17592",
+    "arm>base:892",
+    "scope>desk:102mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -121.5,
+   "lens": -101.5,
+   "hit": [
+    "slider>base:3564",
+    "carriage>base:17663",
+    "arm>base:893",
+    "scope>desk:101.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -121,
+   "lens": -101,
+   "hit": [
+    "slider>base:3726",
+    "carriage>base:17732",
+    "arm>base:893",
+    "scope>desk:101mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -120.5,
+   "lens": -100.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:17801",
+    "arm>base:893",
+    "scope>desk:100.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -120,
+   "lens": -100,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:17916",
+    "arm>base:893",
+    "scope>desk:100mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -119.5,
+   "lens": -99.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:18053",
+    "arm>base:898",
+    "scope>desk:99.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -119,
+   "lens": -99,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:18206",
+    "arm>base:914",
+    "scope>desk:99mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -118.5,
+   "lens": -98.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:18370",
+    "arm>base:935",
+    "scope>desk:98.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -118,
+   "lens": -98,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:18539",
+    "arm>base:959",
+    "scope>desk:98mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -117.5,
+   "lens": -97.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:18707",
+    "arm>base:987",
+    "scope>desk:97.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -117,
+   "lens": -97,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:18874",
+    "arm>base:1016",
+    "scope>desk:97mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -116.5,
+   "lens": -96.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:19042",
+    "arm>base:1045",
+    "scope>desk:96.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -116,
+   "lens": -96,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:19209",
+    "arm>base:1073",
+    "scope>desk:96mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -115.5,
+   "lens": -95.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:19377",
+    "arm>base:1101",
+    "scope>desk:95.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -115,
+   "lens": -95,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:19539",
+    "arm>base:1129",
+    "scope>desk:95mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -114.5,
+   "lens": -94.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:19690",
+    "arm>base:1157",
+    "scope>desk:94.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -114,
+   "lens": -94,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:19824",
+    "arm>base:1183",
+    "scope>desk:94mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -113.5,
+   "lens": -93.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:19934",
+    "arm>base:1206",
+    "scope>desk:93.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -113,
+   "lens": -93,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:19998",
+    "arm>base:1225",
+    "scope>desk:93mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -112.5,
+   "lens": -92.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20048",
+    "arm>base:1238",
+    "scope>desk:92.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -112,
+   "lens": -92,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20108",
+    "arm>base:1240",
+    "scope>desk:92mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -111.5,
+   "lens": -91.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20180",
+    "arm>base:1240",
+    "scope>desk:91.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -111,
+   "lens": -91,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20256",
+    "arm>base:1240",
+    "scope>desk:91mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -110.5,
+   "lens": -90.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20332",
+    "arm>base:1240",
+    "scope>desk:90.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -110,
+   "lens": -90,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20404",
+    "arm>base:1240",
+    "scope>desk:90mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -109.5,
+   "lens": -89.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20463",
+    "arm>base:1240",
+    "scope>desk:89.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -109,
+   "lens": -89,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20514",
+    "arm>base:1240",
+    "scope>desk:89mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -108.5,
+   "lens": -88.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20564",
+    "arm>base:1240",
+    "scope>desk:88.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -108,
+   "lens": -88,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20614",
+    "arm>base:1240",
+    "scope>desk:88mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -107.5,
+   "lens": -87.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20664",
+    "arm>base:1240",
+    "scope>desk:87.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -107,
+   "lens": -87,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20715",
+    "arm>base:1240",
+    "scope>desk:87mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -106.5,
+   "lens": -86.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20765",
+    "arm>base:1240",
+    "scope>desk:86.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -106,
+   "lens": -86,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20815",
+    "arm>base:1240",
+    "scope>desk:86mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -105.5,
+   "lens": -85.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20865",
+    "arm>base:1240",
+    "scope>desk:85.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -105,
+   "lens": -85,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20916",
+    "arm>base:1240",
+    "scope>desk:85mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -104.5,
+   "lens": -84.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20966",
+    "arm>base:1240",
+    "scope>desk:84.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -104,
+   "lens": -84,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21011",
+    "arm>base:1240",
+    "scope>desk:84mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -103.5,
+   "lens": -83.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21044",
+    "arm>base:1240",
+    "scope>desk:83.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -103,
+   "lens": -83,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21070",
+    "arm>base:1240",
+    "scope>desk:83mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -102.5,
+   "lens": -82.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21097",
+    "arm>base:1240",
+    "scope>desk:82.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -102,
+   "lens": -82,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21128",
+    "arm>base:1240",
+    "scope>desk:82mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -101.5,
+   "lens": -81.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21174",
+    "arm>base:1240",
+    "scope>desk:81.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -101,
+   "lens": -81,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21224",
+    "arm>base:1240",
+    "scope>desk:81mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -100.5,
+   "lens": -80.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21261",
+    "arm>base:1240",
+    "scope>desk:80.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -100,
+   "lens": -80,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21251",
+    "arm>base:1240",
+    "scope>desk:80mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -99.5,
+   "lens": -79.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21217",
+    "arm>base:1237",
+    "scope>desk:79.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -99,
+   "lens": -79,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21167",
+    "arm>base:1222",
+    "scope>desk:79mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -98.5,
+   "lens": -78.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21105",
+    "arm>base:1202",
+    "scope>desk:78.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -98,
+   "lens": -78,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:21038",
+    "arm>base:1178",
+    "scope>desk:78mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -97.5,
+   "lens": -77.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20971",
+    "arm>base:1152",
+    "scope>desk:77.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -97,
+   "lens": -77,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20904",
+    "arm>base:1124",
+    "scope>desk:77mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -96.5,
+   "lens": -76.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20839",
+    "arm>base:1096",
+    "scope>desk:76.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -96,
+   "lens": -76,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20774",
+    "arm>base:1068",
+    "scope>desk:76mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -95.5,
+   "lens": -75.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20709",
+    "arm>base:1040",
+    "scope>desk:75.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -95,
+   "lens": -75,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20647",
+    "arm>base:1012",
+    "scope>desk:75mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -94.5,
+   "lens": -74.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20596",
+    "arm>base:984",
+    "scope>desk:74.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -94,
+   "lens": -74,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20557",
+    "arm>base:956",
+    "scope>desk:74mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -93.5,
+   "lens": -73.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20536",
+    "arm>base:932",
+    "scope>desk:73.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -93,
+   "lens": -73,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20550",
+    "arm>base:912",
+    "scope>desk:73mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -92.5,
+   "lens": -72.5,
+   "hit": [
+    "slider>base:3888",
+    "carriage>base:20563",
+    "arm>base:898",
+    "scope>desk:72.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -92,
+   "lens": -72,
+   "hit": [
+    "slider>base:3726",
+    "carriage>base:20574",
+    "arm>base:895",
+    "scope>desk:72mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -91.5,
+   "lens": -71.5,
+   "hit": [
+    "slider>base:3564",
+    "carriage>base:20588",
+    "arm>base:895",
+    "scope>desk:71.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -91,
+   "lens": -71,
+   "hit": [
+    "slider>base:3402",
+    "carriage>base:20591",
+    "arm>base:895",
+    "scope>desk:71mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -90.5,
+   "lens": -70.5,
+   "hit": [
+    "slider>base:3240",
+    "carriage>base:20571",
+    "arm>base:893",
+    "scope>desk:70.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -90,
+   "lens": -70,
+   "hit": [
+    "slider>base:3078",
+    "carriage>base:20486",
+    "arm>base:888",
+    "scope>desk:70mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -89.5,
+   "lens": -69.5,
+   "hit": [
+    "slider>base:2916",
+    "carriage>base:19699",
+    "arm>base:839",
+    "scope>desk:69.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -89,
+   "lens": -69,
+   "hit": [
+    "slider>base:2754",
+    "carriage>base:18905",
+    "arm>base:788",
+    "scope>desk:69mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -88.5,
+   "lens": -68.5,
+   "hit": [
+    "slider>base:2592",
+    "carriage>base:18124",
+    "arm>base:736",
+    "scope>desk:68.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -88,
+   "lens": -68,
+   "hit": [
+    "slider>base:2430",
+    "carriage>base:17390",
+    "arm>base:684",
+    "scope>desk:68mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -87.5,
+   "lens": -67.5,
+   "hit": [
+    "slider>base:2268",
+    "carriage>base:16680",
+    "arm>base:635",
+    "scope>desk:67.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -87,
+   "lens": -67,
+   "hit": [
+    "slider>base:2106",
+    "carriage>base:15987",
+    "arm>base:598",
+    "scope>desk:67mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -86.5,
+   "lens": -66.5,
+   "hit": [
+    "slider>base:1944",
+    "carriage>base:15305",
+    "arm>base:566",
+    "scope>desk:66.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -86,
+   "lens": -66,
+   "hit": [
+    "slider>base:1782",
+    "carriage>base:14628",
+    "arm>base:538",
+    "scope>desk:66mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -85.5,
+   "lens": -65.5,
+   "hit": [
+    "slider>base:1620",
+    "carriage>base:13951",
+    "arm>base:513",
+    "scope>desk:65.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -85,
+   "lens": -65,
+   "hit": [
+    "slider>base:1458",
+    "carriage>base:13275",
+    "arm>base:489",
+    "scope>desk:65mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -84.5,
+   "lens": -64.5,
+   "hit": [
+    "slider>base:1296",
+    "carriage>base:12596",
+    "arm>base:465",
+    "scope>desk:64.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -84,
+   "lens": -64,
+   "hit": [
+    "slider>base:1134",
+    "carriage>base:11917",
+    "arm>base:441",
+    "scope>desk:64mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -83.5,
+   "lens": -63.5,
+   "hit": [
+    "slider>base:972",
+    "carriage>base:11238",
+    "arm>base:417",
+    "scope>desk:63.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -83,
+   "lens": -63,
+   "hit": [
+    "slider>base:810",
+    "carriage>base:10555",
+    "arm>base:393",
+    "scope>desk:63mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -82.5,
+   "lens": -62.5,
+   "hit": [
+    "slider>base:648",
+    "carriage>base:9859",
+    "arm>base:369",
+    "scope>desk:62.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -82,
+   "lens": -62,
+   "hit": [
+    "slider>base:486",
+    "carriage>base:9147",
+    "arm>base:344",
+    "scope>desk:62mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -81.5,
+   "lens": -61.5,
+   "hit": [
+    "slider>base:324",
+    "carriage>base:8411",
+    "arm>base:316",
+    "scope>desk:61.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -81,
+   "lens": -61,
+   "hit": [
+    "slider>base:162",
+    "carriage>base:7629",
+    "arm>base:284",
+    "scope>desk:61mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -80.5,
+   "lens": -60.5,
+   "hit": [
+    "carriage>base:6833",
+    "arm>base:246",
+    "scope>desk:60.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -80,
+   "lens": -60,
+   "hit": [
+    "carriage>base:6037",
+    "arm>base:197",
+    "scope>desk:60mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -79.5,
+   "lens": -59.5,
+   "hit": [
+    "carriage>base:5250",
+    "arm>base:145",
+    "scope>desk:59.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -79,
+   "lens": -59,
+   "hit": [
+    "carriage>base:4473",
+    "arm>base:93",
+    "scope>desk:59mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -78.5,
+   "lens": -58.5,
+   "hit": [
+    "carriage>base:3717",
+    "arm>base:45",
+    "scope>desk:58.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -78,
+   "lens": -58,
+   "hit": [
+    "carriage>base:3016",
+    "scope>desk:58mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -77.5,
+   "lens": -57.5,
+   "hit": [
+    "carriage>base:2941",
+    "scope>desk:57.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -77,
+   "lens": -57,
+   "hit": [
+    "carriage>base:2876",
+    "scope>desk:57mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -76.5,
+   "lens": -56.5,
+   "hit": [
+    "carriage>base:2814",
+    "scope>desk:56.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -76,
+   "lens": -56,
+   "hit": [
+    "carriage>base:2756",
+    "scope>desk:56mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -75.5,
+   "lens": -55.5,
+   "hit": [
+    "carriage>base:2700",
+    "scope>desk:55.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -75,
+   "lens": -55,
+   "hit": [
+    "carriage>base:2645",
+    "scope>desk:55mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -74.5,
+   "lens": -54.5,
+   "hit": [
+    "carriage>base:2592",
+    "scope>desk:54.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -74,
+   "lens": -54,
+   "hit": [
+    "carriage>base:2539",
+    "scope>desk:54mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -73.5,
+   "lens": -53.5,
+   "hit": [
+    "carriage>base:2487",
+    "scope>desk:53.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -73,
+   "lens": -53,
+   "hit": [
+    "carriage>base:2435",
+    "scope>desk:53mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -72.5,
+   "lens": -52.5,
+   "hit": [
+    "carriage>base:2385",
+    "scope>desk:52.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -72,
+   "lens": -52,
+   "hit": [
+    "carriage>base:2335",
+    "scope>desk:52mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -71.5,
+   "lens": -51.5,
+   "hit": [
+    "carriage>base:2285",
+    "scope>desk:51.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -71,
+   "lens": -51,
+   "hit": [
+    "carriage>base:2234",
+    "scope>desk:51mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -70.5,
+   "lens": -50.5,
+   "hit": [
+    "carriage>base:2184",
+    "scope>desk:50.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -70,
+   "lens": -50,
+   "hit": [
+    "carriage>base:2134",
+    "scope>desk:50mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -69.5,
+   "lens": -49.5,
+   "hit": [
+    "carriage>base:2084",
+    "scope>desk:49.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -69,
+   "lens": -49,
+   "hit": [
+    "carriage>base:2033",
+    "scope>desk:49mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -68.5,
+   "lens": -48.5,
+   "hit": [
+    "carriage>base:1983",
+    "scope>desk:48.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -68,
+   "lens": -48,
+   "hit": [
+    "carriage>base:1933",
+    "scope>desk:48mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -67.5,
+   "lens": -47.5,
+   "hit": [
+    "carriage>base:1883",
+    "scope>desk:47.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -67,
+   "lens": -47,
+   "hit": [
+    "carriage>base:1832",
+    "scope>desk:47mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -66.5,
+   "lens": -46.5,
+   "hit": [
+    "carriage>base:1782",
+    "scope>desk:46.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -66,
+   "lens": -46,
+   "hit": [
+    "carriage>base:1732",
+    "scope>desk:46mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -65.5,
+   "lens": -45.5,
+   "hit": [
+    "carriage>base:1682",
+    "scope>desk:45.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -65,
+   "lens": -45,
+   "hit": [
+    "carriage>base:1631",
+    "scope>desk:45mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -64.5,
+   "lens": -44.5,
+   "hit": [
+    "carriage>base:1581",
+    "scope>desk:44.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -64,
+   "lens": -44,
+   "hit": [
+    "carriage>base:1531",
+    "scope>desk:44mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -63.5,
+   "lens": -43.5,
+   "hit": [
+    "carriage>base:1481",
+    "scope>desk:43.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -63,
+   "lens": -43,
+   "hit": [
+    "carriage>base:1430",
+    "scope>desk:43mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -62.5,
+   "lens": -42.5,
+   "hit": [
+    "carriage>base:1380",
+    "scope>desk:42.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -62,
+   "lens": -42,
+   "hit": [
+    "carriage>base:1330",
+    "scope>desk:42mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -61.5,
+   "lens": -41.5,
+   "hit": [
+    "carriage>base:1280",
+    "scope>desk:41.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -61,
+   "lens": -41,
+   "hit": [
+    "carriage>base:1229",
+    "scope>desk:41mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -60.5,
+   "lens": -40.5,
+   "hit": [
+    "carriage>base:1179",
+    "scope>desk:40.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -60,
+   "lens": -40,
+   "hit": [
+    "carriage>base:1129",
+    "scope>desk:40mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -59.5,
+   "lens": -39.5,
+   "hit": [
+    "carriage>base:1079",
+    "scope>desk:39.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -59,
+   "lens": -39,
+   "hit": [
+    "carriage>base:1028",
+    "scope>desk:39mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -58.5,
+   "lens": -38.5,
+   "hit": [
+    "carriage>base:978",
+    "scope>desk:38.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -58,
+   "lens": -38,
+   "hit": [
+    "carriage>base:928",
+    "scope>desk:38mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -57.5,
+   "lens": -37.5,
+   "hit": [
+    "carriage>base:878",
+    "scope>desk:37.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -57,
+   "lens": -37,
+   "hit": [
+    "carriage>base:827",
+    "scope>desk:37mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -56.5,
+   "lens": -36.5,
+   "hit": [
+    "carriage>base:777",
+    "scope>desk:36.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -56,
+   "lens": -36,
+   "hit": [
+    "carriage>base:727",
+    "scope>desk:36mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -55.5,
+   "lens": -35.5,
+   "hit": [
+    "carriage>base:677",
+    "scope>desk:35.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -55,
+   "lens": -35,
+   "hit": [
+    "carriage>base:626",
+    "scope>desk:35mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -54.5,
+   "lens": -34.5,
+   "hit": [
+    "carriage>base:576",
+    "scope>desk:34.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -54,
+   "lens": -34,
+   "hit": [
+    "carriage>base:526",
+    "scope>desk:34mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -53.5,
+   "lens": -33.5,
+   "hit": [
+    "carriage>base:476",
+    "scope>desk:33.5mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -53,
+   "lens": -33,
+   "hit": [
+    "carriage>base:425",
+    "scope>desk:33mm"
+   ],
+   "off": "below the rail's lower end"
+  },
+  {
+   "dz": -52.5,
+   "lens": -32.5,
+   "hit": [
+    "carriage>base:375",
+    "scope>desk:32.5mm"
+   ]
+  },
+  {
+   "dz": -52,
+   "lens": -32,
+   "hit": [
+    "carriage>base:325",
+    "scope>desk:32mm"
+   ]
+  },
+  {
+   "dz": -51.5,
+   "lens": -31.5,
+   "hit": [
+    "carriage>base:275",
+    "scope>desk:31.5mm"
+   ]
+  },
+  {
+   "dz": -51,
+   "lens": -31,
+   "hit": [
+    "carriage>base:225",
+    "scope>desk:31mm"
+   ]
+  },
+  {
+   "dz": -50.5,
+   "lens": -30.5,
+   "hit": [
+    "carriage>base:175",
+    "scope>desk:30.5mm"
+   ]
+  },
+  {
+   "dz": -50,
+   "lens": -30,
+   "hit": [
+    "carriage>base:128",
+    "scope>desk:30mm"
+   ]
+  },
+  {
+   "dz": -49.5,
+   "lens": -29.5,
+   "hit": [
+    "carriage>base:82",
+    "scope>desk:29.5mm"
+   ]
+  },
+  {
+   "dz": -49,
+   "lens": -29,
+   "hit": [
+    "carriage>base:43",
+    "scope>desk:29mm"
+   ]
+  },
+  {
+   "dz": -48.5,
+   "lens": -28.5,
+   "hit": [
+    "carriage>base:13",
+    "scope>desk:28.5mm"
+   ]
+  },
+  {
+   "dz": -48,
+   "lens": -28,
+   "hit": [
+    "scope>desk:28mm"
+   ]
+  },
+  {
+   "dz": -47.5,
+   "lens": -27.5,
+   "hit": [
+    "scope>desk:27.5mm"
+   ]
+  },
+  {
+   "dz": -47,
+   "lens": -27,
+   "hit": [
+    "scope>desk:27mm"
+   ]
+  },
+  {
+   "dz": -46.5,
+   "lens": -26.5,
+   "hit": [
+    "scope>desk:26.5mm"
+   ]
+  },
+  {
+   "dz": -46,
+   "lens": -26,
+   "hit": [
+    "scope>desk:26mm"
+   ]
+  },
+  {
+   "dz": -45.5,
+   "lens": -25.5,
+   "hit": [
+    "scope>desk:25.5mm"
+   ]
+  },
+  {
+   "dz": -45,
+   "lens": -25,
+   "hit": [
+    "scope>desk:25mm"
+   ]
+  },
+  {
+   "dz": -44.5,
+   "lens": -24.5,
+   "hit": [
+    "scope>desk:24.5mm"
+   ]
+  },
+  {
+   "dz": -44,
+   "lens": -24,
+   "hit": [
+    "scope>desk:24mm"
+   ]
+  },
+  {
+   "dz": -43.5,
+   "lens": -23.5,
+   "hit": [
+    "scope>desk:23.5mm"
+   ]
+  },
+  {
+   "dz": -43,
+   "lens": -23,
+   "hit": [
+    "scope>desk:23mm"
+   ]
+  },
+  {
+   "dz": -42.5,
+   "lens": -22.5,
+   "hit": [
+    "scope>desk:22.5mm"
+   ]
+  },
+  {
+   "dz": -42,
+   "lens": -22,
+   "hit": [
+    "scope>desk:22mm"
+   ]
+  },
+  {
+   "dz": -41.5,
+   "lens": -21.5,
+   "hit": [
+    "scope>desk:21.5mm"
+   ]
+  },
+  {
+   "dz": -41,
+   "lens": -21,
+   "hit": [
+    "scope>desk:21mm"
+   ]
+  },
+  {
+   "dz": -40.5,
+   "lens": -20.5,
+   "hit": [
+    "scope>desk:20.5mm"
+   ]
+  },
+  {
+   "dz": -40,
+   "lens": -20,
+   "hit": [
+    "scope>desk:20mm"
+   ]
+  },
+  {
+   "dz": -39.5,
+   "lens": -19.5,
+   "hit": [
+    "scope>desk:19.5mm"
+   ]
+  },
+  {
+   "dz": -39,
+   "lens": -19,
+   "hit": [
+    "scope>desk:19mm"
+   ]
+  },
+  {
+   "dz": -38.5,
+   "lens": -18.5,
+   "hit": [
+    "scope>desk:18.5mm"
+   ]
+  },
+  {
+   "dz": -38,
+   "lens": -18,
+   "hit": [
+    "scope>desk:18mm"
+   ]
+  },
+  {
+   "dz": -37.5,
+   "lens": -17.5,
+   "hit": [
+    "scope>desk:17.5mm"
+   ]
+  },
+  {
+   "dz": -37,
+   "lens": -17,
+   "hit": [
+    "scope>desk:17mm"
+   ]
+  },
+  {
+   "dz": -36.5,
+   "lens": -16.5,
+   "hit": [
+    "scope>desk:16.5mm"
+   ]
+  },
+  {
+   "dz": -36,
+   "lens": -16,
+   "hit": [
+    "scope>desk:16mm"
+   ]
+  },
+  {
+   "dz": -35.5,
+   "lens": -15.5,
+   "hit": [
+    "scope>desk:15.5mm"
+   ]
+  },
+  {
+   "dz": -35,
+   "lens": -15,
+   "hit": [
+    "scope>desk:15mm"
+   ]
+  },
+  {
+   "dz": -34.5,
+   "lens": -14.5,
+   "hit": [
+    "scope>desk:14.5mm"
+   ]
+  },
+  {
+   "dz": -34,
+   "lens": -14,
+   "hit": [
+    "scope>desk:14mm"
+   ]
+  },
+  {
+   "dz": -33.5,
+   "lens": -13.5,
+   "hit": [
+    "scope>desk:13.5mm"
+   ]
+  },
+  {
+   "dz": -33,
+   "lens": -13,
+   "hit": [
+    "scope>desk:13mm"
+   ]
+  },
+  {
+   "dz": -32.5,
+   "lens": -12.5,
+   "hit": [
+    "scope>desk:12.5mm"
+   ]
+  },
+  {
+   "dz": -32,
+   "lens": -12,
+   "hit": [
+    "scope>desk:12mm"
+   ]
+  },
+  {
+   "dz": -31.5,
+   "lens": -11.5,
+   "hit": [
+    "scope>desk:11.5mm"
+   ]
+  },
+  {
+   "dz": -31,
+   "lens": -11,
+   "hit": [
+    "scope>desk:11mm"
+   ]
+  },
+  {
+   "dz": -30.5,
+   "lens": -10.5,
+   "hit": [
+    "scope>desk:10.5mm"
+   ]
+  },
+  {
+   "dz": -30,
+   "lens": -10,
+   "hit": [
+    "scope>desk:10mm"
+   ]
+  },
+  {
+   "dz": -29.5,
+   "lens": -9.5,
+   "hit": [
+    "scope>desk:9.5mm"
+   ]
+  },
+  {
+   "dz": -29,
+   "lens": -9,
+   "hit": [
+    "scope>desk:9mm"
+   ]
+  },
+  {
+   "dz": -28.5,
+   "lens": -8.5,
+   "hit": [
+    "scope>desk:8.5mm"
+   ]
+  },
+  {
+   "dz": -28,
+   "lens": -8,
+   "hit": [
+    "scope>desk:8mm"
+   ]
+  },
+  {
+   "dz": -27.5,
+   "lens": -7.5,
+   "hit": [
+    "scope>desk:7.5mm"
+   ]
+  },
+  {
+   "dz": -27,
+   "lens": -7,
+   "hit": [
+    "scope>desk:7mm"
+   ]
+  },
+  {
+   "dz": -26.5,
+   "lens": -6.5,
+   "hit": [
+    "scope>desk:6.5mm"
+   ]
+  },
+  {
+   "dz": -26,
+   "lens": -6,
+   "hit": [
+    "scope>desk:6mm"
+   ]
+  },
+  {
+   "dz": -25.5,
+   "lens": -5.5,
+   "hit": [
+    "scope>desk:5.5mm"
+   ]
+  },
+  {
+   "dz": -25,
+   "lens": -5,
+   "hit": [
+    "scope>desk:5mm"
+   ]
+  },
+  {
+   "dz": -24.5,
+   "lens": -4.5,
+   "hit": [
+    "scope>desk:4.5mm"
+   ]
+  },
+  {
+   "dz": -24,
+   "lens": -4,
+   "hit": [
+    "scope>desk:4mm"
+   ]
+  },
+  {
+   "dz": -23.5,
+   "lens": -3.5,
+   "hit": [
+    "scope>desk:3.5mm"
+   ]
+  },
+  {
+   "dz": -23,
+   "lens": -3,
+   "hit": [
+    "scope>desk:3mm"
+   ]
+  },
+  {
+   "dz": -22.5,
+   "lens": -2.5,
+   "hit": [
+    "scope>desk:2.5mm"
+   ]
+  },
+  {
+   "dz": -22,
+   "lens": -2,
+   "hit": [
+    "scope>desk:2mm"
+   ]
+  },
+  {
+   "dz": -21.5,
+   "lens": -1.5,
+   "hit": [
+    "scope>desk:1.5mm"
+   ]
+  },
+  {
+   "dz": -21,
+   "lens": -1,
+   "hit": [
+    "scope>desk:1mm"
+   ]
+  },
+  {
+   "dz": -20.5,
+   "lens": -0.5,
+   "hit": [
+    "scope>desk:0.5mm"
+   ]
+  },
+  {
+   "dz": -20,
+   "lens": 0,
+   "hit": []
+  },
+  {
+   "dz": -19.5,
+   "lens": 0.5,
+   "hit": []
+  },
+  {
+   "dz": -19,
+   "lens": 1,
+   "hit": []
+  },
+  {
+   "dz": -18.5,
+   "lens": 1.5,
+   "hit": []
+  },
+  {
+   "dz": -18,
+   "lens": 2,
+   "hit": []
+  },
+  {
+   "dz": -17.5,
+   "lens": 2.5,
+   "hit": []
+  },
+  {
+   "dz": -17,
+   "lens": 3,
+   "hit": []
+  },
+  {
+   "dz": -16.5,
+   "lens": 3.5,
+   "hit": []
+  },
+  {
+   "dz": -16,
+   "lens": 4,
+   "hit": []
+  },
+  {
+   "dz": -15.5,
+   "lens": 4.5,
+   "hit": []
+  },
+  {
+   "dz": -15,
+   "lens": 5,
+   "hit": []
+  },
+  {
+   "dz": -14.5,
+   "lens": 5.5,
+   "hit": []
+  },
+  {
+   "dz": -14,
+   "lens": 6,
+   "hit": []
+  },
+  {
+   "dz": -13.5,
+   "lens": 6.5,
+   "hit": []
+  },
+  {
+   "dz": -13,
+   "lens": 7,
+   "hit": []
+  },
+  {
+   "dz": -12.5,
+   "lens": 7.5,
+   "hit": []
+  },
+  {
+   "dz": -12,
+   "lens": 8,
+   "hit": []
+  },
+  {
+   "dz": -11.5,
+   "lens": 8.5,
+   "hit": []
+  },
+  {
+   "dz": -11,
+   "lens": 9,
+   "hit": []
+  },
+  {
+   "dz": -10.5,
+   "lens": 9.5,
+   "hit": []
+  },
+  {
+   "dz": -10,
+   "lens": 10,
+   "hit": []
+  },
+  {
+   "dz": -9.5,
+   "lens": 10.5,
+   "hit": []
+  },
+  {
+   "dz": -9,
+   "lens": 11,
+   "hit": []
+  },
+  {
+   "dz": -8.5,
+   "lens": 11.5,
+   "hit": []
+  },
+  {
+   "dz": -8,
+   "lens": 12,
+   "hit": []
+  },
+  {
+   "dz": -7.5,
+   "lens": 12.5,
+   "hit": []
+  },
+  {
+   "dz": -7,
+   "lens": 13,
+   "hit": []
+  },
+  {
+   "dz": -6.5,
+   "lens": 13.5,
+   "hit": []
+  },
+  {
+   "dz": -6,
+   "lens": 14,
+   "hit": []
+  },
+  {
+   "dz": -5.5,
+   "lens": 14.5,
+   "hit": []
+  },
+  {
+   "dz": -5,
+   "lens": 15,
+   "hit": []
+  },
+  {
+   "dz": -4.5,
+   "lens": 15.5,
+   "hit": []
+  },
+  {
+   "dz": -4,
+   "lens": 16,
+   "hit": []
+  },
+  {
+   "dz": -3.5,
+   "lens": 16.5,
+   "hit": []
+  },
+  {
+   "dz": -3,
+   "lens": 17,
+   "hit": []
+  },
+  {
+   "dz": -2.5,
+   "lens": 17.5,
+   "hit": []
+  },
+  {
+   "dz": -2,
+   "lens": 18,
+   "hit": []
+  },
+  {
+   "dz": -1.5,
+   "lens": 18.5,
+   "hit": []
+  },
+  {
+   "dz": -1,
+   "lens": 19,
+   "hit": []
+  },
+  {
+   "dz": -0.5,
+   "lens": 19.5,
+   "hit": []
+  },
+  {
+   "dz": 0,
+   "lens": 20,
+   "hit": []
+  },
+  {
+   "dz": 0.5,
+   "lens": 20.5,
+   "hit": []
+  },
+  {
+   "dz": 1,
+   "lens": 21,
+   "hit": []
+  },
+  {
+   "dz": 1.5,
+   "lens": 21.5,
+   "hit": []
+  },
+  {
+   "dz": 2,
+   "lens": 22,
+   "hit": []
+  },
+  {
+   "dz": 2.5,
+   "lens": 22.5,
+   "hit": []
+  },
+  {
+   "dz": 3,
+   "lens": 23,
+   "hit": []
+  },
+  {
+   "dz": 3.5,
+   "lens": 23.5,
+   "hit": []
+  },
+  {
+   "dz": 4,
+   "lens": 24,
+   "hit": []
+  },
+  {
+   "dz": 4.5,
+   "lens": 24.5,
+   "hit": []
+  },
+  {
+   "dz": 5,
+   "lens": 25,
+   "hit": []
+  },
+  {
+   "dz": 5.5,
+   "lens": 25.5,
+   "hit": []
+  },
+  {
+   "dz": 6,
+   "lens": 26,
+   "hit": []
+  },
+  {
+   "dz": 6.5,
+   "lens": 26.5,
+   "hit": []
+  },
+  {
+   "dz": 7,
+   "lens": 27,
+   "hit": []
+  },
+  {
+   "dz": 7.5,
+   "lens": 27.5,
+   "hit": []
+  },
+  {
+   "dz": 8,
+   "lens": 28,
+   "hit": []
+  },
+  {
+   "dz": 8.5,
+   "lens": 28.5,
+   "hit": []
+  },
+  {
+   "dz": 9,
+   "lens": 29,
+   "hit": []
+  },
+  {
+   "dz": 9.5,
+   "lens": 29.5,
+   "hit": []
+  },
+  {
+   "dz": 10,
+   "lens": 30,
+   "hit": []
+  },
+  {
+   "dz": 10.5,
+   "lens": 30.5,
+   "hit": []
+  },
+  {
+   "dz": 11,
+   "lens": 31,
+   "hit": []
+  },
+  {
+   "dz": 11.5,
+   "lens": 31.5,
+   "hit": []
+  },
+  {
+   "dz": 12,
+   "lens": 32,
+   "hit": []
+  },
+  {
+   "dz": 12.5,
+   "lens": 32.5,
+   "hit": []
+  },
+  {
+   "dz": 13,
+   "lens": 33,
+   "hit": []
+  },
+  {
+   "dz": 13.5,
+   "lens": 33.5,
+   "hit": []
+  },
+  {
+   "dz": 14,
+   "lens": 34,
+   "hit": []
+  },
+  {
+   "dz": 14.5,
+   "lens": 34.5,
+   "hit": []
+  },
+  {
+   "dz": 15,
+   "lens": 35,
+   "hit": []
+  },
+  {
+   "dz": 15.5,
+   "lens": 35.5,
+   "hit": []
+  },
+  {
+   "dz": 16,
+   "lens": 36,
+   "hit": []
+  },
+  {
+   "dz": 16.5,
+   "lens": 36.5,
+   "hit": []
+  },
+  {
+   "dz": 17,
+   "lens": 37,
+   "hit": []
+  },
+  {
+   "dz": 17.5,
+   "lens": 37.5,
+   "hit": []
+  },
+  {
+   "dz": 18,
+   "lens": 38,
+   "hit": []
+  },
+  {
+   "dz": 18.5,
+   "lens": 38.5,
+   "hit": []
+  },
+  {
+   "dz": 19,
+   "lens": 39,
+   "hit": []
+  },
+  {
+   "dz": 19.5,
+   "lens": 39.5,
+   "hit": []
+  },
+  {
+   "dz": 20,
+   "lens": 40,
+   "hit": []
+  },
+  {
+   "dz": 20.5,
+   "lens": 40.5,
+   "hit": []
+  },
+  {
+   "dz": 21,
+   "lens": 41,
+   "hit": []
+  },
+  {
+   "dz": 21.5,
+   "lens": 41.5,
+   "hit": []
+  },
+  {
+   "dz": 22,
+   "lens": 42,
+   "hit": []
+  },
+  {
+   "dz": 22.5,
+   "lens": 42.5,
+   "hit": []
+  },
+  {
+   "dz": 23,
+   "lens": 43,
+   "hit": []
+  },
+  {
+   "dz": 23.5,
+   "lens": 43.5,
+   "hit": []
+  },
+  {
+   "dz": 24,
+   "lens": 44,
+   "hit": []
+  },
+  {
+   "dz": 24.5,
+   "lens": 44.5,
+   "hit": []
+  },
+  {
+   "dz": 25,
+   "lens": 45,
+   "hit": []
+  },
+  {
+   "dz": 25.5,
+   "lens": 45.5,
+   "hit": []
+  },
+  {
+   "dz": 26,
+   "lens": 46,
+   "hit": []
+  },
+  {
+   "dz": 26.5,
+   "lens": 46.5,
+   "hit": []
+  },
+  {
+   "dz": 27,
+   "lens": 47,
+   "hit": []
+  },
+  {
+   "dz": 27.5,
+   "lens": 47.5,
+   "hit": []
+  },
+  {
+   "dz": 28,
+   "lens": 48,
+   "hit": []
+  },
+  {
+   "dz": 28.5,
+   "lens": 48.5,
+   "hit": []
+  },
+  {
+   "dz": 29,
+   "lens": 49,
+   "hit": []
+  },
+  {
+   "dz": 29.5,
+   "lens": 49.5,
+   "hit": []
+  },
+  {
+   "dz": 30,
+   "lens": 50,
+   "hit": []
+  },
+  {
+   "dz": 30.5,
+   "lens": 50.5,
+   "hit": []
+  },
+  {
+   "dz": 31,
+   "lens": 51,
+   "hit": []
+  },
+  {
+   "dz": 31.5,
+   "lens": 51.5,
+   "hit": []
+  },
+  {
+   "dz": 32,
+   "lens": 52,
+   "hit": []
+  },
+  {
+   "dz": 32.5,
+   "lens": 52.5,
+   "hit": []
+  },
+  {
+   "dz": 33,
+   "lens": 53,
+   "hit": []
+  },
+  {
+   "dz": 33.5,
+   "lens": 53.5,
+   "hit": []
+  },
+  {
+   "dz": 34,
+   "lens": 54,
+   "hit": []
+  },
+  {
+   "dz": 34.5,
+   "lens": 54.5,
+   "hit": []
+  },
+  {
+   "dz": 35,
+   "lens": 55,
+   "hit": []
+  },
+  {
+   "dz": 35.5,
+   "lens": 55.5,
+   "hit": []
+  },
+  {
+   "dz": 36,
+   "lens": 56,
+   "hit": []
+  },
+  {
+   "dz": 36.5,
+   "lens": 56.5,
+   "hit": []
+  },
+  {
+   "dz": 37,
+   "lens": 57,
+   "hit": []
+  },
+  {
+   "dz": 37.5,
+   "lens": 57.5,
+   "hit": []
+  },
+  {
+   "dz": 38,
+   "lens": 58,
+   "hit": []
+  },
+  {
+   "dz": 38.5,
+   "lens": 58.5,
+   "hit": []
+  },
+  {
+   "dz": 39,
+   "lens": 59,
+   "hit": []
+  },
+  {
+   "dz": 39.5,
+   "lens": 59.5,
+   "hit": []
+  },
+  {
+   "dz": 40,
+   "lens": 60,
+   "hit": []
+  },
+  {
+   "dz": 40.5,
+   "lens": 60.5,
+   "hit": []
+  },
+  {
+   "dz": 41,
+   "lens": 61,
+   "hit": []
+  },
+  {
+   "dz": 41.5,
+   "lens": 61.5,
+   "hit": []
+  },
+  {
+   "dz": 42,
+   "lens": 62,
+   "hit": []
+  },
+  {
+   "dz": 42.5,
+   "lens": 62.5,
+   "hit": []
+  },
+  {
+   "dz": 43,
+   "lens": 63,
+   "hit": []
+  },
+  {
+   "dz": 43.5,
+   "lens": 63.5,
+   "hit": []
+  },
+  {
+   "dz": 44,
+   "lens": 64,
+   "hit": []
+  },
+  {
+   "dz": 44.5,
+   "lens": 64.5,
+   "hit": []
+  },
+  {
+   "dz": 45,
+   "lens": 65,
+   "hit": []
+  },
+  {
+   "dz": 45.5,
+   "lens": 65.5,
+   "hit": []
+  },
+  {
+   "dz": 46,
+   "lens": 66,
+   "hit": []
+  },
+  {
+   "dz": 46.5,
+   "lens": 66.5,
+   "hit": []
+  },
+  {
+   "dz": 47,
+   "lens": 67,
+   "hit": []
+  },
+  {
+   "dz": 47.5,
+   "lens": 67.5,
+   "hit": []
+  },
+  {
+   "dz": 48,
+   "lens": 68,
+   "hit": []
+  },
+  {
+   "dz": 48.5,
+   "lens": 68.5,
+   "hit": []
+  },
+  {
+   "dz": 49,
+   "lens": 69,
+   "hit": []
+  },
+  {
+   "dz": 49.5,
+   "lens": 69.5,
+   "hit": []
+  },
+  {
+   "dz": 50,
+   "lens": 70,
+   "hit": []
+  },
+  {
+   "dz": 50.5,
+   "lens": 70.5,
+   "hit": []
+  },
+  {
+   "dz": 51,
+   "lens": 71,
+   "hit": []
+  },
+  {
+   "dz": 51.5,
+   "lens": 71.5,
+   "hit": []
+  },
+  {
+   "dz": 52,
+   "lens": 72,
+   "hit": []
+  },
+  {
+   "dz": 52.5,
+   "lens": 72.5,
+   "hit": []
+  },
+  {
+   "dz": 53,
+   "lens": 73,
+   "hit": []
+  },
+  {
+   "dz": 53.5,
+   "lens": 73.5,
+   "hit": []
+  },
+  {
+   "dz": 54,
+   "lens": 74,
+   "hit": []
+  },
+  {
+   "dz": 54.5,
+   "lens": 74.5,
+   "hit": []
+  },
+  {
+   "dz": 55,
+   "lens": 75,
+   "hit": []
+  },
+  {
+   "dz": 55.5,
+   "lens": 75.5,
+   "hit": []
+  },
+  {
+   "dz": 56,
+   "lens": 76,
+   "hit": []
+  },
+  {
+   "dz": 56.5,
+   "lens": 76.5,
+   "hit": []
+  },
+  {
+   "dz": 57,
+   "lens": 77,
+   "hit": []
+  },
+  {
+   "dz": 57.5,
+   "lens": 77.5,
+   "hit": []
+  },
+  {
+   "dz": 58,
+   "lens": 78,
+   "hit": []
+  },
+  {
+   "dz": 58.5,
+   "lens": 78.5,
+   "hit": []
+  },
+  {
+   "dz": 59,
+   "lens": 79,
+   "hit": []
+  },
+  {
+   "dz": 59.5,
+   "lens": 79.5,
+   "hit": []
+  },
+  {
+   "dz": 60,
+   "lens": 80,
+   "hit": []
+  },
+  {
+   "dz": 60.5,
+   "lens": 80.5,
+   "hit": []
+  },
+  {
+   "dz": 61,
+   "lens": 81,
+   "hit": []
+  },
+  {
+   "dz": 61.5,
+   "lens": 81.5,
+   "hit": []
+  },
+  {
+   "dz": 62,
+   "lens": 82,
+   "hit": []
+  },
+  {
+   "dz": 62.5,
+   "lens": 82.5,
+   "hit": []
+  },
+  {
+   "dz": 63,
+   "lens": 83,
+   "hit": []
+  },
+  {
+   "dz": 63.5,
+   "lens": 83.5,
+   "hit": []
+  },
+  {
+   "dz": 64,
+   "lens": 84,
+   "hit": []
+  },
+  {
+   "dz": 64.5,
+   "lens": 84.5,
+   "hit": []
+  },
+  {
+   "dz": 65,
+   "lens": 85,
+   "hit": []
+  },
+  {
+   "dz": 65.5,
+   "lens": 85.5,
+   "hit": []
+  },
+  {
+   "dz": 66,
+   "lens": 86,
+   "hit": []
+  },
+  {
+   "dz": 66.5,
+   "lens": 86.5,
+   "hit": []
+  },
+  {
+   "dz": 67,
+   "lens": 87,
+   "hit": []
+  },
+  {
+   "dz": 67.5,
+   "lens": 87.5,
+   "hit": []
+  },
+  {
+   "dz": 68,
+   "lens": 88,
+   "hit": []
+  },
+  {
+   "dz": 68.5,
+   "lens": 88.5,
+   "hit": []
+  },
+  {
+   "dz": 69,
+   "lens": 89,
+   "hit": []
+  },
+  {
+   "dz": 69.5,
+   "lens": 89.5,
+   "hit": []
+  },
+  {
+   "dz": 70,
+   "lens": 90,
+   "hit": []
+  },
+  {
+   "dz": 70.5,
+   "lens": 90.5,
+   "hit": []
+  },
+  {
+   "dz": 71,
+   "lens": 91,
+   "hit": []
+  },
+  {
+   "dz": 71.5,
+   "lens": 91.5,
+   "hit": []
+  },
+  {
+   "dz": 72,
+   "lens": 92,
+   "hit": []
+  },
+  {
+   "dz": 72.5,
+   "lens": 92.5,
+   "hit": []
+  },
+  {
+   "dz": 73,
+   "lens": 93,
+   "hit": []
+  },
+  {
+   "dz": 73.5,
+   "lens": 93.5,
+   "hit": []
+  },
+  {
+   "dz": 74,
+   "lens": 94,
+   "hit": []
+  },
+  {
+   "dz": 74.5,
+   "lens": 94.5,
+   "hit": []
+  },
+  {
+   "dz": 75,
+   "lens": 95,
+   "hit": []
+  },
+  {
+   "dz": 75.5,
+   "lens": 95.5,
+   "hit": []
+  },
+  {
+   "dz": 76,
+   "lens": 96,
+   "hit": []
+  },
+  {
+   "dz": 76.5,
+   "lens": 96.5,
+   "hit": []
+  },
+  {
+   "dz": 77,
+   "lens": 97,
+   "hit": []
+  },
+  {
+   "dz": 77.5,
+   "lens": 97.5,
+   "hit": []
+  },
+  {
+   "dz": 78,
+   "lens": 98,
+   "hit": []
+  },
+  {
+   "dz": 78.5,
+   "lens": 98.5,
+   "hit": []
+  },
+  {
+   "dz": 79,
+   "lens": 99,
+   "hit": []
+  },
+  {
+   "dz": 79.5,
+   "lens": 99.5,
+   "hit": []
+  },
+  {
+   "dz": 80,
+   "lens": 100,
+   "hit": []
+  },
+  {
+   "dz": 80.5,
+   "lens": 100.5,
+   "hit": []
+  },
+  {
+   "dz": 81,
+   "lens": 101,
+   "hit": []
+  },
+  {
+   "dz": 81.5,
+   "lens": 101.5,
+   "hit": []
+  },
+  {
+   "dz": 82,
+   "lens": 102,
+   "hit": []
+  },
+  {
+   "dz": 82.5,
+   "lens": 102.5,
+   "hit": []
+  },
+  {
+   "dz": 83,
+   "lens": 103,
+   "hit": []
+  },
+  {
+   "dz": 83.5,
+   "lens": 103.5,
+   "hit": []
+  },
+  {
+   "dz": 84,
+   "lens": 104,
+   "hit": []
+  },
+  {
+   "dz": 84.5,
+   "lens": 104.5,
+   "hit": []
+  },
+  {
+   "dz": 85,
+   "lens": 105,
+   "hit": []
+  },
+  {
+   "dz": 85.5,
+   "lens": 105.5,
+   "hit": []
+  },
+  {
+   "dz": 86,
+   "lens": 106,
+   "hit": []
+  },
+  {
+   "dz": 86.5,
+   "lens": 106.5,
+   "hit": []
+  },
+  {
+   "dz": 87,
+   "lens": 107,
+   "hit": []
+  },
+  {
+   "dz": 87.5,
+   "lens": 107.5,
+   "hit": []
+  },
+  {
+   "dz": 88,
+   "lens": 108,
+   "hit": []
+  },
+  {
+   "dz": 88.5,
+   "lens": 108.5,
+   "hit": []
+  },
+  {
+   "dz": 89,
+   "lens": 109,
+   "hit": []
+  },
+  {
+   "dz": 89.5,
+   "lens": 109.5,
+   "hit": []
+  },
+  {
+   "dz": 90,
+   "lens": 110,
+   "hit": []
+  },
+  {
+   "dz": 90.5,
+   "lens": 110.5,
+   "hit": []
+  },
+  {
+   "dz": 91,
+   "lens": 111,
+   "hit": []
+  },
+  {
+   "dz": 91.5,
+   "lens": 111.5,
+   "hit": []
+  },
+  {
+   "dz": 92,
+   "lens": 112,
+   "hit": []
+  },
+  {
+   "dz": 92.5,
+   "lens": 112.5,
+   "hit": []
+  },
+  {
+   "dz": 93,
+   "lens": 113,
+   "hit": []
+  },
+  {
+   "dz": 93.5,
+   "lens": 113.5,
+   "hit": []
+  },
+  {
+   "dz": 94,
+   "lens": 114,
+   "hit": []
+  },
+  {
+   "dz": 94.5,
+   "lens": 114.5,
+   "hit": []
+  },
+  {
+   "dz": 95,
+   "lens": 115,
+   "hit": []
+  },
+  {
+   "dz": 95.5,
+   "lens": 115.5,
+   "hit": []
+  },
+  {
+   "dz": 96,
+   "lens": 116,
+   "hit": []
+  },
+  {
+   "dz": 96.5,
+   "lens": 116.5,
+   "hit": []
+  },
+  {
+   "dz": 97,
+   "lens": 117,
+   "hit": []
+  },
+  {
+   "dz": 97.5,
+   "lens": 117.5,
+   "hit": []
+  },
+  {
+   "dz": 98,
+   "lens": 118,
+   "hit": []
+  },
+  {
+   "dz": 98.5,
+   "lens": 118.5,
+   "hit": []
+  },
+  {
+   "dz": 99,
+   "lens": 119,
+   "hit": []
+  },
+  {
+   "dz": 99.5,
+   "lens": 119.5,
+   "hit": []
+  },
+  {
+   "dz": 100,
+   "lens": 120,
+   "hit": []
+  },
+  {
+   "dz": 100.5,
+   "lens": 120.5,
+   "hit": []
+  },
+  {
+   "dz": 101,
+   "lens": 121,
+   "hit": []
+  },
+  {
+   "dz": 101.5,
+   "lens": 121.5,
+   "hit": []
+  },
+  {
+   "dz": 102,
+   "lens": 122,
+   "hit": []
+  },
+  {
+   "dz": 102.5,
+   "lens": 122.5,
+   "hit": []
+  },
+  {
+   "dz": 103,
+   "lens": 123,
+   "hit": []
+  },
+  {
+   "dz": 103.5,
+   "lens": 123.5,
+   "hit": []
+  },
+  {
+   "dz": 104,
+   "lens": 124,
+   "hit": []
+  },
+  {
+   "dz": 104.5,
+   "lens": 124.5,
+   "hit": []
+  },
+  {
+   "dz": 105,
+   "lens": 125,
+   "hit": []
+  },
+  {
+   "dz": 105.5,
+   "lens": 125.5,
+   "hit": []
+  },
+  {
+   "dz": 106,
+   "lens": 126,
+   "hit": []
+  },
+  {
+   "dz": 106.5,
+   "lens": 126.5,
+   "hit": []
+  },
+  {
+   "dz": 107,
+   "lens": 127,
+   "hit": []
+  },
+  {
+   "dz": 107.5,
+   "lens": 127.5,
+   "hit": []
+  },
+  {
+   "dz": 108,
+   "lens": 128,
+   "hit": []
+  },
+  {
+   "dz": 108.5,
+   "lens": 128.5,
+   "hit": []
+  },
+  {
+   "dz": 109,
+   "lens": 129,
+   "hit": []
+  },
+  {
+   "dz": 109.5,
+   "lens": 129.5,
+   "hit": []
+  },
+  {
+   "dz": 110,
+   "lens": 130,
+   "hit": []
+  },
+  {
+   "dz": 110.5,
+   "lens": 130.5,
+   "hit": []
+  },
+  {
+   "dz": 111,
+   "lens": 131,
+   "hit": []
+  },
+  {
+   "dz": 111.5,
+   "lens": 131.5,
+   "hit": []
+  },
+  {
+   "dz": 112,
+   "lens": 132,
+   "hit": []
+  },
+  {
+   "dz": 112.5,
+   "lens": 132.5,
+   "hit": []
+  },
+  {
+   "dz": 113,
+   "lens": 133,
+   "hit": []
+  },
+  {
+   "dz": 113.5,
+   "lens": 133.5,
+   "hit": []
+  },
+  {
+   "dz": 114,
+   "lens": 134,
+   "hit": []
+  },
+  {
+   "dz": 114.5,
+   "lens": 134.5,
+   "hit": []
+  },
+  {
+   "dz": 115,
+   "lens": 135,
+   "hit": []
+  },
+  {
+   "dz": 115.5,
+   "lens": 135.5,
+   "hit": []
+  },
+  {
+   "dz": 116,
+   "lens": 136,
+   "hit": []
+  },
+  {
+   "dz": 116.5,
+   "lens": 136.5,
+   "hit": []
+  },
+  {
+   "dz": 117,
+   "lens": 137,
+   "hit": []
+  },
+  {
+   "dz": 117.5,
+   "lens": 137.5,
+   "hit": []
+  },
+  {
+   "dz": 118,
+   "lens": 138,
+   "hit": []
+  },
+  {
+   "dz": 118.5,
+   "lens": 138.5,
+   "hit": []
+  },
+  {
+   "dz": 119,
+   "lens": 139,
+   "hit": []
+  },
+  {
+   "dz": 119.5,
+   "lens": 139.5,
+   "hit": []
+  },
+  {
+   "dz": 120,
+   "lens": 140,
+   "hit": []
+  },
+  {
+   "dz": 120.5,
+   "lens": 140.5,
+   "hit": []
+  },
+  {
+   "dz": 121,
+   "lens": 141,
+   "hit": []
+  },
+  {
+   "dz": 121.5,
+   "lens": 141.5,
+   "hit": []
+  },
+  {
+   "dz": 122,
+   "lens": 142,
+   "hit": []
+  },
+  {
+   "dz": 122.5,
+   "lens": 142.5,
+   "hit": []
+  },
+  {
+   "dz": 123,
+   "lens": 143,
+   "hit": []
+  },
+  {
+   "dz": 123.5,
+   "lens": 143.5,
+   "hit": []
+  },
+  {
+   "dz": 124,
+   "lens": 144,
+   "hit": []
+  },
+  {
+   "dz": 124.5,
+   "lens": 144.5,
+   "hit": []
+  },
+  {
+   "dz": 125,
+   "lens": 145,
+   "hit": []
+  },
+  {
+   "dz": 125.5,
+   "lens": 145.5,
+   "hit": []
+  },
+  {
+   "dz": 126,
+   "lens": 146,
+   "hit": []
+  },
+  {
+   "dz": 126.5,
+   "lens": 146.5,
+   "hit": []
+  },
+  {
+   "dz": 127,
+   "lens": 147,
+   "hit": []
+  },
+  {
+   "dz": 127.5,
+   "lens": 147.5,
+   "hit": []
+  },
+  {
+   "dz": 128,
+   "lens": 148,
+   "hit": []
+  },
+  {
+   "dz": 128.5,
+   "lens": 148.5,
+   "hit": []
+  },
+  {
+   "dz": 129,
+   "lens": 149,
+   "hit": []
+  },
+  {
+   "dz": 129.5,
+   "lens": 149.5,
+   "hit": []
+  },
+  {
+   "dz": 130,
+   "lens": 150,
+   "hit": []
+  },
+  {
+   "dz": 130.5,
+   "lens": 150.5,
+   "hit": []
+  },
+  {
+   "dz": 131,
+   "lens": 151,
+   "hit": []
+  },
+  {
+   "dz": 131.5,
+   "lens": 151.5,
+   "hit": []
+  },
+  {
+   "dz": 132,
+   "lens": 152,
+   "hit": []
+  },
+  {
+   "dz": 132.5,
+   "lens": 152.5,
+   "hit": []
+  },
+  {
+   "dz": 133,
+   "lens": 153,
+   "hit": []
+  },
+  {
+   "dz": 133.5,
+   "lens": 153.5,
+   "hit": []
+  },
+  {
+   "dz": 134,
+   "lens": 154,
+   "hit": []
+  },
+  {
+   "dz": 134.5,
+   "lens": 154.5,
+   "hit": []
+  },
+  {
+   "dz": 135,
+   "lens": 155,
+   "hit": []
+  },
+  {
+   "dz": 135.5,
+   "lens": 155.5,
+   "hit": []
+  },
+  {
+   "dz": 136,
+   "lens": 156,
+   "hit": []
+  },
+  {
+   "dz": 136.5,
+   "lens": 156.5,
+   "hit": []
+  },
+  {
+   "dz": 137,
+   "lens": 157,
+   "hit": []
+  },
+  {
+   "dz": 137.5,
+   "lens": 157.5,
+   "hit": []
+  },
+  {
+   "dz": 138,
+   "lens": 158,
+   "hit": []
+  },
+  {
+   "dz": 138.5,
+   "lens": 158.5,
+   "hit": []
+  },
+  {
+   "dz": 139,
+   "lens": 159,
+   "hit": []
+  },
+  {
+   "dz": 139.5,
+   "lens": 159.5,
+   "hit": []
+  },
+  {
+   "dz": 140,
+   "lens": 160,
+   "hit": []
+  },
+  {
+   "dz": 140.5,
+   "lens": 160.5,
+   "hit": []
+  },
+  {
+   "dz": 141,
+   "lens": 161,
+   "hit": []
+  },
+  {
+   "dz": 141.5,
+   "lens": 161.5,
+   "hit": []
+  },
+  {
+   "dz": 142,
+   "lens": 162,
+   "hit": []
+  },
+  {
+   "dz": 142.5,
+   "lens": 162.5,
+   "hit": []
+  },
+  {
+   "dz": 143,
+   "lens": 163,
+   "hit": []
+  },
+  {
+   "dz": 143.5,
+   "lens": 163.5,
+   "hit": []
+  },
+  {
+   "dz": 144,
+   "lens": 164,
+   "hit": []
+  },
+  {
+   "dz": 144.5,
+   "lens": 164.5,
+   "hit": []
+  },
+  {
+   "dz": 145,
+   "lens": 165,
+   "hit": []
+  },
+  {
+   "dz": 145.5,
+   "lens": 165.5,
+   "hit": []
+  },
+  {
+   "dz": 146,
+   "lens": 166,
+   "hit": []
+  },
+  {
+   "dz": 146.5,
+   "lens": 166.5,
+   "hit": []
+  },
+  {
+   "dz": 147,
+   "lens": 167,
+   "hit": []
+  },
+  {
+   "dz": 147.5,
+   "lens": 167.5,
+   "hit": []
+  },
+  {
+   "dz": 148,
+   "lens": 168,
+   "hit": []
+  },
+  {
+   "dz": 148.5,
+   "lens": 168.5,
+   "hit": []
+  },
+  {
+   "dz": 149,
+   "lens": 169,
+   "hit": []
+  },
+  {
+   "dz": 149.5,
+   "lens": 169.5,
+   "hit": []
+  },
+  {
+   "dz": 150,
+   "lens": 170,
+   "hit": []
+  },
+  {
+   "dz": 150.5,
+   "lens": 170.5,
+   "hit": []
+  },
+  {
+   "dz": 151,
+   "lens": 171,
+   "hit": []
+  },
+  {
+   "dz": 151.5,
+   "lens": 171.5,
+   "hit": []
+  },
+  {
+   "dz": 152,
+   "lens": 172,
+   "hit": []
+  },
+  {
+   "dz": 152.5,
+   "lens": 172.5,
+   "hit": []
+  },
+  {
+   "dz": 153,
+   "lens": 173,
+   "hit": []
+  },
+  {
+   "dz": 153.5,
+   "lens": 173.5,
+   "hit": []
+  },
+  {
+   "dz": 154,
+   "lens": 174,
+   "hit": []
+  },
+  {
+   "dz": 154.5,
+   "lens": 174.5,
+   "hit": []
+  },
+  {
+   "dz": 155,
+   "lens": 175,
+   "hit": []
+  },
+  {
+   "dz": 155.5,
+   "lens": 175.5,
+   "hit": []
+  },
+  {
+   "dz": 156,
+   "lens": 176,
+   "hit": []
+  },
+  {
+   "dz": 156.5,
+   "lens": 176.5,
+   "hit": []
+  },
+  {
+   "dz": 157,
+   "lens": 177,
+   "hit": []
+  },
+  {
+   "dz": 157.5,
+   "lens": 177.5,
+   "hit": []
+  },
+  {
+   "dz": 158,
+   "lens": 178,
+   "hit": []
+  },
+  {
+   "dz": 158.5,
+   "lens": 178.5,
+   "hit": []
+  },
+  {
+   "dz": 159,
+   "lens": 179,
+   "hit": []
+  },
+  {
+   "dz": 159.5,
+   "lens": 179.5,
+   "hit": []
+  },
+  {
+   "dz": 160,
+   "lens": 180,
+   "hit": []
+  },
+  {
+   "dz": 160.5,
+   "lens": 180.5,
+   "hit": []
+  },
+  {
+   "dz": 161,
+   "lens": 181,
+   "hit": []
+  },
+  {
+   "dz": 161.5,
+   "lens": 181.5,
+   "hit": []
+  },
+  {
+   "dz": 162,
+   "lens": 182,
+   "hit": []
+  },
+  {
+   "dz": 162.5,
+   "lens": 182.5,
+   "hit": []
+  },
+  {
+   "dz": 163,
+   "lens": 183,
+   "hit": []
+  },
+  {
+   "dz": 163.5,
+   "lens": 183.5,
+   "hit": []
+  },
+  {
+   "dz": 164,
+   "lens": 184,
+   "hit": []
+  },
+  {
+   "dz": 164.5,
+   "lens": 184.5,
+   "hit": []
+  },
+  {
+   "dz": 165,
+   "lens": 185,
+   "hit": []
+  },
+  {
+   "dz": 165.5,
+   "lens": 185.5,
+   "hit": []
+  },
+  {
+   "dz": 166,
+   "lens": 186,
+   "hit": []
+  },
+  {
+   "dz": 166.5,
+   "lens": 186.5,
+   "hit": []
+  },
+  {
+   "dz": 167,
+   "lens": 187,
+   "hit": []
+  },
+  {
+   "dz": 167.5,
+   "lens": 187.5,
+   "hit": []
+  },
+  {
+   "dz": 168,
+   "lens": 188,
+   "hit": []
+  },
+  {
+   "dz": 168.5,
+   "lens": 188.5,
+   "hit": [
+    "carriage>bridge:7"
+   ]
+  },
+  {
+   "dz": 169,
+   "lens": 189,
+   "hit": [
+    "carriage>bridge:23"
+   ]
+  },
+  {
+   "dz": 169.5,
+   "lens": 189.5,
+   "hit": [
+    "carriage>bridge:40"
+   ]
+  },
+  {
+   "dz": 170,
+   "lens": 190,
+   "hit": [
+    "carriage>bridge:57"
+   ]
+  },
+  {
+   "dz": 170.5,
+   "lens": 190.5,
+   "hit": [
+    "carriage>bridge:75"
+   ]
+  },
+  {
+   "dz": 171,
+   "lens": 191,
+   "hit": [
+    "carriage>bridge:93"
+   ]
+  },
+  {
+   "dz": 171.5,
+   "lens": 191.5,
+   "hit": [
+    "carriage>bridge:110"
+   ]
+  },
+  {
+   "dz": 172,
+   "lens": 192,
+   "hit": [
+    "carriage>bridge:128"
+   ]
+  },
+  {
+   "dz": 172.5,
+   "lens": 192.5,
+   "hit": [
+    "carriage>bridge:146"
+   ]
+  },
+  {
+   "dz": 173,
+   "lens": 193,
+   "hit": [
+    "carriage>bridge:164"
+   ]
+  },
+  {
+   "dz": 173.5,
+   "lens": 193.5,
+   "hit": [
+    "carriage>bridge:181"
+   ]
+  },
+  {
+   "dz": 174,
+   "lens": 194,
+   "hit": [
+    "carriage>bridge:199"
+   ]
+  },
+  {
+   "dz": 174.5,
+   "lens": 194.5,
+   "hit": [
+    "carriage>bridge:217"
+   ]
+  },
+  {
+   "dz": 175,
+   "lens": 195,
+   "hit": [
+    "carriage>bridge:235"
+   ]
+  },
+  {
+   "dz": 175.5,
+   "lens": 195.5,
+   "hit": [
+    "carriage>bridge:252"
+   ]
+  },
+  {
+   "dz": 176,
+   "lens": 196,
+   "hit": [
+    "carriage>bridge:270"
+   ]
+  },
+  {
+   "dz": 176.5,
+   "lens": 196.5,
+   "hit": [
+    "carriage>bridge:288"
+   ]
+  },
+  {
+   "dz": 177,
+   "lens": 197,
+   "hit": [
+    "carriage>bridge:306"
+   ]
+  },
+  {
+   "dz": 177.5,
+   "lens": 197.5,
+   "hit": [
+    "carriage>bridge:323"
+   ]
+  },
+  {
+   "dz": 178,
+   "lens": 198,
+   "hit": [
+    "carriage>bridge:341"
+   ]
+  },
+  {
+   "dz": 178.5,
+   "lens": 198.5,
+   "hit": [
+    "carriage>bridge:359"
+   ]
+  },
+  {
+   "dz": 179,
+   "lens": 199,
+   "hit": [
+    "carriage>bridge:377"
+   ]
+  },
+  {
+   "dz": 179.5,
+   "lens": 199.5,
+   "hit": [
+    "carriage>bridge:394"
+   ]
+  },
+  {
+   "dz": 180,
+   "lens": 200,
+   "hit": [
+    "carriage>bridge:412"
+   ]
+  },
+  {
+   "dz": 180.5,
+   "lens": 200.5,
+   "hit": [
+    "carriage>bridge:430"
+   ]
+  },
+  {
+   "dz": 181,
+   "lens": 201,
+   "hit": [
+    "carriage>bridge:448"
+   ]
+  },
+  {
+   "dz": 181.5,
+   "lens": 201.5,
+   "hit": [
+    "carriage>bridge:465"
+   ]
+  },
+  {
+   "dz": 182,
+   "lens": 202,
+   "hit": [
+    "carriage>bridge:483"
+   ]
+  },
+  {
+   "dz": 182.5,
+   "lens": 202.5,
+   "hit": [
+    "carriage>bridge:501"
+   ]
+  },
+  {
+   "dz": 183,
+   "lens": 203,
+   "hit": [
+    "carriage>bridge:519"
+   ]
+  },
+  {
+   "dz": 183.5,
+   "lens": 203.5,
+   "hit": [
+    "carriage>bridge:536"
+   ]
+  },
+  {
+   "dz": 184,
+   "lens": 204,
+   "hit": [
+    "carriage>bridge:554"
+   ]
+  },
+  {
+   "dz": 184.5,
+   "lens": 204.5,
+   "hit": [
+    "carriage>bridge:572"
+   ]
+  },
+  {
+   "dz": 185,
+   "lens": 205,
+   "hit": [
+    "carriage>bridge:590"
+   ]
+  },
+  {
+   "dz": 185.5,
+   "lens": 205.5,
+   "hit": [
+    "carriage>bridge:607"
+   ]
+  },
+  {
+   "dz": 186,
+   "lens": 206,
+   "hit": [
+    "carriage>bridge:625"
+   ]
+  },
+  {
+   "dz": 186.5,
+   "lens": 206.5,
+   "hit": [
+    "carriage>bridge:643"
+   ]
+  },
+  {
+   "dz": 187,
+   "lens": 207,
+   "hit": [
+    "carriage>bridge:661"
+   ]
+  },
+  {
+   "dz": 187.5,
+   "lens": 207.5,
+   "hit": [
+    "carriage>bridge:678"
+   ]
+  },
+  {
+   "dz": 188,
+   "lens": 208,
+   "hit": [
+    "carriage>bridge:696"
+   ]
+  },
+  {
+   "dz": 188.5,
+   "lens": 208.5,
+   "hit": [
+    "carriage>bridge:714"
+   ]
+  },
+  {
+   "dz": 189,
+   "lens": 209,
+   "hit": [
+    "carriage>bridge:732"
+   ]
+  },
+  {
+   "dz": 189.5,
+   "lens": 209.5,
+   "hit": [
+    "carriage>bridge:749"
+   ]
+  },
+  {
+   "dz": 190,
+   "lens": 210,
+   "hit": [
+    "carriage>bridge:767"
+   ]
+  },
+  {
+   "dz": 190.5,
+   "lens": 210.5,
+   "hit": [
+    "carriage>bridge:785"
+   ]
+  },
+  {
+   "dz": 191,
+   "lens": 211,
+   "hit": [
+    "carriage>bridge:803"
+   ]
+  },
+  {
+   "dz": 191.5,
+   "lens": 211.5,
+   "hit": [
+    "carriage>bridge:820"
+   ]
+  },
+  {
+   "dz": 192,
+   "lens": 212,
+   "hit": [
+    "carriage>bridge:838"
+   ]
+  },
+  {
+   "dz": 192.5,
+   "lens": 212.5,
+   "hit": [
+    "carriage>bridge:856"
+   ]
+  },
+  {
+   "dz": 193,
+   "lens": 213,
+   "hit": [
+    "carriage>bridge:874"
+   ]
+  },
+  {
+   "dz": 193.5,
+   "lens": 213.5,
+   "hit": [
+    "carriage>bridge:891"
+   ]
+  },
+  {
+   "dz": 194,
+   "lens": 214,
+   "hit": [
+    "carriage>bridge:909"
+   ]
+  },
+  {
+   "dz": 194.5,
+   "lens": 214.5,
+   "hit": [
+    "carriage>bridge:927"
+   ]
+  },
+  {
+   "dz": 195,
+   "lens": 215,
+   "hit": [
+    "carriage>bridge:945"
+   ]
+  },
+  {
+   "dz": 195.5,
+   "lens": 215.5,
+   "hit": [
+    "carriage>bridge:962"
+   ]
+  },
+  {
+   "dz": 196,
+   "lens": 216,
+   "hit": [
+    "carriage>bridge:980"
+   ]
+  },
+  {
+   "dz": 196.5,
+   "lens": 216.5,
+   "hit": [
+    "carriage>bridge:998"
+   ]
+  },
+  {
+   "dz": 197,
+   "lens": 217,
+   "hit": [
+    "carriage>bridge:1016"
+   ]
+  },
+  {
+   "dz": 197.5,
+   "lens": 217.5,
+   "hit": [
+    "carriage>bridge:1033"
+   ]
+  },
+  {
+   "dz": 198,
+   "lens": 218,
+   "hit": [
+    "carriage>bridge:1051"
+   ]
+  },
+  {
+   "dz": 198.5,
+   "lens": 218.5,
+   "hit": [
+    "carriage>bridge:1069"
+   ]
+  },
+  {
+   "dz": 199,
+   "lens": 219,
+   "hit": [
+    "carriage>bridge:1087"
+   ]
+  },
+  {
+   "dz": 199.5,
+   "lens": 219.5,
+   "hit": [
+    "carriage>bridge:1104"
+   ]
+  },
+  {
+   "dz": 200,
+   "lens": 220,
+   "hit": [
+    "carriage>bridge:1122"
+   ]
+  },
+  {
+   "dz": 200.5,
+   "lens": 220.5,
+   "hit": [
+    "carriage>bridge:1140"
+   ]
+  },
+  {
+   "dz": 201,
+   "lens": 221,
+   "hit": [
+    "carriage>bridge:1158"
+   ]
+  },
+  {
+   "dz": 201.5,
+   "lens": 221.5,
+   "hit": [
+    "carriage>bridge:1175"
+   ]
+  },
+  {
+   "dz": 202,
+   "lens": 222,
+   "hit": [
+    "carriage>bridge:1193"
+   ]
+  },
+  {
+   "dz": 202.5,
+   "lens": 222.5,
+   "hit": [
+    "carriage>bridge:1211"
+   ]
+  },
+  {
+   "dz": 203,
+   "lens": 223,
+   "hit": [
+    "carriage>bridge:1229"
+   ]
+  },
+  {
+   "dz": 203.5,
+   "lens": 223.5,
+   "hit": [
+    "carriage>bridge:1246"
+   ]
+  },
+  {
+   "dz": 204,
+   "lens": 224,
+   "hit": [
+    "carriage>bridge:1264"
+   ]
+  },
+  {
+   "dz": 204.5,
+   "lens": 224.5,
+   "hit": [
+    "carriage>bridge:1282"
+   ]
+  },
+  {
+   "dz": 205,
+   "lens": 225,
+   "hit": [
+    "carriage>bridge:1300"
+   ]
+  },
+  {
+   "dz": 205.5,
+   "lens": 225.5,
+   "hit": [
+    "carriage>bridge:1317"
+   ]
+  },
+  {
+   "dz": 206,
+   "lens": 226,
+   "hit": [
+    "carriage>bridge:1335"
+   ]
+  },
+  {
+   "dz": 206.5,
+   "lens": 226.5,
+   "hit": [
+    "carriage>bridge:1353"
+   ]
+  },
+  {
+   "dz": 207,
+   "lens": 227,
+   "hit": [
+    "carriage>bridge:1371"
+   ]
+  },
+  {
+   "dz": 207.5,
+   "lens": 227.5,
+   "hit": [
+    "carriage>bridge:1388"
+   ]
+  },
+  {
+   "dz": 208,
+   "lens": 228,
+   "hit": [
+    "carriage>bridge:1406"
+   ]
+  },
+  {
+   "dz": 208.5,
+   "lens": 228.5,
+   "hit": [
+    "carriage>bridge:1424"
+   ]
+  },
+  {
+   "dz": 209,
+   "lens": 229,
+   "hit": [
+    "carriage>bridge:1442"
+   ]
+  },
+  {
+   "dz": 209.5,
+   "lens": 229.5,
+   "hit": [
+    "carriage>bridge:1459"
+   ]
+  },
+  {
+   "dz": 210,
+   "lens": 230,
+   "hit": [
+    "carriage>bridge:1477"
+   ]
+  },
+  {
+   "dz": 210.5,
+   "lens": 230.5,
+   "hit": [
+    "carriage>bridge:1495"
+   ]
+  },
+  {
+   "dz": 211,
+   "lens": 231,
+   "hit": [
+    "carriage>bridge:1513"
+   ]
+  },
+  {
+   "dz": 211.5,
+   "lens": 231.5,
+   "hit": [
+    "carriage>bridge:1530"
+   ]
+  },
+  {
+   "dz": 212,
+   "lens": 232,
+   "hit": [
+    "carriage>bridge:1547"
+   ]
+  },
+  {
+   "dz": 212.5,
+   "lens": 232.5,
+   "hit": [
+    "carriage>bridge:1563"
+   ]
+  },
+  {
+   "dz": 213,
+   "lens": 233,
+   "hit": [
+    "carriage>bridge:1577"
+   ]
+  },
+  {
+   "dz": 213.5,
+   "lens": 233.5,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 214,
+   "lens": 234,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 214.5,
+   "lens": 234.5,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 215,
+   "lens": 235,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 215.5,
+   "lens": 235.5,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 216,
+   "lens": 236,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 216.5,
+   "lens": 236.5,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 217,
+   "lens": 237,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 217.5,
+   "lens": 237.5,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 218,
+   "lens": 238,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 218.5,
+   "lens": 238.5,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 219,
+   "lens": 239,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 219.5,
+   "lens": 239.5,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 220,
+   "lens": 240,
+   "hit": [
+    "carriage>bridge:1584"
+   ]
+  },
+  {
+   "dz": 220.5,
+   "lens": 240.5,
+   "hit": [
+    "carriage>bridge:1994"
+   ]
+  },
+  {
+   "dz": 221,
+   "lens": 241,
+   "hit": [
+    "carriage>bridge:2446"
+   ]
+  },
+  {
+   "dz": 221.5,
+   "lens": 241.5,
+   "hit": [
+    "carriage>bridge:2908"
+   ]
+  },
+  {
+   "dz": 222,
+   "lens": 242,
+   "hit": [
+    "carriage>bridge:3378"
+   ]
+  },
+  {
+   "dz": 222.5,
+   "lens": 242.5,
+   "hit": [
+    "carriage>bridge:3842"
+   ]
+  },
+  {
+   "dz": 223,
+   "lens": 243,
+   "hit": [
+    "slider>bridge:82",
+    "carriage>bridge:4259"
+   ]
+  },
+  {
+   "dz": 223.5,
+   "lens": 243.5,
+   "hit": [
+    "slider>bridge:170",
+    "carriage>bridge:4652"
+   ]
+  },
+  {
+   "dz": 224,
+   "lens": 244,
+   "hit": [
+    "slider>bridge:258",
+    "carriage>bridge:5029"
+   ]
+  },
+  {
+   "dz": 224.5,
+   "lens": 244.5,
+   "hit": [
+    "slider>bridge:346",
+    "carriage>bridge:5394"
+   ]
+  },
+  {
+   "dz": 225,
+   "lens": 245,
+   "hit": [
+    "slider>bridge:433",
+    "carriage>bridge:5754"
+   ]
+  },
+  {
+   "dz": 225.5,
+   "lens": 245.5,
+   "hit": [
+    "slider>bridge:521",
+    "carriage>bridge:6114"
+   ]
+  },
+  {
+   "dz": 226,
+   "lens": 246,
+   "hit": [
+    "slider>bridge:609",
+    "carriage>bridge:6474"
+   ]
+  },
+  {
+   "dz": 226.5,
+   "lens": 246.5,
+   "hit": [
+    "slider>bridge:697",
+    "carriage>bridge:6834"
+   ]
+  },
+  {
+   "dz": 227,
+   "lens": 247,
+   "hit": [
+    "slider>bridge:784",
+    "carriage>bridge:7194"
+   ]
+  },
+  {
+   "dz": 227.5,
+   "lens": 247.5,
+   "hit": [
+    "slider>bridge:872",
+    "carriage>bridge:7554"
+   ]
+  },
+  {
+   "dz": 228,
+   "lens": 248,
+   "hit": [
+    "slider>bridge:960",
+    "carriage>bridge:7919"
+   ]
+  },
+  {
+   "dz": 228.5,
+   "lens": 248.5,
+   "hit": [
+    "slider>bridge:1048",
+    "carriage>bridge:8296"
+   ]
+  },
+  {
+   "dz": 229,
+   "lens": 249,
+   "hit": [
+    "slider>bridge:1135",
+    "carriage>bridge:8689"
+   ]
+  },
+  {
+   "dz": 229.5,
+   "lens": 249.5,
+   "hit": [
+    "slider>bridge:1223",
+    "carriage>bridge:9106"
+   ]
+  },
+  {
+   "dz": 230,
+   "lens": 250,
+   "hit": [
+    "slider>bridge:1311",
+    "carriage>bridge:9570"
+   ]
+  },
+  {
+   "dz": 230.5,
+   "lens": 250.5,
+   "hit": [
+    "slider>bridge:1399",
+    "carriage>bridge:10048"
+   ]
+  },
+  {
+   "dz": 231,
+   "lens": 251,
+   "hit": [
+    "slider>bridge:1486",
+    "carriage>bridge:10525"
+   ]
+  },
+  {
+   "dz": 231.5,
+   "lens": 251.5,
+   "hit": [
+    "slider>bridge:1574",
+    "carriage>bridge:11002"
+   ]
+  },
+  {
+   "dz": 232,
+   "lens": 252,
+   "hit": [
+    "slider>bridge:1662",
+    "carriage>bridge:11468"
+   ]
+  },
+  {
+   "dz": 232.5,
+   "lens": 252.5,
+   "hit": [
+    "slider>bridge:1750",
+    "carriage>bridge:11512"
+   ]
+  },
+  {
+   "dz": 233,
+   "lens": 253,
+   "hit": [
+    "slider>bridge:1837",
+    "carriage>bridge:11521"
+   ]
+  },
+  {
+   "dz": 233.5,
+   "lens": 253.5,
+   "hit": [
+    "slider>bridge:1925",
+    "carriage>bridge:11518"
+   ]
+  },
+  {
+   "dz": 234,
+   "lens": 254,
+   "hit": [
+    "slider>bridge:2013",
+    "carriage>bridge:11508"
+   ]
+  },
+  {
+   "dz": 234.5,
+   "lens": 254.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11503"
+   ]
+  },
+  {
+   "dz": 235,
+   "lens": 255,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11546"
+   ]
+  },
+  {
+   "dz": 235.5,
+   "lens": 255.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11612"
+   ]
+  },
+  {
+   "dz": 236,
+   "lens": 256,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11695"
+   ]
+  },
+  {
+   "dz": 236.5,
+   "lens": 256.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11789"
+   ]
+  },
+  {
+   "dz": 237,
+   "lens": 257,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11889"
+   ]
+  },
+  {
+   "dz": 237.5,
+   "lens": 257.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11988"
+   ]
+  },
+  {
+   "dz": 238,
+   "lens": 258,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12088"
+   ]
+  },
+  {
+   "dz": 238.5,
+   "lens": 258.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12187"
+   ]
+  },
+  {
+   "dz": 239,
+   "lens": 259,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12287"
+   ]
+  },
+  {
+   "dz": 239.5,
+   "lens": 259.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12386"
+   ]
+  },
+  {
+   "dz": 240,
+   "lens": 260,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12480"
+   ]
+  },
+  {
+   "dz": 240.5,
+   "lens": 260.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12563"
+   ]
+  },
+  {
+   "dz": 241,
+   "lens": 261,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12630"
+   ]
+  },
+  {
+   "dz": 241.5,
+   "lens": 261.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12672"
+   ]
+  },
+  {
+   "dz": 242,
+   "lens": 262,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12667"
+   ]
+  },
+  {
+   "dz": 242.5,
+   "lens": 262.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12650"
+   ]
+  },
+  {
+   "dz": 243,
+   "lens": 263,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12632"
+   ]
+  },
+  {
+   "dz": 243.5,
+   "lens": 263.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12614"
+   ]
+  },
+  {
+   "dz": 244,
+   "lens": 264,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12596"
+   ]
+  },
+  {
+   "dz": 244.5,
+   "lens": 264.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12579"
+   ]
+  },
+  {
+   "dz": 245,
+   "lens": 265,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12561"
+   ]
+  },
+  {
+   "dz": 245.5,
+   "lens": 265.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12543"
+   ]
+  },
+  {
+   "dz": 246,
+   "lens": 266,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12525"
+   ]
+  },
+  {
+   "dz": 246.5,
+   "lens": 266.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12508"
+   ]
+  },
+  {
+   "dz": 247,
+   "lens": 267,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12490"
+   ]
+  },
+  {
+   "dz": 247.5,
+   "lens": 267.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12472"
+   ]
+  },
+  {
+   "dz": 248,
+   "lens": 268,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12454"
+   ]
+  },
+  {
+   "dz": 248.5,
+   "lens": 268.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12437"
+   ]
+  },
+  {
+   "dz": 249,
+   "lens": 269,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12419"
+   ]
+  },
+  {
+   "dz": 249.5,
+   "lens": 269.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12401"
+   ]
+  },
+  {
+   "dz": 250,
+   "lens": 270,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12383"
+   ]
+  },
+  {
+   "dz": 250.5,
+   "lens": 270.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12366"
+   ]
+  },
+  {
+   "dz": 251,
+   "lens": 271,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12348"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 251.5,
+   "lens": 271.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12330"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 252,
+   "lens": 272,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12312"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 252.5,
+   "lens": 272.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12295"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 253,
+   "lens": 273,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12277"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 253.5,
+   "lens": 273.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12259"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 254,
+   "lens": 274,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12241"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 254.5,
+   "lens": 274.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12210"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 255,
+   "lens": 275,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12133"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 255.5,
+   "lens": 275.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:12031"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 256,
+   "lens": 276,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11912"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 256.5,
+   "lens": 276.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11783"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 257,
+   "lens": 277,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11648"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 257.5,
+   "lens": 277.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11513"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 258,
+   "lens": 278,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11378"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 258.5,
+   "lens": 278.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11245"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 259,
+   "lens": 279,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:11112"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 259.5,
+   "lens": 279.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:10979"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 260,
+   "lens": 280,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:10851"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 260.5,
+   "lens": 280.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:10735"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 261,
+   "lens": 281,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:10635"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 261.5,
+   "lens": 281.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:10559"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 262,
+   "lens": 282,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:10530"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 262.5,
+   "lens": 282.5,
+   "hit": [
+    "slider>bridge:2095",
+    "carriage>bridge:10514"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 263,
+   "lens": 283,
+   "hit": [
+    "slider>bridge:2013",
+    "carriage>bridge:10498"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 263.5,
+   "lens": 283.5,
+   "hit": [
+    "slider>bridge:1925",
+    "carriage>bridge:10476"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 264,
+   "lens": 284,
+   "hit": [
+    "slider>bridge:1837",
+    "carriage>bridge:10446"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 264.5,
+   "lens": 284.5,
+   "hit": [
+    "slider>bridge:1750",
+    "carriage>bridge:10405"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 265,
+   "lens": 285,
+   "hit": [
+    "slider>bridge:1662",
+    "carriage>bridge:10331"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 265.5,
+   "lens": 285.5,
+   "hit": [
+    "slider>bridge:1574",
+    "carriage>bridge:9843"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 266,
+   "lens": 286,
+   "hit": [
+    "slider>bridge:1486",
+    "carriage>bridge:9348"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 266.5,
+   "lens": 286.5,
+   "hit": [
+    "slider>bridge:1399",
+    "carriage>bridge:8866"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 267,
+   "lens": 287,
+   "hit": [
+    "slider>bridge:1311",
+    "carriage>bridge:8431"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 267.5,
+   "lens": 287.5,
+   "hit": [
+    "slider>bridge:1223",
+    "carriage>bridge:8021"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 268,
+   "lens": 288,
+   "hit": [
+    "slider>bridge:1135",
+    "carriage>bridge:7626"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 268.5,
+   "lens": 288.5,
+   "hit": [
+    "slider>bridge:1048",
+    "carriage>bridge:7243"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 269,
+   "lens": 289,
+   "hit": [
+    "slider>bridge:960",
+    "carriage>bridge:6865"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 269.5,
+   "lens": 289.5,
+   "hit": [
+    "slider>bridge:872",
+    "carriage>bridge:6488"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 270,
+   "lens": 290,
+   "hit": [
+    "slider>bridge:784",
+    "carriage>bridge:6110"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 270.5,
+   "lens": 290.5,
+   "hit": [
+    "slider>bridge:697",
+    "carriage>bridge:5730"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 271,
+   "lens": 291,
+   "hit": [
+    "slider>bridge:609",
+    "carriage>bridge:5350"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 271.5,
+   "lens": 291.5,
+   "hit": [
+    "slider>bridge:521",
+    "carriage>bridge:4971"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 272,
+   "lens": 292,
+   "hit": [
+    "slider>bridge:433",
+    "carriage>bridge:4586"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 272.5,
+   "lens": 292.5,
+   "hit": [
+    "slider>bridge:346",
+    "carriage>bridge:4189"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 273,
+   "lens": 293,
+   "hit": [
+    "slider>bridge:258",
+    "carriage>bridge:3777"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 273.5,
+   "lens": 293.5,
+   "hit": [
+    "slider>bridge:170",
+    "carriage>bridge:3339"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 274,
+   "lens": 294,
+   "hit": [
+    "slider>bridge:82",
+    "carriage>bridge:2856"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 274.5,
+   "lens": 294.5,
+   "hit": [
+    "carriage>bridge:2359"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 275,
+   "lens": 295,
+   "hit": [
+    "carriage>bridge:1862"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 275.5,
+   "lens": 295.5,
+   "hit": [
+    "carriage>bridge:1372"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 276,
+   "lens": 296,
+   "hit": [
+    "carriage>bridge:891"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 276.5,
+   "lens": 296.5,
+   "hit": [
+    "carriage>bridge:422"
+   ],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 277,
+   "lens": 297,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 277.5,
+   "lens": 297.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 278,
+   "lens": 298,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 278.5,
+   "lens": 298.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 279,
+   "lens": 299,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 279.5,
+   "lens": 299.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 280,
+   "lens": 300,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 280.5,
+   "lens": 300.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 281,
+   "lens": 301,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 281.5,
+   "lens": 301.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 282,
+   "lens": 302,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 282.5,
+   "lens": 302.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 283,
+   "lens": 303,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 283.5,
+   "lens": 303.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 284,
+   "lens": 304,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 284.5,
+   "lens": 304.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 285,
+   "lens": 305,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 285.5,
+   "lens": 305.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 286,
+   "lens": 306,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 286.5,
+   "lens": 306.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 287,
+   "lens": 307,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 287.5,
+   "lens": 307.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 288,
+   "lens": 308,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 288.5,
+   "lens": 308.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 289,
+   "lens": 309,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 289.5,
+   "lens": 309.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 290,
+   "lens": 310,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 290.5,
+   "lens": 310.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 291,
+   "lens": 311,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 291.5,
+   "lens": 311.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 292,
+   "lens": 312,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 292.5,
+   "lens": 312.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 293,
+   "lens": 313,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 293.5,
+   "lens": 313.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 294,
+   "lens": 314,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 294.5,
+   "lens": 314.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 295,
+   "lens": 315,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 295.5,
+   "lens": 315.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 296,
+   "lens": 316,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 296.5,
+   "lens": 316.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 297,
+   "lens": 317,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 297.5,
+   "lens": 317.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 298,
+   "lens": 318,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 298.5,
+   "lens": 318.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 299,
+   "lens": 319,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 299.5,
+   "lens": 319.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 300,
+   "lens": 320,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 300.5,
+   "lens": 320.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 301,
+   "lens": 321,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 301.5,
+   "lens": 321.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 302,
+   "lens": 322,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 302.5,
+   "lens": 322.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 303,
+   "lens": 323,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 303.5,
+   "lens": 323.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 304,
+   "lens": 324,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 304.5,
+   "lens": 324.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 305,
+   "lens": 325,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 305.5,
+   "lens": 325.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 306,
+   "lens": 326,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 306.5,
+   "lens": 326.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 307,
+   "lens": 327,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 307.5,
+   "lens": 327.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 308,
+   "lens": 328,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 308.5,
+   "lens": 328.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 309,
+   "lens": 329,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 309.5,
+   "lens": 329.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 310,
+   "lens": 330,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 310.5,
+   "lens": 330.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 311,
+   "lens": 331,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 311.5,
+   "lens": 331.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 312,
+   "lens": 332,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 312.5,
+   "lens": 332.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 313,
+   "lens": 333,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 313.5,
+   "lens": 333.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 314,
+   "lens": 334,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 314.5,
+   "lens": 334.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 315,
+   "lens": 335,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 315.5,
+   "lens": 335.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 316,
+   "lens": 336,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 316.5,
+   "lens": 336.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 317,
+   "lens": 337,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 317.5,
+   "lens": 337.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 318,
+   "lens": 338,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 318.5,
+   "lens": 338.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 319,
+   "lens": 339,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 319.5,
+   "lens": 339.5,
+   "hit": [],
+   "off": "above the rail's upper end"
+  },
+  {
+   "dz": 320,
+   "lens": 340,
+   "hit": [],
+   "off": "above the rail's upper end"
+  }
+ ]
+}
