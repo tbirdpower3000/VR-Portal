@@ -105,7 +105,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Problem | Strikes | What was tried | Last |
 |---|---|---|---|
 | Copper Creek cinematic camera lost the cowboy (solved 3 Dec) | 1 | Moving the framing numbers (strike 1); the real cause was the camera facing away (a wrong sign in its yaw), and its check now requires him in front of the camera | 2026-12-03 |
-| Zombie Siege steady-shot check red on GitHub's slower machine | 2 | 1.9.0: each knock step waits for a look (stretched the knock to half a second); 1.9.1: back to 30 ms steps (still red on 4 Dec, VR-Portal 2.94.0's run) | 2026-12-04 |
+| Zombie Siege steady-shot check red on GitHub's slower machine | 3 | 1.9.0: each knock step waits for a look (stretched the knock to half a second); 1.9.1: back to 30 ms steps (still red on 4 Dec, VR-Portal 2.94.0's run); 1.9.2: let the gun settle before the knock (still red on 4 Dec, run of 721b4c0: before 2 again) | 2026-12-04 |
 | Water slosh check red on GitHub's slower machine | 1 | 1 Dec: threshold 0.05 to 0.02 (red again 4 Dec at 0.020) | 2026-12-04 |
 
 ## Dead ends and lessons
