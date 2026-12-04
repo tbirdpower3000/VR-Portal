@@ -1943,3 +1943,23 @@ free rigged horse found), CGBookcase and ambientCG textures and skies, and Frees
 the town; plus what was not cleared and why, the gaps (no free wagon, wanted posters or western characters), and that
 OpenGameArt and Poly Pizza refuse the page fetcher. Nothing was downloaded. Only the list and these notes changed.
 Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules left out: no game or control changes)
+
+## 4 Dec 2026: 2.94.0, drone tracking and rolling zoom
+
+Asked: a drone tracking option, then "a rolling focal length and focus to better track objects at distance". Chosen by
+the owner: spot drones in the sky (Recommended); zoom in a window (Recommended).
+Built through the token router: the Haiku ranker failed to deliver twice, so the main session wrote the plan; Fable
+wrote the step cards; s1 camera probe and zoom (Sonnet, 90: the report line's zoom was not rounded, rounded by the
+main session), s2 speck finder (Opus, 95), s3 wiring (Opus, 92), Fable's review of the close-up (three notes: box and
+arrow in the close-up, a trail, an iris-in), the upgrade pass (Opus, 95, kept), s4 checks (Sonnet).
+Decisions:
+- One camera serves the room view, the hand finder and the tracker, so the real zoom is paired with `pass.across`:
+  the room keeps its size and a black edge shows round the narrower picture. The cover enlargement is worked out from
+  the starting angle (P.base), or a narrowed picture is blown back up.
+- The zoom eases back over up to 5 s when the tracker closes; the angle is restored once the camera is at 1.
+- Head turning is not allowed for in the speck finder; the tracker's room directions handle it. A turning head can
+  still make still things look like movers, so a speck must move across a few looks.
+- Focus is reported, not assumed: iPhone Safari's support for focus is unconfirmed; continuous focus is asked for
+  only when offered.
+Grade: 88% (asked 20, safe 20, smooth 15, body 10, owner 10, clear 5, rules 5, house 5; clear is half until the close-up is read through the lenses; house half: focus control is only reported, not used).
+

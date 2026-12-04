@@ -21,7 +21,7 @@
     const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), new THREE.MeshBasicMaterial({ map: o.sky || VRE.skyTexture(), side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false }));
     sky.renderOrder = -10; sky.frustumCulled = false; sky.scale.x = -1; // seen from inside, so flipped to read the right way round
     o.scene.add(sky);
-    const P = { value: 0, across: o.across || 100, w: 0, h: 0, turn: 0, live: false };
+    const P = { value: 0, across: o.across || 100, base: o.across || 100, w: 0, h: 0, turn: 0, live: false };
     const api = {
       plane, sky, state: P,
       get value() { return P.value; },
@@ -49,18 +49,37 @@
         if (live && plane.visible && t - sentAt >= 1000 / (o.perSecond || 30) - 2) { sentAt = t; tex.needsUpdate = true; P.sent = (P.sent || 0) + 1; }
         if (!live || (vw === P.w && vh === P.h && (turnDeg || 0) === P.turn)) return;
         P.w = vw; P.h = vh; P.turn = turnDeg || 0;
-        // True size first: the picture as wide as the camera's own view. But the eye sees about 42 degrees up and down
-        // through the lens, more than a sideways camera picture is tall, and bands of black above and below spoil it
-        // more than a little enlargement does. So it is enlarged just enough to cover the view (P.zoom says by how much;
-        // 1 is true size). Turned a quarter with the phone, width and height swap roles.
-        const trueW = 2 * FAR * Math.tan((P.across * D) / 2), cover = 2 * FAR * Math.tan(42 * D), turned = Math.abs(P.turn) === 90;
-        const tall = (trueW * vh) / vw, need = Math.max(cover / (turned ? trueW : tall), cover / (turned ? tall : trueW), 1);
-        P.zoom = need;
-        plane.scale.set(trueW * need, tall * need, 1);
-        plane.rotation.z = P.turn * D;
+        size();
+      },
+      // across(degrees): a new view across for the camera's picture, laid out again at once. (Why: when the camera
+      // zooms in by f, its picture covers 1/f of the angle it did; the picture is then laid over that smaller angle,
+      // so the room keeps its size in the viewer instead of swelling. The hand finder and the bird tracker read
+      // view.across each picture, so they follow it with no change of their own.)
+      across(deg) {
+        if (!(deg > 0)) return P.across;
+        if (Math.abs(deg - P.across) < 1e-6) return P.across; /* (unchanged: nothing to do) */
+        P.across = deg;
+        if (P.w && P.h) size(); /* (no picture yet: update() sizes it when the first one comes) */
+        return P.across;
       },
       dispose() { camera.remove(plane); o.scene.remove(sky); tex.dispose(); },
     };
+    // the picture's size and turn in the view, from the camera's view across (shared by update() and across())
+    function size() {
+      const vw = P.w, vh = P.h;
+      // True size first: the picture as wide as the camera's own view. But the eye sees about 42 degrees up and down
+      // through the lens, more than a sideways camera picture is tall, and bands of black above and below spoil it
+      // more than a little enlargement does. So it is enlarged just enough to cover the view (P.zoom says by how much;
+      // 1 is true size). Turned a quarter with the phone, width and height swap roles.
+      // The enlargement is worked out from the angle given at the start (P.base), not from P.across: when across() narrows
+      // the angle for a zoomed camera, the picture shrinks with it and the room stays its size (black shows round the
+      // smaller picture), rather than being blown up again to cover the view, which would make the room swell.
+      const trueW = 2 * FAR * Math.tan((P.across * D) / 2), baseW = 2 * FAR * Math.tan((P.base * D) / 2), cover = 2 * FAR * Math.tan(42 * D), turned = Math.abs(P.turn) === 90;
+      const tall = (trueW * vh) / vw, baseTall = (baseW * vh) / vw, need = Math.max(cover / (turned ? baseW : baseTall), cover / (turned ? baseTall : baseW), 1);
+      P.zoom = need;
+      plane.scale.set(trueW * need, tall * need, 1);
+      plane.rotation.z = P.turn * D;
+    }
     api.set(o.value != null ? o.value : 0);
     return api;
   };

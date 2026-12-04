@@ -271,6 +271,51 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   });
   ok('the thumb\'s side as a clue (v1 1.24.0): a right hand pointed straight ahead, held on the left of the picture, is known as the right with the thumb clue, where without it its place calls it the left; in a mirrored picture the clue turns too; without the option the tracks learn and report exactly the keys they did',
     th.without === 'L' && th.withThumb === 'R' && th.mirrored === 'L' && th.plainKeys === 'miss,right,seen,turn,n|lean,label,side' && th.thumbKeys === 'miss,right,seen,turn,n,thumbTurn|lean,label,side,thumb', JSON.stringify(th));
+  // the speck finder (v2 part 40): a dark dot moving across a bright sky is found from the second look; a still one and a plain sky are not
+  const spk = await pg.evaluate(() => {
+    const S = VRE.speck({ w: 160 });
+    const mk = (dx, dy, dot) => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 120); gr.addColorStop(0, '#dff0ff'); gr.addColorStop(1, '#a8d0f0'); g.fillStyle = gr; g.fillRect(0, 0, 160, 120); if (dot) { g.fillStyle = '#202020'; g.fillRect(dx, dy, 3, 3); } return c; };
+    const run = (pos) => { const s = VRE.speck({ w: 160 }); return pos.map((p, i) => { const r = s.look(mk(p ? p[0] : 0, p ? p[1] : 0, !!p), 1000 + i * 250); return r.map((a) => ({ name: a.name, cx: a.cx, cy: a.cy })); }); };
+    const moving = run([0, 1, 2, 3, 4, 5].map((i) => [40 + i * 2, 30])), still = run([0, 1, 2, 3, 4, 5].map(() => [60, 30])), plain = run([null, null, null, null]);
+    const near = (L, i) => L.length > 0 && L.some((a) => a.name === 'drone?' && Math.abs(a.cx - (40 + i * 2 + 1.5) / 160) < 0.03 && Math.abs(a.cy - (30 + 1.5) / 120) < 0.03);
+    return { moving, first: moving[0].length, seen: moving.slice(1).map((L, i) => near(L, i + 1)), stillFound: still.reduce((n, L) => n + L.length, 0), plainFound: plain.reduce((n, L) => n + L.length, 0) };
+  });
+  ok('the speck finder: a dark 3 by 3 dot moving 2 pixels a look across a bright sky is found from the second look with its box centre within 0.03 of the dot, and nothing on the first look; a still dark dot is not found; a plain sky gives nothing',
+    spk.first === 0 && spk.seen.length === 5 && spk.seen.every(Boolean) && spk.stillFound === 0 && spk.plainFound === 0, JSON.stringify(spk));
+  // the camera's zoom (v2 part 39): eases toward the goal, asks the camera at most four times a second, and says what it offers
+  const zm = await pg.evaluate(async () => {
+    let calls = 0; const stamps = [];
+    const track = { label: 'stand-in', getCapabilities: () => ({ zoom: { min: 1, max: 15, step: 0.1 } }), getSettings: () => ({ zoom: 1, width: 640, height: 480 }), applyConstraints: (c) => { calls++; stamps.push(t); track.z = c.advanced[0].zoom; return Promise.resolve(); } };
+    let t = 0; const Z = VRE.camZoom(track); Z.probe(); const line = Z.line(); let at1s = null, max = 0;
+    for (let k = 0; k < 125; k++) { t = k * 16; Z.set(3, t); await Promise.resolve(); await Promise.resolve(); if (t >= 1000 && at1s == null) at1s = Z.factor(); max = Math.max(max, Z.factor()); }
+    let worst = 0; for (let i = 0; i < stamps.length; i++) { let n = 0; for (let j = i; j < stamps.length && stamps[j] < stamps[i] + 1000; j++) n++; worst = Math.max(worst, n); }
+    return { line, at1s, max, calls, worst, refused: Z.refused };
+  });
+  ok('the camera zoom: asked to go from 1 to 3 in steps of 16 milliseconds it eases (between 2 and 3 after one second, never above 3), never asks the camera more than 4 times in any second, and its line names "1 to 15" and "focus: not offered"',
+    zm.at1s > 2 && zm.at1s <= 3 && zm.max <= 3 + 1e-9 && zm.calls > 0 && zm.worst <= 4 && zm.refused === 0 && zm.line.includes('1 to 15') && zm.line.includes('focus: not offered'), JSON.stringify(zm));
+  // the home: Follow: drones is kept; a stand-in speck gives a target and opens the close-up; closing the tracker closes it
+  const dr = await pg.evaluate(async () => {
+    const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), B = K.BIRDS, out = {};
+    const savedLook = B.s.look, savedZoomGet = K.ZOOM.get, savedZ = K.ZOOM.z, was = VRE.store.get('vrBirdFollow', null), across0 = K.pass.view.across;
+    try {
+      const track = { label: 'stand-in', getCapabilities: () => ({ zoom: { min: 1, max: 5, step: 0.1 } }), getSettings: () => ({ zoom: 1, width: 640, height: 480 }), applyConstraints: () => Promise.resolve() };
+      K.ZOOM.z = null; K.ZOOM.get = function () { if (!this.z) { this.z = VRE.camZoom(track); this.z.probe(); } return this.z; };
+      VRE.store.set('vrBirdFollow', 'birds'); K.APPS.birds(); await wait(300);
+      const w = K.wins.get('birds'), spot = w.spec.spots.find((s) => s.id === 'any'); out.start = B.b.follow;
+      for (let i = 0; i < 4 && B.b.follow !== 'drones'; i++) spot.select();
+      out.follow = B.b.follow; out.label = spot.label(); out.stored = VRE.store.get('vrBirdFollow', null);
+      let n = 0; B.s.look = () => { n++; return [{ name: 'drone?', score: 0.6, x: 0.4 + n * 0.004, y: 0.4, w: 0.01, h: 0.01, cx: 0.405 + n * 0.004, cy: 0.405 }]; };
+      for (let i = 0; i < 20 && !(B.b.target && K.wins.get('birdzoom')); i++) await wait(200);
+      out.target = B.b.target && B.b.target.name; out.zoomWin = !!K.wins.get('birdzoom');
+      w.close(); for (let i = 0; i < 20 && (K.wins.get("birdzoom") || K.pass.view.across !== across0); i++) await wait(250); out.afterClose = !!K.wins.get("birdzoom"); out.across = [across0, K.pass.view.across];
+    } finally {
+      B.s.look = savedLook; K.ZOOM.get = savedZoomGet; K.ZOOM.z = savedZ; try { VRE.store.set('vrBirdFollow', was == null ? 'birds' : was); } catch (e) {}
+      const bz = K.wins.get('birdzoom'); if (bz) bz.close(); const bw = K.wins.get('birds'); if (bw) bw.close();
+    }
+    return out;
+  });
+  ok('the Bird tracker: its follow spot reaches "Follow: drones" and keeps it in vrBirdFollow; with a stand-in speck moving, the tracker gets a target named drone? and the close-up window opens; closing the tracker closes it and the view is as wide as before',
+    dr.follow === 'drones' && dr.label === 'Follow: drones' && dr.stored === 'drones' && dr.target === 'drone?' && dr.zoomWin === true && dr.afterClose === false && dr.across[0] === dr.across[1], JSON.stringify(dr));
   // the arm's effort (2.80.0): a hand held low scores under one held high, a hand held further out scores more, a still hand travels nowhere, time with no hand is counted, and the report has the line
   const eff = await pg.evaluate(() => {
     const hand = (x, y, s) => Array.from({ length: 21 }, (_, i) => ({ x: x + (i === 0 ? 0 : 0), y: i === 0 ? y + s : y, z: 0 })), o = { pitch: 0, across: 68, aspect: 0.75 };
