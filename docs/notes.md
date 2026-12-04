@@ -2017,3 +2017,25 @@ real one does on a slow phone (20 to 60 ms). Made for Zombie Siege 1.9.3, whose 
 sweeps when looks were slow: the QC bot found the cause after three failed fixes (two clocks: the gun's history by the
 picture's time, the pinch by the time after the look). Unset, nothing changes. No version change: no page changed.
 Grade: 100% (asked 20, safe 20, house 10; the rest does not apply to a test helper).
+
+## 2.97.0 (4 Dec 2026): Follow: drones by BirdTrack
+
+The owner asked for the Bird tracker to have all the improvements from the Bird-Tracking testing. Those were all made to
+finding and following small things on the sky, and measured with the tracker's Follow: drones, so that is where they
+went: part 42 is the BirdTrack library (0.4.1) as made by `scripts/sync-birdtrack.cjs` from `../bird-tracking/birdtrack.js`;
+part 43 puts it behind VRE.birds for Follow: drones only (a stand-in for VRE.lead answers part 21 from BirdTrack's target;
+part 21's look cadence, drawing and close-up are unchanged). Follow: birds, animals and anything are as before: the
+recogniser and VRE.lead (the testing did not cover them; the recogniser found almost nothing at those sizes).
+- The head's turn given to BirdTrack is the camera's quaternion times the picture's quarter turn (view.turn); its lens
+  width starts at 2 atan(tan(across/2) zoom), as B.dirOf. The QC bot checked both against T.dir and B.toPic (pass).
+- The camera's zoom is held at 1 while BirdTrack follows; if the width changes under it (the zoom easing back), it
+  starts afresh. What it learns is kept in vrSkyCal-landscape / -portrait.
+- Simulator (48 flights, seeds 2 and 3, `?engine=local`): right sightings 16.4% (2.96.0) to 48.7%, false 1.4 to 0.1 per
+  100 looks, box 3.7 to 0.2 degrees, ring 24 to 2.2; against BirdTrack alone, no clear change. The simulator now draws
+  its picture when a look is due for 2.97.0 (BirdTrack does not ask the finder to look).
+- A look took 33 ms on the desktop against 6 to 8 ms for the speck finder; the phone's time is not known. Looks are
+  spaced to six times a look, and over 80 ms it drops to 320 across.
+- The quick check of Follow: drones now gives BirdTrack a stand-in sky picture with a moving dot (passes); not proven
+  by a break (paused by the owner).
+Grade: 91% (asked 20, safe 20, smooth 7.5, owner 10, rules 5, house 10; body and clear do not apply: nothing seen or
+held changed). Smooth is half: a look costs more, and its cost on the phone is unknown.

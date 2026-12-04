@@ -306,7 +306,7 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   // the home: Follow: drones is kept; a stand-in speck gives a target and opens the close-up; closing the tracker closes it
   const dr = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), B = K.BIRDS, out = {};
-    const savedLook = B.s.look, savedZoomGet = K.ZOOM.get, savedZ = K.ZOOM.z, was = VRE.store.get('vrBirdFollow', null), across0 = K.pass.view.across;
+    let tick = 0; const savedLook = B.s.look, savedZoomGet = K.ZOOM.get, savedZ = K.ZOOM.z, was = VRE.store.get('vrBirdFollow', null), across0 = K.pass.view.across;
     try {
       const track = { label: 'stand-in', getCapabilities: () => ({ zoom: { min: 1, max: 5, step: 0.1 } }), getSettings: () => ({ zoom: 1, width: 640, height: 480 }), applyConstraints: () => Promise.resolve() };
       K.ZOOM.z = null; K.ZOOM.get = function () { if (!this.z) { this.z = VRE.camZoom(track); this.z.probe(); } return this.z; };
@@ -314,17 +314,20 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
       const w = K.wins.get('birds'), spot = w.spec.spots.find((s) => s.id === 'any'); out.start = B.b.follow;
       for (let i = 0; i < 4 && B.b.follow !== 'drones'; i++) spot.select();
       out.follow = B.b.follow; out.label = spot.label(); out.stored = VRE.store.get('vrBirdFollow', null);
-      let n = 0; B.s.look = () => { n++; return [{ name: 'drone?', score: 0.6, x: 0.4 + n * 0.004, y: 0.4, w: 0.01, h: 0.01, cx: 0.405 + n * 0.004, cy: 0.405 }]; };
+      // (2.97.0: BirdTrack follows drones, from pictures: it is given a stand-in sky, a dark dot moving across a bright picture)
+      const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360; const cg = cv.getContext('2d'); let x = 200;
+      const paint = () => { cg.fillStyle = '#cfe3f5'; cg.fillRect(0, 0, 640, 360); cg.fillStyle = '#1d2630'; cg.fillRect(Math.round(x), 120, 4, 4); x += 1.5; };
+      paint(); B.b.sky.source = cv; tick = setInterval(paint, 50); out.sky = !!B.b.sky;
       for (let i = 0; i < 20 && !(B.b.target && K.wins.get('birdzoom')); i++) await wait(200);
-      out.target = B.b.target && B.b.target.name; out.zoomWin = !!K.wins.get('birdzoom');
+      out.target = B.b.target && B.b.target.name; out.zoomWin = !!K.wins.get('birdzoom'); out.report = B.b.sky.report(); clearInterval(tick); B.b.sky.source = null;
       w.close(); for (let i = 0; i < 20 && (K.wins.get("birdzoom") || K.pass.view.across !== across0); i++) await wait(250); out.afterClose = !!K.wins.get("birdzoom"); out.across = [across0, K.pass.view.across];
     } finally {
-      B.s.look = savedLook; K.ZOOM.get = savedZoomGet; K.ZOOM.z = savedZ; try { VRE.store.set('vrBirdFollow', was == null ? 'birds' : was); } catch (e) {}
+      clearInterval(tick); if (B.b && B.b.sky) B.b.sky.source = null; B.s.look = savedLook; K.ZOOM.get = savedZoomGet; K.ZOOM.z = savedZ; try { VRE.store.set('vrBirdFollow', was == null ? 'birds' : was); } catch (e) {}
       const bz = K.wins.get('birdzoom'); if (bz) bz.close(); const bw = K.wins.get('birds'); if (bw) bw.close();
     }
     return out;
   });
-  ok('the Bird tracker: its follow spot reaches "Follow: drones" and keeps it in vrBirdFollow; with a stand-in speck moving, the tracker gets a target named drone? and the close-up window opens; closing the tracker closes it and the view is as wide as before',
+  ok('the Bird tracker: its follow spot reaches "Follow: drones" and keeps it in vrBirdFollow; with a dark dot moving across a stand-in sky (followed by BirdTrack, 2.97.0), the tracker gets a target named drone? and the close-up window opens; closing the tracker closes it and the view is as wide as before',
     dr.follow === 'drones' && dr.label === 'Follow: drones' && dr.stored === 'drones' && dr.target === 'drone?' && dr.zoomWin === true && dr.afterClose === false && dr.across[0] === dr.across[1], JSON.stringify(dr));
   // (2.95.0) the self-test: a bot runs every scene, the 3D viewer, the wind tunnel, Paint and the drone finder, measures each, and puts everything back
   const st = await pg.evaluate(async () => {

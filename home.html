@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.96.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.97.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -109,7 +109,7 @@
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0) + (sh && sh.hands && sh.hands.apart ? '; held apart: second hand found ' + sh.hands.apart.founds + ' times, ' + sh.hands.apart.turns + ' looks taken in turn, ' + sh.hands.apart.searches + ' spent searching' : ''),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
       'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : SCENE.kind(SCENE.now) === INKW ? 'Notebook (a drawing that stays put)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
-      'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost + '; followed ' + BIRDS.b.follow + ', zoom reached ' + BIRDS.zoomTop.toFixed(1) + ' times' : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
+      'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost + '; followed ' + BIRDS.b.follow + ', zoom reached ' + BIRDS.zoomTop.toFixed(1) + ' times' + (BIRDS.b.sky ? '; ' + BIRDS.b.sky.report() : '') : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
       'Blocks: ' + (BLOCKS.opened ? 'opened ' + BLOCKS.opened + ' times; ' + BLOCKS.b.placed + ' placed, ' + BLOCKS.b.removed + ' removed, ' + BLOCKS.b.undone + ' undone; ' + BLOCKS.b.count() + ' on the table' : 'not used'),
       TRYOUT.t ? TRYOUT.t.line() : 'Try-out: not opened',
       'Workbench: ' + (BENCH.on ? 'on' : 'off') + '; parts picked from the list ' + BENCH.picks + ' times; dimensions on the model ' + (BENCH.dims ? 'on' : 'off') + ', switched ' + BENCH.toggles + ' times' + (BENCH.d && BENCH.d.now ? '; measuring ' + BENCH.d.now.what + ': ' + BENCH.d.now.words.join(' x ') : ''),
@@ -580,7 +580,7 @@
     if (!b || !b.on || !BIRDS.across) return;
     const t = b.target, P = b.pic, zm = z && z.caps && z.caps.zoom;
     let want = 1;
-    if (t && !t.lost && P.w > 0 && P.cx > 0.15 && P.cx < 0.85 && P.cy > 0.15 && P.cy < 0.85) {
+    if (t && !t.lost && P.w > 0 && P.cx > 0.15 && P.cx < 0.85 && P.cy > 0.15 && P.cy < 0.85 && !(b.sky && b.sky.on)) { /* (2.97.0: not while BirdTrack follows: it learns one lens width, and a changing zoom would look like the sky moving; the close-up still shows it) */
       const top = zm && zm.min > 0 ? Math.min(zm.max / zm.min, 4) : 1, trueW = P.w / f; /* (its width as the camera would see it not zoomed) */
       want = Math.max(1, Math.min(top, 0.06 / trueW));
     }
