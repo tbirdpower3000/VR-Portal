@@ -15,9 +15,14 @@
   //
   //   const b = VRE.birds({ scene, camera, things, lead: 1 });
   //   b.start()  b.stop()  b.update(now, video, view) each picture  b.setLead(seconds)
-  //   b.setFollow('birds' | 'animals' | 'any')   birds only; the ten animals the recogniser knows (bird, cat, dog, horse, sheep, cow,
-  //                                              elephant, bear, zebra, giraffe); or anything it knows, to try it indoors
+  //   b.setFollow('birds' | 'animals' | 'any' | 'drones')   birds only; the ten animals the recogniser knows (bird, cat, dog, horse,
+  //                                              sheep, cow, elephant, bear, zebra, giraffe); or anything it knows, to try it indoors;
+  //                                              or a small dark speck moving on the sky (o.speck, VRE.speck: no recogniser needed)
   //   b.target -> { name, score, speed, turning, nearer, sure, lost } or null
+  //   b.pic -> { cx, cy, w, h, t }               where the one followed was last seen in the camera's picture (parts of it), and when
+  //   b.picNow, b.picLead -> { cx, cy, ok }      where it is judged to be now, and in b.lead seconds, put back into the picture (ok false: behind the camera)
+  //   b.picTrail (Float32Array(32): x, y pairs), b.picTrailAt (Float32Array(16): seconds), b.picTrailN, b.picTrailHead
+  //                                              its last 16 places in the picture, as a ring (the next one written at picTrailHead); emptied when it is gone
   // What goes into the judgement: every sighting's time and place, how sure the recogniser was (a surer sighting
   // counts for more), the way the head was turned, the box's size from one sighting to the next, and the time since
   // the last one. When the bird is lost the line carries on from its last course for 1.2 seconds, fading, then goes.
@@ -71,7 +76,8 @@
     VRE.birds = function (o) {
       const R = 6, COAST = 1.2, GATE = 14 * D;
       const BASE = o.every || 250, okLead = (s) => Math.max(0.25, Math.min(3, isFinite(+s) && +s > 0 ? +s : 1));
-      const B = { on: false, lead: okLead(o.lead), any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 250, k: VRE.lead(), name: '', group: null };
+      const B = { on: false, lead: okLead(o.lead), any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 250, k: VRE.lead(), name: '', group: null, pic: { cx: 0.5, cy: 0.5, w: 0, h: 0, t: -1e9 },
+        picNow: { cx: 0.5, cy: 0.5, ok: false }, picLead: { cx: 0.5, cy: 0.5, ok: false }, picTrail: new Float32Array(32), picTrailAt: new Float32Array(16), picTrailN: 0, picTrailHead: 0 }; /* (all made once: filled in again, never made new) */
       const T = o.things; let lastLook = -1e9, lastSeenList = [];
       const g = new THREE.Group(); g.visible = false; g.renderOrder = 40; B.group = g;
       // Strokes are thin flat strips, not lines: a line is one dot of the screen wide whatever is asked, too fine to see in a viewer.
@@ -93,34 +99,51 @@
       // where a thing in the picture is, as a direction in the room: its place off the camera's axis, turned as the head is turned
       // (view.zoom: the home enlarges the camera's picture to fill the view, 1.34 times for a 16:9 camera; what is seen through it is that much farther from the middle, and that much wider)
       B.dirOf = (thing, view) => { const a = T.dir(thing, view.across, view.aspect, view.turn), z = view.zoom > 0 ? view.zoom : 1; v.set(Math.tan(a.yaw) * z, Math.tan(a.pitch) * z, -1).normalize(); o.camera.getWorldQuaternion(q); return { dir: v.clone().applyQuaternion(q), wide: 2 * Math.atan(Math.tan(a.wide / 2) * z) }; };
+      // the other way round: a direction in the room put back into the camera's picture, by undoing each step of dirOf (for the
+      // close-up window's lead line, so it allows for the head having turned since the sighting). V: the view of the last picture.
+      const V = { across: 68, aspect: 0.75, turn: 0, zoom: 1 }, qi = new THREE.Quaternion(), pv = new THREE.Vector3();
+      B.toPic = (dir, out) => {
+        o.camera.getWorldQuaternion(qi); qi.invert(); pv.copy(dir).applyQuaternion(qi);
+        if (pv.z > -1e-3) { out.ok = false; return out; } /* (behind or beside the camera: not in the picture at all) */
+        const z = V.zoom > 0 ? V.zoom : 1, k = 2 * Math.tan(((V.across || 68) * D) / 2); let dx = pv.x / -pv.z / z, dy = pv.y / -pv.z / z;
+        if (V.turn) { const a = -V.turn * D, c = Math.cos(a), s2 = Math.sin(a), ox = dx; dx = ox * c - dy * s2; dy = ox * s2 + dy * c; } /* (the picture's quarter turn, undone) */
+        out.cx = dx / k + 0.5; out.cy = 0.5 - dy / (k * (V.aspect || 0.75)); out.ok = true; return out;
+      };
       // what it will follow: birds only; or any of the ten animals the recogniser knows; or anything it knows
       const ANIMALS = ['bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe'];
-      const wanted = (th) => B.follow === 'any' || (B.follow === 'animals' ? ANIMALS.indexOf(th.name) >= 0 : th.name === 'bird');
+      // (drones: only the speck finder's 'drone?' sightings; and the other choices never take one of those)
+      const wanted = (th) => B.follow === 'drones' ? th.name === 'drone?' : th.name !== 'drone?' && (B.follow === 'any' || (B.follow === 'animals' ? ANIMALS.indexOf(th.name) >= 0 : th.name === 'bird'));
       // a look's findings: the one being followed is the sighting nearest to where it was expected (within a gate that widens with its speed); with none being followed, the surest
       B.take = (list, t, view) => {
         B.looks++; lastSeenList = list || [];
         const c = lastSeenList.filter(wanted).map((th) => Object.assign({ th }, B.dirOf(th, view)));
         let pick = null;
         if (B.k.n && B.k.age(t) < COAST) { const exp = B.k.at(t), gate = GATE + B.k.speed * D * Math.max(0.1, B.k.age(t)); let best = gate; c.forEach((x) => { if (x.th.name !== B.name) return; const d = exp.angleTo(x.dir); if (d < best) { best = d; pick = x; } }); }
-        else { B.k.clear(); c.forEach((x) => { if (!pick || x.th.score > pick.th.score) pick = x; }); if (pick) B.name = pick.th.name; }
-        if (pick) { B.k.see(t, pick.dir, pick.wide, pick.th.score); B.seen++; B.score = pick.th.score; }
+        else { B.k.clear(); B.picTrailN = 0; c.forEach((x) => { if (!pick || x.th.score > pick.th.score) pick = x; }); if (pick) B.name = pick.th.name; }
+        if (pick) { B.k.see(t, pick.dir, pick.wide, pick.th.score); B.seen++; B.score = pick.th.score; const P = B.pic; P.cx = pick.th.cx; P.cy = pick.th.cy; P.w = pick.th.w; P.h = pick.th.h; P.t = t; /* (where it last was in the camera's picture, for the home's close-up window and its zoom; one object, filled in again) */
+          const h = B.picTrailHead; B.picTrail[h * 2] = P.cx; B.picTrail[h * 2 + 1] = P.cy; B.picTrailAt[h] = t; B.picTrailHead = (h + 1) % 16; if (B.picTrailN < 16) B.picTrailN++; /* (the trail in the picture: a ring of the last 16 places) */ }
         return pick;
       };
       B.start = () => { if (B.on) return; B.on = true; B.k.clear(); B.target = null; if (T && T.scan) T.scan(1e10); };
       B.stop = () => { B.on = false; g.visible = false; B.target = null; if (T) T.on = false; };
       B.setLead = (s) => { B.lead = okLead(s); return B.lead; };
-      B.setFollow = (what) => { B.follow = what === 'any' || what === 'animals' ? what : 'birds'; B.any = B.follow === 'any'; B.k.clear(); B.target = null; return B.follow; };
+      B.setFollow = (what) => { B.follow = what === 'any' || what === 'animals' || (what === 'drones' && o.speck) ? what : 'birds'; /* (drones only when a speck finder was given) */ B.any = B.follow === 'any'; B.k.clear(); B.target = null; return B.follow; };
       B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
       B.animals = ANIMALS;
       // each picture: a look when one is due; then the drawing is put where the bird is judged to be at this very moment
       B.update = (nowMs, video, view) => {
         if (!B.on) return null;
         const t = nowMs / 1000;
-        if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; B.every = Math.max(BASE, Math.min(700, (T.ms || 0) * 6)); /* (a look stops the picture for as long as it takes: on a slow phone they are spaced out to six times a look's length) */ T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
+        // following drones: the speck finder looks in place of the recogniser (it needs no model loaded, so no T.ready);
+        // it is asked through o.speck each time, so a test can put its own look in place
+        if (B.follow === 'drones' && o.speck) { if (nowMs - lastLook >= B.every) { lastLook = nowMs; B.every = Math.max(BASE, Math.min(700, (o.speck.ms || 0) * 6)); const aspect = video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75; B.take(o.speck.look(video, nowMs), t, Object.assign({ aspect }, view)); } }
+        else if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; B.every = Math.max(BASE, Math.min(700, (T.ms || 0) * 6)); /* (a look stops the picture for as long as it takes: on a slow phone they are spaced out to six times a look's length) */ T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
         const k = B.k, age = k.age(t);
-        if (!k.n || age > COAST) { if (B.target) B.lost++; B.target = null; g.visible = false; return null; }
+        if (!k.n || age > COAST) { if (B.target) B.lost++; B.target = null; B.picTrailN = 0; B.picNow.ok = B.picLead.ok = false; g.visible = false; return null; }
         const fade = age < 0.35 ? 1 : Math.max(0.15, 1 - (age - 0.35) / (COAST - 0.35));
         k.at(t, now3); k.at(t + B.lead, then3);
+        if (view) { V.across = view.across || 68; V.turn = view.turn || 0; V.zoom = view.zoom > 0 ? view.zoom : 1; } V.aspect = video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75;
+        B.toPic(now3, B.picNow); B.toPic(then3, B.picLead);
         const wide = Math.max(2.5 * D, Math.min(40 * D, k.wide() * 1.25)), size = 2 * R * Math.tan(wide / 2);
         box.position.copy(now3).multiplyScalar(R); box.lookAt(0, 0, 0); setBox(size); amber.opacity = 0.95 * fade;
         // the line runs from the box's edge to the ring's edge, laid flat to you and turned along the bird's course

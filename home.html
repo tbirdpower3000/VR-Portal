@@ -109,7 +109,7 @@
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0) + (sh && sh.hands && sh.hands.apart ? '; held apart: second hand found ' + sh.hands.apart.founds + ' times, ' + sh.hands.apart.turns + ' looks taken in turn, ' + sh.hands.apart.searches + ' spent searching' : ''),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
       'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : SCENE.kind(SCENE.now) === INKW ? 'Notebook (a drawing that stays put)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
-      'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
+      'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost + '; followed ' + BIRDS.b.follow + ', zoom reached ' + BIRDS.zoomTop.toFixed(1) + ' times' : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
       'Blocks: ' + (BLOCKS.opened ? 'opened ' + BLOCKS.opened + ' times; ' + BLOCKS.b.placed + ' placed, ' + BLOCKS.b.removed + ' removed, ' + BLOCKS.b.undone + ' undone; ' + BLOCKS.b.count() + ' on the table' : 'not used'),
       TRYOUT.t ? TRYOUT.t.line() : 'Try-out: not opened',
       'Workbench: ' + (BENCH.on ? 'on' : 'off') + '; parts picked from the list ' + BENCH.picks + ' times; dimensions on the model ' + (BENCH.dims ? 'on' : 'off') + ', switched ' + BENCH.toggles + ' times' + (BENCH.d && BENCH.d.now ? '; measuring ' + BENCH.d.now.what + ': ' + BENCH.d.now.words.join(' x ') : ''),
@@ -127,6 +127,7 @@
       VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; ' + 'Sharpen ' + (VID.sharp ? 'on, rested at the edge of the view ' + (VID.log.rests || 0) + ' times' : 'off') + '; ' + (VID.log.list || 'no playlist read') + '; wall opened ' + (VID.log.wall || 0) + ' times, pictures on it loaded ' + (VID.log.thumbs || 0) + ', refused ' + (VID.log.thumbsBad || 0) + '; picture ' + VID.W + ' by ' + VID.H + (VID.sharp ? ', sharpened' : '') + '; times one eye was held for an advert or loading: ' + (VID.log.adverts || 0) + '; jumps to get back in step: ' + (VID.log.jumps || 0) + '; left margin taken off the players ' + (VID.notch || 0) + ' points, and Edge ' + (VID.edge || 0) + ' more (the phone gives left, right, top, bottom: ' + (VID.margins || []).join(', ') + '); sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; profile of ' + REC.T.pool.length + ' videos; auto-play ' + (!REC.on() ? 'from the profile only (no key): moved on ' + (VID.log.auto || 0) + ' times' : 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '')) : 'Video screen: not opened',
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
       'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
+      'Camera zoom: ' + (ZOOM.z ? ZOOM.z.line() : 'not looked at'),
       (() => { const t = sh.hand.tally, n = t[0] + t[1] + t[2], p = (k) => (n ? Math.round((100 * t[k]) / n) : 0); return 'Hands in view (home and games together, ' + n + ' looks): none ' + p(0) + '%, one ' + p(1) + '%, two ' + p(2) + '%'; })(),
       'Hand finder: ' + (sh.S.hands ? (sh.handControl() ? '' : 'switched off at home; ') + (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a hand was in sight ' + (LOG.frames ? Math.round((100 * LOG.seenFrames) / LOG.frames) : 0) + '% of the time; a look takes ' + (sh.hand.lookMs || 0).toFixed(0) + ' ms; camera reopened ' + (sh.S.camRestarts || 0) + ' times' : 'off'),
       'Picking: ' + (LOG.moves || 0) + ' tiles moved, ' + LOG.picks + ' picks, ' + LOG.misses + ' pinches or presses on nothing; windows open at exit: ' + wins.list.map((w) => w.id).join(', ') || 'none',
@@ -292,23 +293,24 @@
     birds: () => {
       if (wins.get('birds')) return wins.get('birds');
       const T = BIRDS.t, again = () => { const w = wins.get('birds'); if (w) w.redraw(); };
-      if (!BIRDS.b) BIRDS.b = VRE.birds({ scene: sh.scene, camera: sh.camera, things: T, lead: VRE.store.get('vrBirdLead', 1) });
+      if (!BIRDS.b) BIRDS.b = VRE.birds({ scene: sh.scene, camera: sh.camera, things: T, speck: BIRDS.s, lead: VRE.store.get('vrBirdLead', 1) });
       const b = BIRDS.b; BIRDS.opened++; BIRDS.note = ''; b.setFollow(VRE.store.get('vrBirdFollow', 'birds')); /* (what it follows is kept from last time) */
+      if (BIRDS.across == null) BIRDS.across = pass.state.across; BIRDS.unzoom = 0; /* (the see-through angle as it is now, before any zoom; a close-and-reopen while the camera was still easing back keeps the first one) */
       const go = async () => {
         if (sh.cameraFace()) { BIRDS.note = 'The front camera is on. The tracker needs the back one.'; again(); return; }
         if (!sh.S.stream) { BIRDS.note = 'No camera. The tracker needs it.'; again(); return; }
-        if (!T.ready) { const p = T.load(); again(); await p; again(); if (!T.ready) return; }
+        if (b.follow !== 'drones' && !T.ready) { const p = T.load(); again(); await p; again(); if (!T.ready) return; } /* (drones: the speck finder needs no recogniser, so nothing is fetched) */
         if (!wins.get('birds')) return;
         if (THINGS.on) THINGS.stop(); /* (2.53.0: an Objects scan still running ends here, so one look is made in a picture, not two) */
         BIRDS.dial = pass.value; if (pass.value > 0.05) pass.set(0); /* (the bird is seen through the camera: your room, while the tracker is open) */
         b.start(); again(); };
       const way = (t) => (t.speed < 1.5 ? 'hardly moving' : Math.round(t.speed) + ' degrees a second' + (t.turning > 8 ? ', turning' : '')) + (t.nearer > 0.15 ? ', coming nearer' : t.nearer < -0.15 ? ', going away' : '');
-      const win = wins.open({ id: 'birds', title: 'Bird tracker', w: 1.1, h: 0.62, onGone() { b.stop(); if (BIRDS.dial != null) { pass.set(BIRDS.dial); BIRDS.dial = null; } }, onClose() { setTimeout(tidy, 0); },
-        draw(x, W) { const t = b.target, what = b.follow === 'any' ? 'anything it knows' : b.follow === 'animals' ? 'an animal' : 'a bird';
-          wins.text(x, W, BIRDS.note ? [BIRDS.note] : T.loading ? ['Getting the recogniser (once, about 7 MB)...'] : T.err ? ['It could not start: ' + T.err] : !b.on ? ['Starting...'] : t ? [(t.name.charAt(0).toUpperCase() + t.name.slice(1)) + (t.lost ? ': lost, following its course' : ': ' + Math.round(t.score * 100) + '% sure'), way(t), 'The ring is where it should be in ' + b.lead + ' s.'] : ['Looking for ' + what + '.', b.follow === 'animals' ? 'It knows bird, cat, dog, horse, sheep, cow, elephant, bear, zebra and giraffe.' : 'Point your head at the sky or the trees. A box is drawn on what is found.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
+      const win = wins.open({ id: 'birds', title: 'Bird tracker', w: 1.1, h: 0.62, onGone() { b.stop(); if (BIRDS.dial != null) { pass.set(BIRDS.dial); BIRDS.dial = null; } BIRDS.endZoom(); }, onClose() { setTimeout(tidy, 0); },
+        draw(x, W) { const t = b.target, what = b.follow === 'any' ? 'anything it knows' : b.follow === 'animals' ? 'an animal' : 'a bird', drones = b.follow === 'drones';
+          wins.text(x, W, BIRDS.note ? [BIRDS.note] : !drones && T.loading ? ['Getting the recogniser (once, about 7 MB)...'] : !drones && T.err ? ['It could not start: ' + T.err] : !b.on ? ['Starting...'] : t ? [(t.name.charAt(0).toUpperCase() + t.name.slice(1)) + (t.lost ? ': lost, following its course' : ': ' + Math.round(t.score * 100) + '% sure'), way(t), 'The ring is where it should be in ' + b.lead + ' s.'] : drones ? ['Looking for a drone: a small dark speck moving on the sky.', 'It cannot tell a drone from a high bird.'] : ['Looking for ' + what + '.', b.follow === 'animals' ? 'It knows bird, cat, dog, horse, sheep, cow, elephant, bear, zebra and giraffe.' : 'Point your head at the sky or the trees. A box is drawn on what is found.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
         spots: [
           { id: 'lead', x: 40, y: 300, w: 500, h: 96, label: () => 'Ahead: ' + b.lead + ' s', select() { const L = [0.5, 1, 2]; b.setLead(L[(L.indexOf(b.lead) + 1) % L.length]); VRE.store.set('vrBirdLead', b.lead); again(); } },
-          { id: 'any', x: 560, y: 300, w: 500, h: 96, label: () => 'Follow: ' + (b.follow === 'any' ? 'anything' : b.follow), select() { const F = ['birds', 'animals', 'any']; b.setFollow(F[(F.indexOf(b.follow) + 1) % 3]); VRE.store.set('vrBirdFollow', b.follow); again(); } },
+          { id: 'any', x: 560, y: 300, w: 500, h: 96, label: () => 'Follow: ' + (b.follow === 'any' ? 'anything' : b.follow), select() { const F = ['birds', 'animals', 'any', 'drones']; b.setFollow(F[(F.indexOf(b.follow) + 1) % F.length]); VRE.store.set('vrBirdFollow', b.follow); if (b.follow !== 'drones' && !T.ready && !T.loading) T.load().then(again, again); if (b.follow === 'drones' && !b.on) go(); /* (the recogniser could not start, so the tracker never did: the speck finder can start it now) */ /* (from drones to anything else: the recogniser is fetched now, if it was not before) */ again(); } },
         ] });
       { const D2 = Math.PI / 180, f = new THREE.Vector3(); sh.camera.getWorldDirection(f); win.yaw = Math.atan2(f.x, -f.z); win.pitch = -32 * D2; win.s = 1; wins.place(win); } /* (low down, out of the sky) */
       go();
@@ -538,7 +540,105 @@
   /* the bird tracker: its own list of sightings (it looks five times a second and takes fainter sightings than Objects does), but the
      same recogniser as Objects, borrowed: one on the phone, not two (2.53.0, the QC review). Objects' recogniser takes sightings as faint
      as the tracker's (detMin) and Objects still keeps only its own surer ones. */
-  const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6, share: THINGS }), opened: 0, note: '', dial: null, drawn: 0, found: 0 };
+  const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6, share: THINGS }), opened: 0, note: '', dial: null, drawn: 0, found: 0,
+    /* the speck finder for "Follow: drones" (VRE.speck: no recogniser, nothing to fetch); the angle across the see-through picture had when the
+       tracker opened (across), so it can be divided by the camera's zoom and put back after; the highest zoom reached, for the report */
+    s: VRE.speck ? VRE.speck({ w: 160 }) : null, across: null, zoomTop: 1, zoomShut: false, zoomAuto: false, zoomDrawn: 0, zoomBorn: -1e9, unzoom: 0 };
+  // the camera's zoom and focus (what the phone allows; made when the camera first goes live, again if the camera is changed)
+  const ZOOM = { z: null, tr: null, get() { const tr = sh.S.stream && sh.S.stream.getVideoTracks()[0]; if (!tr) { this.z = null; this.tr = null; return null; } if (!this.z || this.tr !== tr) { this.tr = tr; this.z = VRE.camZoom ? VRE.camZoom(tr) : null; if (this.z) this.z.probe(); } return this.z; } };
+  /* The bird tracker's zoom (all of it here, so it can be read in one place):
+     - each picture, the camera's zoom is eased toward the size that makes the target about 6% of the picture across, as far as the phone
+       allows and never more than 4 times; it goes back to 1 when the target is lost, gone, or near the picture's edge (zoomed in, a target
+       near the edge would soon be out of the picture altogether);
+     - the see-through picture's angle across is divided by the zoom the camera has accepted, so the room keeps its size in the viewer (a
+       zoomed camera sees a narrower slice of the room; laid over the old angle, the room would swell and seem to rush at you);
+     - a small "Close up" window beside the tracker's shows the target enlarged, while it is held and not lost.
+     With no zoom offered by the phone (factor 1), only the close-up window does anything. Nothing here is made new for each picture. */
+  BIRDS.roll = (now) => {
+    const z = ZOOM.get(), b = BIRDS.b, f = z ? z.factor() : 1;
+    if (BIRDS.unzoom) { // the tracker was closed: the camera is eased back to 1, the angle kept in step, then put back exactly
+      if (z && f > 1.001 && now < BIRDS.unzoom) { z.set(1, now); if (BIRDS.across) pass.across(BIRDS.across / f); return; } /* (at most 5 s: a camera that will not come back is not waited on for ever) */
+      if (BIRDS.across) pass.across(BIRDS.across); BIRDS.across = null; BIRDS.unzoom = 0; return;
+    }
+    if (!b || !b.on || !BIRDS.across) return;
+    const t = b.target, P = b.pic, zm = z && z.caps && z.caps.zoom;
+    let want = 1;
+    if (t && !t.lost && P.w > 0 && P.cx > 0.15 && P.cx < 0.85 && P.cy > 0.15 && P.cy < 0.85) {
+      const top = zm && zm.min > 0 ? Math.min(zm.max / zm.min, 4) : 1, trueW = P.w / f; /* (its width as the camera would see it not zoomed) */
+      want = Math.max(1, Math.min(top, 0.06 / trueW));
+    }
+    if (z) z.set(want, now);
+    if (f > BIRDS.zoomTop) BIRDS.zoomTop = f;
+    pass.across(BIRDS.across / f); /* (does nothing when the angle has not changed) */
+    // the close-up window: open while the target is held and not lost (unless closed by its own cross: then shut until this target is gone)
+    if (!t) BIRDS.zoomShut = false;
+    const show = !!(t && !t.lost) && !BIRDS.zoomShut, w = wins.get('birdzoom');
+    if (show && !w) BIRDS.openZoom();
+    else if (!show && w) { BIRDS.zoomAuto = true; w.close(); BIRDS.zoomAuto = false; }
+    else if (w && now > BIRDS.zoomDrawn) { /* (every 60 ms while the iris closes in; every 100 ms while the target moves more than its own width a second; else 4 times a second) */
+      const fast = t && t.speed > (b.k.wide() * 180) / Math.PI; BIRDS.zoomDrawn = now + (performance.now() - BIRDS.zoomBorn < 600 ? 60 : fast ? 100 : 250); w.redraw(); }
+  };
+  BIRDS.openZoom = () => {
+    const bw = wins.get('birds'); if (!bw) return null;
+    bw.used = performance.now(); /* (with four windows open, the one used longest ago makes room: not the tracker's own) */
+    BIRDS.zoomBorn = performance.now(); /* (the lock-on iris starts now, before its first drawing) */
+    const w = wins.open({ id: 'birdzoom', title: 'Close up', w: 0.42, h: 0.42, onClose() { if (!BIRDS.zoomAuto) BIRDS.zoomShut = true; }, draw: BIRDS.drawZoom });
+    // to the right of the tracker's window, at its height and size (placed once as it opens: it does not follow the head)
+    w.s = bw.s; w.yaw = bw.yaw + ((bw.w + w.w) / 2 + 0.06) * bw.s / wins.R; w.pitch = bw.pitch; wins.place(w); BIRDS.zoomDrawn = 0;
+    return w;
+  };
+  // the close-up: a square of the camera's picture round the target (3 times its width, at least 8% of the picture), filling the window,
+  // with the tracker's own marks drawn on it: the amber box, the mint lead line to where it should be in b.lead seconds, and its trail.
+  // (So the window reads as the same instrument as the box in the room. No gold: gold is what the ring is aimed at, and nothing here is.)
+  BIRDS.drawZoom = (x, W, H, win) => {
+    const v = sh.vid, b = BIRDS.b, vw = v ? v.videoWidth : 0, vh = v ? v.videoHeight : 0;
+    if (!b || !(vw > 0 && vh > 0)) return;
+    const P = b.pic, tight = Math.min(vw, vh, Math.max(3 * P.w * vw, 0.08 * vw));
+    // lock-on: for the first 0.6 s the square closes in from the whole picture's height to the tight one, fast at first, then settling (an iris)
+    const age = (performance.now() - BIRDS.zoomBorn) / 600, e = age >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, age), 3), side = tight + (Math.min(vw, vh) - tight) * (1 - e);
+    const sx = Math.max(0, Math.min(vw - side, P.cx * vw - side / 2)), sy = Math.max(0, Math.min(vh - side, P.cy * vh - side / 2));
+    const S = Math.min(W - 24, H - 12), dx = (W - S) / 2, dy = 4, k = S / side; /* (k: window points to a camera pixel) */
+    try { x.drawImage(v, sx, sy, side, side, dx, dy, S, S); } catch (e2) { return; } /* (no picture yet: the window stays plain) */
+    x.save(); x.beginPath(); x.rect(dx, dy, S, S); x.clip(); /* (every mark is kept inside the picture) */
+    // the trail: its last places, mint dots, fainter the older they are
+    const n = b.picTrailN, newest = (b.picTrailHead + 15) % 16;
+    x.fillStyle = '#9dffb0';
+    for (let i = 0; i < n; i++) { const j = (newest - i + 16) % 16, old = b.picTrailAt[newest] - b.picTrailAt[j];
+      x.globalAlpha = Math.max(0.1, 0.85 * (1 - old / 1.6)); x.beginPath(); x.arc(dx + (b.picTrail[j * 2] * vw - sx) * k, dy + (b.picTrail[j * 2 + 1] * vh - sy) * k, Math.max(4, 7 - i * 0.2), 0, 7); x.fill(); }
+    x.globalAlpha = 1;
+    // the box: four amber corners round where it was last seen
+    const cx = dx + (P.cx * vw - sx) * k, cy = dy + (P.cy * vh - sy) * k, hw = Math.max(14, (P.w * vw * k) / 2 + 6), hh = Math.max(14, (P.h * vh * k) / 2 + 6), arm = Math.max(10, Math.min(hw, hh) * 0.55);
+    x.strokeStyle = '#ffc94a'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath();
+    for (let c = 0; c < 4; c++) { const sx2 = c & 1 ? 1 : -1, sy2 = c & 2 ? 1 : -1, px = cx + sx2 * hw, py = cy + sy2 * hh; x.moveTo(px - sx2 * arm, py); x.lineTo(px, py); x.lineTo(px, py - sy2 * arm); }
+    x.stroke();
+    // the lead line: from the box toward where the tracker expects it in b.lead seconds. Its course is the tracker's own judgement
+    // (the room directions now and ahead, put back into the picture), laid from the box; it stops at the picture's edge with an arrowhead.
+    if (b.picNow.ok && b.picLead.ok) {
+      let ux = (b.picLead.cx - b.picNow.cx) * vw * k, uy = (b.picLead.cy - b.picNow.cy) * vh * k; const len = Math.hypot(ux, uy), from = Math.max(hw, hh) * 0.9;
+      if (len > from + 12) { ux /= len; uy /= len;
+        let to = len; /* (cut where it leaves the square) */
+        if (ux > 1e-6) to = Math.min(to, (dx + S - 4 - cx) / ux); else if (ux < -1e-6) to = Math.min(to, (dx + 4 - cx) / ux);
+        if (uy > 1e-6) to = Math.min(to, (dy + S - 4 - cy) / uy); else if (uy < -1e-6) to = Math.min(to, (dy + 4 - cy) / uy);
+        if (to > from + 12) { const ex = cx + ux * to, ey = cy + uy * to;
+          x.strokeStyle = '#9dffb0'; x.lineWidth = 5; x.beginPath(); x.moveTo(cx + ux * from, cy + uy * from); x.lineTo(ex, ey);
+          x.moveTo(ex - ux * 16 - uy * 10, ey - uy * 16 + ux * 10); x.lineTo(ex, ey); x.lineTo(ex - ux * 16 + uy * 10, ey - uy * 16 - ux * 10); x.stroke(); } } }
+    x.restore();
+    // how much larger it looks than through the see-through view: the camera's zoom, times the window's square over the slice it shows
+    // (the slice's angle reckoned as laid out before any zoom: the picture's angle across, enlarged to cover the view as it is)
+    const f = ZOOM.z ? ZOOM.z.factor() : 1, D2 = Math.PI / 180, pz = pass.state.zoom || 1;
+    const winDeg = 2 * Math.atan(((S / 1000) * (win ? win.s : 1)) / 2 / wins.R) / D2, baseDeg = 2 * Math.atan(Math.tan(((BIRDS.across || pass.state.across) * D2) / 2) * pz) / D2;
+    const mag = f * (winDeg / Math.max(0.01, (side / vw) * baseDeg));
+    x.fillStyle = 'rgba(9,14,27,0.7)'; x.fillRect(8, dy + S - 80, W - 16, 80); /* (a dark band across the window, so the words stand clear of the picture) */
+    wins.text(x, W, [mag.toFixed(1) + ' x zoom'], { px: 60, x: 20, y: dy + S - 74, w: W - 40 }); /* (60 points: 2.3 degrees tall; the full width, so the words stay on one line) */
+  };
+  // the tracker's window has gone: the close-up goes with it, and the camera is eased back to no zoom (see roll)
+  BIRDS.endZoom = () => {
+    const zw = wins.get('birdzoom'); if (zw) { BIRDS.zoomAuto = true; zw.close(); BIRDS.zoomAuto = false; } BIRDS.zoomShut = false;
+    if (BIRDS.across == null) return;
+    const now = performance.now(), z = ZOOM.z, f = z ? z.factor() : 1;
+    if (z && f > 1.001) { z.set(1, now); pass.across(BIRDS.across / f); BIRDS.unzoom = now + 5000; }
+    else { pass.across(BIRDS.across); BIRDS.across = null; BIRDS.unzoom = 0; }
+  };
   const EFFORT = { e: null, at: -1, f: new THREE.Vector3() }; /* (the arm's effort in the home, 2.80.0: VRE.effort, fed each new look) */
   const TUNING = { last: '', moves: 0, pinch: false, pinchFlips: 0, belief: false, beliefFlips: 0, quick: false, quickFlips: 0 }; /* (the Tuning window: the slider last touched, and how many times one was moved this visit) */
   /* The wind tunnel in the 3D viewer (2.74.0): a cut through the model with air flowing past it, worked out as you watch. */
@@ -638,7 +738,7 @@
         if (now > (LOG.camAt || 0)) {
           LOG.camAt = now + 500;
           const tr = sh.S.stream && sh.S.stream.getVideoTracks()[0], state = !sh.S.stream ? 'no camera' + (sh.S.why ? ' (' + sh.S.why + ')' : '') : !tr ? 'no picture track' : tr.readyState === 'ended' ? 'ended' : tr.muted ? 'quiet' : 'live';
-          if (state !== LOG.camState) { LOG.camState = state; LOG.camStory = LOG.camStory || []; if (LOG.camStory.length < 24) LOG.camStory.push(Math.round((now - LOG.t0) / 1000) + ' s: ' + state + (sh.S.game ? ', a game in front' : '') + (VID.on ? ', video screen open' : VID.closedAt && now - VID.closedAt < 15000 ? ', video screen just closed' : '') + (sh.cameraFace() ? ', front camera' : '')); }
+          if (state === 'live') ZOOM.get(); if (state !== LOG.camState) { LOG.camState = state; LOG.camStory = LOG.camStory || []; if (LOG.camStory.length < 24) LOG.camStory.push(Math.round((now - LOG.t0) / 1000) + ' s: ' + state + (sh.S.game ? ', a game in front' : '') + (VID.on ? ', video screen open' : VID.closedAt && now - VID.closedAt < 15000 ? ', video screen just closed' : '') + (sh.cameraFace() ? ', front camera' : '')); }
         }
         if (VID.on) placeVideo();
         if (paint.on) paint.update();
@@ -649,6 +749,7 @@
         if (BENCH.open && wins.get('models') && MODELS.v && MODELS.v.on && !MODELS.v.opening && !MODELS.busy) { const v = MODELS.v, s = (v.name || '') + '|' + v.sel + '|' + v.lifeOn + '|' + v.scale.toFixed(7); if (BENCH.on && (BENCH.forModel !== v.model || (!wins.get('parts') && BENCH.forModel === null))) BENCH.open(); if (s !== BENCH.stamp) { BENCH.stamp = s; BENCH.again(); } } /* (the workbench follows the model: another model, and its list is made again; another part picked, and its words are) */
         if (FLOW.f) { if (FLOW.want && !FLOW.f.on && MODELS.v && MODELS.v.on && !MODELS.v.opening && !MODELS.busy) FLOW.f.set(true); /* (another model was fetched while the tunnel was on: it is stood in the tunnel in its turn) */ FLOW.f.update(now); }
         if (BIRDS.b && BIRDS.b.on) { const pv = pass.view, had = !!BIRDS.b.target, t = BIRDS.b.update(now, sh.vid, { across: pv.across, turn: pv.turn, zoom: pv.zoom }); /* (zoom: the camera's picture is enlarged to fill the view, and the box must be enlarged with it) */ if (t && !had) BIRDS.found++; if (now > BIRDS.drawn || !!t !== had) { BIRDS.drawn = now + 500; const w = wins.get('birds'); if (w) w.redraw(); } }
+        if ((BIRDS.b && BIRDS.b.on) || BIRDS.unzoom) BIRDS.roll(now); /* (the camera's zoom eased toward the target's size, the see-through angle kept in step, the close-up window) */
         if (BLOCKS.b && BLOCKS.b.on) { BLOCKS.b.update(now); if (BLOCKS.b.count() !== BLOCKS.n) { BLOCKS.n = BLOCKS.b.count(); const w = wins.get('blocks'); if (w) w.redraw(); } }
         if (lastNow) {
           const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
@@ -719,7 +820,7 @@
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
+    window.__home = { LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, ZOOM, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

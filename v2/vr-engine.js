@@ -2617,7 +2617,7 @@
     const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), new THREE.MeshBasicMaterial({ map: o.sky || VRE.skyTexture(), side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false }));
     sky.renderOrder = -10; sky.frustumCulled = false; sky.scale.x = -1; // seen from inside, so flipped to read the right way round
     o.scene.add(sky);
-    const P = { value: 0, across: o.across || 100, w: 0, h: 0, turn: 0, live: false };
+    const P = { value: 0, across: o.across || 100, base: o.across || 100, w: 0, h: 0, turn: 0, live: false };
     const api = {
       plane, sky, state: P,
       get value() { return P.value; },
@@ -2645,18 +2645,37 @@
         if (live && plane.visible && t - sentAt >= 1000 / (o.perSecond || 30) - 2) { sentAt = t; tex.needsUpdate = true; P.sent = (P.sent || 0) + 1; }
         if (!live || (vw === P.w && vh === P.h && (turnDeg || 0) === P.turn)) return;
         P.w = vw; P.h = vh; P.turn = turnDeg || 0;
-        // True size first: the picture as wide as the camera's own view. But the eye sees about 42 degrees up and down
-        // through the lens, more than a sideways camera picture is tall, and bands of black above and below spoil it
-        // more than a little enlargement does. So it is enlarged just enough to cover the view (P.zoom says by how much;
-        // 1 is true size). Turned a quarter with the phone, width and height swap roles.
-        const trueW = 2 * FAR * Math.tan((P.across * D) / 2), cover = 2 * FAR * Math.tan(42 * D), turned = Math.abs(P.turn) === 90;
-        const tall = (trueW * vh) / vw, need = Math.max(cover / (turned ? trueW : tall), cover / (turned ? tall : trueW), 1);
-        P.zoom = need;
-        plane.scale.set(trueW * need, tall * need, 1);
-        plane.rotation.z = P.turn * D;
+        size();
+      },
+      // across(degrees): a new view across for the camera's picture, laid out again at once. (Why: when the camera
+      // zooms in by f, its picture covers 1/f of the angle it did; the picture is then laid over that smaller angle,
+      // so the room keeps its size in the viewer instead of swelling. The hand finder and the bird tracker read
+      // view.across each picture, so they follow it with no change of their own.)
+      across(deg) {
+        if (!(deg > 0)) return P.across;
+        if (Math.abs(deg - P.across) < 1e-6) return P.across; /* (unchanged: nothing to do) */
+        P.across = deg;
+        if (P.w && P.h) size(); /* (no picture yet: update() sizes it when the first one comes) */
+        return P.across;
       },
       dispose() { camera.remove(plane); o.scene.remove(sky); tex.dispose(); },
     };
+    // the picture's size and turn in the view, from the camera's view across (shared by update() and across())
+    function size() {
+      const vw = P.w, vh = P.h;
+      // True size first: the picture as wide as the camera's own view. But the eye sees about 42 degrees up and down
+      // through the lens, more than a sideways camera picture is tall, and bands of black above and below spoil it
+      // more than a little enlargement does. So it is enlarged just enough to cover the view (P.zoom says by how much;
+      // 1 is true size). Turned a quarter with the phone, width and height swap roles.
+      // The enlargement is worked out from the angle given at the start (P.base), not from P.across: when across() narrows
+      // the angle for a zoomed camera, the picture shrinks with it and the room stays its size (black shows round the
+      // smaller picture), rather than being blown up again to cover the view, which would make the room swell.
+      const trueW = 2 * FAR * Math.tan((P.across * D) / 2), baseW = 2 * FAR * Math.tan((P.base * D) / 2), cover = 2 * FAR * Math.tan(42 * D), turned = Math.abs(P.turn) === 90;
+      const tall = (trueW * vh) / vw, baseTall = (baseW * vh) / vw, need = Math.max(cover / (turned ? baseW : baseTall), cover / (turned ? baseTall : baseW), 1);
+      P.zoom = need;
+      plane.scale.set(trueW * need, tall * need, 1);
+      plane.rotation.z = P.turn * D;
+    }
     api.set(o.value != null ? o.value : 0);
     return api;
   };
@@ -4562,9 +4581,14 @@
   //
   //   const b = VRE.birds({ scene, camera, things, lead: 1 });
   //   b.start()  b.stop()  b.update(now, video, view) each picture  b.setLead(seconds)
-  //   b.setFollow('birds' | 'animals' | 'any')   birds only; the ten animals the recogniser knows (bird, cat, dog, horse, sheep, cow,
-  //                                              elephant, bear, zebra, giraffe); or anything it knows, to try it indoors
+  //   b.setFollow('birds' | 'animals' | 'any' | 'drones')   birds only; the ten animals the recogniser knows (bird, cat, dog, horse,
+  //                                              sheep, cow, elephant, bear, zebra, giraffe); or anything it knows, to try it indoors;
+  //                                              or a small dark speck moving on the sky (o.speck, VRE.speck: no recogniser needed)
   //   b.target -> { name, score, speed, turning, nearer, sure, lost } or null
+  //   b.pic -> { cx, cy, w, h, t }               where the one followed was last seen in the camera's picture (parts of it), and when
+  //   b.picNow, b.picLead -> { cx, cy, ok }      where it is judged to be now, and in b.lead seconds, put back into the picture (ok false: behind the camera)
+  //   b.picTrail (Float32Array(32): x, y pairs), b.picTrailAt (Float32Array(16): seconds), b.picTrailN, b.picTrailHead
+  //                                              its last 16 places in the picture, as a ring (the next one written at picTrailHead); emptied when it is gone
   // What goes into the judgement: every sighting's time and place, how sure the recogniser was (a surer sighting
   // counts for more), the way the head was turned, the box's size from one sighting to the next, and the time since
   // the last one. When the bird is lost the line carries on from its last course for 1.2 seconds, fading, then goes.
@@ -4618,7 +4642,8 @@
     VRE.birds = function (o) {
       const R = 6, COAST = 1.2, GATE = 14 * D;
       const BASE = o.every || 250, okLead = (s) => Math.max(0.25, Math.min(3, isFinite(+s) && +s > 0 ? +s : 1));
-      const B = { on: false, lead: okLead(o.lead), any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 250, k: VRE.lead(), name: '', group: null };
+      const B = { on: false, lead: okLead(o.lead), any: false, follow: 'birds', target: null, looks: 0, seen: 0, lost: 0, every: o.every || 250, k: VRE.lead(), name: '', group: null, pic: { cx: 0.5, cy: 0.5, w: 0, h: 0, t: -1e9 },
+        picNow: { cx: 0.5, cy: 0.5, ok: false }, picLead: { cx: 0.5, cy: 0.5, ok: false }, picTrail: new Float32Array(32), picTrailAt: new Float32Array(16), picTrailN: 0, picTrailHead: 0 }; /* (all made once: filled in again, never made new) */
       const T = o.things; let lastLook = -1e9, lastSeenList = [];
       const g = new THREE.Group(); g.visible = false; g.renderOrder = 40; B.group = g;
       // Strokes are thin flat strips, not lines: a line is one dot of the screen wide whatever is asked, too fine to see in a viewer.
@@ -4640,34 +4665,51 @@
       // where a thing in the picture is, as a direction in the room: its place off the camera's axis, turned as the head is turned
       // (view.zoom: the home enlarges the camera's picture to fill the view, 1.34 times for a 16:9 camera; what is seen through it is that much farther from the middle, and that much wider)
       B.dirOf = (thing, view) => { const a = T.dir(thing, view.across, view.aspect, view.turn), z = view.zoom > 0 ? view.zoom : 1; v.set(Math.tan(a.yaw) * z, Math.tan(a.pitch) * z, -1).normalize(); o.camera.getWorldQuaternion(q); return { dir: v.clone().applyQuaternion(q), wide: 2 * Math.atan(Math.tan(a.wide / 2) * z) }; };
+      // the other way round: a direction in the room put back into the camera's picture, by undoing each step of dirOf (for the
+      // close-up window's lead line, so it allows for the head having turned since the sighting). V: the view of the last picture.
+      const V = { across: 68, aspect: 0.75, turn: 0, zoom: 1 }, qi = new THREE.Quaternion(), pv = new THREE.Vector3();
+      B.toPic = (dir, out) => {
+        o.camera.getWorldQuaternion(qi); qi.invert(); pv.copy(dir).applyQuaternion(qi);
+        if (pv.z > -1e-3) { out.ok = false; return out; } /* (behind or beside the camera: not in the picture at all) */
+        const z = V.zoom > 0 ? V.zoom : 1, k = 2 * Math.tan(((V.across || 68) * D) / 2); let dx = pv.x / -pv.z / z, dy = pv.y / -pv.z / z;
+        if (V.turn) { const a = -V.turn * D, c = Math.cos(a), s2 = Math.sin(a), ox = dx; dx = ox * c - dy * s2; dy = ox * s2 + dy * c; } /* (the picture's quarter turn, undone) */
+        out.cx = dx / k + 0.5; out.cy = 0.5 - dy / (k * (V.aspect || 0.75)); out.ok = true; return out;
+      };
       // what it will follow: birds only; or any of the ten animals the recogniser knows; or anything it knows
       const ANIMALS = ['bird', 'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe'];
-      const wanted = (th) => B.follow === 'any' || (B.follow === 'animals' ? ANIMALS.indexOf(th.name) >= 0 : th.name === 'bird');
+      // (drones: only the speck finder's 'drone?' sightings; and the other choices never take one of those)
+      const wanted = (th) => B.follow === 'drones' ? th.name === 'drone?' : th.name !== 'drone?' && (B.follow === 'any' || (B.follow === 'animals' ? ANIMALS.indexOf(th.name) >= 0 : th.name === 'bird'));
       // a look's findings: the one being followed is the sighting nearest to where it was expected (within a gate that widens with its speed); with none being followed, the surest
       B.take = (list, t, view) => {
         B.looks++; lastSeenList = list || [];
         const c = lastSeenList.filter(wanted).map((th) => Object.assign({ th }, B.dirOf(th, view)));
         let pick = null;
         if (B.k.n && B.k.age(t) < COAST) { const exp = B.k.at(t), gate = GATE + B.k.speed * D * Math.max(0.1, B.k.age(t)); let best = gate; c.forEach((x) => { if (x.th.name !== B.name) return; const d = exp.angleTo(x.dir); if (d < best) { best = d; pick = x; } }); }
-        else { B.k.clear(); c.forEach((x) => { if (!pick || x.th.score > pick.th.score) pick = x; }); if (pick) B.name = pick.th.name; }
-        if (pick) { B.k.see(t, pick.dir, pick.wide, pick.th.score); B.seen++; B.score = pick.th.score; }
+        else { B.k.clear(); B.picTrailN = 0; c.forEach((x) => { if (!pick || x.th.score > pick.th.score) pick = x; }); if (pick) B.name = pick.th.name; }
+        if (pick) { B.k.see(t, pick.dir, pick.wide, pick.th.score); B.seen++; B.score = pick.th.score; const P = B.pic; P.cx = pick.th.cx; P.cy = pick.th.cy; P.w = pick.th.w; P.h = pick.th.h; P.t = t; /* (where it last was in the camera's picture, for the home's close-up window and its zoom; one object, filled in again) */
+          const h = B.picTrailHead; B.picTrail[h * 2] = P.cx; B.picTrail[h * 2 + 1] = P.cy; B.picTrailAt[h] = t; B.picTrailHead = (h + 1) % 16; if (B.picTrailN < 16) B.picTrailN++; /* (the trail in the picture: a ring of the last 16 places) */ }
         return pick;
       };
       B.start = () => { if (B.on) return; B.on = true; B.k.clear(); B.target = null; if (T && T.scan) T.scan(1e10); };
       B.stop = () => { B.on = false; g.visible = false; B.target = null; if (T) T.on = false; };
       B.setLead = (s) => { B.lead = okLead(s); return B.lead; };
-      B.setFollow = (what) => { B.follow = what === 'any' || what === 'animals' ? what : 'birds'; B.any = B.follow === 'any'; B.k.clear(); B.target = null; return B.follow; };
+      B.setFollow = (what) => { B.follow = what === 'any' || what === 'animals' || (what === 'drones' && o.speck) ? what : 'birds'; /* (drones only when a speck finder was given) */ B.any = B.follow === 'any'; B.k.clear(); B.target = null; return B.follow; };
       B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
       B.animals = ANIMALS;
       // each picture: a look when one is due; then the drawing is put where the bird is judged to be at this very moment
       B.update = (nowMs, video, view) => {
         if (!B.on) return null;
         const t = nowMs / 1000;
-        if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; B.every = Math.max(BASE, Math.min(700, (T.ms || 0) * 6)); /* (a look stops the picture for as long as it takes: on a slow phone they are spaced out to six times a look's length) */ T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
+        // following drones: the speck finder looks in place of the recogniser (it needs no model loaded, so no T.ready);
+        // it is asked through o.speck each time, so a test can put its own look in place
+        if (B.follow === 'drones' && o.speck) { if (nowMs - lastLook >= B.every) { lastLook = nowMs; B.every = Math.max(BASE, Math.min(700, (o.speck.ms || 0) * 6)); const aspect = video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75; B.take(o.speck.look(video, nowMs), t, Object.assign({ aspect }, view)); } }
+        else if (T && T.ready && nowMs - lastLook >= B.every) { const n0 = T.looks; B.every = Math.max(BASE, Math.min(700, (T.ms || 0) * 6)); /* (a look stops the picture for as long as it takes: on a slow phone they are spaced out to six times a look's length) */ T.every = B.every; const list = T.look(video, nowMs, Object.assign({ aspect: video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75 }, view)); if (T.looks !== n0) { lastLook = nowMs; B.take(list, t, Object.assign({ aspect: video.videoHeight / video.videoWidth }, view)); } }
         const k = B.k, age = k.age(t);
-        if (!k.n || age > COAST) { if (B.target) B.lost++; B.target = null; g.visible = false; return null; }
+        if (!k.n || age > COAST) { if (B.target) B.lost++; B.target = null; B.picTrailN = 0; B.picNow.ok = B.picLead.ok = false; g.visible = false; return null; }
         const fade = age < 0.35 ? 1 : Math.max(0.15, 1 - (age - 0.35) / (COAST - 0.35));
         k.at(t, now3); k.at(t + B.lead, then3);
+        if (view) { V.across = view.across || 68; V.turn = view.turn || 0; V.zoom = view.zoom > 0 ? view.zoom : 1; } V.aspect = video && video.videoWidth ? video.videoHeight / video.videoWidth : 0.75;
+        B.toPic(now3, B.picNow); B.toPic(then3, B.picLead);
         const wide = Math.max(2.5 * D, Math.min(40 * D, k.wide() * 1.25)), size = 2 * R * Math.tan(wide / 2);
         box.position.copy(now3).multiplyScalar(R); box.lookAt(0, 0, 0); setBox(size); amber.opacity = 0.95 * fade;
         // the line runs from the box's edge to the ring's edge, laid flat to you and turned along the bird's course
@@ -5995,6 +6037,218 @@
     VRE.ink3d.ratio = 1; /* (the strokes are spaced in the screen's points, not its pixels: tell it the pixel ratio) */
     VRE.ink3d.pixelRatio = (r) => { const was = VRE.ink3d.ratio; VRE.ink3d.ratio = r > 0 ? r : 1; Object.keys(made).forEach((k) => { made[k].paper.uniforms.uS.value *= VRE.ink3d.ratio / was; }); };
   }
+  // ---------- the camera's zoom and focus: ask what the phone offers, and ease the zoom (2.91.0) ----------
+  // (Why: a hand at arm's length is small in a wide camera picture; if the phone lets the page zoom its camera, the
+  // hand finder could see more of it. Phones differ a lot, and iPhone Safari may offer neither zoom nor focus, so this
+  // part first asks, reports what it was told, and never guesses. It never throws: a missing question, a missing zoom
+  // or a refused request is counted and shown in the report, not raised.)
+  //   const Z = VRE.camZoom(track)   track: the camera's picture track (stream.getVideoTracks()[0])
+  //   Z.probe()          what the camera offers: { zoom: {min,max,step,now} | null, focus: {modes, distance} | null, label, w, h }
+  //   Z.set(target, nowMs)   target is a factor (1 = fully zoomed out); eased with a 0.6 s time constant, asked for at most 4 times a second
+  //   Z.factor()         the last zoom the camera accepted, as a factor (1 when no zoom is offered)
+  //   Z.line()           one plain sentence for the report; Z.applied, Z.refused are the counts
+  VRE.camZoom = function (track) {
+    const Z = { applied: 0, refused: 0, pending: false, last: null, at: 0, want: null, wantAt: null, focusAsked: false, caps: null };
+    const ask = (fn) => { try { return (track && typeof track[fn] === 'function' && track[fn]()) || {}; } catch (e) { return {}; } };
+    Z.probe = () => {
+      const c = ask('getCapabilities'), s = ask('getSettings'), z = c.zoom, f = c.focusDistance;
+      const zoom = z && typeof z.max === 'number' && typeof z.min === 'number' ? { min: z.min, max: z.max, step: z.step > 0 ? z.step : 0.1, now: typeof s.zoom === 'number' ? s.zoom : z.min } : null;
+      const modes = Array.isArray(c.focusMode) ? c.focusMode.slice() : [];
+      const focus = modes.length || f ? { modes, distance: f && typeof f.min === 'number' ? { min: f.min, max: f.max } : null } : null;
+      Z.caps = { zoom, focus, label: (track && track.label) || '', w: s.width || 0, h: s.height || 0 };
+      return Z.caps;
+    };
+    const caps = () => Z.caps || Z.probe();
+    // the last zoom the camera accepted (not the one wanted), so the finder knows what the picture really covers
+    Z.factor = () => { const zm = caps().zoom; return zm && zm.min > 0 ? (Z.last == null ? zm.now : Z.last) / zm.min : 1; };
+    Z.set = (target, nowMs) => {
+      const zm = caps().zoom; if (!zm || !track || typeof track.applyConstraints !== 'function' || !(zm.min > 0)) return;
+      const f = Math.max(1, Math.min(zm.max / zm.min, +target || 1)), goal = f * zm.min;
+      // ease: the wanted zoom moves toward the goal, a little each look (so the picture does not jump)
+      const dt = Z.wantAt != null ? Math.max(0, Math.min(1, (nowMs - Z.wantAt) / 1000)) : 0; if (Z.want == null) Z.want = Z.last == null ? zm.now : Z.last;
+      Z.want += (goal - Z.want) * (1 - Math.exp(-dt / 0.6)); Z.wantAt = nowMs;
+      const v = Math.max(zm.min, Math.min(zm.max, Math.round(Z.want / zm.step) * zm.step)), cur = Z.last == null ? zm.now : Z.last;
+      if (Z.pending || nowMs - Z.at < 250 || Math.abs(v - cur) < 1e-6) return;
+      const adv = { zoom: v }; /* (focus 'continuous' is asked for once only, with the first zoom that is sent) */
+      const fm = caps().focus; if (!Z.focusAsked && fm && fm.modes.indexOf('continuous') >= 0) { adv.focusMode = 'continuous'; Z.focusAsked = true; }
+      Z.pending = true; Z.at = nowMs;
+      let p; try { p = track.applyConstraints({ advanced: [adv] }); } catch (e) { p = Promise.reject(e); }
+      Promise.resolve(p).then(() => { Z.pending = false; Z.applied++; Z.last = v; }, () => { Z.pending = false; Z.refused++; });
+    };
+    Z.line = () => {
+      const c = caps(), zm = c.zoom, f = c.focus;
+      return 'zoom ' + (zm ? zm.min + ' to ' + zm.max + ' (now ' + +(+(Z.last == null ? zm.now : Z.last)).toFixed(2) + ')' /* (rounded: a zoom of 2.4000000000000004 is 2.4) */ : 'not offered') +
+        ', focus: ' + (f ? (f.modes.length ? f.modes.join(' / ') : 'modes not listed') + (f.distance ? ', distance ' + f.distance.min + ' to ' + f.distance.max : '') : 'not offered') +
+        ', lens: ' + (c.label || 'not named') + ', ' + (c.w || '?') + ' by ' + (c.h || '?') + ', refused ' + Z.refused;
+    };
+    return Z;
+  };
+  // ---------- the speck finder: a small dark thing moving against the sky ----------
+  // A drone far off is a few dark dots on a bright sky, too small for the recogniser to name. This finds such a speck
+  // without one: it shrinks the camera's picture to 160 small pixels across, finds the plain bright sky in its upper
+  // part, finds small dark spots with sky all round them, and keeps only the spots that move from look to look (a
+  // dark mark on the lens, or a still bird on a wire, does not move, so it is left out). What it cannot do: it cannot
+  // tell a drone from a high bird, or from anything else small and dark that crosses the sky; it only says "something
+  // small is moving up there", so its sightings are named 'drone?' with a question mark. Head turning is not allowed
+  // for here: when the head turns, a still speck moves across the picture as if it were flying, and a moving one may
+  // seem still. The tracker's room directions handle that, after this has said where in the picture the speck is.
+  //   const S = VRE.speck({ w: 160 })   w: how many small pixels across the shrunken picture is
+  //   S.look(source, nowMs)  source, a video or a canvas; gives a list of sightings in the recogniser's own form,
+  //                          { name: 'drone?', score, x, y, w, h, cx, cy }, all in parts of the picture (0..1)
+  //   S.looks, S.ms (how long the last look took), S.found (sightings given, all told)
+  VRE.speck = function (o) {
+    o = o || {};
+    const W = Math.max(16, Math.round(o.w || 160));
+    // the numbers it goes by, in one place (so they can be tuned without reading the rest)
+    const SKY_PART = 0.7; /* (the sky is looked for in the upper 70% of the picture only) */
+    const SKY_BRIGHT = 110; /* (sky is at least this bright, of 255) */
+    const SKY_EVEN = 12; /* (and differs from its neighbours by no more than this: plain sky, not a tree or a roof) */
+    const DARKER = 25; /* (a spot is at least this much darker than the sky round it) */
+    const AREA_MIN = 1, AREA_MAX = 40; /* (a spot is 1 to 40 small pixels: bigger is a cloud's edge or a bird close by) */
+    const PATCH_MAX = 120; /* (a patch of not-sky bigger than this is not looked at for spots at all) */
+    const MATCH = 12; /* (a spot is the same spot as last look's if it is within this many small pixels) */
+    const MOVED = 1.5; /* (and it counts as moving if it has gone this far over the last looks) */
+    const BACK = 4; /* (how many looks back the move is measured over) */
+    const MAX = 16; /* (spots kept from one look; more than this and the rest are let go) */
+    const S = { looks: 0, ms: 0, found: 0 };
+    // kept between looks (nothing new is made for each picture, except what the browser makes inside getImageData)
+    let cv = null, cx2 = null, H = 0, lum = null, sky = null, seen = null, stack = null, comp = null;
+    const out = [], pool = [];
+    for (let i = 0; i < MAX; i++) pool.push({ name: 'drone?', score: 0, x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0 });
+    // the spots of this look: where, how big, how dark
+    const spots = []; for (let i = 0; i < MAX; i++) spots.push({ x: 0, y: 0, bw: 0, bh: 0, contrast: 0, track: -1 });
+    let nSpots = 0;
+    // the spots followed from look to look: their last few places (a ring of BACK + 1 places each)
+    const tracks = [];
+    for (let i = 0; i < MAX; i++) tracks.push({ live: false, held: 0, hx: new Float32Array(BACK + 1), hy: new Float32Array(BACK + 1), head: 0, used: false });
+    // the size of the shrunken picture: made once, and again only if the camera's shape changes
+    const fit = (sw, sh) => {
+      const h = Math.max(8, Math.round((W * sh) / sw));
+      if (cv && h === H) return true;
+      if (!cv) {
+        if (typeof document === 'undefined') return false;
+        cv = document.createElement('canvas'); cv.width = W;
+        cx2 = cv.getContext('2d', { willReadFrequently: true }); /* (it is read every look: tell the browser so it keeps it in memory, not on the graphics chip) */
+        if (!cx2) { cv = null; return false; }
+      }
+      H = h; cv.height = H;
+      lum = new Uint8Array(W * H); sky = new Uint8Array(W * H); seen = new Uint8Array(W * H); stack = new Int32Array(W * H); comp = new Int32Array(W * H);
+      for (let i = 0; i < MAX; i++) tracks[i].live = false; /* (a new shape of picture: what was followed no longer lines up) */
+      return true;
+    };
+    // the spots of this picture: plain sky first, then the dark patches inside it
+    const findSpots = () => {
+      const top = Math.floor(H * SKY_PART);
+      // how bright each small pixel is (the usual weights for red, green and blue as the eye sees them)
+      const px = cx2.getImageData(0, 0, W, H).data;
+      for (let i = 0, j = 0; i < W * H; i++, j += 4) lum[i] = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
+      // plain sky: bright, and even with the small pixels beside it
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x; let ok = y < top && lum[i] >= SKY_BRIGHT;
+        if (ok) {
+          const v = lum[i];
+          if (x > 0 && Math.abs(v - lum[i - 1]) > SKY_EVEN) ok = false;
+          else if (x < W - 1 && Math.abs(v - lum[i + 1]) > SKY_EVEN) ok = false;
+          else if (y > 0 && Math.abs(v - lum[i - W]) > SKY_EVEN) ok = false;
+          else if (y < H - 1 && Math.abs(v - lum[i + W]) > SKY_EVEN) ok = false;
+        }
+        sky[i] = ok ? 1 : 0; seen[i] = 0;
+      }
+      // each patch of not-sky in the sky part, filled out from one small pixel to the ones joined to it
+      nSpots = 0;
+      for (let y0 = 1; y0 < top - 1; y0++) for (let x0 = 1; x0 < W - 1; x0++) {
+        const i0 = y0 * W + x0; if (sky[i0] || seen[i0]) continue;
+        let sp = 0, n = 0, inside = true, x1 = x0, x2 = x0, y1 = y0, y2 = y0;
+        stack[sp++] = i0; seen[i0] = 1;
+        while (sp > 0) {
+          const i = stack[--sp], x = i % W, y = (i / W) | 0;
+          if (n < PATCH_MAX) comp[n] = i; n++;
+          if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y;
+          if (x === 0 || x === W - 1 || y === 0 || y >= top - 1) { inside = false; } /* (it reaches the edge of the sky part: not sky on all sides) */
+          if (x > 0 && !sky[i - 1] && !seen[i - 1] && y < top) { seen[i - 1] = 1; stack[sp++] = i - 1; }
+          if (x < W - 1 && !sky[i + 1] && !seen[i + 1] && y < top) { seen[i + 1] = 1; stack[sp++] = i + 1; }
+          if (y > 0 && !sky[i - W] && !seen[i - W]) { seen[i - W] = 1; stack[sp++] = i - W; }
+          if (y < top - 1 && !sky[i + W] && !seen[i + W]) { seen[i + W] = 1; stack[sp++] = i + W; }
+        }
+        if (!inside || n > PATCH_MAX || nSpots >= MAX) continue;
+        // the ring of sky round the patch, one small pixel out from the box that holds it: all of it must be sky
+        let sum = 0, cnt = 0, ringOk = true;
+        for (let y = y1 - 1; y <= y2 + 1 && ringOk; y++) for (let x = x1 - 1; x <= x2 + 1; x++) {
+          if (y !== y1 - 1 && y !== y2 + 1 && x !== x1 - 1 && x !== x2 + 1) continue;
+          const i = y * W + x; if (!sky[i]) { ringOk = false; break; } sum += lum[i]; cnt++;
+        }
+        if (!ringOk || !cnt) continue;
+        const ring = sum / cnt, cut = ring - DARKER;
+        // the spot itself: the small pixels of the patch clearly darker than that ring (the rest is its soft edge)
+        let a = 0, wx = 0, wy = 0, wt = 0, darkest = 255, sx1 = W, sx2 = -1, sy1 = H, sy2 = -1;
+        for (let k = 0; k < n; k++) {
+          const i = comp[k], v = lum[i]; if (v > cut) continue;
+          const x = i % W, y = (i / W) | 0, wgt = ring - v; /* (darker pixels pull the centre harder) */
+          a++; wx += (x + 0.5) * wgt; wy += (y + 0.5) * wgt; wt += wgt; if (v < darkest) darkest = v;
+          if (x < sx1) sx1 = x; if (x > sx2) sx2 = x; if (y < sy1) sy1 = y; if (y > sy2) sy2 = y;
+        }
+        if (a < AREA_MIN || a > AREA_MAX || wt <= 0) continue;
+        const s = spots[nSpots++]; s.x = wx / wt; s.y = wy / wt; s.bw = sx2 - sx1 + 1; s.bh = sy2 - sy1 + 1; s.contrast = ring - darkest; s.track = -1;
+      }
+    };
+    // each spot to the nearest spot followed from the last looks (the closest pairs first, so two near spots do not swap)
+    const follow = () => {
+      for (let t = 0; t < MAX; t++) tracks[t].used = false;
+      for (;;) {
+        let best = MATCH * MATCH, bs = -1, bt = -1;
+        for (let s = 0; s < nSpots; s++) {
+          if (spots[s].track >= 0) continue;
+          for (let t = 0; t < MAX; t++) {
+            const T = tracks[t]; if (!T.live || T.used) continue;
+            const dx = spots[s].x - T.hx[T.head], dy = spots[s].y - T.hy[T.head], d = dx * dx + dy * dy;
+            if (d <= best) { best = d; bs = s; bt = t; }
+          }
+        }
+        if (bs < 0) break;
+        const T = tracks[bt]; T.used = true; spots[bs].track = bt;
+        T.head = (T.head + 1) % (BACK + 1); T.hx[T.head] = spots[bs].x; T.hy[T.head] = spots[bs].y; T.held++;
+      }
+      // a followed spot not seen this look is let go; a new spot starts to be followed
+      for (let t = 0; t < MAX; t++) if (tracks[t].live && !tracks[t].used) tracks[t].live = false;
+      for (let s = 0; s < nSpots; s++) {
+        if (spots[s].track >= 0) continue;
+        for (let t = 0; t < MAX; t++) {
+          const T = tracks[t]; if (T.live) continue;
+          T.live = true; T.used = true; T.held = 1; T.head = 0; T.hx[0] = spots[s].x; T.hy[0] = spots[s].y; spots[s].track = t; break;
+        }
+      }
+    };
+    S.look = (source, nowMs) => {
+      const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      out.length = 0; S.looks++;
+      try {
+        const sw = (source && (source.videoWidth || source.width)) || 0, sh = (source && (source.videoHeight || source.height)) || 0;
+        if (!(sw > 0 && sh > 0) || !fit(sw, sh)) return out; /* (no picture yet: nothing to find, and nothing thrown) */
+        cx2.drawImage(source, 0, 0, W, H);
+        findSpots(); follow();
+        for (let s = 0; s < nSpots && out.length < MAX; s++) {
+          const sp = spots[s], T = tracks[sp.track]; if (!T || T.held < 2) continue; /* (seen once only: it cannot have moved yet) */
+          const back = Math.min(BACK, T.held - 1), old = (T.head - back + BACK + 1) % (BACK + 1);
+          const dx = T.hx[T.head] - T.hx[old], dy = T.hy[T.head] - T.hy[old];
+          if (dx * dx + dy * dy < MOVED * MOVED) continue; /* (still: a mark on the lens, or something not flying) */
+          const c = Math.min(1, Math.max(0, (sp.contrast - DARKER) / 75)), held = Math.min(1, (T.held - 2) / 6);
+          const g = pool[out.length];
+          g.score = Math.min(0.95, 0.3 + 0.4 * c + 0.25 * held); /* (clearer and longer held, more sure; never quite sure) */
+          g.cx = sp.x / W; g.cy = sp.y / H;
+          g.w = Math.max(0.03, (sp.bw + 2) / W); g.h = Math.max(0.03, (sp.bh + 2) / H);
+          g.x = g.cx - g.w / 2; g.y = g.cy - g.h / 2;
+          out.push(g);
+        }
+        S.found += out.length;
+      } catch (e) {
+        out.length = 0; /* (a picture the browser will not let us read, or one not ready: an empty list, never a fault) */
+      } finally {
+        S.ms = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
+      }
+      return out;
+    };
+    return S;
+  };
 
   window.VRE = VRE;
 })();
