@@ -43,6 +43,9 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id), vid = $('v'), cv = $('c'), g = cv.getContext('2d'), panel = $('panel');
+  // (2.99.1) this PC's own name on the introduction service, kept, so when it joins again the phone knows it is the PC it already allowed
+  const myId = (() => { let id = null; try { id = localStorage.getItem('vrWebcamPc'); } catch (e) {} if (!/^vrportal-pc-[0-9a-f]{16}$/.test(id || '')) { const b = new Uint8Array(8); crypto.getRandomValues(b); id = 'vrportal-pc-' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('vrWebcamPc', id); } catch (e) {} } return id; })();
+  let refusedHere = false, idWait = 0;
   let peer = null, conn = null, mode = { show: 'camera', stereo: false, turn: 0 }, code = '', tries = 0, timer = 0, receiving = false, hideT = 0;
   // the code box: shown until the picture comes, then put away; moving the mouse brings it back for three seconds
   const showPanel = () => { panel.classList.remove('away'); clearTimeout(hideT); if (receiving) hideT = setTimeout(() => panel.classList.add('away'), 3000); };
@@ -57,22 +60,24 @@
     clearTimeout(timer); if (conn) try { conn.close(); } catch (e) {}
     say('Connecting to the phone...');
     const go = () => {
-      conn = peer.connect('vrportal-cam-' + code, { reliable: true });
-      conn.on('data', (d) => { if (d && d.show) mode = { show: d.show, stereo: !!d.stereo, turn: +d.turn || 0 }; if (d && d.note) say(d.note); });
-      conn.on('close', () => { receiving = false; showPanel(); say('The phone stopped sending. Waiting for it to start again...'); again(); });
+      const mine = conn = peer.connect('vrportal-cam-' + code, { reliable: true });
+      conn.on('data', (d) => { if (d && d.show) mode = { show: d.show, stereo: !!d.stereo, turn: +d.turn || 0 }; if (d && d.note) { say(d.note); if (d.refused) refusedHere = true; } });
+      conn.on('close', () => { if (conn !== mine) return; /* (an older connection, already replaced: nothing to do) */ receiving = false; showPanel();
+        if (refusedHere) { say('The phone refused this PC. To try again, stop and start sending on the phone (or press New code), then reload this page.'); return; }
+        say('The phone stopped sending. Waiting for it to start again...'); again(); });
     };
     if (!peer || peer.destroyed) {
-      peer = new Peer({ debug: 0 });
+      peer = new Peer(myId, { debug: 0 });
       peer.on('open', go);
       peer.on('call', (call) => { call.answer(); if (call.metadata && call.metadata.show) mode = { show: call.metadata.show, stereo: !!call.metadata.stereo, turn: +call.metadata.turn || 0 };
         call.on('stream', (st) => { vid.srcObject = st; vid.play().catch(() => {}); tries = 0; say('Receiving from the phone.'); receiving = true; showPanel(); });
-        call.on('close', () => { receiving = false; showPanel(); say('The phone stopped sending. Waiting for it to start again...'); again(); }); });
-      peer.on('error', (e) => { if (e && e.type === 'peer-unavailable') { say('No phone with code ' + code + ' is sending yet. Trying again...'); again(); } else { say('Connection problem: ' + ((e && (e.message || e.type)) || 'unknown') + '. Trying again...'); try { peer.destroy(); } catch (x) {} peer = null; again(true); } });
+        call.on('close', () => { if (refusedHere) return; receiving = false; showPanel(); say('The phone stopped sending. Waiting for it to start again...'); again(); }); });
+      peer.on('error', (e) => { if (e && e.type === 'unavailable-id' && idWait < 6) { idWait++; try { peer.destroy(); } catch (x) {} peer = null; clearTimeout(timer); timer = setTimeout(() => connect(code), 4000); return; } /* (this PC's name is still held from a moment ago, as after a reload: wait for it) */ if (e && e.type === 'peer-unavailable') { say('No phone with code ' + code + ' is sending yet. Trying again...'); again(); } else { say('Connection problem: ' + ((e && (e.message || e.type)) || 'unknown') + '. Trying again...'); try { peer.destroy(); } catch (x) {} peer = null; again(true); } });
       peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     } else go();
   }
   function again(fresh) { clearTimeout(timer); tries++; timer = setTimeout(() => connect(code), Math.min(15000, 3000 + tries * 1000)); }
-  $('f').onsubmit = (e) => { e.preventDefault(); tries = 0; connect($('code').value); };
+  $('f').onsubmit = (e) => { e.preventDefault(); tries = 0; refusedHere = false; connect($('code').value); };
   // the picture, fitted to the window with black bars; the view from a headset is two eyes side by side, so the left one is shown
   function draw(now) {
     requestAnimationFrame(draw);

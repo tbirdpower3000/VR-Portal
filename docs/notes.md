@@ -2081,3 +2081,15 @@ animation frame, just after the home draws (checked: both stills have a picture)
 pass; screens looked at in the test browser (flat, one eye). Not proven by a break (paused by the owner).
 Grade: 92% (asked 20, safe 20, smooth 15, owner 10, clear 5, rules 5, house 10; body does not apply). Smooth full:
 nothing new runs per frame but the sign's opacity, and only while sending; clear half: not yet read in the lenses.
+
+## 2.99.1 (4 Dec 2026): Allow is asked once
+
+The owner, on the phone: "when you allow the pc to watch the message pops up a bunch of times". Not reproduced in the
+desktop test (no re-ask in 20 seconds after Allow). The likeliest cause: the phone kept no memory of an allowed PC, and
+the PC page, on any dropped call or connection, joined again (and under a new name after an error), so the phone asked
+again each time. Now: the phone keeps an allowed set (cleared by stop and New code) and lets an allowed PC straight
+back in; the same PC asking twice while waiting is asked once; the PC page keeps its name (localStorage vrWebcamPc),
+ignores closes of replaced connections, and a refused PC is told and stops trying. webcam-live: four new checks, all
+pass; quick set 63/63. A strike in STATE.md if the owner still sees it.
+Grade: 90% (asked 15, safe 20, owner 10, clear 5, house 10; smooth, body and rules do not apply). Asked half: the
+repeat was not reproduced, so this fixes the likeliest cause, not a proven one.

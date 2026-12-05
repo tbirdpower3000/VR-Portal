@@ -3,7 +3,7 @@
   "parent": "tbirdpower3000",
   "children": [
     "v1/vr-engine.js",
-    "v2/vr-engine.js (2.99.0: the spatial home; built from v1 and v2/src by scripts/build-v2.cjs)",
+    "v2/vr-engine.js (2.99.1: the spatial home; built from v1 and v2/src by scripts/build-v2.cjs)",
     "home.html",
     "apps.json",
     "examples/v2-head.html",

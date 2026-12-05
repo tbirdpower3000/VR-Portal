@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.99.0', v2: true };
+  const VRE = { version: '2.99.1', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -6720,9 +6720,9 @@
       const get = (k, d) => { try { return VRE.store.get(k, d); } catch (e) { return d; } }, set = (k, v) => { try { VRE.store.set(k, v); } catch (e) {} };
       let code = String(get('vrStreamCode', '') || ''); if (!/^\d{6}$/.test(code)) { code = makeCode(); set('vrStreamCode', code); }
       const s = { state: 'off', code, show: get('vrStreamShow', 'camera') === 'view' ? 'view' : 'camera', err: '', viewers: 0, onChange: null, asking: null, onAsk: null };
-      let peer = null, conn = null, pending = null, refused = new Set(), call = null, viewTrack = null, retry = 0;
+      let peer = null, conn = null, pending = null, refused = new Set(), allowed = new Set(), call = null, viewTrack = null, retry = 0;
       const changed = () => { if (s.onChange) try { s.onChange(s); } catch (e) {} };
-      const closeAsk = () => { if (pending) try { pending.close(); } catch (e) {} pending = null; s.asking = null; refused.clear(); };
+      const closeAsk = () => { if (pending) try { pending.close(); } catch (e) {} pending = null; s.asking = null; refused.clear(); allowed.clear(); };
       const fail = (m) => { s.state = 'error'; s.err = m; changed(); };
       const trackFor = (show) => {
         if (show === 'view') { const cv = o.canvas && o.canvas(); if (!cv || !cv.captureStream) return null; if (!viewTrack || viewTrack.readyState === 'ended') viewTrack = cv.captureStream(VIEW_FPS).getVideoTracks()[0] || null; return viewTrack; }
@@ -6745,11 +6745,15 @@
         peer = new window.Peer(PREFIX + code, { debug: 0 });
         peer.on('open', () => { retry = 0; s.state = 'waiting'; s.err = ''; changed(); });
         peer.on('connection', (c) => {
-          if (refused.has(c.peer)) { try { c.close(); } catch (e) {} return; } // (a PC the phone refused: shut out until the next start or new code)
-          if (conn && conn.peer === c.peer) return; // (the PC already being sent to is left alone)
+          if (refused.has(c.peer)) { c.on('open', () => { try { c.send({ note: 'The phone refused this PC.', refused: true }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 500); }); return; } // (a PC the phone refused: shut out until the next start or new code)
+          // (2.99.1) a PC already allowed that comes back (its connection dropped and it joined again) is let straight in: it is
+          // not asked about again until sending is stopped or the code changed. On the phone a dropped connection had made the
+          // same PC ask again and again.
+          if (allowed.has(c.peer)) { if (pending && pending.peer === c.peer) { try { pending.close(); } catch (e) {} pending = null; s.asking = null; } c.on('open', () => { const old = conn; conn = c; if (old && old !== c) try { old.close(); } catch (e) {} attach(c); try { c.send(info()); send(c.peer); } catch (e) {} changed(); }); return; }
+          const again = !!(pending && pending.peer === c.peer); // (the same PC asking again while still waiting: the question is kept, not asked a second time)
           if (pending) try { pending.close(); } catch (e) {} // (a newer asker replaces an older one)
           pending = c; const mine = c;
-          c.on('open', () => { if (pending !== mine) return; try { c.send({ note: 'Waiting for the phone to allow this PC.' }); } catch (e) {} s.asking = { id: c.peer, at: Date.now() }; changed(); if (s.onAsk) try { s.onAsk(s.asking); } catch (e) {} });
+          c.on('open', () => { if (pending !== mine) return; try { c.send({ note: 'Waiting for the phone to allow this PC.' }); } catch (e) {} if (again && s.asking) { s.asking.id = c.peer; return; } s.asking = { id: c.peer, at: Date.now() }; changed(); if (s.onAsk) try { s.onAsk(s.asking); } catch (e) {} });
           c.on('close', () => { if (pending === mine) { pending = null; s.asking = null; changed(); } });
         });
         peer.on('disconnected', () => { if (s.state !== 'off') try { peer.reconnect(); } catch (e) {} });
@@ -6760,8 +6764,8 @@
         });
       };
       const attach = (c) => c.on('close', () => { if (conn === c) { conn = null; if (call) try { call.close(); } catch (e) {} call = null; if (s.state === 'sending') { s.state = 'waiting'; changed(); } } });
-      s.allow = () => { if (!pending) return; const c = pending; pending = null; s.asking = null; if (conn) try { conn.close(); } catch (e) {} /* (one PC at a time) */ conn = c; attach(c); try { c.send(info()); send(c.peer); } catch (e) {} changed(); };
-      s.refuse = () => { if (!pending) return; const c = pending; pending = null; s.asking = null; refused.add(c.peer); try { c.close(); } catch (e) {} changed(); };
+      s.allow = () => { if (!pending) return; const c = pending; pending = null; s.asking = null; allowed.add(c.peer); if (conn) try { conn.close(); } catch (e) {} /* (one PC at a time) */ conn = c; attach(c); try { c.send(info()); send(c.peer); } catch (e) {} changed(); };
+      s.refuse = () => { if (!pending) return; const c = pending; pending = null; s.asking = null; refused.add(c.peer); try { c.send({ note: 'The phone refused this PC.', refused: true }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 500); changed(); }; /* (told first, so the PC page says so and stops trying) */
       s.newCode = () => { let n; do { n = makeCode(); } while (n === code); code = n; s.code = n; set('vrStreamCode', n); closeAsk(); if (s.state !== 'off' && s.state !== 'error') { s.stop(); s.start(); } else changed(); return n; };
       s.start = () => {
         if (s.state !== 'off' && s.state !== 'error') return Promise.resolve(s.state);

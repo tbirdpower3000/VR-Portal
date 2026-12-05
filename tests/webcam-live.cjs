@@ -36,8 +36,20 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   await send.evaluate(() => S.refuse()); await new Promise((r) => setTimeout(r, 3000));
   const ref = { a: await send.evaluate(() => S.asking), w: await recv.evaluate(() => document.getElementById('v').videoWidth), v: await send.evaluate(() => S.viewers) };
   ok('refuse closes the connection', ref.a === null && ref.w === 0 && ref.v === 0, JSON.stringify(ref));
-  await recv.reload(); // (a fresh PC identity: the refused one stays refused)
-  await waitAsk(send); await send.evaluate(() => S.allow());
+  const refusedSays = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 1500)); return document.getElementById('status').textContent; });
+  ok('2.99.1: the refused PC is told so, and stops trying', /refused this PC/.test(refusedSays), refusedSays);
+  await recv.evaluate(() => localStorage.removeItem('vrWebcamPc')); await recv.reload(); // (a new PC identity: the refused one stays refused)
+  await waitAsk(send); await send.evaluate(() => { window.__asks = 0; const prev = S.onAsk; S.onAsk = (x) => { window.__asks++; if (prev) prev(x); }; S.allow(); });
+  const asksAfter = await send.evaluate(async () => { await new Promise((r) => setTimeout(r, 20000)); return { asks: window.__asks, asking: !!S.asking, state: S.state }; });
+  ok('2.99.1: once allowed, the phone is not asked again (20 seconds)', asksAfter.asks === 0 && !asksAfter.asking && asksAfter.state === 'sending', JSON.stringify(asksAfter));
+  await recv.evaluate(() => document.getElementById('f').requestSubmit()); // (the PC's connection drops and it joins again)
+  const back = await send.evaluate(async () => { for (let i = 0; i < 60 && S.state !== 'sending'; i++) await new Promise((r) => setTimeout(r, 250)); await new Promise((r) => setTimeout(r, 4000)); return { asks: window.__asks, state: S.state }; });
+  const backPic = await recv.evaluate(async () => { const v = document.getElementById('v'); for (let i = 0; i < 60 && !(v.videoWidth > 0); i++) await new Promise((r) => setTimeout(r, 250)); return v.videoWidth; });
+  ok('2.99.1: an allowed PC that joins again is let straight back in, not asked about, and the picture comes back', back.asks === 0 && back.state === 'sending' && backPic > 0, JSON.stringify([back, backPic]));
+  await recv.reload(); // (the same PC reloads its page: it keeps its name)
+  const back2 = await send.evaluate(async () => { await new Promise((r) => setTimeout(r, 2000)); for (let i = 0; i < 160 && S.state !== 'sending'; i++) await new Promise((r) => setTimeout(r, 250)); return { asks: window.__asks, state: S.state }; });
+  const backPic2 = await recv.evaluate(async () => { const v = document.getElementById('v'); for (let i = 0; i < 160 && !(v.videoWidth > 0); i++) await new Promise((r) => setTimeout(r, 250)); return v.videoWidth; });
+  ok('2.99.1: the allowed PC reloading its page is let back in without asking', back2.asks === 0 && back2.state === 'sending' && backPic2 > 0, JSON.stringify([back2, backPic2]));
   const got = await recv.evaluate(async () => { const v = document.getElementById('v'); for (let i = 0; i < 120 && !(v.videoWidth > 0); i++) await new Promise((r) => setTimeout(r, 250)); for (let i = 0; i < 40 && v.videoWidth < 640; i++) await new Promise((r) => setTimeout(r, 250)); /* (a connection starts small and grows: up to 10 s for full size) */ const a = v.currentTime; await new Promise((r) => setTimeout(r, 1500)); return { w: v.videoWidth, h: v.videoHeight, moving: v.currentTime > a, status: document.getElementById('status').textContent }; });
   ok('the receiver page gets the picture, 640 by 360, and it keeps moving', got.w === 640 && got.h === 360 && got.moving, JSON.stringify(got));
   const hid = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 4000)); return { away: document.getElementById('panel').classList.contains('away'), opacity: getComputedStyle(document.getElementById('panel')).opacity }; });
@@ -50,7 +62,7 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   ok('2.98.1: Rotate turns it a quarter more (to 0) and the choice is kept for this code', shown2[0] === 0 && shown2[1] === '0', JSON.stringify(shown2));
   await recv.evaluate(() => { localStorage.clear(); }); await send.evaluate(() => { window.__turn = 0; });
   const st = await send.evaluate(() => ({ state: S.state, viewers: S.viewers }));
-  ok('the sender says it is sending, to one PC', st.state === 'sending' && st.viewers === 1, JSON.stringify(st));
+  ok('the sender says it is sending (one PC, which joined three times: first, after a dropped connection, after a reload)', st.state === 'sending' && st.viewers === 3, JSON.stringify(st));
   await send.evaluate(() => S.setShow('view'));
   const mode = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 1500)); const c = document.getElementById('c'), g = c.getContext('2d'); const W = c.width, H = c.height;
     // (with the view, two eyes side by side, only the left one is shown: the yellow square's colour, never the green one's)
