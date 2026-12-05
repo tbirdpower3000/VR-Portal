@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>VR Portal drawing test: WebGL and WebGPU</title>
+<meta name="description" content="Draws the kind of picture the VR Portal home draws, first with WebGL and then with WebGPU, and measures how smoothly each runs on this phone." />
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1117; color: #e9eef5; font: 16px/1.5 system-ui, -apple-system, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { width: 100%; height: 100%; display: block; }
+  #panel { position: fixed; inset: 0; overflow: auto; padding: 24px max(20px, env(safe-area-inset-left)); background: #0d1117; }
+  #panel h1 { font-size: 26px; margin: 0 0 10px; }
+  #panel p { margin: 0 0 12px; color: #b9c4cf; max-width: 36em; }
+  button { font: 600 17px system-ui, sans-serif; padding: 12px 20px; border: 0; border-radius: 10px; background: #ffd88a; color: #1b1300; margin: 6px 8px 6px 0; }
+  button.quiet { background: #2a3440; color: #e9eef5; }
+  table { border-collapse: collapse; margin: 12px 0; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 10px; border-bottom: 1px solid #2a3440; text-align: right; } th:first-child, td:first-child { text-align: left; }
+  #live { position: fixed; left: 12px; top: max(10px, env(safe-area-inset-top)); font: 600 14px system-ui, sans-serif; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  textarea { width: 100%; max-width: 40em; height: 180px; background: #0b1117; color: #e9eef5; border: 1px solid #2c3a47; border-radius: 8px; font: 12px ui-monospace, Menlo, monospace; }
+  [hidden] { display: none !important; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.178.0/build/three.module.min.js", "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.178.0/build/three.webgpu.min.js" } }</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="live" hidden></div>
+<section id="panel">
+  <h1>Drawing test</h1>
+  <p>This draws the kind of picture the VR Portal home draws (the camera's view of the room behind, a wall of tiles, three windows, both eyes side by side) first with WebGL, which the home uses now, then with WebGPU, and measures how smoothly each runs on this phone.</p>
+  <p>It takes about a minute: four runs of twelve seconds, at the camera's 720p and 1080p. Hold the phone still in front of you, or put it in the viewer. The view turns slowly by itself.</p>
+  <button id="go">Run the test</button>
+  <div id="out"></div>
+</section>
+<script type="module">
+import * as THREE from 'three';
+import { WebGPURenderer } from 'three/webgpu';
+const $ = (id) => document.getElementById(id), stage = $('stage'), D = Math.PI / 180, SECS = 12;
+const rows = [], info = { browser: '', webgpu: 'checking' };
+info.browser = (() => { const u = navigator.userAgent, v = /Version\/([\d.]+)/.exec(u); return (/iPhone|iPad/.test(u) ? 'iPhone or iPad' : /Android/.test(u) ? 'Android' : 'desktop') + (v ? ', Safari ' + v[1] : /Chrome\/([\d.]+)/.test(u) ? ', Chrome ' + u.match(/Chrome\/([\d.]+)/)[1] : ''); })();
+(async () => { try { if (!navigator.gpu) { info.webgpu = 'not offered'; return; } const a = await navigator.gpu.requestAdapter(); const i = a && a.info; info.webgpu = a ? 'available' + (i && (i.vendor || i.architecture) ? ' (' + [i.vendor, i.architecture].filter(Boolean).join(', ') + ')' : '') : 'offered, no adapter'; } catch (e) { info.webgpu = 'error: ' + e.message; } })();
+
+// ---- the scene: as the home draws it (the same scene is drawn by both, from one copy of three.js) ----
+let video = null, stream = null;
+function canvasTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function build() {
+  const scene = new THREE.Scene(), R = 1.5;
+  // the camera's picture of the room, far behind everything, as the home's see-through background
+  const vt = new THREE.VideoTexture(video); vt.colorSpace = THREE.SRGBColorSpace;
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: vt, depthTest: false, depthWrite: false })); back.renderOrder = -20;
+  // the tiles: seven across, three rows, each a picture of its own (a sign and a name), on a curve round the viewer
+  const names = ['Skeet VR', 'Fruit Slicer', 'Planetary Atlas', 'Sky', 'Blocks', 'Zombie Siege', 'Sailing', 'Video', 'Paint', 'Room measure', 'Objects', '3D viewer', 'HVAC', 'Bird tracker', 'Surroundings', 'Recenter', 'Second screen', 'Webcam', 'Settings', 'Try-out', 'Self-test'];
+  const tiles = new THREE.Group(); scene.add(tiles);
+  names.forEach((n, i) => { const row = Math.floor(i / 7), col = i % 7, yaw = (col - 3) * 16.2 * D, pitch = (1 - row) * 15.2 * D;
+    const tex = canvasTex(256, 360, (g, w, h) => { g.fillStyle = 'hsl(' + (i * 37 % 360) + ',38%,30%)'; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 28); g.fill(); g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(w / 2, 130, 58, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '600 34px system-ui'; g.textAlign = 'center'; g.fillText(n, w / 2, 290); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.295), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+    m.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R, -Math.cos(yaw) * Math.cos(pitch) * R); m.lookAt(0, 0, 0); tiles.add(m); });
+  // three windows with words in them, nearer
+  const wins = new THREE.Group(); scene.add(wins);
+  [-38, 0, 38].forEach((deg, i) => { const tex = canvasTex(1024, 640, (g, w, h) => { g.fillStyle = 'rgba(14,22,34,0.92)'; g.beginPath(); g.roundRect(0, 0, w, h, 36); g.fill(); g.fillStyle = '#e9eef5'; g.font = '600 56px system-ui'; ['Window ' + (i + 1), 'Words at the size the home uses,', 'and buttons beneath them.'].forEach((t, k) => g.fillText(t, 48, 110 + k * 80)); g.fillStyle = '#ffd88a'; g.beginPath(); g.roundRect(48, 470, 420, 110, 20); g.fill(); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.375), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false })); m.renderOrder = 10; const y = deg * D;
+    m.position.set(Math.sin(y) * 1.1, -0.35, -Math.cos(y) * 1.1); m.lookAt(0, -0.1, 0); wins.add(m); });
+  // the pointer ring, moving
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.012, 0.016, 32), new THREE.MeshBasicMaterial({ color: 0xffd88a, depthTest: false })); ring.renderOrder = 20; scene.add(ring);
+  return { scene, back, vt, ring };
+}
+
+// ---- one run: a renderer, the camera at a size, twelve seconds of both eyes ----
+async function setCamera(hd) { const tr = stream.getVideoTracks()[0], st = tr.getSettings(), tall = st.height > st.width, L = hd ? 1920 : 1280, S = hd ? 1080 : 720;
+  try { await tr.applyConstraints({ width: { ideal: tall ? S : L }, height: { ideal: tall ? L : S } }); } catch (e) {} await new Promise((r) => setTimeout(r, 800)); return video.videoWidth + 'x' + video.videoHeight; }
+async function run(kind, hd) {
+  const size = await setCamera(hd);
+  let renderer;
+  if (kind === 'WebGPU') { if (!navigator.gpu) return { kind, size, skipped: 'WebGPU not offered' }; renderer = new WebGPURenderer({ antialias: false }); await renderer.init(); }
+  else renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2.5)); renderer.setSize(innerWidth, innerHeight); renderer.autoClear = false; stage.appendChild(renderer.domElement);
+  const S = build(), cam = new THREE.PerspectiveCamera(80, (innerWidth / 2) / innerHeight, 0.05, 100), stereo = new THREE.StereoCamera(); stereo.eyeSep = 0.064; cam.add(S.back); S.scene.add(cam);
+  const fitBack = () => { const k = 2 * Math.tan(50 * D) * 90, a = video.videoHeight / video.videoWidth || 0.5625; S.back.scale.set(k, k * a, 1); S.back.position.z = -90; };
+  const gaps = [], draws = []; let last = 0, t0 = 0;
+  await new Promise((done) => {
+    const frame = (now) => {
+      if (!t0) { t0 = now; last = now; }
+      const t = (now - t0) / 1000; cam.rotation.y = 14 * D * Math.sin(t * 0.7); cam.rotation.x = 4 * D * Math.sin(t * 0.5); cam.updateMatrixWorld();
+      S.ring.position.set(Math.sin(t) * 0.3, Math.cos(t * 0.8) * 0.15, -1.2); fitBack();
+      const a = performance.now(), w = innerWidth, h = innerHeight; stereo.update(cam);
+      renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
+      renderer.setScissor(0, 0, w / 2, h); renderer.setViewport(0, 0, w / 2, h); renderer.render(S.scene, stereo.cameraL);
+      renderer.setScissor(w / 2, 0, w / 2, h); renderer.setViewport(w / 2, 0, w / 2, h); renderer.render(S.scene, stereo.cameraR);
+      draws.push(performance.now() - a); gaps.push(now - last); last = now;
+      $('live').textContent = kind + ' at ' + size + ': ' + Math.max(0, Math.ceil(SECS - t)) + ' s';
+      if (t < SECS) requestAnimationFrame(frame); else done(); };
+    requestAnimationFrame(frame); });
+  try { S.scene.traverse((o) => { if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } if (o.geometry) o.geometry.dispose(); }); renderer.dispose(); } catch (e) {} renderer.domElement.remove(); /* (the pictures and shapes are let go before the renderer they were made for) */
+  gaps.shift(); const g = gaps.slice().sort((x, y) => x - y), d = draws.slice().sort((x, y) => x - y), secs = gaps.reduce((s, x) => s + x, 0) / 1000;
+  return { kind, size, fps: +(gaps.length / secs).toFixed(1), late: Math.round((100 * gaps.filter((x) => x > 25).length) / gaps.length), worst: Math.round(g[g.length - 1]), drawMs: +d[d.length >> 1].toFixed(2), drawMs90: +d[Math.floor(d.length * 0.9)].toFixed(2) };
+}
+
+function show() {
+  const head = '<table><tr><th>Drawn with</th><th>Camera</th><th>Pictures a second</th><th>Late</th><th>Worst gap</th><th>Time to draw (typical / 1 in 10)</th></tr>';
+  const body = rows.map((r) => r.skipped ? '<tr><td>' + r.kind + '</td><td>' + r.size + '</td><td colspan="4">' + r.skipped + '</td></tr>' : '<tr><td>' + r.kind + '</td><td>' + r.size + '</td><td>' + r.fps + '</td><td>' + r.late + '%</td><td>' + r.worst + ' ms</td><td>' + r.drawMs + ' / ' + r.drawMs90 + ' ms</td></tr>').join('');
+  const text = ['VR Portal drawing test, three.js r178, ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', 'Browser: ' + info.browser, 'WebGPU: ' + info.webgpu, 'Screen ' + innerWidth + 'x' + innerHeight + ' points, ' + Math.min(devicePixelRatio || 1, 2.5) + ' pixels a point, both eyes']
+    .concat(rows.map((r) => r.skipped ? r.kind + ' at ' + r.size + ': ' + r.skipped : r.kind + ' at ' + r.size + ': ' + r.fps + ' pictures a second, ' + r.late + '% late (over 25 ms), worst gap ' + r.worst + ' ms, drawing ' + r.drawMs + ' ms typical, ' + r.drawMs90 + ' ms 1 in 10')).join('\n');
+  $('out').innerHTML = head + body + '</table><button id="copy">Copy report</button><button class="quiet" id="again">Run again</button><p></p><textarea id="txt" readonly></textarea>';
+  $('txt').value = text; window.__report = text;
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; } catch (e) { $('txt').select(); } };
+  $('again').onclick = start;
+}
+async function start() {
+  try { if (!stream) { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }, audio: false }); video = document.createElement('video'); video.playsInline = true; video.muted = true; video.srcObject = stream; await video.play(); } }
+  catch (e) { $('out').innerHTML = '<p>The camera was not allowed: ' + (e.message || e) + '. Allow it for this site and run the test again.</p>'; return; }
+  rows.length = 0; $('panel').hidden = true; $('live').hidden = false;
+  for (const [kind, hd] of [['WebGL', false], ['WebGPU', false], ['WebGPU', true], ['WebGL', true]]) { try { rows.push(await run(kind, hd)); } catch (e) { rows.push({ kind, size: hd ? '1080p' : '720p', skipped: 'could not run: ' + (e.message || e) }); } }
+  await setCamera(false); $('live').hidden = true; $('panel').hidden = false; show();
+}
+$('go').onclick = start;
+window.__trial = { start, rows, info };
+</script>
+</body>
+</html>

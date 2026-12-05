@@ -2188,3 +2188,19 @@ was open), the phone warming (hand look 21 -> 30 ms). The sky tracker's line was
 and the home printed it only while sky.bt lived. Now sky.last keeps it. The Browser line read "iOS 18.7" (owner: iOS
 27.2.1): Safari 26 on freezes the OS version in the user agent. Both waiting rows judged unclear. Quick 64/64, full 250/250.
 Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply: report lines only)
+
+## 2.99.11 (5 Dec 2026): a drawing test, WebGL against WebGPU
+
+The owner: "I would like to run all the graphics process through web gpu if possible", then "start step 1". Step 1 was
+to be a Settings switch in the home; it cannot be: the home loads three.js r128 (WebGL only) as a classic script before
+the engine, and three.js's WebGPU drawing (r160 on) is ES modules only, with node materials in place of the engine's 9
+GLSL ShaderMaterials. Switching inside the home is the big job itself. So step 1 is webgpu-trial.html: one scene (a
+VideoTexture background, 21 canvas-textured tiles, 3 windows, a ring), drawn with three r178's WebGLRenderer and
+WebGPURenderer (one shared core, so the same objects), two eyes by scissor, 12 s each at 720p and 1080p
+(WebGL, WebGPU, WebGPU, WebGL), and a report. Chrome (installed) on the RTX 3060: all four at the screen's rate; the
+page's time to draw 0.3 ms (WebGL) against 0.7-0.8 ms (WebGPU); a disposal-order fault (renderer before materials)
+found and fixed. It measures the page's side only; the phone's pictures a second and late share are the answer.
+Also on GitHub: 2.99.10's games job red (Skeet driver timeout), green on a rerun; the state commit after it red on
+Zombie Siege's known unreliable checks (health gone, steady shot), rerun asked.
+Grade: 93% (asked 15, safe 20, owner 10, clear 10, rules 5, house 10; smooth and body do not apply: a page of its own).
+Asked half: the owner agreed a switch in the home; a test page was built instead, for the reason above.
