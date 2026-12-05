@@ -30,7 +30,8 @@
       const across = () => 2 * Math.atan(Math.tan(((V.across || 68) * D) / 2) * (V.zoom > 0 ? V.zoom : 1)) / D; // (the camera's own width: the home enlarges its picture by zoom)
       const make = (video, fresh) => {
         const vw = video.videoWidth || video.width, vh = video.videoHeight || video.height, keepCal = sky.bt && !fresh ? sky.bt.calibration : null; sky.shape = vw >= vh ? 'landscape' : 'portrait'; sky.guess = across();
-        sky.bt = VRE.BirdTrack.create({ width: sky.width, across: Math.round(across()), aspect: vh / vw, lead: B.lead });
+        if (sky.bt && sky.bt.stop) sky.bt.stop(); /* (2.99.4: the old tracker's background thread goes with it) */
+        sky.bt = (o.birdtrackPlain ? VRE.BirdTrack.create : VRE.BirdTrack.worker)({ width: sky.width, across: Math.round(across()), aspect: vh / vw, lead: B.lead });
         const saved = keepCal && keepCal.learnt ? keepCal : store('vrSkyCal-' + sky.shape, null); if (saved) sky.bt.calibration = saved;
         sky.prim = null; K.n = 0; past.length = 0;
       };
@@ -39,7 +40,7 @@
         const shape = (src.videoWidth || src.width) >= (src.videoHeight || src.height) ? 'landscape' : 'portrait';
         if (!sky.bt || shape !== sky.shape) make(src);
         else if (Math.abs(across() - sky.guess) > 3) make(src, true); /* (the camera's width changed under it, as when the zoom eases back to 1: start afresh, not from a width learnt for the other) */
-        const t0 = performance.now(); sky.bt.frame(src, nowMs); const ms = performance.now() - t0; sky.looks++;
+        const t0 = performance.now(); sky.bt.frame(src, nowMs); const ms = sky.bt.inWorker ? sky.bt.lookMs || 0 : performance.now() - t0; sky.looks++; /* (2.99.4: in a background thread the view does not wait for the look; its own time is what counts for spacing the looks and for the report) */
         sky.msList.push(ms); if (sky.msList.length > 20) sky.msList.shift(); sky.ms = median(sky.msList);
         // a slower phone: at 320 across instead of 640, once, if a look takes over 80 ms (what was learnt is kept)
         if (!sky.slowed && sky.msList.length >= 10 && sky.ms > 80) { sky.slowed = true; sky.width = 320; make(src); sky.msList.length = 0; }
@@ -68,7 +69,8 @@
       const plainFollow = B.setFollow, plainStart = B.start;
       B.setFollow = (what) => { const f = plainFollow(what); B.k = f === 'drones' ? K : leadK; sky.on = f === 'drones'; return f; };
       B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
-      B.start = () => { const was = B.on; plainStart(); if (!was && sky.bt) { const c = sky.bt.calibration; sky.bt = null; if (c.learnt) keep('vrSkyCal-' + sky.shape, c); } }; // (a fresh start: no old picture to compare with)
+      B.start = () => { const was = B.on; plainStart(); if (!was && sky.bt) { const c = sky.bt.calibration; if (sky.bt.stop) sky.bt.stop(); sky.bt = null; if (c.learnt) keep('vrSkyCal-' + sky.shape, c); } }; // (a fresh start: no old picture to compare with)
+      const plainStop = B.stop; B.stop = () => { plainStop(); if (sky.bt && sky.bt.stop) { const c = sky.bt.calibration; sky.bt.stop(); sky.bt = null; if (c.learnt) keep('vrSkyCal-' + sky.shape, c); } }; // (2.99.4: the tracker closed: its background thread is ended)
       sky.report = () => { if (!sky.bt) return 'sky tracker not started'; const c = sky.bt.calibration; return 'sky tracker BirdTrack ' + VRE.BirdTrack.version + ', ' + sky.looks + ' looks of ' + Math.round(sky.ms) + ' ms at ' + sky.width + ' across' + (sky.slowed ? ' (slowed down)' : '') + ', camera ' + (c.learnt ? c.across + ' degrees across and ' + c.delayMs + ' ms late, learnt' : 'not yet learnt (turn the head a little)') + (sky.bt.turnFix ? ', motion sensor put right in ' + sky.bt.turnFix.used + ' of ' + sky.bt.turnFix.tried + ' looks' : ''); }; /* (2.99.3: how often the pictures corrected the sensor's turn: often means the phone's sensor is off) */
       B.sky = sky;
       return B;

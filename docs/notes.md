@@ -2112,3 +2112,18 @@ the simulator gets the exact head, so its sensor error could not be measured the
 flights: right 48.7% -> 47.9% (no clear change), box +0.08 degrees (clear, small). Quick set 63/63.
 Grade: 88% (asked 20, safe 10, smooth 15, owner 10, rules 5, house 10; body and clear do not apply). Safe half: the small
 measured cost with an exact sensor; the gain it pays for is measured only in the library with a simulated sensor error.
+
+## 2.99.4 (5 Dec 2026): the Bird tracker looks in a background thread
+
+The owner asked what in VR Portal would run better in Rust. Measured first (efficiency bot): the home's own JavaScript
+is 1.8% busy (VR Portal's code 0.1%); drawing and hand finding are on the graphics chip; the wind tunnel is 0.37 ms a
+step within a 4.5 ms budget. Only BirdTrack's look is heavy (19.5 ms learnt, 31 ms learning, Node on the PC). Rust was
+installed on E:\rust at the owner's word and the two heaviest loops written in it: same results, 1.2x and 1.0x as fast
+(SIMD build no better). Not used. Instead BirdTrack 0.6.0's worker form: the look in a Web Worker made from the
+library's own text, the picture shrunk by createImageBitmap off the view's thread; part 43 uses it (o.birdtrackPlain
+keeps the plain form: the Bird-Tracking simulator, which runs faster than real time). Desktop browser, BirdTrack on a
+turning camera: worst gap 67 -> 17 ms, view's time a look 46 -> 0.1 ms; page's processor slowed 4x: 300 -> 17 ms
+(CPU throttling may not slow the worker: that row flatters it). Quick set 63/63 (the Follow: drones check now
+confirms the worker).
+Grade: 94% (asked 20, safe 20, smooth 15, owner 10, rules 5, house 10; body and clear do not apply). Smooth full: it is
+what the change is for, and measured; the phone's own figure is to come.

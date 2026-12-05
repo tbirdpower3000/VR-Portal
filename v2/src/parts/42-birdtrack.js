@@ -1,4 +1,4 @@
-  // ---------- BirdTrack 0.5.0: the sky tracker, from the Bird-Tracking repository (made by scripts/sync-birdtrack.cjs; do not edit here) ----------
+  // ---------- BirdTrack 0.6.0: the sky tracker, from the Bird-Tracking repository (made by scripts/sync-birdtrack.cjs; do not edit here) ----------
   // Finds small things in the sky in camera pictures, allowing for the camera's own turn, and follows each with a Kalman filter.
   // Used by part 43 (VRE.birds, Follow: drones). Its own description and checks are in that repository.
   {
@@ -51,6 +51,8 @@
      *     (place from the most precise, surer, named), count twice towards belief, and each target says which methods saw it
      *     (methods) and what it was called most (name). A target seen by the spot finder alone is believed once it has moved
      *     1 degree in the sky. Option spots turns the spot finder off.
+     * 13. A background thread (0.6.0): BirdTrack.worker(o) has the same calls but does its looking in a Web Worker, so the
+     *     page's drawing never waits for a look; a picture that comes while a look is still being worked out is let go.
      * 12. The turn put right from the pictures (0.5.0): the motion sensor's turn between two pictures is corrected by the
      *     small extra turn that best lines up the sky's edges (up to about 1 degree), when that is clearly better. Option
      *     refine: false turns it off; bt.turnFix says what it did. (Steadying the head's turn itself the same way was tried
@@ -63,7 +65,7 @@
      * The picture is shrunk to 640 values across by default (width): a 4-pixel target is then a quarter of a value, not a
      * sixteenth, and still stands out.
      */
-    (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.BirdTrack = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+    (function (root, factory) { const api = factory(); api.source = factory.toString(); /* (its own text, so BirdTrack.worker can start a copy in a background thread) */ if (typeof module === 'object' && module.exports) module.exports = api; else root.BirdTrack = api; })(typeof self !== 'undefined' ? self : this, function () {
       'use strict';
       const D = Math.PI / 180;
       // ---------- vectors [x, y, z] and quaternions { x, y, z, w } ----------
@@ -98,6 +100,7 @@
       function Shrinker(W) {
         let cv = null, g = null;
         return function (src) {
+          if (src && src.lum && src.W === W) return src; // (already shrunk, as the background worker is given it)
           const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (!(sw > 0 && sh > 0)) return null;
           const H = Math.max(8, Math.round((W * sh) / sw)), lum = new Uint8Array(W * H);
           if (src.data && !(src.getContext)) { // plain numbers: one brightness or RGBA a pixel, averaged into each small pixel
@@ -241,13 +244,19 @@
           at(t) { if (!X) return null; const s = Math.max(-1.5, Math.min(4, t - tLast)); return round(along(X[0], s), along(X[1], s)); },
           spread() { return X ? Math.sqrt(Math.max(P[0][0][0], P[1][0][0])) : 1; },
           vectors(t) { const s = Math.max(0, t - tLast), f = TAU * (1 - Math.exp(-s / TAU)), g = Math.exp(-s / TAU); return { velocity: { across: (X[0][1] + X[0][2] * f) / D, up: (X[1][1] + X[1][2] * f) / D }, acceleration: { across: (X[0][2] * g) / D, up: (X[1][2] * g) / D } }; },
+          state() { return { r0, e1, e2, X, P, tLast, n: F.n, last: F.last, innov: F.innov }; }, /* (0.6.0: all it knows, to be sent from the background worker) */
+          load(st) { r0 = st.r0; e1 = st.e1; e2 = st.e2; X = st.X; P = st.P; tLast = st.tLast; F.n = st.n; F.last = st.last; F.innov = st.innov; return F; },
         };
         return F;
       }
 
       // ---------- the tracker: pictures in, targets out ----------
+      const DEFAULTS = { spots: true, maxRate: 40, minElevation: 2, stills: true, faintSightings: true, across: 100, aspect: 9 / 16, delayMs: 0, width: 640, lead: 1, coast: 1.2, confirm: 3, q: 0.05, tau: 0.8, sigmaDeg: 0.2, gateDeg: 3, learn: true, maxTargets: 6 };
+      // a followed target as the user is told of it at time ts (s); the same for the tracker and for its background-worker form
+      const describe = (k, ts, o) => { const v = k.f.vectors(ts), sp = Math.hypot(v.velocity.across, v.velocity.up);
+        return { id: k.id, dir: k.f.at(ts), ahead: k.f.at(ts + o.lead), velocity: v.velocity, acceleration: v.acceleration, speed: sp, hits: k.hits, age: ts - k.f.last, size: k.size, methods: Object.assign({}, k.methods), name: Object.keys(k.names).sort((a, b) => k.names[b] - k.names[a])[0] || '', sure: Math.min(1, k.hits / 8) * (ts - k.f.last < 0.35 ? 1 : 0.5) }; };
       function create(o) {
-        o = Object.assign({ spots: true, maxRate: 40, minElevation: 2, stills: true, faintSightings: true, across: 100, aspect: 9 / 16, delayMs: 0, width: 640, lead: 1, coast: 1.2, confirm: 3, q: 0.05, tau: 0.8, sigmaDeg: 0.2, gateDeg: 3, learn: true, maxTargets: 6 }, o || {});
+        o = Object.assign({}, DEFAULTS, o || {});
         const heads = HeadHistory(), shrink = Shrinker(o.width), finder = MotionFinder(o), tracks = [], stills = [], lost = []; let nextId = 1, lastPic = null, lastSeen = [], lastRaw = [];
         // a mark on the lens: 6 sightings at the very same place in the picture (within half a pixel of 640) while the camera
         // turned more than 5 degrees. A target followed steadily by a head also stays nearly still in the picture, but a
@@ -318,10 +327,7 @@
           },
           targets(t) {
             const ts = t / 1000;
-            return tracks.filter((k) => ok(k) && ts - k.f.last <= o.coast).sort((a, b) => b.hits - a.hits).slice(0, o.maxTargets).map((k) => {
-              const v = k.f.vectors(ts), sp = Math.hypot(v.velocity.across, v.velocity.up);
-              return { id: k.id, dir: k.f.at(ts), ahead: k.f.at(ts + o.lead), velocity: v.velocity, acceleration: v.acceleration, speed: sp, hits: k.hits, age: ts - k.f.last, size: k.size, methods: Object.assign({}, k.methods), name: Object.keys(k.names).sort((a, b) => k.names[b] - k.names[a])[0] || '', sure: Math.min(1, k.hits / 8) * (ts - k.f.last < 0.35 ? 1 : 0.5) };
-            });
+            return tracks.filter((k) => ok(k) && ts - k.f.last <= o.coast).sort((a, b) => b.hits - a.hits).slice(0, o.maxTargets).map((k) => describe(k, ts, o));
           },
           at(id, t) { const k = tracks.find((x) => x.id === id); return k ? k.f.at(t / 1000) : null; }, /* (where target id is judged to be at any moment, now or ahead) */
           toPicture(dir, t) { return picFromDir(dir, heads.at(t), across(), o.aspect); },
@@ -332,10 +338,73 @@
           get sightings() { return lastSeen.map((d) => ({ dir: d.dir, cx: d.s.cx, cy: d.s.cy, score: d.s.score, moved: d.s.moved })); }, /* (the last picture's raw sightings, for checking) */
           get rawSightings() { return lastRaw.slice(); }, /* (each method's own sightings of the last picture, before they were merged: { dir, method, score, name }) */
           get tracks() { return tracks.map((k) => ({ id: k.id, hits: k.hits, last: k.f.last })); },
+          // (0.6.0) everything the background worker sends back after a look: the believed targets with all their filter knows
+          snapshot() { return { targets: tracks.filter(ok).map((k) => ({ id: k.id, hits: k.hits, size: k.size, methods: k.methods, names: k.names, f: k.f.state() })), calibration: bt.calibration, turnFix: bt.turnFix, sightings: bt.sightings, rawSightings: bt.rawSightings, tracks: bt.tracks }; },
         };
         return bt;
       }
-      return { create, HeadHistory, dirFromPic, picFromDir, Follower, version: '0.5.0' };
+
+      // ---------- the same tracker, looking in a background thread (0.6.0) ----------
+      // A look takes 20 to 30 ms on a desktop and several times that on a phone. Done on the page's own thread, the view
+      // waits for it four times a second, and a VR view stutters. BirdTrack.worker(o) has the same calls as create(o), but
+      // each picture is shrunk here (the browser does that natively, quickly) and sent to a copy of the tracker in a
+      // background thread (a Web Worker made from this file's own text, so nothing more is fetched). frame() returns at
+      // once; the targets are what the last finished look found, worked out for the moment asked (each target's Kalman
+      // filter is sent back whole). While a look is still being worked out, a new picture is let go, not queued.
+      //   const bt = BirdTrack.worker(o)   as create(o); o.Worker: a stand-in Worker class (for checks in Node)
+      //   bt.inWorker (false if no worker could be made: then it is the plain tracker), bt.idle() (a promise: the look in
+      //   hand has finished), bt.lookMs (how long the last look took in the worker), bt.skipped (pictures let go), bt.stop()
+      function workerMain(scope) {
+        let bt = null;
+        scope.onmessage = (e) => { const m = e.data;
+          if (m.make) bt = create(m.make);
+          if (!bt) return;
+          if (m.cal) bt.calibration = m.cal;
+          if (m.heads) for (const h of m.heads) bt.head(h[0], { x: h[1], y: h[2], z: h[3], w: h[4] });
+          if (m.pic) { const t0 = Date.now(); bt.frame({ lum: new Uint8Array(m.pic.lum), W: m.pic.W, H: m.pic.H }, m.t); scope.postMessage({ snap: bt.snapshot(), ms: Date.now() - t0, t: m.t }); }
+          if (m.bmp) { const t0 = Date.now(); let pic = null; // (a picture already made small by the browser: turned into brightness here, off the page's thread)
+            try { const bm = m.bmp, c = new OffscreenCanvas(bm.width, bm.height), cg = c.getContext('2d', { willReadFrequently: true }); cg.drawImage(bm, 0, 0); bm.close(); const px = cg.getImageData(0, 0, c.width, c.height).data, lum = new Uint8Array(c.width * c.height);
+              for (let i = 0, j = 0; i < lum.length; i++, j += 4) lum[i] = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8; pic = { lum, W: c.width, H: c.height }; } catch (e) { scope.postMessage({ noBitmap: true }); }
+            if (pic) bt.frame(pic, m.t); scope.postMessage({ snap: bt.snapshot(), ms: Date.now() - t0, t: m.t }); } };
+      }
+      function worker(o) {
+        o = Object.assign({}, DEFAULTS, o || {});
+        const Make = o.Worker || (typeof Worker !== 'undefined' ? Worker : null), SRC = API.source;
+        let w = null;
+        if (Make && SRC) try { const text = '(' + SRC + ')().workerMain(self);'; w = o.Worker ? new Make(text) : new Make(URL.createObjectURL(new Blob([text], { type: 'text/javascript' }))); } catch (e) { w = null; }
+        if (!w) { const bt = create(o); bt.inWorker = false; bt.idle = () => Promise.resolve(); bt.stop = () => {}; return bt; }
+        const heads = HeadHistory(), shrink = Shrinker(o.width); let pend = [], busy = false, snap = null, ghosts = new Map(), waiters = [];
+        let bitmaps = typeof createImageBitmap === 'function' && !o.Worker; // (the browser shrinks the picture itself, off this thread, and hands it to the worker; with no such thing, it is shrunk here)
+        const plain = Object.assign({}, o); delete plain.Worker; w.postMessage({ make: plain });
+        w.onmessage = (e) => { const m = e.data; if (m.noBitmap) { bitmaps = false; return; } if (!m.snap) return; snap = m.snap; ghosts = new Map(); for (const k of snap.targets) ghosts.set(k.id, Object.assign({}, k, { f: Follower(o).load(k.f) }));
+          bt.lookMs = m.ms; busy = false; const ws = waiters; waiters = []; ws.forEach((r) => r()); };
+        const bt = {
+          inWorker: true, lookMs: 0, skipped: 0,
+          head(t, q) { heads.push(t, q); pend.push([t, q.x, q.y, q.z, q.w]); },
+          frame(src, t) { if (busy) { bt.skipped++; return bt.targets(t); }
+            const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
+            if (bitmaps && sw > 0 && sh > 0 && !(src.data && !src.getContext)) { busy = true; const hs = pend; pend = []; const Hs = Math.max(8, Math.round((o.width * sh) / sw));
+              createImageBitmap(src, { resizeWidth: o.width, resizeHeight: Hs, resizeQuality: 'medium' }).then((bm) => w.postMessage({ heads: hs, bmp: bm, t }, [bm]), () => { bitmaps = false; busy = false; pend = hs.concat(pend); });
+              return bt.targets(t); }
+            const pic = shrink(src); if (!pic) return bt.targets(t);
+            const lum = pic.lum.slice(); busy = true; w.postMessage({ heads: pend, pic: { lum: lum.buffer, W: pic.W, H: pic.H }, t }, [lum.buffer]); pend = []; return bt.targets(t); },
+          targets(t) { const ts = t / 1000; return [...ghosts.values()].filter((k) => ts - k.f.last <= o.coast).sort((a, b) => b.hits - a.hits).slice(0, o.maxTargets).map((k) => describe(k, ts, o)); },
+          at(id, t) { const k = ghosts.get(id); return k ? k.f.at(t / 1000) : null; },
+          toPicture(dir, t) { return picFromDir(dir, heads.at(t), snap ? snap.calibration.across : o.across, o.aspect); },
+          get calibration() { return snap ? Object.assign({}, snap.calibration) : { across: o.across, delayMs: o.delayMs || 0, learnt: false }; },
+          set calibration(c) { w.postMessage({ cal: c }); if (snap && c && c.learnt) snap.calibration = { across: c.across, delayMs: c.delayMs, learnt: true }; },
+          get picture() { return null; },
+          get turnFix() { return snap ? Object.assign({}, snap.turnFix) : { across: 0, up: 0, used: 0, tried: 0 }; },
+          get sightings() { return snap ? snap.sightings : []; },
+          get rawSightings() { return snap ? snap.rawSightings : []; },
+          get tracks() { return snap ? snap.tracks : []; },
+          idle() { return busy ? new Promise((r) => waiters.push(r)) : Promise.resolve(); },
+          stop() { try { w.terminate(); } catch (e) {} busy = false; const ws = waiters; waiters = []; ws.forEach((r) => r()); },
+        };
+        return bt;
+      }
+      const API = { create, worker, workerMain, HeadHistory, dirFromPic, picFromDir, Follower, version: '0.6.0' };
+      return API;
     });
     VRE.BirdTrack = self.BirdTrack;
   }
