@@ -22,3 +22,10 @@
 | 2026-12-03 | Copper Creek | 0.4.0 run | s10 jump + ray fix | code | opus | pass | 1 | | jump 13/13, weapon 33/33 | |
 | 2026-12-03 | Copper Creek | 0.4.0 run | tour stalls | bugfix | opus | pass | 1 | | driver route, not the game | |
 | 2026-12-03 | Copper Creek | 0.4.0 run | combine + final check | review/check | opus (main chat) | pass | 1 | | 12 check sets + tour | 92 |
+| 2026-12-04 | VR Portal | Webcam security fixes (2.99.0) | pre-routing | pre-routing | Opus | done | 1 |  | security review and the four proposed fixes, in the main chat before routing; not measured |  |
+| 2026-12-04 | VR Portal | Webcam security fixes (2.99.0) | rank | rank/split | Haiku | done | 1 |  | 15 steps; merged to 2 plus mechanical steps in the main chat |  |
+| 2026-12-04 | VR Portal | Webcam security fixes (2.99.0) | cards | briefs | Fable | done | 1 |  | two step cards |  |
+| 2026-12-04 | VR Portal | Webcam security fixes (2.99.0) | s1 | code | Haiku | pass | 1 |  | SRI on webcam.html; hash recomputed in the main chat | 100 |
+| 2026-12-04 | VR Portal | Webcam security fixes (2.99.0) | s2 | code | Sonnet | pass | 1 |  | consent, sign, secure codes, SRI in the loader, tests | 95 |
+| 2026-12-04 | VR Portal | Webcam security fixes (2.99.0) | s2 review | imagineer | Fable | done | 1 |  | routine; 3 notes (asking screen, Sending pill, still of what is sent) |  |
+| 2026-12-04 | VR Portal | Webcam security fixes (2.99.0) | s2 upgrade | art-visual | Sonnet | pass | 1 |  | kept over the original; its still of the view was black, fixed in the main chat (taken next frame) | 93 |
