@@ -2055,3 +2055,5 @@ Grade: 72% (asked 20, safe 20, smooth 0, owner 5, clear 5, rules 5, house 10; bo
 measurably costs pictures a second here (nothing when off), and the phone's cost is unknown. Owner half: a code and
 OBS to set up on the PC. Clear half: a new window, not yet read in the lenses. Under 85: kept on the branch
 `webcam-tile` for the owner's word.
+Pushed under 85% at the owner's word (4 Dec 2026): "put it live so I can test it". To be re-graded after the phone
+and OBS trial; if it falls short there, it is fixed or taken out.
