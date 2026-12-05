@@ -231,6 +231,15 @@
       "group": "home"
     },
     {
+      "name": "Webcam",
+      "icon": "📹",
+      "kind": "window",
+      "app": "webcam",
+      "color": "#4a3f7a",
+      "about": "Your camera or view as a PC webcam.",
+      "group": "home"
+    },
+    {
       "name": "Settings",
       "icon": "⚙",
       "kind": "window",

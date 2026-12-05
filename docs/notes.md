@@ -2039,3 +2039,19 @@ recogniser and VRE.lead (the testing did not cover them; the recogniser found al
   by a break (paused by the owner).
 Grade: 91% (asked 20, safe 20, smooth 7.5, owner 10, rules 5, house 10; body and clear do not apply: nothing seen or
 held changed). Smooth is half: a look costs more, and its cost on the phone is unknown.
+
+## 2.98.0 (4 Dec 2026): the Webcam tile
+
+The owner asked for a tile that streams to their PC as a webcam. A web page cannot make a webcam on a PC, so: the phone
+sends by WebRTC (part 44, VRE.streamer) to `webcam.html` on the PC, and OBS Studio's Virtual Camera (installed on the
+owner's PC) turns that page into a webcam. Pairing is by a kept six-figure code through the PeerJS public
+introduction service; the picture goes peer to peer. The owner chose a switch in the tile between the camera and
+what they see (the view: both eyes sent, the PC page shows the left one). In the Home group beside Second screen:
+eight tools put a tile under the ring at Start, and the wall's bar now holds as many as the home's own (five).
+The privacy policy has a Webcam section. `tests/webcam-live.cjs` (internet needed): all pass; it measured the home at
+39.5 pictures a second before and 29.4 while sending, in the desktop test browser with software video and the PC page
+on the same machine. Full set 250/250, quick set 63/63.
+Grade: 72% (asked 20, safe 20, smooth 0, owner 5, clear 5, rules 5, house 10; body does not apply). Smooth 0: sending
+measurably costs pictures a second here (nothing when off), and the phone's cost is unknown. Owner half: a code and
+OBS to set up on the PC. Clear half: a new window, not yet read in the lenses. Under 85: kept on the branch
+`webcam-tile` for the owner's word.

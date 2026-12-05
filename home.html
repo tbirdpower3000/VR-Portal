@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.97.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.98.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -109,6 +109,7 @@
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0) + (sh && sh.hands && sh.hands.apart ? '; held apart: second hand found ' + sh.hands.apart.founds + ' times, ' + sh.hands.apart.turns + ' looks taken in turn, ' + sh.hands.apart.searches + ' spent searching' : ''),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
       'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : SCENE.kind(SCENE.now) === INKW ? 'Notebook (a drawing that stays put)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
+      'Webcam: ' + (CAM.s ? CAM.s.state + ', started ' + CAM.starts + ' times, a PC joined ' + CAM.s.viewers + ' times, showing ' + CAM.s.show + (CAM.s.err ? ' (' + CAM.s.err + ')' : '') : 'not used'),
       'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost + '; followed ' + BIRDS.b.follow + ', zoom reached ' + BIRDS.zoomTop.toFixed(1) + ' times' + (BIRDS.b.sky && BIRDS.b.sky.bt ? '; ' + BIRDS.b.sky.report() : '') : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
       'Blocks: ' + (BLOCKS.opened ? 'opened ' + BLOCKS.opened + ' times; ' + BLOCKS.b.placed + ' placed, ' + BLOCKS.b.removed + ' removed, ' + BLOCKS.b.undone + ' undone; ' + BLOCKS.b.count() + ' on the table' : 'not used'),
       TRYOUT.t ? TRYOUT.t.line() : 'Try-out: not opened',
@@ -244,6 +245,21 @@
           wins.text(x, W, head.concat(body), { px: 50, y: 70, x: 40, w: W - 80 });
         },
         spots: [{ id: 'self-run', x: 40, y: 830, w: 520, h: 96, label: () => (T.running ? 'Running...' : SELF.t && SELF.t.results.length ? 'Run again' : 'Run the self-test'), select() { if (!T.running) SELF.go(); } }] }); },
+    // ---- Webcam (2.98.0): the phone's camera, or what the wearer sees, sent to a PC, where webcam.html and OBS make it a webcam ----
+    // It keeps sending when its window is closed (that is the point); it is stopped from its window. Nothing is fetched until Start.
+    webcam: () => {
+      if (!VRE.streamer) return null;
+      if (wins.get('webcam')) return wins.get('webcam');
+      const S = CAM.s || (CAM.s = VRE.streamer({ camera: () => sh.S.stream, canvas: () => sh.renderer.domElement, stereo: () => !!sh.STEREO }));
+      S.onChange = () => { const w = wins.get('webcam'); if (w) w.redraw(); };
+      const WORD = { off: 'Sends the phone camera, or what you see, to a PC as a webcam.', loading: 'Starting...', waiting: 'Ready: waiting for the PC.', sending: 'Sending to the PC.', error: 'Could not start.' };
+      return wins.open({ id: 'webcam', title: 'Webcam', w: 1.3, h: 1.0, onClose() { setTimeout(tidy, 0); },
+        draw(x, W) {
+          const lines = [WORD[S.state] + (S.state === 'error' ? ' ' + S.err : ''), 'Code: ' + S.code.slice(0, 3) + ' ' + S.code.slice(3), 'On the PC open: ' + S.address().replace(/^https?:\/\//, '').replace(/\?.*$/, ''), 'Showing: ' + (S.show === 'view' ? 'what you see' : 'the camera') + (S.show === 'camera' && !sh.S.stream ? ' (the camera is off)' : '')];
+          wins.text(x, W, lines, { px: 56, y: 30, x: 40, w: W - 80, gap: 18 });
+        },
+        spots: [{ id: 'cam-go', x: 40, y: 830, w: 560, h: 96, label: () => (S.state === 'off' || S.state === 'error' ? 'Start sending' : 'Stop sending'), select() { if (S.state === 'off' || S.state === 'error') { S.start(); CAM.starts++; } else S.stop(); } },
+          { id: 'cam-show', x: 640, y: 830, w: 560, h: 96, label: () => (S.show === 'view' ? 'Show: what you see' : 'Show: the camera'), select() { S.setShow(S.show === 'view' ? 'camera' : 'view'); } }] }); },
     tryout: () => {
       if (wins.get('tryout')) return wins.get('tryout');
       const T = TRYOUT.t || (TRYOUT.t = VRE.tryout()), again = () => { const w = wins.get('tryout'); if (w) w.redraw(); };
@@ -554,6 +570,8 @@
   /* the 3D viewer: one viewer, made when first asked for */
   /* the block table: one, made when first asked for */
   const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
+  /* the webcam sender (2.98.0): made when its tile is first opened */
+  const CAM = { s: null, starts: 0 };
   /* the bird tracker: its own list of sightings (it looks five times a second and takes fainter sightings than Objects does), but the
      same recogniser as Objects, borrowed: one on the phone, not two (2.53.0, the QC review). Objects' recogniser takes sightings as faint
      as the tracker's (detMin) and Objects still keeps only its own surer ones. */
@@ -862,7 +880,7 @@
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { SELF, LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, ZOOM, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
+    window.__home = { SELF, LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, CAM, ZOOM, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

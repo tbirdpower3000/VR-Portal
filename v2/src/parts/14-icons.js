@@ -31,7 +31,7 @@
       gauge(x) { C(x, 0, -6, 36); L(x, [[0, -6], [22, -26]]); C(x, 0, -6, 5, true); L(x, [[-10, 30], [-10, 44], [10, 44], [10, 30]]); }, /* (2.88.0: a refrigerant gauge, the HVAC calculator) */
       home(x) { L(x, [[-40, 0], [0, -38], [40, 0]]); L(x, [[-28, -8], [-28, 38], [28, 38], [28, -8]]); L(x, [[-9, 38], [-9, 12], [9, 12], [9, 38]]); },
     };
-    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', blocks: 'bricks', birds: 'bird', settings: 'gear', home: 'home', screen: 'screens' };
+    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', blocks: 'bricks', birds: 'bird', webcam: 'screens', settings: 'gear', home: 'home', screen: 'screens' };
     const BY_NAME = [[/sail|boat/i, 'boat'], [/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/zombie|siege/i, 'walker'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler'], [/hvac|calculator/i, 'gauge']];
     VRE.icons = {
       names: Object.keys(DRAW),

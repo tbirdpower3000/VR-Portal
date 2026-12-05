@@ -1,14 +1,15 @@
 # Privacy Policy
 
 **VR Portal** (the home screen, its tools, and the pages in this repository)
-Effective 30 November 2026
+Effective 4 December 2026
 
 VR Portal runs entirely in your phone's browser. It has no accounts, no analytics, no advertising and no server of
 its own. This page says what the pages use, what they keep, and which outside services your browser contacts.
 
 ## Summary
 
-- The camera picture is processed on your phone. It is never sent, recorded or saved.
+- The camera picture is processed on your phone. It is never recorded or saved, and it is sent only if you start the
+  Webcam tool, and then only to your own computer.
 - Settings and a few results are kept in your browser on your phone, and nowhere else.
 - Nothing is shared unless you copy or save it yourself.
 
@@ -18,11 +19,21 @@ With your permission, the pages use the phone's rear camera to show your room be
 your hand. Hand tracking, hand-shape recognition and (in the Objects and Bird tracker tools) object recognition are
 done by Google's
 MediaPipe library running inside your browser. Each picture is examined on the phone and then discarded. No picture
-or video leaves the phone, and none is stored.
+or video leaves the phone, except as described under Webcam below, and none is stored.
 
 The Objects tool remembers the names and directions of things it recognised (for example "chair, to the left"), on
 your phone only, so its labels can be shown again. It keeps no picture of them. The Bird tracker keeps nothing: where
 a bird was is forgotten as soon as it is lost or the tool is closed.
+
+## Webcam
+
+The Webcam tool sends a live picture to a computer of your choosing, where the page `webcam.html` shows it (for use
+as a webcam, for example through OBS Studio's Virtual Camera). It sends nothing until you press **Start sending**,
+and it sends only what you choose: the camera's picture or what you see in the viewer. To find each other, the phone
+and the computer use a public introduction service (the PeerJS server, run by the PeerJS project), which sees a random
+six-figure code and the network addresses needed to connect, as any website does. The picture itself goes directly
+between your phone and your computer, encrypted, and is not recorded by VR Portal. It goes to whichever computer
+enters the code, so keep the code to yourself; you can stop sending at any time from the tool's window.
 
 ## Motion sensors
 
@@ -59,6 +70,7 @@ Loading the pages fetches files from these services, which see your IP address a
 | cdnjs (Cloudflare) | The three.js graphics library |
 | jsDelivr | The MediaPipe library |
 | Google Cloud Storage | The MediaPipe recognition models |
+| PeerJS (peerjs.com) | Only if you use the Webcam tool: the connection library (from jsDelivr) and the introduction service |
 | YouTube (Google) | Only if you use the Video tool: the video player, thumbnails and, if you entered an API key, playlist details |
 
 Video played in the Video tool is provided by YouTube and is subject to Google's privacy policy. If you do not open

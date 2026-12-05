@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.97.0', v2: true };
+  const VRE = { version: '2.98.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -3968,7 +3968,7 @@
       gauge(x) { C(x, 0, -6, 36); L(x, [[0, -6], [22, -26]]); C(x, 0, -6, 5, true); L(x, [[-10, 30], [-10, 44], [10, 44], [10, 30]]); }, /* (2.88.0: a refrigerant gauge, the HVAC calculator) */
       home(x) { L(x, [[-40, 0], [0, -38], [40, 0]]); L(x, [[-28, -8], [-28, 38], [28, 38], [28, -8]]); L(x, [[-9, 38], [-9, 12], [9, 12], [9, 38]]); },
     };
-    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', blocks: 'bricks', birds: 'bird', settings: 'gear', home: 'home', screen: 'screens' };
+    const BY_APP = { wall: 'play', video: 'play', paint: 'brush', surroundings: 'half', recenter: 'cross', room: 'ruler', things: 'magnifier', models: 'cube', blocks: 'bricks', birds: 'bird', webcam: 'screens', settings: 'gear', home: 'home', screen: 'screens' };
     const BY_NAME = [[/sail|boat/i, 'boat'], [/skeet|clay|shoot/i, 'target'], [/fruit|slice/i, 'fruit'], [/atlas|planet|solar/i, 'planet'], [/sky|star/i, 'star'], [/zombie|siege/i, 'walker'], [/video|film|watch/i, 'play'], [/paint|draw/i, 'brush'], [/setting/i, 'gear'], [/measure|room/i, 'ruler'], [/hvac|calculator/i, 'gauge']];
     VRE.icons = {
       names: Object.keys(DRAW),
@@ -4119,7 +4119,7 @@
     const at = (yaw, pitch, r) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, -Math.cos(yaw) * Math.cos(pitch) * r);
     // the columns, the whole wall centred on straight ahead: Continue | Games Games | Tools Tools; and the bar's three under the middle
     const LEFT = -(5 * STEP + 2 * GAP) / 2, C = { cont: LEFT + STEP / 2 };
-    C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-1.5 * STEP, -0.5 * STEP, 0.5 * STEP, 1.5 * STEP]; /* (2.56.0: four, the Second screen among them; centred, so the middle of the bar is between two) */
+    C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; const NB = Math.max(4, home.icons.filter((ic) => home.groupOf(ic.app) === 'home').length); C.bar = []; for (let i = 0; i < NB; i++) C.bar.push((i - (NB - 1) / 2) * STEP); /* (2.56.0: four, the Second screen among them; 2.98.0: as many as the home's own, five with the Webcam; centred) */
     // rows: two, or three when a panel has a fifth or sixth tile (then the wall is taller, and still centred on level)
     const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = Math.min(4, Math.max(2, Math.ceil(most / 2))); /* (2.73.0: as many rows as the fuller panel needs, two across: four for seven games) */
     const TOPW = TOP + (NR % 2 ? ROW / 2 : 0); /* (an odd number of rows is set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */
@@ -6700,6 +6700,78 @@
       sky.report = () => { if (!sky.bt) return 'sky tracker not started'; const c = sky.bt.calibration; return 'sky tracker BirdTrack ' + VRE.BirdTrack.version + ', ' + sky.looks + ' looks of ' + Math.round(sky.ms) + ' ms at ' + sky.width + ' across' + (sky.slowed ? ' (slowed down)' : '') + ', camera ' + (c.learnt ? c.across + ' degrees across and ' + c.delayMs + ' ms late, learnt' : 'not yet learnt (turn the head a little)'); };
       B.sky = sky;
       return B;
+    };
+  }
+  // ---------- webcam: sending the phone's camera or its view to a PC (2.98.0) ----------
+  // The phone sends a live picture straight to a PC on the same network (WebRTC, peer to peer), where webcam.html shows
+  // it; on the PC, OBS's Virtual Camera turns that page into a webcam other programs can choose. To find each other, the
+  // two use PeerJS's public introduction service with a six-figure code (kept, so a PC set up once finds the phone again);
+  // the picture itself goes between the two directly, not through that service. Nothing is fetched until Start.
+  //   const s = VRE.streamer({ camera: () => mediaStream, canvas: () => drawingCanvas, stereo: () => bool })
+  //   s.start()  s.stop()  s.setShow('camera' | 'view')   view: what the wearer sees (both eyes; the PC shows the left one)
+  //   s.state: 'off' | 'loading' | 'waiting' | 'sending' | 'error'   s.code ('123456')   s.show   s.err   s.viewers (how many times a PC joined)
+  {
+    const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', PREFIX = 'vrportal-cam-', VIEW_FPS = 12; /* (the view is read back from the drawing each time it is taken: 24 a second cost the home a third of its pictures in the test browser) */
+    let loading = null;
+    const load = () => loading || (loading = window.Peer ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = LIB; sc.onload = () => (window.Peer ? res() : rej(new Error('the connection library did not load'))); sc.onerror = () => { loading = null; rej(new Error('the connection library could not be fetched (no internet?)')); }; document.head.appendChild(sc); }));
+    VRE.streamer = function (o) {
+      const get = (k, d) => { try { return VRE.store.get(k, d); } catch (e) { return d; } }, set = (k, v) => { try { VRE.store.set(k, v); } catch (e) {} };
+      let code = String(get('vrStreamCode', '') || ''); if (!/^\d{6}$/.test(code)) { code = String(100000 + Math.floor(Math.random() * 900000)); set('vrStreamCode', code); }
+      const s = { state: 'off', code, show: get('vrStreamShow', 'camera') === 'view' ? 'view' : 'camera', err: '', viewers: 0, onChange: null };
+      let peer = null, conn = null, call = null, viewTrack = null, retry = 0;
+      const changed = () => { if (s.onChange) try { s.onChange(s); } catch (e) {} };
+      const fail = (m) => { s.state = 'error'; s.err = m; changed(); };
+      const trackFor = (show) => {
+        if (show === 'view') { const cv = o.canvas && o.canvas(); if (!cv || !cv.captureStream) return null; if (!viewTrack || viewTrack.readyState === 'ended') viewTrack = cv.captureStream(VIEW_FPS).getVideoTracks()[0] || null; return viewTrack; }
+        const st = o.camera && o.camera(); return (st && st.getVideoTracks()[0]) || null;
+      };
+      const info = () => ({ show: s.show, stereo: s.show === 'view' && !!(o.stereo && o.stereo()) });
+      const send = (pc) => { // a PC has joined: call it with the picture
+        const tr = trackFor(s.show); if (!tr) { conn.send({ note: s.show === 'view' ? 'The view cannot be sent from this browser.' : 'The camera is off on the phone.' }); return; }
+        if (call) try { call.close(); } catch (e) {}
+        call = peer.call(pc, new MediaStream([tr]), { metadata: info() });
+        call.on('close', () => { if (s.state === 'sending') { s.state = 'waiting'; changed(); } });
+        call.on('error', () => {});
+        // keep the picture's full size and let the frame rate give way instead (a webcam that goes blurry is worse than one that is a little slower); up to 4 Mbit/s
+        setTimeout(() => { try { const sd = call && call.peerConnection && call.peerConnection.getSenders().find((x) => x.track && x.track.kind === 'video'); if (!sd) return; const p = sd.getParameters(); p.degradationPreference = 'maintain-resolution'; if (p.encodings && p.encodings[0]) { p.encodings[0].maxBitrate = 4e6; p.encodings[0].maxFramerate = 15; } /* (15 a second is plenty for a webcam, and half the work of 30 for the phone) */ sd.setParameters(p).catch(() => {}); } catch (e) {} }, 500);
+        s.state = 'sending'; s.viewers++; changed();
+      };
+      const open = () => {
+        peer = new window.Peer(PREFIX + code, { debug: 0 });
+        peer.on('open', () => { retry = 0; s.state = 'waiting'; s.err = ''; changed(); });
+        peer.on('connection', (c) => {
+          if (conn) try { conn.close(); } catch (e) {} // (one PC at a time: the newest)
+          conn = c; c.on('open', () => { c.send(info()); send(c.peer); });
+          c.on('close', () => { if (conn === c) { conn = null; if (call) try { call.close(); } catch (e) {} call = null; if (s.state === 'sending') { s.state = 'waiting'; changed(); } } });
+        });
+        peer.on('disconnected', () => { if (s.state !== 'off') try { peer.reconnect(); } catch (e) {} });
+        peer.on('error', (e) => {
+          if (e && e.type === 'unavailable-id' && retry < 5) { retry++; try { peer.destroy(); } catch (x) {} setTimeout(() => { if (s.state !== 'off') open(); }, 3000); return; } // (the last start still holds the code for a few seconds)
+          if (e && e.type === 'peer-unavailable') return; // (a PC asked for a phone that was not there: not this phone's fault)
+          fail('The connection failed: ' + ((e && (e.message || e.type)) || 'unknown'));
+        });
+      };
+      s.start = () => {
+        if (s.state !== 'off' && s.state !== 'error') return Promise.resolve(s.state);
+        s.state = 'loading'; s.err = ''; changed();
+        return load().then(() => { if (s.state === 'loading') open(); return s.state; }, (e) => { fail(e.message); return s.state; });
+      };
+      s.stop = () => {
+        s.state = 'off'; s.err = '';
+        [call, conn].forEach((x) => { if (x) try { x.close(); } catch (e) {} }); call = conn = null;
+        if (peer) try { peer.destroy(); } catch (e) {} peer = null;
+        if (viewTrack) { viewTrack.stop(); viewTrack = null; } // (the view's own track; the camera's is the home's and is never stopped here)
+        changed();
+      };
+      s.setShow = (v) => {
+        s.show = v === 'view' ? 'view' : 'camera'; set('vrStreamShow', s.show);
+        if (call && call.peerConnection) { const tr = trackFor(s.show), sd = call.peerConnection.getSenders().find((x) => x.track && x.track.kind === 'video'); if (tr && sd) sd.replaceTrack(tr).catch(() => {}); }
+        if (conn && conn.open) conn.send(info());
+        if (s.show === 'camera' && viewTrack) { viewTrack.stop(); viewTrack = null; }
+        changed(); return s.show;
+      };
+      s.address = () => { const u = new URL('webcam.html', location.href); u.search = '?code=' + code; return u.href; };
+      return s;
     };
   }
 

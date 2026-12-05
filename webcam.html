@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VR Portal webcam</title>
+<meta name="description" content="Shows the picture sent from VR Portal on your phone, so it can be used as a webcam on this computer." />
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #eef2f6; font: 16px/1.5 system-ui, -apple-system, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  video { display: none; }
+  #panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); background: #151b22; border: 1px solid #2a3440; border-radius: 12px; padding: 22px 24px; box-sizing: border-box; transition: opacity 0.3s; }
+  #panel.away { opacity: 0; pointer-events: none; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; color: #b9c4cf; }
+  form { display: flex; gap: 8px; margin: 14px 0 10px; }
+  input { flex: 1; font: 600 22px/1 system-ui, sans-serif; letter-spacing: 0.15em; padding: 10px 12px; border-radius: 8px; border: 1px solid #3a4756; background: #0c1116; color: #fff; min-width: 0; }
+  button { font: 600 16px system-ui, sans-serif; padding: 10px 18px; border: 0; border-radius: 8px; background: #6f8cff; color: #0b1020; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #9fb2ff; outline-offset: 2px; }
+  #status { font-weight: 600; color: #eef2f6; min-height: 1.5em; }
+  ol { margin: 8px 0 0; padding-left: 20px; color: #b9c4cf; font-size: 15px; } li { margin-bottom: 4px; }
+  code { background: #0c1116; padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+  small { display: block; margin-top: 12px; color: #8795a3; font-size: 13px; }
+</style>
+</head>
+<body>
+<video id="v" autoplay playsinline muted></video>
+<canvas id="c"></canvas>
+<div id="panel">
+  <h1>VR Portal webcam</h1>
+  <p>On the phone, open the Webcam tile in VR Portal and press Start. Then type the six-figure code it shows.</p>
+  <form id="f"><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123456" aria-label="The code shown on the phone" /><button>Connect</button></form>
+  <div id="status" role="status">Not connected.</div>
+  <ol>
+    <li>To use it as a webcam: in OBS Studio, add a <strong>Browser</strong> source with the address <code id="addr">this page's address with ?code=</code>, width 1280, height 720.</li>
+    <li>Press <strong>Start Virtual Camera</strong> in OBS. Other programs can now choose <strong>OBS Virtual Camera</strong>.</li>
+  </ol>
+  <small>The phone and this computer find each other through a public introduction service (PeerJS); the picture itself goes directly between them and is not recorded. Both need to be on the internet, ideally on the same Wi-Fi.</small>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), vid = $('v'), cv = $('c'), g = cv.getContext('2d'), panel = $('panel');
+  let peer = null, conn = null, mode = { show: 'camera', stereo: false }, code = '', tries = 0, timer = 0, hideAt = 0;
+  const say = (t) => { $('status').textContent = t; };
+  const clean = (t) => String(t || '').replace(/\D/g, '').slice(0, 6);
+  function connect(c) {
+    code = clean(c); if (code.length !== 6) { say('The code has six figures.'); return; }
+    history.replaceState(null, '', '?code=' + code); $('addr').textContent = location.href;
+    clearTimeout(timer); if (conn) try { conn.close(); } catch (e) {}
+    say('Connecting to the phone...');
+    const go = () => {
+      conn = peer.connect('vrportal-cam-' + code, { reliable: true });
+      conn.on('data', (d) => { if (d && d.show) mode = { show: d.show, stereo: !!d.stereo }; if (d && d.note) say(d.note); });
+      conn.on('close', () => { say('The phone stopped sending. Waiting for it to start again...'); again(); });
+    };
+    if (!peer || peer.destroyed) {
+      peer = new Peer({ debug: 0 });
+      peer.on('open', go);
+      peer.on('call', (call) => { call.answer(); if (call.metadata && call.metadata.show) mode = { show: call.metadata.show, stereo: !!call.metadata.stereo };
+        call.on('stream', (st) => { vid.srcObject = st; vid.play().catch(() => {}); tries = 0; say('Receiving from the phone.'); hideAt = performance.now() + 4000; });
+        call.on('close', () => { say('The phone stopped sending. Waiting for it to start again...'); again(); }); });
+      peer.on('error', (e) => { if (e && e.type === 'peer-unavailable') { say('No phone with code ' + code + ' is sending yet. Trying again...'); again(); } else { say('Connection problem: ' + ((e && (e.message || e.type)) || 'unknown') + '. Trying again...'); try { peer.destroy(); } catch (x) {} peer = null; again(true); } });
+      peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    } else go();
+  }
+  function again(fresh) { clearTimeout(timer); tries++; timer = setTimeout(() => connect(code), Math.min(15000, 3000 + tries * 1000)); }
+  $('f').onsubmit = (e) => { e.preventDefault(); tries = 0; connect($('code').value); };
+  // the picture, fitted to the window with black bars; the view from a headset is two eyes side by side, so the left one is shown
+  function draw(now) {
+    requestAnimationFrame(draw);
+    const W = innerWidth, H = innerHeight; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw || !vh) return;
+    const sw = mode.show === 'view' && mode.stereo ? vw / 2 : vw, s = Math.min(W / sw, H / vh), dw = sw * s, dh = vh * s;
+    g.drawImage(vid, 0, 0, sw, vh, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    panel.classList.toggle('away', !!hideAt && now > hideAt);
+  }
+  addEventListener('mousemove', () => { if (vid.srcObject) hideAt = performance.now() + 3000; panel.classList.remove('away'); });
+  requestAnimationFrame(draw);
+  const q = clean(new URLSearchParams(location.search).get('code'));
+  $('addr').textContent = location.origin + location.pathname + '?code=' + (q || '123456');
+  if (q) { $('code').value = q; connect(q); }
+})();
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@
     const at = (yaw, pitch, r) => new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, -Math.cos(yaw) * Math.cos(pitch) * r);
     // the columns, the whole wall centred on straight ahead: Continue | Games Games | Tools Tools; and the bar's three under the middle
     const LEFT = -(5 * STEP + 2 * GAP) / 2, C = { cont: LEFT + STEP / 2 };
-    C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; C.bar = [-1.5 * STEP, -0.5 * STEP, 0.5 * STEP, 1.5 * STEP]; /* (2.56.0: four, the Second screen among them; centred, so the middle of the bar is between two) */
+    C.games = [C.cont + STEP + GAP, C.cont + 2 * STEP + GAP]; C.tools = [C.games[1] + STEP + GAP, C.games[1] + 2 * STEP + GAP]; const NB = Math.max(4, home.icons.filter((ic) => home.groupOf(ic.app) === 'home').length); C.bar = []; for (let i = 0; i < NB; i++) C.bar.push((i - (NB - 1) / 2) * STEP); /* (2.56.0: four, the Second screen among them; 2.98.0: as many as the home's own, five with the Webcam; centred) */
     // rows: two, or three when a panel has a fifth or sixth tile (then the wall is taller, and still centred on level)
     const most = Math.max.apply(null, ['games', 'tools'].map((g) => home.icons.filter((ic) => home.groupOf(ic.app) === g).length)), NR = Math.min(4, Math.max(2, Math.ceil(most / 2))); /* (2.73.0: as many rows as the fuller panel needs, two across: four for seven games) */
     const TOPW = TOP + (NR % 2 ? ROW / 2 : 0); /* (an odd number of rows is set half a row higher, so that level falls in a gap between rows and the ring begins on nothing) */

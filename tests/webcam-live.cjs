@@ -1,0 +1,74 @@
+// The Webcam tile's sending, end to end over the internet (node tests/webcam-live.cjs): one browser page sends a moving
+// picture with the engine's VRE.streamer (part 44), a second opens webcam.html with its code, and the picture must
+// arrive and keep moving; then the sender switches what it shows and the receiver follows. Then the real home (with the
+// quick set's stand-in camera) sends its camera and its view, and the home's pictures a second are measured while it does. It uses the real public
+// introduction service (PeerJS), so it needs the internet; it is not in the quick set or on GitHub.
+'use strict';
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { execSync } = require('child_process');
+function threeJs() { const dir = path.join(os.tmpdir(), 'vr-run-three'), file = path.join(dir, 'package/build/three.min.js'); if (!fs.existsSync(file)) { fs.mkdirSync(dir, { recursive: true }); execSync('npm pack three@0.128.0 --silent && tar xzf three-0.128.0.tgz', { cwd: dir, stdio: 'ignore' }); } return file; }
+const root = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FAIL ') + what + (got != null ? '  (' + got + ')' : '')); if (!cond) bad++; };
+(async () => {
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port;
+  const browser = await chromium.launch(); const ctx = await browser.newContext();
+  const send = await ctx.newPage(), recv = await ctx.newPage();
+  await send.goto(base + '/webcam.html'); // (any page of the site: the sender's code is put in by hand below)
+  const part = fs.readFileSync(path.join(root, 'v2/src/parts/44-stream.js'), 'utf8');
+  const code = await send.evaluate(async (src) => {
+    document.body.innerHTML = ''; const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360; document.body.appendChild(cv); const g = cv.getContext('2d'); let t = 0;
+    setInterval(() => { t++; g.fillStyle = '#204060'; g.fillRect(0, 0, 640, 360); g.fillStyle = '#f0c040'; g.fillRect(20 + (t * 4) % 260, 150, 40, 40); g.fillStyle = '#40c080'; g.fillRect(340 + (t * 4) % 260, 150, 40, 40); }, 40);
+    const VRE = { store: { get: (k, d) => d, set() {} } }; new Function('VRE', src)(VRE);
+    const cam = cv.captureStream(24); // (a stand-in for the camera: a stream of its own)
+    window.S = VRE.streamer({ camera: () => cam, canvas: () => cv, stereo: () => true });
+    await S.start(); for (let i = 0; i < 60 && S.state !== 'waiting'; i++) await new Promise((r) => setTimeout(r, 250));
+    return S.state === 'waiting' ? S.code : 'state ' + S.state + ' ' + S.err;
+  }, part);
+  ok('the sender starts and waits with a six-figure code', /^\d{6}$/.test(code), code);
+  if (!/^\d{6}$/.test(code)) { await browser.close(); server.close(); process.exit(1); }
+  await recv.goto(base + '/webcam.html?code=' + code);
+  const got = await recv.evaluate(async () => { const v = document.getElementById('v'); for (let i = 0; i < 120 && !(v.videoWidth > 0); i++) await new Promise((r) => setTimeout(r, 250)); for (let i = 0; i < 40 && v.videoWidth < 640; i++) await new Promise((r) => setTimeout(r, 250)); /* (a connection starts small and grows: up to 10 s for full size) */ const a = v.currentTime; await new Promise((r) => setTimeout(r, 1500)); return { w: v.videoWidth, h: v.videoHeight, moving: v.currentTime > a, status: document.getElementById('status').textContent }; });
+  ok('the receiver page gets the picture, 640 by 360, and it keeps moving', got.w === 640 && got.h === 360 && got.moving, JSON.stringify(got));
+  const st = await send.evaluate(() => ({ state: S.state, viewers: S.viewers }));
+  ok('the sender says it is sending, to one PC', st.state === 'sending' && st.viewers === 1, JSON.stringify(st));
+  await send.evaluate(() => S.setShow('view'));
+  const mode = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 1500)); const c = document.getElementById('c'), g = c.getContext('2d'); const W = c.width, H = c.height;
+    // (with the view, two eyes side by side, only the left one is shown: the yellow square's colour, never the green one's)
+    let yellow = 0, green = 0; const d = g.getImageData(0, 0, W, H).data; for (let i = 0; i < d.length; i += 16) { if (d[i] > 200 && d[i + 1] > 160 && d[i + 2] < 100) yellow++; if (d[i] < 100 && d[i + 1] > 160 && d[i + 2] > 100) green++; } return { yellow, green }; });
+  ok('switched to the view (two eyes side by side): the receiver shows the left eye only', mode.yellow > 0 && mode.green === 0, JSON.stringify(mode));
+  await send.evaluate(() => S.stop());
+  const after = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 3000)); return document.getElementById('status').textContent; });
+  ok('when the sender stops, the receiver says so and waits', /stopped|waiting|No phone/i.test(after), after);
+  await browser.close();
+
+  // ---- the real home (the quick set's stand-ins: a made-up camera, a stand-in hand finder), sending to webcam.html ----
+  const b2 = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const c2 = await b2.newContext({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 1, permissions: ['camera'] }), home = await c2.newPage(), pc = await c2.newPage();
+  const errs = []; home.on('pageerror', (e) => errs.push(e.message));
+  await home.route('**/three.min.js', (r) => r.fulfill({ path: threeJs(), contentType: 'text/javascript' }));
+  await home.route('**/vision_bundle.mjs*', (r) => r.fulfill({ path: path.join(__dirname, 'fake-hands-v2.mjs'), contentType: 'text/javascript' }));
+  await home.addInitScript(() => { try { delete DeviceOrientationEvent.requestPermission; } catch (e) {} window.__fake = { on: false, pinch: false }; });
+  await home.goto(base + '/home.html', { waitUntil: 'load' });
+  await home.waitForFunction(() => document.getElementById('go') && window.VRE && window.__home && window.__home.home, null, { timeout: 30000 });
+  await home.click('#go'); await home.waitForFunction(() => window.__home.sh.S.on && !window.__home.sh.S.counting, null, { timeout: 30000 }); await home.waitForTimeout(1500);
+  const fps = () => home.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = (t) => { n++; if (t - t0 < 4000) requestAnimationFrame(f); else r(+(1000 * n / (t - t0)).toFixed(1)); }; requestAnimationFrame(f); }));
+  const off = await fps();
+  const hcode = await home.evaluate(async () => { const K = window.__home; K.APPS.webcam(); const S = K.CAM.s; S.setShow('camera'); await S.start(); for (let i = 0; i < 60 && S.state !== 'waiting'; i++) await new Promise((r) => setTimeout(r, 250)); return S.state === 'waiting' ? S.code : S.state + ' ' + S.err; });
+  ok('the home: the Webcam tile opens its window, and Start gives a code', /^\d{6}$/.test(hcode), hcode);
+  await pc.goto(base + '/webcam.html?code=' + hcode);
+  const pic = () => pc.evaluate(async () => { const v = document.getElementById('v'); for (let i = 0; i < 60 && !(v.videoWidth > 0); i++) await new Promise((r) => setTimeout(r, 250)); await new Promise((r) => setTimeout(r, 2500)); const c = document.createElement('canvas'); c.width = 64; c.height = 36; const g = c.getContext('2d'); g.drawImage(v, 0, 0, 64, 36); const d = g.getImageData(0, 0, 64, 36).data; let lit = 0, sum = 0; for (let i = 0; i < d.length; i += 4) { const l = d[i] + d[i + 1] + d[i + 2]; sum += l; if (l > 30) lit++; } return { size: v.videoWidth + 'x' + v.videoHeight, lit: +(lit / 2304).toFixed(2), mean: Math.round(sum / 2304 / 3) }; });
+  const cam = await pic();
+  const sendingCam = await fps();
+  console.log('note measured: pictures a second in the home, ' + off + ' before and ' + sendingCam + ' while sending the camera (here the PC page decodes on the same machine and video is encoded in software; a phone encodes in hardware)');
+  ok('the PC page shows the phone camera picture (the stand-in camera is a coloured test picture)', /^\d+x\d+$/.test(cam.size) && cam.size !== '0x0' && cam.lit > 0.5, JSON.stringify(cam));
+  await home.evaluate(() => window.__home.CAM.s.setShow('view'));
+  const view = await pic();
+  const sending = await fps();
+  ok('switched to what you see: the PC page shows the home drawing (not black)', view.size !== '0x0' && view.lit > 0.3, JSON.stringify(view));
+  console.log('note measured: ' + sending + ' a second while sending what you see');
+  await home.evaluate(() => window.__home.CAM.s.stop());
+  ok('no error on the home page', errs.length === 0, errs.slice(0, 3).join(' | '));
+  await b2.close(); server.close();
+  console.log(bad ? bad + ' FAILED' : 'all passed'); process.exit(bad ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
