@@ -27,7 +27,17 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   }, part);
   ok('the sender starts and waits with a six-figure code', /^\d{6}$/.test(code), code);
   if (!/^\d{6}$/.test(code)) { await browser.close(); server.close(); process.exit(1); }
+  const waitAsk = async (page, what) => { for (let i = 0; i < 120; i++) { if (await page.evaluate(() => !!S.asking)) return true; await new Promise((r) => setTimeout(r, 250)); } return false; };
   await recv.goto(base + '/webcam.html?code=' + code);
+  ok('a PC that joins is held, and the phone is asking', await waitAsk(send), 'asking');
+  await new Promise((r) => setTimeout(r, 3000));
+  const pre = { w: await recv.evaluate(() => document.getElementById('v').videoWidth), s: await send.evaluate(() => ({ state: S.state, viewers: S.viewers })) };
+  ok('no picture reaches the PC before allow', pre.w === 0 && pre.s.state === 'waiting' && pre.s.viewers === 0, JSON.stringify(pre));
+  await send.evaluate(() => S.refuse()); await new Promise((r) => setTimeout(r, 3000));
+  const ref = { a: await send.evaluate(() => S.asking), w: await recv.evaluate(() => document.getElementById('v').videoWidth), v: await send.evaluate(() => S.viewers) };
+  ok('refuse closes the connection', ref.a === null && ref.w === 0 && ref.v === 0, JSON.stringify(ref));
+  await recv.reload(); // (a fresh PC identity: the refused one stays refused)
+  await waitAsk(send); await send.evaluate(() => S.allow());
   const got = await recv.evaluate(async () => { const v = document.getElementById('v'); for (let i = 0; i < 120 && !(v.videoWidth > 0); i++) await new Promise((r) => setTimeout(r, 250)); for (let i = 0; i < 40 && v.videoWidth < 640; i++) await new Promise((r) => setTimeout(r, 250)); /* (a connection starts small and grows: up to 10 s for full size) */ const a = v.currentTime; await new Promise((r) => setTimeout(r, 1500)); return { w: v.videoWidth, h: v.videoHeight, moving: v.currentTime > a, status: document.getElementById('status').textContent }; });
   ok('the receiver page gets the picture, 640 by 360, and it keeps moving', got.w === 640 && got.h === 360 && got.moving, JSON.stringify(got));
   const hid = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 4000)); return { away: document.getElementById('panel').classList.contains('away'), opacity: getComputedStyle(document.getElementById('panel')).opacity }; });
@@ -47,6 +57,8 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
     let yellow = 0, green = 0; const d = g.getImageData(0, 0, W, H).data; for (let i = 0; i < d.length; i += 16) { if (d[i] > 200 && d[i + 1] > 160 && d[i + 2] < 100) yellow++; if (d[i] < 100 && d[i + 1] > 160 && d[i + 2] > 100) green++; } return { yellow, green }; });
   ok('switched to the view (two eyes side by side): the receiver shows the left eye only', mode.yellow > 0 && mode.green === 0, JSON.stringify(mode));
   await send.evaluate(() => S.stop());
+  const nc = await send.evaluate(() => { const a = S.code, b = S.newCode(); return { a, b, now: S.code }; });
+  ok('newCode gives a different six-figure code', /^\d{6}$/.test(nc.b) && nc.b !== nc.a && nc.now === nc.b, JSON.stringify(nc));
   const after = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 3000)); return document.getElementById('status').textContent; });
   ok('when the sender stops, the receiver says so and waits', /stopped|waiting|No phone/i.test(after), after);
   await browser.close();
@@ -65,9 +77,15 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   const off = await fps();
   const hcode = await home.evaluate(async () => { const K = window.__home; K.APPS.webcam(); const S = K.CAM.s; S.setShow('camera'); await S.start(); for (let i = 0; i < 60 && S.state !== 'waiting'; i++) await new Promise((r) => setTimeout(r, 250)); return S.state === 'waiting' ? S.code : S.state + ' ' + S.err; });
   ok('the home: the Webcam tile opens its window, and Start gives a code', /^\d{6}$/.test(hcode), hcode);
+  await home.evaluate(() => window.__home.wins.get('webcam').close());
   await pc.goto(base + '/webcam.html?code=' + hcode);
+  const asked = await home.evaluate(async () => { const K = window.__home; for (let i = 0; i < 120 && !(K.CAM.s.asking); i++) await new Promise((r) => setTimeout(r, 250)); return { asking: !!K.CAM.s.asking, win: !!K.wins.get('webcam'), sign: K.CAM.sign.visible }; });
+  ok('the home: a PC asking opens the Webcam window by itself, and the sign is not showing yet', asked.asking && asked.win && !asked.sign, JSON.stringify(asked));
+  await home.evaluate(() => window.__home.CAM.s.allow());
   const pic = () => pc.evaluate(async () => { const v = document.getElementById('v'); for (let i = 0; i < 60 && !(v.videoWidth > 0); i++) await new Promise((r) => setTimeout(r, 250)); await new Promise((r) => setTimeout(r, 2500)); const c = document.createElement('canvas'); c.width = 64; c.height = 36; const g = c.getContext('2d'); g.drawImage(v, 0, 0, 64, 36); const d = g.getImageData(0, 0, 64, 36).data; let lit = 0, sum = 0; for (let i = 0; i < d.length; i += 4) { const l = d[i] + d[i + 1] + d[i + 2]; sum += l; if (l > 30) lit++; } return { size: v.videoWidth + 'x' + v.videoHeight, lit: +(lit / 2304).toFixed(2), mean: Math.round(sum / 2304 / 3) }; });
   const cam = await pic();
+  const sign = await home.evaluate(() => { const K = window.__home; return { vis: K.CAM.sign.visible, onView: K.CAM.sign.parent === K.sh.camera }; });
+  ok('the home: the sign shows while sending, fixed to the view', sign.vis && sign.onView, JSON.stringify(sign));
   const sendingCam = await fps();
   console.log('note measured: pictures a second in the home, ' + off + ' before and ' + sendingCam + ' while sending the camera (here the PC page decodes on the same machine and video is encoded in software; a phone encodes in hardware)');
   ok('the PC page shows the phone camera picture (the stand-in camera is a coloured test picture)', /^\d+x\d+$/.test(cam.size) && cam.size !== '0x0' && cam.lit > 0.5, JSON.stringify(cam));
@@ -77,6 +95,7 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   ok('switched to what you see: the PC page shows the home drawing (not black)', view.size !== '0x0' && view.lit > 0.3, JSON.stringify(view));
   console.log('note measured: ' + sending + ' a second while sending what you see');
   await home.evaluate(() => window.__home.CAM.s.stop());
+  ok('the home: the sign goes away after stop', await home.evaluate(() => window.__home.CAM.sign.visible === false));
   ok('no error on the home page', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b2.close(); server.close();
   console.log(bad ? bad + ' FAILED' : 'all passed'); process.exit(bad ? 1 : 0);

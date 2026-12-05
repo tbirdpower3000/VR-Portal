@@ -32,8 +32,9 @@ as a webcam, for example through OBS Studio's Virtual Camera). It sends nothing 
 and it sends only what you choose: the camera's picture or what you see in the viewer. To find each other, the phone
 and the computer use a public introduction service (the PeerJS server, run by the PeerJS project), which sees a random
 six-figure code and the network addresses needed to connect, as any website does. The picture itself goes directly
-between your phone and your computer, encrypted, and is not recorded by VR Portal. It goes to whichever computer
-enters the code, so keep the code to yourself; you can stop sending at any time from the tool's window.
+between your phone and your computer, encrypted, and is not recorded by VR Portal. When a computer enters the code, the
+phone asks you first, and nothing is sent unless you choose Allow. A Sending sign shows in the view while it sends,
+you can stop at any time from the tool's window, and New code replaces the code.
 
 ## Motion sensors
 

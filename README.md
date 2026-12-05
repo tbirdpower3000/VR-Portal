@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.98.1, v1 engine 1.27.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.99.0, v1 engine 1.27.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -71,11 +71,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.99.0** (4 Dec 2026): the Webcam asks on the phone before any PC can watch, shows a Sending sign while it sends, and can make a new code.
 - **2.98.1** (4 Dec 2026): the webcam picture on the PC is turned the right way round (and can be rotated), and the code box goes away once it is showing.
 - **2.98.0** (4 Dec 2026): a Webcam tile: your phone's camera, or what you see in the viewer, as a webcam on your computer (with OBS Studio).
 - **2.97.0** (4 Dec 2026): the Bird tracker follows drones with BirdTrack: it allows for your head's turn, learns the camera by itself, and in testing found the target three times as often with far fewer false sightings.
 - **2.96.0** (4 Dec 2026): the Bird tracker's drone finder keeps hold of what you follow with your head, finds smaller specks, and works against a deep blue sky.
-- **2.95.0** (4 Dec 2026): a self-test in Settings: the app runs its scenes and simulations by itself and measures how smoothly the phone draws each.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

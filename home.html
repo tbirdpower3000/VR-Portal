@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.98.1"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.99.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -251,15 +251,35 @@
       if (!VRE.streamer) return null;
       if (wins.get('webcam')) return wins.get('webcam');
       const S = CAM.s || (CAM.s = VRE.streamer({ camera: () => sh.S.stream, canvas: () => sh.renderer.domElement, stereo: () => !!sh.STEREO, turn: () => (pass && pass.view ? pass.view.turn || 0 : 0) }));
-      S.onChange = () => { const w = wins.get('webcam'); if (w) w.redraw(); };
+      if (!CAM.sign) { // (one plane, drawn once: a dark pill with the word; its red dot is its own small mesh so only the dot's opacity and the pill's scale move per frame)
+        const c = document.createElement('canvas'); c.width = 512; c.height = 136; const g = c.getContext('2d');
+        g.fillStyle = 'rgba(14,16,22,0.88)'; g.beginPath(); g.moveTo(68, 4); g.lineTo(444, 4); g.arc(444, 68, 64, -Math.PI / 2, Math.PI / 2); g.lineTo(68, 132); g.arc(68, 68, 64, Math.PI / 2, Math.PI * 1.5); g.closePath(); g.fill();
+        g.fillStyle = '#fff'; g.font = VRE.type.font(600, 80); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Sending', 136, 72);
+        const tex = new THREE.CanvasTexture(c), it = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.09), new THREE.MeshBasicMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true }));
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.02, 20), new THREE.MeshBasicMaterial({ color: 0xff3030, depthTest: false, depthWrite: false, transparent: true })); dot.position.set(-0.1275, 0, 0.001); dot.renderOrder = 72; it.add(dot);
+        it.position.set(0, 0.36, -1.45); it.renderOrder = 71; it.visible = false; sh.camera.add(it); CAM.sign = it; CAM.dot = dot; // (a pill at the top of the view while the picture is going out: the wearer always knows)
+        CAM.tick = (now) => { if (!CAM.sign.visible) return; CAM.dot.material.opacity = 0.775 + 0.225 * Math.sin((now / 2000) * 2 * Math.PI); const k = Math.min(1, (now - CAM.t0) / 300); CAM.sign.scale.setScalar(0.8 + 0.2 * k); }; // (the dot breathes on a 2-second sine; the pill grows from 0.8 to 1 in 0.3 s)
+      }
+      if (!S.onChange) S.onChange = () => { const was = CAM.sign.visible; CAM.sign.visible = S.state === 'sending'; if (CAM.sign.visible && !was) { CAM.t0 = performance.now(); CAM.sign.scale.setScalar(0.8); } if (!CAM.sign.visible) CAM.still = null; if (S.asking && !wins.get('webcam')) APPS.webcam(); const w = wins.get('webcam'); if (w) w.redraw(); }; // (a PC asking to watch opens this window by itself, so the phone is asked)
       const WORD = { off: 'Sends the phone camera, or what you see, to a PC as a webcam.', loading: 'Starting...', waiting: 'Ready: waiting for the PC.', sending: 'Sending to the PC.', error: 'Could not start.' };
       return wins.open({ id: 'webcam', title: 'Webcam', w: 1.3, h: 1.0, onClose() { setTimeout(tidy, 0); },
         draw(x, W) {
+          if (S.asking) { // (the asking moment: only the question, what the PC would see, and the two answers)
+            const ink = VRE.style.win.ink; x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'top'; x.font = VRE.type.font(600, 100); x.fillText('A PC wants to watch.', W / 2, 30); x.fillText('Allow?', W / 2, 152);
+            x.font = VRE.type.font(500, 56); x.fillText('It will see: ' + (S.show === 'view' ? 'what you see' : 'the camera'), W / 2, 300);
+            [[40, 'rgba(120,200,140,0.30)'], [640, 'rgba(190,196,206,0.18)']].forEach((p) => { x.fillStyle = p[1]; x.beginPath(); x.roundRect ? x.roundRect(p[0], 830, 560, 96, 30) : x.rect(p[0], 830, 560, 96); x.fill(); }); // (a quiet tint behind each answer: soft green for Allow, soft grey for Refuse)
+            return; }
           const lines = [WORD[S.state] + (S.state === 'error' ? ' ' + S.err : ''), 'Code: ' + S.code.slice(0, 3) + ' ' + S.code.slice(3), 'On the PC open: ' + S.address().replace(/^https?:\/\//, '').replace(/\?.*$/, ''), 'Showing: ' + (S.show === 'view' ? 'what you see' : 'the camera') + (S.show === 'camera' && !sh.S.stream ? ' (the camera is off)' : '')];
-          wins.text(x, W, lines, { px: 56, y: 30, x: 40, w: W - 80, gap: 18 });
+          const y = wins.text(x, W, lines, { px: 56, y: 30, x: 40, w: W - 80, gap: 18 });
+          if (S.state === 'sending' && CAM.still) { // (one picture, taken when Allow was picked: what the PC sees)
+            x.fillStyle = VRE.style.win.ink; x.textAlign = 'left'; x.textBaseline = 'top'; x.font = VRE.type.font(500, 56); x.fillText('The PC sees this', 40, y);
+            const top = y + 70, h = Math.min(198, 690 - top); if (h > 60) x.drawImage(CAM.still, 40, top, Math.round(h * 16 / 9), h); }
         },
-        spots: [{ id: 'cam-go', x: 40, y: 830, w: 560, h: 96, label: () => (S.state === 'off' || S.state === 'error' ? 'Start sending' : 'Stop sending'), select() { if (S.state === 'off' || S.state === 'error') { S.start(); CAM.starts++; } else S.stop(); } },
-          { id: 'cam-show', x: 640, y: 830, w: 560, h: 96, label: () => (S.show === 'view' ? 'Show: what you see' : 'Show: the camera'), select() { S.setShow(S.show === 'view' ? 'camera' : 'view'); } }] }); },
+        spots: [{ id: 'cam-go', x: 40, y: 830, w: 560, h: 96, hide: () => !!S.asking, label: () => (S.state === 'off' || S.state === 'error' ? 'Start sending' : 'Stop sending'), select() { if (S.state === 'off' || S.state === 'error') { S.start(); CAM.starts++; } else S.stop(); } },
+          { id: 'cam-show', x: 640, y: 830, w: 560, h: 96, hide: () => !!S.asking, label: () => (S.show === 'view' ? 'Show: what you see' : 'Show: the camera'), select() { S.setShow(S.show === 'view' ? 'camera' : 'view'); } },
+          { id: 'cam-allow', x: 640, y: 830, w: 560, h: 96, label: 'Allow', hide: () => !S.asking, select() { S.allow(); CAM.snap(); } },
+          { id: 'cam-refuse', x: 40, y: 830, w: 560, h: 96, label: 'Refuse', hide: () => !S.asking, select() { S.refuse(); } },
+          { id: 'cam-new', x: 40, y: 700, w: 560, h: 96, label: 'New code', hide: () => !!S.asking, select() { S.newCode(); } }] }); },
     tryout: () => {
       if (wins.get('tryout')) return wins.get('tryout');
       const T = TRYOUT.t || (TRYOUT.t = VRE.tryout()), again = () => { const w = wins.get('tryout'); if (w) w.redraw(); };
@@ -571,7 +591,13 @@
   /* the block table: one, made when first asked for */
   const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
   /* the webcam sender (2.98.0): made when its tile is first opened */
-  const CAM = { s: null, starts: 0 };
+  const CAM = { s: null, starts: 0, sign: null, dot: null, t0: 0, still: null, tick: null,
+    snap(inFrame) { // (one still of what is being sent, taken when Allow is picked on the phone: nothing before that, nothing per frame)
+      if (CAM.s.show === 'view' && !inFrame) { requestAnimationFrame(() => { CAM.snap(true); const w = wins.get('webcam'); if (w) w.redraw(); }); return; } /* (the view: read in the next picture, just after the home has drawn it; at any other moment the drawing has already been cleared and the still is black) */
+      try { const S = CAM.s, c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); let src = null, sw = 0, sh2 = 0;
+        if (S.show === 'view') { src = sh.renderer.domElement; sw = src.width / (sh.STEREO ? 2 : 1); sh2 = src.height; } else if (sh.S.stream && sh.vid && sh.vid.videoWidth) { src = sh.vid; sw = src.videoWidth; sh2 = src.videoHeight; }
+        if (!src || !sw || !sh2) { CAM.still = null; return; }
+        const k = Math.max(320 / sw, 180 / sh2), cw = 320 / k, ch = 180 / k; g.drawImage(src, (sw - cw) / 2, (sh2 - ch) / 2, cw, ch, 0, 0, 320, 180); CAM.still = c; } catch (e) { CAM.still = null; } } };
   /* the bird tracker: its own list of sightings (it looks five times a second and takes fainter sightings than Objects does), but the
      same recogniser as Objects, borrowed: one on the phone, not two (2.53.0, the QC review). Objects' recogniser takes sightings as faint
      as the tracker's (detMin) and Objects still keeps only its own surer ones. */
@@ -808,6 +834,7 @@
         if (BENCH.d) BENCH.d.update(); /* (the measures on the model: drawn again when what is measured changes; their figures face you) */
         if (BENCH.open && wins.get('models') && MODELS.v && MODELS.v.on && !MODELS.v.opening && !MODELS.busy) { const v = MODELS.v, s = (v.name || '') + '|' + v.sel + '|' + v.lifeOn + '|' + v.scale.toFixed(7); if (BENCH.on && (BENCH.forModel !== v.model || (!wins.get('parts') && BENCH.forModel === null))) BENCH.open(); if (s !== BENCH.stamp) { BENCH.stamp = s; BENCH.again(); } } /* (the workbench follows the model: another model, and its list is made again; another part picked, and its words are) */
         if (FLOW.f) { if (FLOW.want && !FLOW.f.on && MODELS.v && MODELS.v.on && !MODELS.v.opening && !MODELS.busy) FLOW.f.set(true); /* (another model was fetched while the tunnel was on: it is stood in the tunnel in its turn) */ FLOW.f.update(now); }
+        if (CAM.tick) CAM.tick(now);
         if (BIRDS.b && BIRDS.b.on) { const pv = pass.view, had = !!BIRDS.b.target, t = BIRDS.b.update(now, sh.vid, { across: pv.across, turn: pv.turn, zoom: pv.zoom }); /* (zoom: the camera's picture is enlarged to fill the view, and the box must be enlarged with it) */ if (t && !had) BIRDS.found++; if (now > BIRDS.drawn || !!t !== had) { BIRDS.drawn = now + 500; const w = wins.get('birds'); if (w) w.redraw(); } }
         if ((BIRDS.b && BIRDS.b.on) || BIRDS.unzoom) BIRDS.roll(now); /* (the camera's zoom eased toward the target's size, the see-through angle kept in step, the close-up window) */
         if (BLOCKS.b && BLOCKS.b.on) { BLOCKS.b.update(now); if (BLOCKS.b.count() !== BLOCKS.n) { BLOCKS.n = BLOCKS.b.count(); const w = wins.get('blocks'); if (w) w.redraw(); } }

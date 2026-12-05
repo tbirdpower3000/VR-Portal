@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.98.1', v2: true };
+  const VRE = { version: '2.99.0', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -6709,17 +6709,20 @@
   // the picture itself goes between the two directly, not through that service. Nothing is fetched until Start.
   //   const s = VRE.streamer({ camera: () => mediaStream, canvas: () => drawingCanvas, stereo: () => bool, turn: () => degrees })
   //   s.start()  s.stop()  s.setShow('camera' | 'view')   view: what the wearer sees (both eyes; the PC shows the left one)
+  //   s.newCode() (a fresh code, kept)   s.allow() / s.refuse() (a PC that asks to watch waits until the phone says which)   s.asking ({ id, at } or null)   s.onAsk(asking)
   //   s.state: 'off' | 'loading' | 'waiting' | 'sending' | 'error'   s.code ('123456')   s.show   s.err   s.viewers (how many times a PC joined)
   {
-    const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', PREFIX = 'vrportal-cam-', VIEW_FPS = 12; /* (the view is read back from the drawing each time it is taken: 24 a second cost the home a third of its pictures in the test browser) */
+    const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', PREFIX = 'vrportal-cam-', VIEW_FPS = 12, SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'; /* (the library is checked against this fingerprint: a changed file is refused) */ /* (the view is read back from the drawing each time it is taken: 24 a second cost the home a third of its pictures in the test browser) */
     let loading = null;
-    const load = () => loading || (loading = window.Peer ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = LIB; sc.onload = () => (window.Peer ? res() : rej(new Error('the connection library did not load'))); sc.onerror = () => { loading = null; rej(new Error('the connection library could not be fetched (no internet?)')); }; document.head.appendChild(sc); }));
+    const load = () => loading || (loading = window.Peer ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = LIB; sc.integrity = SRI; sc.crossOrigin = 'anonymous'; sc.onload = () => (window.Peer ? res() : rej(new Error('the connection library did not load'))); sc.onerror = () => { loading = null; rej(new Error('the connection library could not be fetched (no internet?)')); }; document.head.appendChild(sc); }));
+    const makeCode = () => { let v; do { v = crypto.getRandomValues(new Uint32Array(1))[0]; } while (v >= 4294800000); return String(100000 + v % 900000); }; // (the browser secure random, not a guessable one; the values thrown away keep every code equally likely)
     VRE.streamer = function (o) {
       const get = (k, d) => { try { return VRE.store.get(k, d); } catch (e) { return d; } }, set = (k, v) => { try { VRE.store.set(k, v); } catch (e) {} };
-      let code = String(get('vrStreamCode', '') || ''); if (!/^\d{6}$/.test(code)) { code = String(100000 + Math.floor(Math.random() * 900000)); set('vrStreamCode', code); }
-      const s = { state: 'off', code, show: get('vrStreamShow', 'camera') === 'view' ? 'view' : 'camera', err: '', viewers: 0, onChange: null };
-      let peer = null, conn = null, call = null, viewTrack = null, retry = 0;
+      let code = String(get('vrStreamCode', '') || ''); if (!/^\d{6}$/.test(code)) { code = makeCode(); set('vrStreamCode', code); }
+      const s = { state: 'off', code, show: get('vrStreamShow', 'camera') === 'view' ? 'view' : 'camera', err: '', viewers: 0, onChange: null, asking: null, onAsk: null };
+      let peer = null, conn = null, pending = null, refused = new Set(), call = null, viewTrack = null, retry = 0;
       const changed = () => { if (s.onChange) try { s.onChange(s); } catch (e) {} };
+      const closeAsk = () => { if (pending) try { pending.close(); } catch (e) {} pending = null; s.asking = null; refused.clear(); };
       const fail = (m) => { s.state = 'error'; s.err = m; changed(); };
       const trackFor = (show) => {
         if (show === 'view') { const cv = o.canvas && o.canvas(); if (!cv || !cv.captureStream) return null; if (!viewTrack || viewTrack.readyState === 'ended') viewTrack = cv.captureStream(VIEW_FPS).getVideoTracks()[0] || null; return viewTrack; }
@@ -6742,9 +6745,12 @@
         peer = new window.Peer(PREFIX + code, { debug: 0 });
         peer.on('open', () => { retry = 0; s.state = 'waiting'; s.err = ''; changed(); });
         peer.on('connection', (c) => {
-          if (conn) try { conn.close(); } catch (e) {} // (one PC at a time: the newest)
-          conn = c; c.on('open', () => { c.send(info()); send(c.peer); });
-          c.on('close', () => { if (conn === c) { conn = null; if (call) try { call.close(); } catch (e) {} call = null; if (s.state === 'sending') { s.state = 'waiting'; changed(); } } });
+          if (refused.has(c.peer)) { try { c.close(); } catch (e) {} return; } // (a PC the phone refused: shut out until the next start or new code)
+          if (conn && conn.peer === c.peer) return; // (the PC already being sent to is left alone)
+          if (pending) try { pending.close(); } catch (e) {} // (a newer asker replaces an older one)
+          pending = c; const mine = c;
+          c.on('open', () => { if (pending !== mine) return; try { c.send({ note: 'Waiting for the phone to allow this PC.' }); } catch (e) {} s.asking = { id: c.peer, at: Date.now() }; changed(); if (s.onAsk) try { s.onAsk(s.asking); } catch (e) {} });
+          c.on('close', () => { if (pending === mine) { pending = null; s.asking = null; changed(); } });
         });
         peer.on('disconnected', () => { if (s.state !== 'off') try { peer.reconnect(); } catch (e) {} });
         peer.on('error', (e) => {
@@ -6753,13 +6759,17 @@
           fail('The connection failed: ' + ((e && (e.message || e.type)) || 'unknown'));
         });
       };
+      const attach = (c) => c.on('close', () => { if (conn === c) { conn = null; if (call) try { call.close(); } catch (e) {} call = null; if (s.state === 'sending') { s.state = 'waiting'; changed(); } } });
+      s.allow = () => { if (!pending) return; const c = pending; pending = null; s.asking = null; if (conn) try { conn.close(); } catch (e) {} /* (one PC at a time) */ conn = c; attach(c); try { c.send(info()); send(c.peer); } catch (e) {} changed(); };
+      s.refuse = () => { if (!pending) return; const c = pending; pending = null; s.asking = null; refused.add(c.peer); try { c.close(); } catch (e) {} changed(); };
+      s.newCode = () => { let n; do { n = makeCode(); } while (n === code); code = n; s.code = n; set('vrStreamCode', n); closeAsk(); if (s.state !== 'off' && s.state !== 'error') { s.stop(); s.start(); } else changed(); return n; };
       s.start = () => {
         if (s.state !== 'off' && s.state !== 'error') return Promise.resolve(s.state);
         s.state = 'loading'; s.err = ''; changed();
         return load().then(() => { if (s.state === 'loading') open(); return s.state; }, (e) => { fail(e.message); return s.state; });
       };
       s.stop = () => {
-        s.state = 'off'; s.err = ''; clearInterval(watch);
+        s.state = 'off'; s.err = ''; clearInterval(watch); closeAsk();
         [call, conn].forEach((x) => { if (x) try { x.close(); } catch (e) {} }); call = conn = null;
         if (peer) try { peer.destroy(); } catch (e) {} peer = null;
         if (viewTrack) { viewTrack.stop(); viewTrack = null; } // (the view's own track; the camera's is the home's and is never stopped here)

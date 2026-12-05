@@ -2068,3 +2068,16 @@ own: away 3 s after the picture comes, back for 3 s on a mouse move. tests/webca
 Which way is right on the owner's phone is not known until tried: Rotate is there for that.
 Grade: 93% (asked 20, safe 20, owner 10, clear 5, house 10; smooth, body and rules do not apply: the phone sends one
 small message more, once a second only when something changed)
+
+## 2.99.0 (4 Dec 2026): the Webcam asks before anyone watches
+
+The owner asked what security weaknesses the Webcam had; the four fixes proposed were built through the token router
+(the owner ran /token-router). Consent on the phone (a PC is held until Allow; Refuse closes and remembers it until
+stop or New code), a Sending sign fixed to the view, New code with crypto.getRandomValues, SRI on both PeerJS loads.
+The imagineer's three notes were built once: a two-button asking screen with a large question, a "Sending" pill at
+the top of the view with a slow breathing dot, and a still of what is sent ("The PC sees this", taken at Allow).
+The builder's still of the view was black (the drawing is cleared after each picture); it is now taken in the next
+animation frame, just after the home draws (checked: both stills have a picture). Quick set 63/63; webcam-live all
+pass; screens looked at in the test browser (flat, one eye). Not proven by a break (paused by the owner).
+Grade: 92% (asked 20, safe 20, smooth 15, owner 10, clear 5, rules 5, house 10; body does not apply). Smooth full:
+nothing new runs per frame but the sign's opacity, and only while sending; clear half: not yet read in the lenses.
