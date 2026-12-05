@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.99.8"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.99.9"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -126,6 +126,8 @@
       'Paint: ' + (paint.S.drawn ? paint.S.drawn + ' strokes drawn, brush by ' + paint.S.mode + (paint.S.mode !== 'head' ? (paint.S.aim === 'finger' ? ', on the finger as seen' : ', spread over the sheet') : '') : 'not used') + (paint.cursors.looks ? '; with a brush for each hand, both were in view in ' + paint.cursors.both + ' of ' + paint.cursors.looks + ' looks' : ''),
       'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
       VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; ' + 'Sharpen ' + (VID.sharp ? 'on, rested at the edge of the view ' + (VID.log.rests || 0) + ' times' : 'off') + '; ' + (VID.log.list || 'no playlist read') + '; wall opened ' + (VID.log.wall || 0) + ' times, pictures on it loaded ' + (VID.log.thumbs || 0) + ', refused ' + (VID.log.thumbsBad || 0) + '; picture ' + VID.W + ' by ' + VID.H + (VID.sharp ? ', sharpened' : '') + '; times one eye was held for an advert or loading: ' + (VID.log.adverts || 0) + '; jumps to get back in step: ' + (VID.log.jumps || 0) + '; left margin taken off the players ' + (VID.notch || 0) + ' points, and Edge ' + (VID.edge || 0) + ' more (the phone gives left, right, top, bottom: ' + (VID.margins || []).join(', ') + '); sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; profile of ' + REC.T.pool.length + ' videos; auto-play ' + (!REC.on() ? 'from the profile only (no key): moved on ' + (VID.log.auto || 0) + ' times' : 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '')) : 'Video screen: not opened',
+      'Browser: ' + (() => { const u = navigator.userAgent, m = /OS (\d+)_(\d+)(?:_(\d+))? like Mac/.exec(u), v = /Version\/([\d.]+)/.exec(u); return (m ? 'iOS ' + m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '') : /Android [\d.]+/.test(u) ? u.match(/Android [\d.]+/)[0] : 'not iOS') + (v ? ', Safari ' + v[1] : ''); })(),
+      'WebGPU: on the page ' + GPUINFO.page + '; in a background thread ' + GPUINFO.worker,
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
       'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') + '; picture asked ' + (CAMRES.hd ? '1080p' : '720p') + (CAMRES.got ? ', given ' + CAMRES.got : '') + (CAMRES.switched ? ', switched ' + CAMRES.switched + ' times' : '') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
       'Camera zoom: ' + (ZOOM.z ? ZOOM.z.line() : 'not looked at'),
@@ -597,6 +599,12 @@
      again (applyConstraints), each time a camera is opened, and once a second if a new one has been. A bigger picture shows smaller things
      (the Bird tracker, the Webcam), at a cost: every picture is sent to the graphics chip for the room behind (30 a second) and read by the
      hand finder, and 1080p is 2.25 times the pixels of 720p. The phone may give less than is asked: the report says what it gave. */
+  /* (2.99.9) what WebGPU this browser offers, on the page and in a background thread (where the Bird tracker looks): asked once, at load, for the
+     report. Nothing is drawn with it here; it says whether the tracker's picture work can move to the graphics chip. */
+  const GPUINFO = { page: 'checking', worker: 'checking' };
+  (async () => { try { if (!navigator.gpu) { GPUINFO.page = 'not offered'; } else { const a = await navigator.gpu.requestAdapter(); const i = a && (a.info || (a.requestAdapterInfo ? await a.requestAdapterInfo() : null)); GPUINFO.page = a ? 'available' + (i && (i.vendor || i.architecture) ? ' (' + [i.vendor, i.architecture].filter(Boolean).join(', ') + ')' : '') + ', compute groups up to ' + a.limits.maxComputeInvocationsPerWorkgroup : 'offered, but no adapter'; } } catch (e) { GPUINFO.page = 'error: ' + ((e && e.message) || e); }
+    try { const src = 'onmessage = async () => { try { if (!self.navigator.gpu) return postMessage("not offered"); const a = await navigator.gpu.requestAdapter(); postMessage(a ? "available" : "offered, but no adapter"); } catch (e) { postMessage("error: " + e.message); } };', w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      const done = (m) => { GPUINFO.worker = m; try { w.terminate(); } catch (e) {} }; w.onmessage = (e) => done(String(e.data)); w.onerror = () => done('could not start a background thread'); w.postMessage(1); setTimeout(() => { if (GPUINFO.worker === 'checking') done('no answer in 5 s'); }, 5000); } catch (e) { GPUINFO.worker = 'error: ' + ((e && e.message) || e); } })();
   const CAMRES = { hd: !!VRE.store.get('vrHomeCam1080', false), tr: null, switched: 0, got: '', at: 0,
     apply(force) { const tr = sh && sh.S.stream && sh.S.stream.getVideoTracks()[0]; if (!tr || (!force && tr === this.tr)) return; this.tr = tr;
       const st = tr.getSettings ? tr.getSettings() : {}, tall = st.height > st.width, L = this.hd ? 1920 : 1280, S = this.hd ? 1080 : 720; /* (a phone held upright reports its picture taller than wide: asked the same way round) */
@@ -857,7 +865,7 @@
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { SELF, LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, CAM, CAMRES, ZOOM, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
+    window.__home = { SELF, LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, CAM, CAMRES, GPUINFO, ZOOM, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

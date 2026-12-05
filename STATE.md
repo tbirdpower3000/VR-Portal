@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.99.8, v1 engine 1.27.0. Nineteen tiles: seven games, seven tools, five of the home's own.
+- Home and v2 engine 2.99.9, v1 engine 1.27.0. Nineteen tiles: seven games, seven tools, five of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -37,6 +37,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Bird tracker, Follow: drones by BirdTrack (2.97.0) | Bird tracker tile, Follow spot until Follow: drones | does it box a bird or a drone against the sky; turn the head a little and see the report's sky tracker line say the camera was learnt (2.99.3: and how often the motion sensor was put right); 2.99.4: is the view smooth while it tracks; 2.99.6: which Resolution finds the most (Auto, 320, 640, 960, 1280); how long a look takes (the same line); any stutter | 2026-12-04 | unclear | phone report 5 Dec 15:56: the tracker was used 392 s but followed animals (the recogniser), not drones, so BirdTrack was not tried; pictures 27% late with it open, recogniser looks 46 ms on the view's thread (2026-12-05) |
 | Webcam tile (2.98.0) | Home group > Webcam: Start sending; on the PC open webcam.html and type the code; in OBS a Browser source of that page, then Start Virtual Camera | does the picture reach the PC; does Allow appear on the phone when the PC joins, and does Refuse keep it out; is the Sending sign easy to see; how sharp and how late; any stutter while it sends | 2026-12-04 | unclear | phone report 5 Dec 15:56 (engine 2.99.4): started once, a PC joined 4 times while sending the view; whether Allow was asked once, and how the picture looked, not said (2026-12-05) |
 | Camera picture 1080p (2.99.8) | Settings > Camera picture: 1080p | does the report's Camera line say 1920x1080 given; is the view still smooth (pictures a second, late share); does the Bird tracker find smaller things at Resolution 1280 or 1920; is the Webcam sharper | 2026-12-05 | waiting |  |
+| Bird tracker on the graphics chip (2.99.9) | Bird tracker, Follow: drones; try Resolution 1280 (and 1920 with Settings > Camera picture: 1080p) | the report's WebGPU line (offered on the page and in a background thread?), the sky tracker line (looking on the graphics chip? ms a look), pictures late while it was open | 2026-12-05 | waiting |  |
 | Sky viewer 0.4.0 | Sky tile | constellations only where you look | 2026-11-30 | waiting | |
 | XR and LiDAR probe | xr.html in an XR browser | what the browser offers; paste its report | 2026-11-30 | waiting | |
 | Microscope, assembled | 3D viewer > Model (the sixth) | is each piece where it belongs; which unplaced pieces go where | 2026-11-30 | waiting |  |

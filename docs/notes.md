@@ -2168,3 +2168,14 @@ The cost grows faster than the pixels because the line-up allowance (NB) grows w
 pixel. A cheaper algorithm for that search would help both languages more than Rust does.
 Grade: 86% (asked 20, safe 20, smooth 7.5, owner 10, clear 5, rules 5, house 10; body does not apply). Smooth half:
 off by default, the phone's cost of 1080p unknown; clear half: a new button not read in the lenses.
+
+## 2.99.9 (5 Dec 2026): the Bird tracker on the graphics chip; WebGPU in the report
+
+The owner (iOS 27.2.1): "can we use WebGPU". My earlier word that the phone was on an older iOS was a guess, wrong: the
+report did not say. Now it does (Browser line) and says what WebGPU offers on the page and in a worker. BirdTrack 0.7.0:
+the motion finder's mark step as a WGSL compute program (four pixels to an invocation, 8 by 8 groups), used in the
+worker when WebGPU gives an adapter, the processor otherwise or on failure. Chrome (installed, RTX 3060; Playwright's own
+Chromium gives only SwiftShader): the step identical pixel for pixel; whole looks, GPU against CPU worker, same targets
+(2e-6 degrees), 21/128/429 -> 13/40/85 ms at 640/1280/1920. Engine drawing stays on WebGL (three.js r128).
+Grade: 91% (asked 20, safe 20, smooth 7.5, owner 10, rules 5, house 10; body and clear do not apply). Smooth half: on the
+phone the graphics chip also draws the view; the report will show how they share it.

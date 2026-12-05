@@ -1,4 +1,4 @@
-  // ---------- BirdTrack 0.6.0: the sky tracker, from the Bird-Tracking repository (made by scripts/sync-birdtrack.cjs; do not edit here) ----------
+  // ---------- BirdTrack 0.7.0: the sky tracker, from the Bird-Tracking repository (made by scripts/sync-birdtrack.cjs; do not edit here) ----------
   // Finds small things in the sky in camera pictures, allowing for the camera's own turn, and follows each with a Kalman filter.
   // Used by part 43 (VRE.birds, Follow: drones). Its own description and checks are in that repository.
   {
@@ -51,6 +51,9 @@
      *     (place from the most precise, surer, named), count twice towards belief, and each target says which methods saw it
      *     (methods) and what it was called most (name). A target seen by the spot finder alone is believed once it has moved
      *     1 degree in the sky. Option spots turns the spot finder off.
+     * 14. The graphics chip (0.7.0): in the background worker, with WebGPU, the heaviest step (each pixel lined up with the
+     *     last picture and compared) is done on the graphics chip, with the same answer; bt.gpu says where it was done.
+     *     Option gpu: false keeps it on the processor.
      * 13. A background thread (0.6.0): BirdTrack.worker(o) has the same calls but does its looking in a Web Worker, so the
      *     page's drawing never waits for a look; a picture that comes while a look is still being worked out is let go.
      * 12. The turn put right from the pictures (0.5.0): the motion sensor's turn between two pictures is corrected by the
@@ -169,24 +172,36 @@
           fix.used++; fix.a = fa * px1; fix.b = fb * px1; fix.across = fix.a / D; fix.up = fix.b / D; return mul3(small(fix.a, fix.b), R);
         }
         function restore(saved) { if (!saved || !saved.learnt) return; const near = (L, v) => L.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(L[b] - v) ? i : b), 0), li = near(LAGS, saved.delayMs), ai = near(ACROSS, saved.across); if (Math.abs(ACROSS[ai] - saved.across) > 4 || Math.abs(LAGS[li] - saved.delayMs) > 10) return; /* (the nearest width and delay on the lists; a calibration far outside them is not used) */ score.fill(30); score[li * ACROSS.length + ai] = 0; Object.assign(cal, { across: ACROSS[ai], delayMs: LAGS[li], learnt: true, pairs: CAL_MIN }); }
-        function look(pic, t, headAt, aspect, near) {
-          const cur = pic.lum, out = [];
+        // a look in three steps (0.7.0), so the middle one, the heaviest, can be done on the graphics chip: start (learning the
+        // camera, the turn between the pictures, put right), mark (each pixel lined up and compared: the processor's own, below),
+        // end (the marked pixels gathered into sightings, still spots where a target is expected, and this picture kept)
+        function start(pic, t, headAt, aspect) {
+          const cur = pic.lum;
           if (W !== pic.W || H !== pic.H) { W = pic.W; H = pic.H; prev = null; mask = new Uint8Array(W * H); diff = new Uint8Array(W * H); stack = new Int32Array(W * H); sumI = new Float64Array((W + 1) * (H + 1)); }
           if (prev && o.learn !== false) learn(cur, t, headAt, aspect);
-          if (prev) {
-            const k = camK(cal.across), R0 = rel(headAt(t - cal.delayMs), headAt(prevT - cal.delayMs)), R = o.refine === false ? R0 : refine(cur, R0, k, aspect), NB = Math.max(1, Math.round(W / 320)); let n = 0; mask.fill(0); /* (NB: how far round the lined-up place the last picture is searched; the same angle, 1 pixel of 320, at any width) */
+          if (!prev) return { cur, t, first: true };
+          const k = camK(cal.across), R0 = rel(headAt(t - cal.delayMs), headAt(prevT - cal.delayMs)), R = o.refine === false ? R0 : refine(cur, R0, k, aspect), NB = Math.max(1, Math.round(W / 320)); /* (NB: how far round the lined-up place the last picture is searched; the same angle, 1 pixel of 320, at any width) */
+          return { cur, prev, t, k, R, NB, W, H, aspect, EDGE, FAINT };
+        }
+        function mark(c) {
+          const { cur, k, R, NB, aspect } = c; let n = 0; mask.fill(0);
             for (let y = 1; y < H - 1; y++) { const ry = (0.5 - (y + 0.5) / H) * k * aspect;
               for (let x = 1; x < W - 1; x++) { const rx = ((x + 0.5) / W - 0.5) * k, ax = R[0] * rx + R[1] * ry - R[2], ay = R[3] * rx + R[4] * ry - R[5], az = R[6] * rx + R[7] * ry - R[8]; if (az > -1e-3) continue;
                 const ix = Math.round((ax / -az / k + 0.5) * W - 0.5), iy = Math.round((0.5 - ay / -az / (k * aspect)) * H - 0.5); if (ix < NB || iy < NB || ix >= W - NB || iy >= H - NB) continue;
                 let lo = 255, hi = 0; for (let dy = -NB; dy <= NB; dy++) for (let dx = -NB; dx <= NB; dx++) { const p = prev[(iy + dy) * W + ix + dx]; if (p < lo) lo = p; if (p > hi) hi = p; }
                 if (hi - lo > EDGE) continue; const i = y * W + x, dd = lo - cur[i]; if (dd > FAINT) { mask[i] = 1; diff[i] = dd; n++; } } }
-            if (n) for (let i0 = 0; i0 < W * H && out.length < MAX; i0++) { if (mask[i0] !== 1) continue;
+          return n;
+        }
+        // the graphics chip's answer put where mark would have put its own: diff from it, mask where it is not 0
+        function marked(d) { let n = 0; for (let i = 0; i < d.length; i++) { const v = d[i]; diff[i] = v; mask[i] = v ? 1 : 0; if (v) n++; } return n; }
+        function end(c, n, near) {
+          const cur = c.cur, out = [], t = c.t;
+          if (!c.first && n) for (let i0 = 0; i0 < W * H && out.length < MAX; i0++) { if (mask[i0] !== 1) continue;
               let sp = 0, a = 0, x1 = W, x2 = -1, y1 = H, y2 = -1, wx = 0, wy = 0, wt = 0, top = 0; stack[sp++] = i0; mask[i0] = 2;
               while (sp) { const i = stack[--sp], x = i % W, y = (i / W) | 0, w = 255 - cur[i]; a++; if (diff[i] > top) top = diff[i]; wx += (x + 0.5) * w; wy += (y + 0.5) * w; wt += w; if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y;
                 for (const d of [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1]) { const j = i + d; if (j >= 0 && j < W * H && mask[j] === 1) { mask[j] = 2; stack[sp++] = j; } } }
               if (a > AREA_MAX || wt <= 0) continue;
               out.push({ cx: wx / wt / W, cy: wy / wt / H, w: (x2 - x1 + 1) / W, h: (y2 - y1 + 1) / H, score: Math.min(0.9, 0.45 + a * 0.03) * (top > DARKER ? 1 : 0.6), moved: true, faint: top <= DARKER }); }
-          }
           // a still dark spot with plain sky round it, where a target is expected: kept (a hovering drone)
           (near || []).forEach((nr) => { if (out.some((s) => Math.hypot((s.cx - nr.cx) * W, (s.cy - nr.cy) * H) < 6)) return;
             const nx = Math.round(nr.cx * W), ny = Math.round(nr.cy * H), vals = []; let best = 255, bx = -1, by = -1, edge = false;
@@ -197,6 +212,7 @@
             if (med >= 100 && dark >= 1 && dark <= 12 && !edge && med - best > 25) out.push({ cx: (bx + 0.5) / W, cy: (by + 0.5) / H, w: 2 / W, h: 2 / H, score: 0.5, moved: false }); });
           prev = cur.slice(); prevT = t; return out;
         }
+        const look = (pic, t, headAt, aspect, near) => { const c = start(pic, t, headAt, aspect); return end(c, c.first ? 0 : mark(c), near); };
         // small sharp dark spots with plain bright sky all round them, anywhere in the picture (moving or not); the tracker
         // decides which are real by whether they stay put in the sky while the camera turns
         function spots(pic) {
@@ -216,7 +232,7 @@
           }
           return out;
         }
-        return { look, spots, cal, restore, fix };
+        return { look, start, mark, marked, end, spots, cal, restore, fix };
       }
 
       // ---------- a target: its centre and two vectors from it, kept by a Kalman filter ----------
@@ -271,11 +287,12 @@
         const across = () => finder.cal.across, delay = () => finder.cal.delayMs;
         const bt = {
           head(t, q) { heads.push(t, q); },
-          frame(src, t, extra) {
+          frame(src, t, extra, mk) { /* (mk, inside the background worker: the graphics chip's mark; then a promise is given back) */
             const pic = shrink(src); if (!pic) return bt.targets(t); lastPic = pic;
             const tp = t - delay(), qp = heads.at(tp), ts = tp / 1000;
             const near = tracks.filter((k) => ok(k) && ts - k.f.last < o.coast).map((k) => picFromDir(k.f.at(ts), qp, across(), o.aspect)).filter(Boolean);
-            const seen = finder.look(pic, t, (m) => heads.at(m), o.aspect, near);
+            const c = finder.start(pic, t, (m) => heads.at(m), o.aspect);
+            const rest = (n) => { const seen = finder.end(c, n, near);
             const qNow = qp, sky = Math.sin(o.minElevation * D), raw = seen.map((s) => ({ s, dir: dirFromPic(s.cx, s.cy, qNow, across(), o.aspect), methods: ['motion'] })).filter((d) => !d.s.faint || d.dir[1] > sky);
             const spotList = o.stills || o.spots ? finder.spots(pic) : []; /* (faint sightings only above the horizon: on the ground and the treeline a finer picture shows texture that shimmers) */
             // still things: a small dark spot that stays at one place in the sky while the camera turns is in the world (a mark on
@@ -324,6 +341,10 @@
             for (let i = lost.length - 1; i >= 0; i--) if (ts - lost[i].f.last > 2) lost.splice(i, 1);
             for (let i = tracks.length - 1; i >= 0; i--) if (ts - tracks[i].f.last > (ok(tracks[i]) ? o.coast : 0.6)) { const k = tracks.splice(i, 1)[0]; if (ok(k)) lost.push(k); }
             return bt.targets(t);
+            };
+            if (c.first) return rest(0);
+            if (mk) return mk(c).then((d) => rest(finder.marked(d)), () => rest(finder.mark(c))); /* (the graphics chip failed: the processor does it) */
+            return rest(finder.mark(c));
           },
           targets(t) {
             const ts = t / 1000;
@@ -344,6 +365,67 @@
         return bt;
       }
 
+      // ---------- the heaviest step on the graphics chip (0.7.0) ----------
+      // Lining up each pixel of this picture with the last and comparing (MotionFinder's mark) is the same small sum for every
+      // pixel, which is what a graphics chip does well. With WebGPU (Safari from iOS 26, Chrome), the background worker does it
+      // there; the answer is the same, pixel for pixel. On an RTX 3060: 640 across 3 ms (the processor 10), 1280 across 6 ms
+      // (107), 1920 across 12 ms (386). With no WebGPU, or if it fails, the processor does it as before.
+      async function GpuWarp(device) {
+        const code = `
+      struct P { w: i32, h: i32, nb: i32, edge: i32, faint: i32, k: f32, aspect: f32, pad: f32, r0: vec4f, r1: vec4f, r2: vec4f };
+      @group(0) @binding(0) var<storage, read> cur: array<u32>;
+      @group(0) @binding(1) var<storage, read> prev: array<u32>;
+      @group(0) @binding(2) var<storage, read_write> outp: array<u32>;
+      @group(0) @binding(3) var<uniform> p: P;
+      fn px(a: ptr<storage, array<u32>, read>, i: i32) -> i32 { return i32(((*a)[u32(i) >> 2u] >> ((u32(i) & 3u) * 8u)) & 255u); }
+      @compute @workgroup_size(8, 8)
+      fn main(@builtin(global_invocation_id) g: vec3u) {
+        let y = i32(g.y); let x0 = i32(g.x) * 4;
+        if (y >= p.h || x0 >= p.w) { return; }
+        var word: u32 = 0u;
+        let fw = f32(p.w); let fh = f32(p.h);
+        let ry = (0.5 - (f32(y) + 0.5) / fh) * p.k * p.aspect;
+        for (var j = 0; j < 4; j++) {
+          let x = x0 + j;
+          if (x < 1 || x >= p.w - 1 || y < 1 || y >= p.h - 1) { continue; }
+          let rx = ((f32(x) + 0.5) / fw - 0.5) * p.k;
+          let ax = p.r0.x * rx + p.r0.y * ry - p.r0.z;
+          let ay = p.r1.x * rx + p.r1.y * ry - p.r1.z;
+          let az = p.r2.x * rx + p.r2.y * ry - p.r2.z;
+          if (az > -1e-3) { continue; }
+          let ix = i32(floor((ax / -az / p.k + 0.5) * fw - 0.5 + 0.5));
+          let iy = i32(floor((0.5 - ay / -az / (p.k * p.aspect)) * fh - 0.5 + 0.5));
+          if (ix < p.nb || iy < p.nb || ix >= p.w - p.nb || iy >= p.h - p.nb) { continue; }
+          var lo = 255; var hi = 0;
+          for (var dy = -p.nb; dy <= p.nb; dy++) { let row = (iy + dy) * p.w; for (var dx = -p.nb; dx <= p.nb; dx++) { let v = px(&prev, row + ix + dx); lo = min(lo, v); hi = max(hi, v); } }
+          if (hi - lo > p.edge) { continue; }
+          let dd = lo - px(&cur, y * p.w + x);
+          if (dd > p.faint) { word = word | (u32(min(dd, 255)) << (u32(j) * 8u)); }
+        }
+        outp[(u32(y) * u32(p.w) + u32(x0)) >> 2u] = word;
+      }`;
+        const mod = device.createShaderModule({ code });
+        const info = mod.getCompilationInfo ? await mod.getCompilationInfo() : { messages: [] };
+        const errs = info.messages.filter((m) => m.type === 'error'); if (errs.length) throw new Error('shader: ' + errs.map((m) => m.message).join('; '));
+        const pipe = device.createComputePipeline({ layout: 'auto', compute: { module: mod, entryPoint: 'main' } });
+        let size = 0, bufs = null;
+        const make = (bytes) => { const B = GPUBufferUsage; bufs = { cur: device.createBuffer({ size: bytes, usage: B.STORAGE | B.COPY_DST }), prev: device.createBuffer({ size: bytes, usage: B.STORAGE | B.COPY_DST }), out: device.createBuffer({ size: bytes, usage: B.STORAGE | B.COPY_SRC }), read: device.createBuffer({ size: bytes, usage: B.MAP_READ | B.COPY_DST }), par: device.createBuffer({ size: 80, usage: B.UNIFORM | B.COPY_DST }) };
+          bufs.bind = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: ['cur', 'prev', 'out', 'par'].map((k, i) => ({ binding: i, resource: { buffer: bufs[k] } })) }); size = bytes; };
+        return {
+          async run(cur, prev, W, H, R, k, aspect, NB, EDGE, FAINT) {
+            const bytes = Math.ceil((W * H) / 4) * 4; if (bytes !== size) make(bytes);
+            device.queue.writeBuffer(bufs.cur, 0, cur.buffer, cur.byteOffset, bytes);
+            device.queue.writeBuffer(bufs.prev, 0, prev.buffer, prev.byteOffset, bytes);
+            const par = new ArrayBuffer(80), I = new Int32Array(par), F = new Float32Array(par); I[0] = W; I[1] = H; I[2] = NB; I[3] = EDGE; I[4] = FAINT; F[5] = k; F[6] = aspect;
+            F.set([R[0], R[1], R[2], 0], 8); F.set([R[3], R[4], R[5], 0], 12); F.set([R[6], R[7], R[8], 0], 16); device.queue.writeBuffer(bufs.par, 0, par);
+            const enc = device.createCommandEncoder(), pass = enc.beginComputePass(); pass.setPipeline(pipe); pass.setBindGroup(0, bufs.bind); pass.dispatchWorkgroups(Math.ceil(W / 4 / 8), Math.ceil(H / 8)); pass.end();
+            enc.copyBufferToBuffer(bufs.out, 0, bufs.read, 0, bytes); device.queue.submit([enc.finish()]);
+            await bufs.read.mapAsync(GPUMapMode.READ); const diff = new Uint8Array(bufs.read.getMappedRange().slice(0, W * H)); bufs.read.unmap();
+            let n = 0; for (let i = 0; i < diff.length; i++) if (diff[i]) n++; return { diff, n };
+          },
+        };
+      }
+
       // ---------- the same tracker, looking in a background thread (0.6.0) ----------
       // A look takes 20 to 30 ms on a desktop and several times that on a phone. Done on the page's own thread, the view
       // waits for it four times a second, and a VR view stutters. BirdTrack.worker(o) has the same calls as create(o), but
@@ -355,31 +437,34 @@
       //   bt.inWorker (false if no worker could be made: then it is the plain tracker), bt.idle() (a promise: the look in
       //   hand has finished), bt.lookMs (how long the last look took in the worker), bt.skipped (pictures let go), bt.stop()
       function workerMain(scope) {
-        let bt = null;
+        let bt = null, gpu = null, gpuInfo = 'processor';
+        const mk = (c) => gpu.run(c.cur, c.prev, c.W, c.H, c.R, c.k, c.aspect, c.NB, c.EDGE, c.FAINT).then((r) => r.diff);
+        const startGpu = async () => { try { if (!(scope.navigator && scope.navigator.gpu)) { gpuInfo = 'processor (no WebGPU here)'; return; } const ad = await scope.navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); if (!ad) { gpuInfo = 'processor (no graphics adapter)'; return; }
+            const dev = await ad.requestDevice(); dev.lost.then(() => { gpu = null; gpuInfo = 'processor (graphics chip lost)'; }); const i = ad.info || {}; gpu = await GpuWarp(dev); gpuInfo = 'graphics chip' + (i.vendor || i.architecture ? ' (' + [i.vendor, i.architecture].filter(Boolean).join(', ') + ')' : ''); } catch (err) { gpu = null; gpuInfo = 'processor (' + ((err && err.message) || err) + ')'; } };
         scope.onmessage = (e) => { const m = e.data;
-          if (m.make) bt = create(m.make);
+          if (m.make) { bt = create(m.make); if (m.make.gpu !== false) startGpu(); else gpuInfo = 'processor (chosen)'; }
           if (!bt) return;
           if (m.cal) bt.calibration = m.cal;
           if (m.heads) for (const h of m.heads) bt.head(h[0], { x: h[1], y: h[2], z: h[3], w: h[4] });
-          if (m.pic) { const t0 = Date.now(); bt.frame({ lum: new Uint8Array(m.pic.lum), W: m.pic.W, H: m.pic.H }, m.t); scope.postMessage({ snap: bt.snapshot(), ms: Date.now() - t0, t: m.t }); }
+          if (m.pic) { const t0 = Date.now(); Promise.resolve(bt.frame({ lum: new Uint8Array(m.pic.lum), W: m.pic.W, H: m.pic.H }, m.t, null, gpu ? mk : null)).then(() => scope.postMessage({ snap: bt.snapshot(), ms: Date.now() - t0, t: m.t, gpu: gpuInfo })); }
           if (m.bmp) { const t0 = Date.now(); let pic = null; // (a picture already made small by the browser: turned into brightness here, off the page's thread)
             try { const bm = m.bmp, c = new OffscreenCanvas(bm.width, bm.height), cg = c.getContext('2d', { willReadFrequently: true }); cg.drawImage(bm, 0, 0); bm.close(); const px = cg.getImageData(0, 0, c.width, c.height).data, lum = new Uint8Array(c.width * c.height);
               for (let i = 0, j = 0; i < lum.length; i++, j += 4) lum[i] = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8; pic = { lum, W: c.width, H: c.height }; } catch (e) { scope.postMessage({ noBitmap: true }); }
-            if (pic) bt.frame(pic, m.t); scope.postMessage({ snap: bt.snapshot(), ms: Date.now() - t0, t: m.t }); } };
+            Promise.resolve(pic ? bt.frame(pic, m.t, null, gpu ? mk : null) : null).then(() => scope.postMessage({ snap: bt.snapshot(), ms: Date.now() - t0, t: m.t, gpu: gpuInfo })); } };
       }
       function worker(o) {
         o = Object.assign({}, DEFAULTS, o || {});
         const Make = o.Worker || (typeof Worker !== 'undefined' ? Worker : null), SRC = API.source;
         let w = null;
         if (Make && SRC) try { const text = '(' + SRC + ')().workerMain(self);'; w = o.Worker ? new Make(text) : new Make(URL.createObjectURL(new Blob([text], { type: 'text/javascript' }))); } catch (e) { w = null; }
-        if (!w) { const bt = create(o); bt.inWorker = false; bt.idle = () => Promise.resolve(); bt.stop = () => {}; return bt; }
+        if (!w) { const bt = create(o); bt.inWorker = false; bt.gpu = 'processor (no background thread)'; bt.idle = () => Promise.resolve(); bt.stop = () => {}; return bt; }
         const heads = HeadHistory(), shrink = Shrinker(o.width); let pend = [], busy = false, snap = null, ghosts = new Map(), waiters = [];
         let bitmaps = typeof createImageBitmap === 'function' && !o.Worker; // (the browser shrinks the picture itself, off this thread, and hands it to the worker; with no such thing, it is shrunk here)
         const plain = Object.assign({}, o); delete plain.Worker; w.postMessage({ make: plain });
         w.onmessage = (e) => { const m = e.data; if (m.noBitmap) { bitmaps = false; return; } if (!m.snap) return; snap = m.snap; ghosts = new Map(); for (const k of snap.targets) ghosts.set(k.id, Object.assign({}, k, { f: Follower(o).load(k.f) }));
-          bt.lookMs = m.ms; busy = false; const ws = waiters; waiters = []; ws.forEach((r) => r()); };
+          bt.lookMs = m.ms; if (m.gpu) bt.gpu = m.gpu; busy = false; const ws = waiters; waiters = []; ws.forEach((r) => r()); };
         const bt = {
-          inWorker: true, lookMs: 0, skipped: 0,
+          inWorker: true, lookMs: 0, skipped: 0, gpu: 'starting', /* (gpu: where the heaviest step is done: 'graphics chip (...)' or 'processor (why)') */
           head(t, q) { heads.push(t, q); pend.push([t, q.x, q.y, q.z, q.w]); },
           frame(src, t) { if (busy) { bt.skipped++; return bt.targets(t); }
             const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
@@ -403,7 +488,7 @@
         };
         return bt;
       }
-      const API = { create, worker, workerMain, HeadHistory, dirFromPic, picFromDir, Follower, version: '0.6.0' };
+      const API = { create, worker, workerMain, GpuWarp, HeadHistory, dirFromPic, picFromDir, Follower, version: '0.7.0' };
       return API;
     });
     VRE.BirdTrack = self.BirdTrack;
