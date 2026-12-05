@@ -34,6 +34,15 @@
   kbd { font: 0.75rem ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
   #hide { position: fixed; right: 16px; top: 16px; display: none; }
   body.min #panel { display: none; } body.min #hide { display: block; }
+  #parts { position: fixed; left: 16px; bottom: 16px; width: min(900px, calc(100vw - 390px)); max-height: 62vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  body.min #parts { width: calc(100vw - 32px); }
+  #partsTable { margin-top: 10px; font-size: 0.88rem; } #partsTable th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+  #partsTable td { padding: 6px 8px 6px 0; text-align: left; white-space: normal; color: var(--ink); } #partsTable td.n { text-align: right; white-space: nowrap; }
+  #partsTable tr.prow { cursor: pointer; } #partsTable tr.prow:hover td, #partsTable tr.prow.on td { background: rgba(255, 216, 138, 0.1); }
+  #partsTable tr.sub td { color: var(--muted); font-weight: 600; padding-top: 12px; }
+  .tag { display: inline-block; font-size: 0.72rem; border-radius: 4px; padding: 0 6px; border: 1px solid var(--line); color: var(--muted); }
+  .tag.buy { color: var(--gold); border-color: rgba(255, 216, 138, 0.5); }
+  a.dl { font: inherit; color: #0b1220; background: var(--gold); border-radius: 9px; padding: 9px 12px; text-decoration: none; font-weight: 700; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -77,12 +86,27 @@
   </section>
 
   <section>
+    <h2>Parts</h2>
+    <button class="primary" id="partsBtn" style="background:rgba(255,255,255,0.07);color:var(--ink);border:1px solid var(--line)">Show the parts list</button>
+  </section>
+
+  <section>
     <h2>What the simulation found</h2>
     <table id="found"></table>
   </section>
 
   <div class="muted">Keys: <kbd>&uarr;</kbd> <kbd>&darr;</kbd> move 1 mm (with <kbd>Shift</kbd> 10 mm), <kbd>Space</kbd> play or pause. The routine's speed is for watching, not a motor's speed. The model was put together by eye from photographs, so these limits are the model's.</div>
 </aside>
+<div id="parts" hidden>
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
+      <div><h1>Parts list</h1><div class="muted">Point at a row to see that part on the model. Sizes are each part's box as printed, largest side first.</div></div>
+      <div style="display:flex;gap:8px"><a class="dl" href="parts-list.csv" download>Download for Excel</a><button id="partsClose">Close</button></div>
+    </div>
+    <table id="partsTable"></table>
+    <div class="muted" id="partsNote" style="margin-top:10px"></div>
+  </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../../v2/vr-engine.js"></script>
 <script>
@@ -159,7 +183,30 @@
   all('[data-by]').forEach((b) => { b.onclick = () => goTo((glide ? glide.to : S.dz) + +b.dataset.by); });
   all('[data-go]').forEach((b) => { b.onclick = () => { const t = S.sim.travel; goTo({ down: t.down_mm, rest: 0, up: t.up_mm }[b.dataset.go]); }; });
   all('[data-view]').forEach((b) => { b.onclick = () => setView(b.dataset.view); });
-  $('min').onclick = () => { document.body.classList.add('min'); aim(); }; $('hide').onclick = () => { document.body.classList.remove('min'); aim(); };
+  // the parts list: read from parts-list.json (parts_list.cjs works it out from the print files); a row picked shows that part alone, the rest faded
+  const PART_ID = { 'Forked foot': 'base', 'Column, left': 'column-left', 'Column, right': 'column-right', 'Bridge plate with rail post': 'bridge', 'Support, left': 'support-left', 'Support, right': 'support-right', 'Forked crown': 'crown', 'Rail block': 'carriage', Arm: 'arm', 'Linear rail': 'rail', 'Rail carriage': 'rail', 'Digital microscope, 4.3 inch screen': 'scope' };
+  let partsLoaded = false, pinned = -1;
+  const show = (id) => { if (!S.ready) return; V.pick(id ? V.model.parts.findIndex((p) => p.id === id) : -1); };
+  async function openParts() {
+    $('parts').hidden = false; $('partsBtn').textContent = 'Hide the parts list'; if (partsLoaded) return;
+    const L = await (await fetch('parts-list.json', { cache: 'no-cache' })).json(); partsLoaded = true;
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let h = '<tr><th>#</th><th>Part</th><th></th><th>Qty</th><th>Size (mm)</th><th>Plastic if solid</th><th>What it does</th></tr><tr class="sub"><td colspan="7">Printed (from your 3D files)</td></tr>';
+    L.printed.forEach((p) => { h += '<tr class="prow" data-id="' + PART_ID[p.part] + '"><td class="n">' + p.n + '</td><td><b>' + esc(p.part) + '</b><br><span class="muted">' + esc(p.kit) + '</span></td><td><span class="tag">printed</span></td><td class="n">1</td><td class="n">' + p.size_mm.join(' &times; ') + '</td><td class="n">' + p.solid_cm3 + ' cm&sup3;<br><span class="muted">up to ' + p.max_pla_g + ' g</span></td><td>' + esc(p.job) + '</td></tr>'; });
+    h += '<tr class="sub"><td colspan="7">Bought</td></tr>';
+    L.bought.forEach((b, i) => { h += '<tr class="prow" data-id="' + PART_ID[b.part] + '"><td class="n">' + (L.printed.length + i + 1) + '</td><td><b>' + esc(b.part) + '</b><br><span class="muted">' + esc(b.note) + '</span></td><td><span class="tag buy">bought</span></td><td class="n">' + b.qty + '</td><td>' + esc(b.size) + '</td><td></td><td>' + esc(b.job) + '</td></tr>'; });
+    h += '<tr class="sub"><td></td><td colspan="2">Printed parts in all</td><td class="n">' + L.totals.printed_parts + '</td><td></td><td class="n">' + L.totals.solid_cm3 + ' cm&sup3;<br><span class="muted">up to ' + L.totals.max_pla_g + ' g</span></td><td></td></tr>';
+    $('partsTable').innerHTML = h;
+    $('partsNote').innerHTML = '"Plastic if solid" is the volume of the 3D file, and its weight in PLA if printed completely solid; a normal print with infill uses much less. Screws, nuts and glue are not in the model, so they are not listed. Kit parts not used in this stand: ' + esc(L.spare_kit_parts.map((s) => s.part).join(', ')) + '.';
+    all('#partsTable tr.prow').forEach((tr, i) => {
+      tr.onmouseenter = () => { if (pinned < 0) show(tr.dataset.id); };
+      tr.onmouseleave = () => { if (pinned < 0) show(null); };
+      tr.onclick = () => { all('#partsTable tr.prow').forEach((r) => r.classList.remove('on')); if (pinned === i) { pinned = -1; show(null); } else { pinned = i; tr.classList.add('on'); show(tr.dataset.id); } };
+    });
+  }
+  const closeParts = () => { $('parts').hidden = true; $('partsBtn').textContent = 'Show the parts list'; pinned = -1; show(null); };
+  $('partsBtn').onclick = () => ($('parts').hidden ? openParts() : closeParts()); $('partsClose').onclick = closeParts;
+  $('min').onclick =() => { document.body.classList.add('min'); aim(); }; $('hide').onclick = () => { document.body.classList.remove('min'); aim(); };
   addEventListener('keydown', (e) => { if (!S.ready || e.target.tagName === 'INPUT' && e.key !== ' ') return;
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); goTo((glide ? glide.to : S.dz) + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)); }
     else if (e.key === ' ') { e.preventDefault(); $('play').click(); } });

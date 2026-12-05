@@ -1,0 +1,321 @@
+{
+ "about": "Parts of the assembled robotic microscope (models/robotic-microscope-assembled), read from the print files by examples/microscope-sim/parts_list.cjs. Sizes are each part's print box, largest first, in mm. solid_cm3 is the plastic if printed solid; max_pla_g is that in PLA (1.24 g/cm3), the most it could weigh. Screws, nuts and glue are not in the model and are not listed.",
+ "printed": [
+  {
+   "n": 1,
+   "part": "Forked foot",
+   "file": "robotic-microscope/part-01.stl",
+   "kit": "Plate 1",
+   "job": "Stands on the desk; the two columns stand on its bosses",
+   "qty": 1,
+   "size_mm": [
+    230.9,
+    187.6,
+    42
+   ],
+   "solid_cm3": 250.3,
+   "max_pla_g": 310
+  },
+  {
+   "n": 2,
+   "part": "Column, left",
+   "file": "robotic-microscope/part-12.stl",
+   "kit": "Post, 343 mm",
+   "job": "Tube from the foot to the bridge plate",
+   "qty": 1,
+   "size_mm": [
+    343,
+    36,
+    35.9
+   ],
+   "solid_cm3": 55.7,
+   "max_pla_g": 69
+  },
+  {
+   "n": 3,
+   "part": "Column, right",
+   "file": "robotic-microscope/part-13.stl",
+   "kit": "Post, 343 mm",
+   "job": "Tube from the foot to the bridge plate",
+   "qty": 1,
+   "size_mm": [
+    343,
+    36,
+    35.9
+   ],
+   "solid_cm3": 55.7,
+   "max_pla_g": 69
+  },
+  {
+   "n": 4,
+   "part": "Bridge plate with rail post",
+   "file": "robotic-microscope/part-09.stl",
+   "kit": "Piece 2",
+   "job": "Across the column tops; its post holds the top of the rail",
+   "qty": 1,
+   "size_mm": [
+    133,
+    72,
+    40
+   ],
+   "solid_cm3": 94,
+   "max_pla_g": 117
+  },
+  {
+   "n": 5,
+   "part": "Support, left",
+   "file": "robotic-microscope/part-19.stl",
+   "kit": "Post, 100 mm",
+   "job": "Short tube holding up the crown",
+   "qty": 1,
+   "size_mm": [
+    100,
+    36,
+    35.9
+   ],
+   "solid_cm3": 16.2,
+   "max_pla_g": 20
+  },
+  {
+   "n": 6,
+   "part": "Support, right",
+   "file": "robotic-microscope/part-20.stl",
+   "kit": "Post, 100 mm",
+   "job": "Short tube holding up the crown",
+   "qty": 1,
+   "size_mm": [
+    100,
+    36,
+    35.9
+   ],
+   "solid_cm3": 16.2,
+   "max_pla_g": 20
+  },
+  {
+   "n": 7,
+   "part": "Forked crown",
+   "file": "robotic-microscope/part-02.stl",
+   "kit": "Plate 2",
+   "job": "The top plate, turned over on the supports",
+   "qty": 1,
+   "size_mm": [
+    231.4,
+    217.9,
+    22
+   ],
+   "solid_cm3": 338.3,
+   "max_pla_g": 419
+  },
+  {
+   "n": 8,
+   "part": "Rail block",
+   "file": "robotic-microscope-arm/part-02.stl",
+   "kit": "Arm link, 108 mm",
+   "job": "Slides on the rail and carries the arm",
+   "qty": 1,
+   "size_mm": [
+    107.8,
+    45,
+    42.6
+   ],
+   "solid_cm3": 119.4,
+   "max_pla_g": 148
+  },
+  {
+   "n": 9,
+   "part": "Arm",
+   "file": "robotic-microscope-arm/part-01.stl",
+   "kit": "Arm link, 209 mm",
+   "job": "Reaches forward; holds the microscope in its square hole",
+   "qty": 1,
+   "size_mm": [
+    209,
+    45,
+    42.5
+   ],
+   "solid_cm3": 127.9,
+   "max_pla_g": 159
+  }
+ ],
+ "bought": [
+  {
+   "part": "Linear rail",
+   "qty": 1,
+   "size": "343 mm long (12 mm wide in the model)",
+   "job": "The steel rail the block slides on",
+   "note": "size from the model; the rail's make is not known"
+  },
+  {
+   "part": "Rail carriage",
+   "qty": 1,
+   "size": "about 27 x 40 x 12 mm in the model",
+   "job": "Runs on the rail; the block is fixed to it",
+   "note": "comes with the rail; its size here is a stand-in"
+  },
+  {
+   "part": "Digital microscope, 4.3 inch screen",
+   "qty": 1,
+   "size": "about 105 x 78 mm screen, 32 mm barrel in the model",
+   "job": "Sits in the arm's square hole",
+   "note": "make and model not known; its shape here is a stand-in"
+  }
+ ],
+ "spare_kit_parts": [
+  {
+   "part": "Plate 3",
+   "file": "robotic-microscope/part-03.stl",
+   "size_mm": [
+    231.4,
+    187.9,
+    22
+   ],
+   "solid_cm3": 246
+  },
+  {
+   "part": "Plate 4",
+   "file": "robotic-microscope/part-04.stl",
+   "size_mm": [
+    188,
+    60,
+    20
+   ],
+   "solid_cm3": 127.5
+  },
+  {
+   "part": "Plate 5",
+   "file": "robotic-microscope/part-05.stl",
+   "size_mm": [
+    188,
+    60,
+    20
+   ],
+   "solid_cm3": 124.6
+  },
+  {
+   "part": "Plate 6",
+   "file": "robotic-microscope/part-06.stl",
+   "size_mm": [
+    143,
+    60,
+    24
+   ],
+   "solid_cm3": 114.1
+  },
+  {
+   "part": "Plate 7",
+   "file": "robotic-microscope/part-07.stl",
+   "size_mm": [
+    143,
+    60,
+    24
+   ],
+   "solid_cm3": 114.1
+  },
+  {
+   "part": "Piece 1",
+   "file": "robotic-microscope/part-08.stl",
+   "size_mm": [
+    143,
+    82,
+    60
+   ],
+   "solid_cm3": 160
+  },
+  {
+   "part": "Piece 3",
+   "file": "robotic-microscope/part-10.stl",
+   "size_mm": [
+    40,
+    40,
+    30
+   ],
+   "solid_cm3": 29.2
+  },
+  {
+   "part": "Piece 4",
+   "file": "robotic-microscope/part-11.stl",
+   "size_mm": [
+    40,
+    34,
+    34
+   ],
+   "solid_cm3": 2.1
+  },
+  {
+   "part": "Post, 243 mm",
+   "file": "robotic-microscope/part-14.stl",
+   "size_mm": [
+    243,
+    36,
+    35.9
+   ],
+   "solid_cm3": 39.4
+  },
+  {
+   "part": "Post, 243 mm",
+   "file": "robotic-microscope/part-15.stl",
+   "size_mm": [
+    243,
+    36,
+    35.9
+   ],
+   "solid_cm3": 39.4
+  },
+  {
+   "part": "Post, 157 mm",
+   "file": "robotic-microscope/part-16.stl",
+   "size_mm": [
+    156.5,
+    36,
+    35.9
+   ],
+   "solid_cm3": 25.4
+  },
+  {
+   "part": "Post, 150 mm",
+   "file": "robotic-microscope/part-17.stl",
+   "size_mm": [
+    150,
+    36,
+    35.9
+   ],
+   "solid_cm3": 24.3
+  },
+  {
+   "part": "Post, 150 mm",
+   "file": "robotic-microscope/part-18.stl",
+   "size_mm": [
+    150,
+    36,
+    35.9
+   ],
+   "solid_cm3": 24.3
+  },
+  {
+   "part": "Post, 100 mm",
+   "file": "robotic-microscope/part-21.stl",
+   "size_mm": [
+    100,
+    36,
+    35.9
+   ],
+   "solid_cm3": 16.2
+  },
+  {
+   "part": "Post, 100 mm",
+   "file": "robotic-microscope/part-22.stl",
+   "size_mm": [
+    100,
+    36,
+    35.9
+   ],
+   "solid_cm3": 16.2
+  }
+ ],
+ "totals": {
+  "printed_parts": 9,
+  "bought_parts": 3,
+  "solid_cm3": 1073.7,
+  "max_pla_g": 1331
+ }
+}

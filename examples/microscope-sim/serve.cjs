@@ -7,6 +7,8 @@ const http = require('http'), fs = require('fs'), path = require('path'), { exec
 const ROOT = path.join(__dirname, '..', '..'), PORT = +process.env.PORT || 5530;
 console.log('Working out the slide from the model...');
 execFileSync(process.execPath, [path.join(__dirname, 'sim_rail.cjs')], { stdio: 'inherit' });
+console.log('Making the parts list...');
+execFileSync(process.execPath, [path.join(__dirname, 'parts_list.cjs')], { stdio: 'ignore' });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.cjs': 'text/javascript', '.json': 'application/json', '.stl': 'application/octet-stream', '.css': 'text/css', '.png': 'image/png', '.glb': 'model/gltf-binary' };
 http.createServer((req, res) => {
   const p = path.normalize(path.join(ROOT, decodeURIComponent(req.url.split('?')[0])));

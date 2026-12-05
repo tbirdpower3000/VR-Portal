@@ -1,0 +1,12 @@
+{
+  "url": "/examples/microscope-sim/index.html",
+  "ready": "window.__mic && window.__mic.ready",
+  "gpu": true, "fullscreen": true,
+  "steps": [
+    { "wait": 300 }, { "click": "#partsBtn" }, { "until": "document.querySelectorAll('#partsTable tr.prow').length === 12", "timeout": 5000 },
+    { "click": "#partsTable tr.prow:nth-of-type(10)" }, { "wait": 300 }, { "shot": "parts-rail-block" },
+    { "eval": "({rows: document.querySelectorAll('#partsTable tr.prow').length, csv: null})" },
+    { "eval": "fetch('parts-list.csv').then(r => r.status)" },
+    { "click": "#partsClose" }, { "wait": 200 }, { "shot": "parts-closed" }
+  ]
+}
