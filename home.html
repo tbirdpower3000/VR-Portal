@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.99.6"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.99.7"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -109,8 +109,8 @@
       'Two hands: ' + (TWOH.on ? 'on' : 'off') + '; left pinches ' + TWOH.backs + ', stretches ' + TWOH.stretches + (TWOH.last ? '; last: ' + TWOH.last : '') + '; looks with two hands in view ' + (sh ? sh.hand.tally[2] : 0) + (sh && sh.hands && sh.hands.apart ? '; held apart: second hand found ' + sh.hands.apart.founds + ' times, ' + sh.hands.apart.turns + ' looks taken in turn, ' + sh.hands.apart.searches + ' spent searching' : ''),
       'Lettering: ' + (VRE.type.loaded ? 'Inter (shipped with the page)' : 'the phone\'s own' + (VRE.type.failed ? ' (' + VRE.type.failed + ')' : ' (not loaded yet)')),
       'Scene: ' + (SCENE.now === 'sky' ? 'Sky (the still picture)' : SCENE.kind(SCENE.now) === HALL ? 'Hangar (a hall that stays put; drawn ' + SCENE.ticks + ' times this visit)' : SCENE.kind(SCENE.now) === INKW ? 'Notebook (a drawing that stays put)' : 'Waves, ' + BACK.label(SCENE.now) + ' (moving; its time was set ' + SCENE.ticks + ' times this visit)'),
-      'Webcam: ' + (CAM.s ? CAM.s.state + ', started ' + CAM.starts + ' times, a PC joined ' + CAM.s.viewers + ' times, showing ' + CAM.s.show + (CAM.s.err ? ' (' + CAM.s.err + ')' : '') : 'not used'),
-      'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost + '; followed ' + BIRDS.b.follow + ', zoom reached ' + BIRDS.zoomTop.toFixed(1) + ' times' + (BIRDS.b.sky && BIRDS.b.sky.bt ? '; ' + BIRDS.b.sky.report() : '') : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
+      'Webcam: ' + (CAM.s ? CAM.s.state + ', started ' + CAM.starts + ' times, a PC joined ' + CAM.s.viewers + ' times, showing ' + CAM.s.show + '; asked to allow a PC ' + (CAM.s.asks || 0) + ' times (allowed ' + (CAM.s.allows || 0) + ', refused ' + (CAM.s.refuses || 0) + ')' + (CAM.frames ? '; pictures late while sending ' + Math.round(100 * CAM.late / CAM.frames) + '% (' + CAM.late + ' of ' + CAM.frames + ')' : '') + (CAM.s.err ? ' (' + CAM.s.err + ')' : '') : 'not used'),
+      'Bird tracker: ' + (BIRDS.opened ? 'opened ' + BIRDS.opened + ' times; ' + (BIRDS.b ? BIRDS.b.looks + ' looks (the last took ' + Math.round(BIRDS.t.ms) + ' ms), ' + BIRDS.b.seen + ' sightings, a target found ' + BIRDS.found + ' times and lost ' + BIRDS.b.lost + '; followed ' + BIRDS.b.follow + ', zoom reached ' + BIRDS.zoomTop.toFixed(1) + ' times' + (BIRDS.b.sky && BIRDS.b.sky.bt ? '; ' + BIRDS.b.sky.report() : '') + (BIRDS.frames ? '; pictures late while it was open ' + Math.round(100 * BIRDS.late / BIRDS.frames) + '% (' + BIRDS.late + ' of ' + BIRDS.frames + ')' : '') : 'not started') + (BIRDS.t.err ? '; could not start: ' + BIRDS.t.err : '') : 'not used'),
       'Blocks: ' + (BLOCKS.opened ? 'opened ' + BLOCKS.opened + ' times; ' + BLOCKS.b.placed + ' placed, ' + BLOCKS.b.removed + ' removed, ' + BLOCKS.b.undone + ' undone; ' + BLOCKS.b.count() + ' on the table' : 'not used'),
       TRYOUT.t ? TRYOUT.t.line() : 'Try-out: not opened',
       'Workbench: ' + (BENCH.on ? 'on' : 'off') + '; parts picked from the list ' + BENCH.picks + ' times; dimensions on the model ' + (BENCH.dims ? 'on' : 'off') + ', switched ' + BENCH.toggles + ' times' + (BENCH.d && BENCH.d.now ? '; measuring ' + BENCH.d.now.what + ': ' + BENCH.d.now.words.join(' x ') : ''),
@@ -592,7 +592,7 @@
   /* the block table: one, made when first asked for */
   const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
   /* the webcam sender (2.98.0): made when its tile is first opened */
-  const CAM = { s: null, starts: 0, sign: null, dot: null, t0: 0, still: null, tick: null,
+  const CAM = { frames: 0, late: 0, s: null, starts: 0, sign: null, dot: null, t0: 0, still: null, tick: null,
     snap(inFrame) { // (one still of what is being sent, taken when Allow is picked on the phone: nothing before that, nothing per frame)
       if (CAM.s.show === 'view' && !inFrame) { requestAnimationFrame(() => { CAM.snap(true); const w = wins.get('webcam'); if (w) w.redraw(); }); return; } /* (the view: read in the next picture, just after the home has drawn it; at any other moment the drawing has already been cleared and the still is black) */
       try { const S = CAM.s, c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); let src = null, sw = 0, sh2 = 0;
@@ -605,7 +605,7 @@
   const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6, share: THINGS }), opened: 0, note: '', dial: null, drawn: 0, found: 0,
     /* the speck finder for "Follow: drones" (VRE.speck: no recogniser, nothing to fetch); the angle across the see-through picture had when the
        tracker opened (across), so it can be divided by the camera's zoom and put back after; the highest zoom reached, for the report */
-    s: VRE.speck ? VRE.speck({ w: 320 }) : null, /* (2.96.0: 320 small pixels across, not 160: in the drone simulator a 0.38 m drone 30 m off was one faint small pixel at 160 and never found; at 320 it was found) */ across: null, zoomTop: 1, unzoom: 0, resChanges: 0 };
+    s: VRE.speck ? VRE.speck({ w: 320 }) : null, /* (2.96.0: 320 small pixels across, not 160: in the drone simulator a 0.38 m drone 30 m off was one faint small pixel at 160 and never found; at 320 it was found) */ across: null, zoomTop: 1, unzoom: 0, resChanges: 0, frames: 0, late: 0 };
   // the camera's zoom and focus (what the phone allows; made when the camera first goes live, again if the camera is changed)
   const ZOOM = { z: null, tr: null, get() { const tr = sh.S.stream && sh.S.stream.getVideoTracks()[0]; if (!tr) { this.z = null; this.tr = null; return null; } if (!this.z || this.tr !== tr) { this.tr = tr; this.z = VRE.camZoom ? VRE.camZoom(tr) : null; if (this.z) this.z.probe(); } return this.z; } };
   /* The bird tracker's zoom (all of it here, so it can be read in one place):
@@ -779,7 +779,7 @@
         if ((BIRDS.b && BIRDS.b.on) || BIRDS.unzoom) BIRDS.roll(now); /* (the camera's zoom eased toward the target's size, the see-through angle kept in step, the close-up window) */
         if (BLOCKS.b && BLOCKS.b.on) { BLOCKS.b.update(now); if (BLOCKS.b.count() !== BLOCKS.n) { BLOCKS.n = BLOCKS.b.count(); const w = wins.get('blocks'); if (w) w.redraw(); } }
         if (lastNow) {
-          const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
+          const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (BIRDS.b && BIRDS.b.on) { BIRDS.frames++; if (gap > 25) BIRDS.late++; } if (CAM.s && CAM.s.state === 'sending') { CAM.frames++; if (gap > 25) CAM.late++; } /* (2.99.7: how smooth the view was while each of these was at work, for the report) */ if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
           if (gap < 2000) { LOG.tAcc[0]++; LOG.tAcc[1] += gap; if (LOG.tAcc[0] >= 120) { if (LOG.trend.length < 600) LOG.trend.push([LOG.tAcc[1] / 120, sh.dev.figures().ms]); LOG.tAcc = [0, 0]; } } // (every 120 pictures: how long a picture and a look for the hand are taking now, to see whether the phone slows as it warms)
           if (gap < 22) LOG.quick++; if (LOG.gaps.length < 4000 && gap < 2000) LOG.gaps.push(gap); // (how many pictures came at the full 60 a second, and every gap, for the middle one)
           if (gap < 2000) { LOG.sumMs += gap; const k = sh.hand.looks !== LOG.lastLooks ? LOG.withLook : LOG.without; k[0]++; k[1] += gap; } // was the hand looked for in this picture?

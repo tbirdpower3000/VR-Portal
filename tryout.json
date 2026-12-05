@@ -1,5 +1,5 @@
 {
- "made": "2026-12-04",
+ "made": "2026-12-05",
  "list": [
   {
    "id": "lead-the-search-2-90-0",
@@ -143,6 +143,22 @@
    "how": "Bird tracker tile",
    "look": "does it find a real bird; stutter; is the ring believable",
    "since": "2026-11-30",
+   "was": "unclear"
+  },
+  {
+   "id": "bird-tracker-follow-drones-by-birdtrack-2-97-0",
+   "thing": "Bird tracker, Follow: drones by BirdTrack (2.97.0)",
+   "how": "Bird tracker tile, Follow spot until Follow: drones",
+   "look": "does it box a bird or a drone against the sky; turn the head a little and see the report's sky tracker line say the camera was learnt (2.99.3: and how often the motion sensor was put right); 2.99.4: is the view smooth while it tracks; 2.99.6: which Resolution finds the most (Auto, 320, 640, 960, 1280); how long a look takes (the same line); any stutter",
+   "since": "2026-12-04",
+   "was": "unclear"
+  },
+  {
+   "id": "webcam-tile-2-98-0",
+   "thing": "Webcam tile (2.98.0)",
+   "how": "Home group > Webcam: Start sending; on the PC open webcam.html and type the code; in OBS a Browser source of that page, then Start Virtual Camera",
+   "look": "does the picture reach the PC; does Allow appear on the phone when the PC joins, and does Refuse keep it out; is the Sending sign easy to see; how sharp and how late; any stutter while it sends",
+   "since": "2026-12-04",
    "was": "unclear"
   },
   {

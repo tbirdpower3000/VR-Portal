@@ -2145,3 +2145,12 @@ worker: look 32 / 48 / 82 / 150 ms at 320 / 640 / 960 / 1280, 60 pictures a seco
 check steps all five; the clamp to the picture's width is one line, not separately checked).
 Grade: 94% (asked 20, safe 20, smooth 15, owner 10, clear 5, rules 5, house 10; body does not apply). Clear half: a new
 button not yet read in the lenses.
+
+## 2.99.7 (5 Dec 2026): the report says more about the Webcam and the Bird tracker
+
+Phone report 5 Dec 15:56 (engine 2.99.4, 392 s): the Bird tracker followed animals (the recogniser), not drones, so
+BirdTrack was not tried; pictures 27% late overall, worst gap 276 ms, the recogniser's look 46 ms on the view's thread.
+Webcam: started once, a PC joined 4 times, sending the view; whether Allow was asked once could not be told. Both
+waiting rows judged unclear. Fix the report before the feature: Webcam asks / allows / refuses and late pictures while
+sending; late pictures while the Bird tracker is open. webcam-live checks the Webcam line. Quick 63/63, full 250/250.
+Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply: report lines only)

@@ -115,6 +115,8 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   console.log('note measured: ' + sending + ' a second while sending what you see');
   await home.evaluate(() => window.__home.CAM.s.stop());
   ok('the home: the sign goes away after stop', await home.evaluate(() => window.__home.CAM.sign.visible === false));
+  const line = await home.evaluate(() => { window.__home.report(); return document.getElementById('report').textContent; }).then((t) => t.split(String.fromCharCode(10)).find((l) => l.startsWith('Webcam:')) || '');
+  ok('2.99.7: the report Webcam line counts the asks, allows and refusals, and the late pictures while sending', /asked to allow a PC \d+ times \(allowed \d+, refused \d+\); pictures late while sending \d+% \(\d+ of \d+\)/.test(line), line);
   ok('no error on the home page', errs.length === 0, errs.slice(0, 3).join(' | '));
   await b2.close(); server.close();
   console.log(bad ? bad + ' FAILED' : 'all passed'); process.exit(bad ? 1 : 0);

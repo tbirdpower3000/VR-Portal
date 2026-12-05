@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.99.6, v1 engine 1.27.0. Nineteen tiles: seven games, seven tools, five of the home's own.
+- Home and v2 engine 2.99.7, v1 engine 1.27.0. Nineteen tiles: seven games, seven tools, five of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -34,8 +34,8 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Robotic microscope models | 3D viewer > Model | is each piece right; does the tray of 22 slow the picture | 2026-11-30 | waiting | |
 | Blocks | Blocks tile | placing exact at the far side; neck comfortable | 2026-11-30 | waiting | |
 | Bird tracker | Bird tracker tile | does it find a real bird; stutter; is the ring believable | 2026-11-30 | unclear | "I tried it"; what it did was not said; asked for animals (2026-11-30) |
-| Bird tracker, Follow: drones by BirdTrack (2.97.0) | Bird tracker tile, Follow spot until Follow: drones | does it box a bird or a drone against the sky; turn the head a little and see the report's sky tracker line say the camera was learnt (2.99.3: and how often the motion sensor was put right); 2.99.4: is the view smooth while it tracks; 2.99.6: which Resolution finds the most (Auto, 320, 640, 960, 1280); how long a look takes (the same line); any stutter | 2026-12-04 | waiting |  |
-| Webcam tile (2.98.0) | Home group > Webcam: Start sending; on the PC open webcam.html and type the code; in OBS a Browser source of that page, then Start Virtual Camera | does the picture reach the PC; does Allow appear on the phone when the PC joins, and does Refuse keep it out; is the Sending sign easy to see; how sharp and how late; any stutter while it sends | 2026-12-04 | waiting |  |
+| Bird tracker, Follow: drones by BirdTrack (2.97.0) | Bird tracker tile, Follow spot until Follow: drones | does it box a bird or a drone against the sky; turn the head a little and see the report's sky tracker line say the camera was learnt (2.99.3: and how often the motion sensor was put right); 2.99.4: is the view smooth while it tracks; 2.99.6: which Resolution finds the most (Auto, 320, 640, 960, 1280); how long a look takes (the same line); any stutter | 2026-12-04 | unclear | phone report 5 Dec 15:56: the tracker was used 392 s but followed animals (the recogniser), not drones, so BirdTrack was not tried; pictures 27% late with it open, recogniser looks 46 ms on the view's thread (2026-12-05) |
+| Webcam tile (2.98.0) | Home group > Webcam: Start sending; on the PC open webcam.html and type the code; in OBS a Browser source of that page, then Start Virtual Camera | does the picture reach the PC; does Allow appear on the phone when the PC joins, and does Refuse keep it out; is the Sending sign easy to see; how sharp and how late; any stutter while it sends | 2026-12-04 | unclear | phone report 5 Dec 15:56 (engine 2.99.4): started once, a PC joined 4 times while sending the view; whether Allow was asked once, and how the picture looked, not said (2026-12-05) |
 | Sky viewer 0.4.0 | Sky tile | constellations only where you look | 2026-11-30 | waiting | |
 | XR and LiDAR probe | xr.html in an XR browser | what the browser offers; paste its report | 2026-11-30 | waiting | |
 | Microscope, assembled | 3D viewer > Model (the sixth) | is each piece where it belongs; which unplaced pieces go where | 2026-11-30 | waiting |  |
@@ -100,7 +100,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - The v1 engine and the windows in home.html are not yet split into modules.
 - Timing in three older checks failed on GitHub and passed when run again (2.47.0, 2.49.0); two were made to wait properly, one ("the hand is looked for at most 30 times a second") is known to fail about one run in ten.
 - Flaky on GitHub's first split run (3 Dec), green on the next: Copper Creek's walk, Hands "lead the search", Quick "Water vial". To be soak-tested.
-- Hands "lead the search" red again on 2.99.1 (5 Dec: 75% of looks found with the lead on, 90% asked), green on a rerun of the same commit; 2.99.1 touched only the webcam. Twice now: worth a soak test.
+- Hands "lead the search" red again on 2.99.1 (5 Dec: 75% of looks found with the lead on, 90% asked), green on a rerun of the same commit; 2.99.1 touched only the webcam. Twice now: worth a soak test. Red a third time on 2.99.6 (5 Dec, a Bird tracker change: nothing it touches); rerun asked. Three times by chance: it needs the soak tester before it is trusted to stop a push.
 - Copper Creek: a passer-by can block the cowboy in the cinematic camera's shot (its clear-line ray skips moving people); the livery's alien shard is only a glint from the saloon step; the Technicolor sky is cooler but not deep blue.
 
 ## Strikes

@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.99.6', v2: true };
+  const VRE = { version: '2.99.7', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -6827,7 +6827,7 @@
     VRE.streamer = function (o) {
       const get = (k, d) => { try { return VRE.store.get(k, d); } catch (e) { return d; } }, set = (k, v) => { try { VRE.store.set(k, v); } catch (e) {} };
       let code = String(get('vrStreamCode', '') || ''); if (!/^\d{6}$/.test(code)) { code = makeCode(); set('vrStreamCode', code); }
-      const s = { state: 'off', code, show: get('vrStreamShow', 'camera') === 'view' ? 'view' : 'camera', err: '', viewers: 0, onChange: null, asking: null, onAsk: null };
+      const s = { state: 'off', code, show: get('vrStreamShow', 'camera') === 'view' ? 'view' : 'camera', err: '', viewers: 0, onChange: null, asking: null, onAsk: null, asks: 0, allows: 0, refuses: 0 }; // (2.99.7: asks, allows, refuses: counted for the report)
       let peer = null, conn = null, pending = null, refused = new Set(), allowed = new Set(), call = null, viewTrack = null, retry = 0;
       const changed = () => { if (s.onChange) try { s.onChange(s); } catch (e) {} };
       const closeAsk = () => { if (pending) try { pending.close(); } catch (e) {} pending = null; s.asking = null; refused.clear(); allowed.clear(); };
@@ -6861,7 +6861,7 @@
           const again = !!(pending && pending.peer === c.peer); // (the same PC asking again while still waiting: the question is kept, not asked a second time)
           if (pending) try { pending.close(); } catch (e) {} // (a newer asker replaces an older one)
           pending = c; const mine = c;
-          c.on('open', () => { if (pending !== mine) return; try { c.send({ note: 'Waiting for the phone to allow this PC.' }); } catch (e) {} if (again && s.asking) { s.asking.id = c.peer; return; } s.asking = { id: c.peer, at: Date.now() }; changed(); if (s.onAsk) try { s.onAsk(s.asking); } catch (e) {} });
+          c.on('open', () => { if (pending !== mine) return; try { c.send({ note: 'Waiting for the phone to allow this PC.' }); } catch (e) {} if (again && s.asking) { s.asking.id = c.peer; return; } s.asking = { id: c.peer, at: Date.now() }; s.asks++; changed(); if (s.onAsk) try { s.onAsk(s.asking); } catch (e) {} });
           c.on('close', () => { if (pending === mine) { pending = null; s.asking = null; changed(); } });
         });
         peer.on('disconnected', () => { if (s.state !== 'off') try { peer.reconnect(); } catch (e) {} });
@@ -6872,8 +6872,8 @@
         });
       };
       const attach = (c) => c.on('close', () => { if (conn === c) { conn = null; if (call) try { call.close(); } catch (e) {} call = null; if (s.state === 'sending') { s.state = 'waiting'; changed(); } } });
-      s.allow = () => { if (!pending) return; const c = pending; pending = null; s.asking = null; allowed.add(c.peer); if (conn) try { conn.close(); } catch (e) {} /* (one PC at a time) */ conn = c; attach(c); try { c.send(info()); send(c.peer); } catch (e) {} changed(); };
-      s.refuse = () => { if (!pending) return; const c = pending; pending = null; s.asking = null; refused.add(c.peer); try { c.send({ note: 'The phone refused this PC.', refused: true }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 500); changed(); }; /* (told first, so the PC page says so and stops trying) */
+      s.allow = () => { if (!pending) return; s.allows++; const c = pending; pending = null; s.asking = null; allowed.add(c.peer); if (conn) try { conn.close(); } catch (e) {} /* (one PC at a time) */ conn = c; attach(c); try { c.send(info()); send(c.peer); } catch (e) {} changed(); };
+      s.refuse = () => { if (!pending) return; s.refuses++; const c = pending; pending = null; s.asking = null; refused.add(c.peer); try { c.send({ note: 'The phone refused this PC.', refused: true }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 500); changed(); }; /* (told first, so the PC page says so and stops trying) */
       s.newCode = () => { let n; do { n = makeCode(); } while (n === code); code = n; s.code = n; set('vrStreamCode', n); closeAsk(); if (s.state !== 'off' && s.state !== 'error') { s.stop(); s.start(); } else changed(); return n; };
       s.start = () => {
         if (s.state !== 'off' && s.state !== 'error') return Promise.resolve(s.state);
