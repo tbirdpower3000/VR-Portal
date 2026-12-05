@@ -320,6 +320,9 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
       paint(); B.b.sky.source = cv; tick = setInterval(paint, 50); out.sky = !!B.b.sky;
       for (let i = 0; i < 20 && !B.b.target; i++) await wait(200); await wait(600);
       out.target = B.b.target && B.b.target.name; out.zoomWin = !!K.wins.get('birdzoom'); out.report = B.b.sky.report(); out.worker = !!(B.b.sky.bt && B.b.sky.bt.inWorker); clearInterval(tick); B.b.sky.source = null;
+      // (2.99.6) the Resolution spot: shown with Follow: drones; it steps Auto, 320, 640, 960, 1280, and the tracker looks at that width (never wider than the picture: here 640)
+      const rs = w.spec.spots.find((x) => x.id === 'res'), seq = []; for (let i = 0; i < 5; i++) { rs.select(); await wait(700); seq.push(rs.label() + '=' + B.b.sky.width); }
+      out.res = { shown: !rs.hide(), seq: seq.join('|'), kept: VRE.store.get('vrSkyRes', -1) };
       out.wins = K.wins.list.map((x) => x.id).join(','); w.close(); for (let i = 0; i < 20 && K.pass.view.across !== across0; i++) await wait(250); out.afterClose = !!K.wins.get('birds'); out.across = [across0, K.pass.view.across];
     } finally {
       clearInterval(tick); if (B.b && B.b.sky) B.b.sky.source = null; B.s.look = savedLook; K.ZOOM.get = savedZoomGet; K.ZOOM.z = savedZ; try { VRE.store.set('vrBirdFollow', was == null ? 'birds' : was); } catch (e) {}
@@ -327,8 +330,8 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     }
     return out;
   });
-  ok('the Bird tracker: its follow spot reaches "Follow: drones" and keeps it in vrBirdFollow; with a dark dot moving across a stand-in sky (followed by BirdTrack, 2.97.0, in a background thread since 2.99.4), the tracker gets a target named drone? and no close-up window opens (2.99.5); closing the tracker closes it and the view is as wide as before',
-    dr.worker === true /* (2.99.4: looked for in a background thread) */ && dr.follow === 'drones' && dr.label === 'Follow: drones' && dr.stored === 'drones' && dr.target === 'drone?' && dr.zoomWin === false && dr.wins === 'birds' && dr.afterClose === false && dr.across[0] === dr.across[1], JSON.stringify(dr));
+  ok('the Bird tracker: its follow spot reaches "Follow: drones" and keeps it in vrBirdFollow; with a dark dot moving across a stand-in sky (followed by BirdTrack, 2.97.0, in a background thread since 2.99.4), the tracker gets a target named drone? and no close-up window opens (2.99.5); its Resolution spot steps Auto, 320, 640, 960, 1280 and the tracker looks at that width, kept (2.99.6); closing the tracker closes it and the view is as wide as before',
+    dr.res && dr.res.shown && dr.res.seq === 'Resolution: 320=320|Resolution: 640=640|Resolution: 960=960|Resolution: 1280=1280|Resolution: Auto (640)=640' /* (the stand-in camera here is 1280 wide) */ && dr.res.kept === 0 && dr.worker === true /* (2.99.4: looked for in a background thread) */ && dr.follow === 'drones' && dr.label === 'Follow: drones' && dr.stored === 'drones' && dr.target === 'drone?' && dr.zoomWin === false && dr.wins === 'birds' && dr.afterClose === false && dr.across[0] === dr.across[1], JSON.stringify(dr));
   // (2.95.0) the self-test: a bot runs every scene, the 3D viewer, the wind tunnel, Paint and the drone finder, measures each, and puts everything back
   const st = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)); K.wins.list.slice().forEach((w) => w.close()); await wait(300);

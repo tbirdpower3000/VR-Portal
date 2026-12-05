@@ -5,7 +5,7 @@ Cardboard viewer. Everything runs in the phone's browser: there is nothing to in
 
 **[Open VR Portal](https://tbirdpower3000.github.io/VR-Portal/)** · [Home screen](https://tbirdpower3000.github.io/VR-Portal/home.html) · [Privacy](PRIVACY.md) · [Safety and disclaimer](DISCLAIMER.md) · [Changelog](CHANGELOG.md)
 
-> **Status:** in active development (home and v2 engine 2.99.5, v1 engine 1.27.0). It is built and tried on one
+> **Status:** in active development (home and v2 engine 2.99.6, v1 engine 1.27.0). It is built and tried on one
 > phone model in the 2015 Cardboard viewer. Other phones and viewers may behave differently.
 
 ## What it is
@@ -71,11 +71,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.99.6** (5 Dec 2026): a Resolution button in the Bird tracker (Auto, 320, 640, 960, 1280): wider finds smaller things, at the cost of fewer looks a second.
 - **2.99.5** (5 Dec 2026): the Bird tracker no longer opens a second Close up window.
 - **2.99.4** (5 Dec 2026): the Bird tracker does its looking in the background, so the view no longer stutters while it tracks.
 - **2.99.3** (5 Dec 2026): the Bird tracker allows for a motion sensor that is a little off, so clouds and trees are no longer taken for things moving.
 - **2.99.2** (5 Dec 2026): the webcam page on the PC no longer flashes its box when the mouse moves; Esc stops watching.
-- **2.99.1** (4 Dec 2026): the Webcam asks once: a PC you have allowed is let back in if its connection drops, and a refused PC is told so.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

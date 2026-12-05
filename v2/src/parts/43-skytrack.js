@@ -15,7 +15,8 @@
     const D = Math.PI / 180, plainBirds = VRE.birds;
     VRE.birds = function (o) {
       if (!o.speck || o.birdtrack === false) return plainBirds(o);
-      const sky = { on: false, bt: null, width: 640, ms: 0, msList: [], slowed: false, shape: '', looks: 0, source: null, prim: null, primHits: 0, primLast: -1e9, savedAt: 0, guess: 0 };
+      const RES = [0, 320, 640, 960, 1280]; // (2.99.6: the picture widths that can be chosen; 0 is Auto: 640, and 320 on a slow phone)
+      const res0 = (() => { try { return +VRE.store.get('vrSkyRes', 0) || 0; } catch (e) { return 0; } })(), sky = { res: RES.indexOf(res0) >= 0 ? res0 : 0, remake: false, on: false, bt: null, width: 640, ms: 0, msList: [], slowed: false, shape: '', looks: 0, source: null, prim: null, primHits: 0, primLast: -1e9, savedAt: 0, guess: 0 };
       const q = new THREE.Quaternion(), qz = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1), V = { across: 68, turn: 0, zoom: 1 }, past = [];
       const store = (k, d) => { try { return VRE.store.get(k, d); } catch (e) { return d; } }, keep = (k, v) => { try { VRE.store.set(k, v); } catch (e) {} };
       const median = (a) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
@@ -31,6 +32,7 @@
       const make = (video, fresh) => {
         const vw = video.videoWidth || video.width, vh = video.videoHeight || video.height, keepCal = sky.bt && !fresh ? sky.bt.calibration : null; sky.shape = vw >= vh ? 'landscape' : 'portrait'; sky.guess = across();
         if (sky.bt && sky.bt.stop) sky.bt.stop(); /* (2.99.4: the old tracker's background thread goes with it) */
+        sky.width = Math.min(sky.res || (sky.slowed ? 320 : 640), vw); /* (never wider than the camera's own picture: no more is there to see) */
         sky.bt = (o.birdtrackPlain ? VRE.BirdTrack.create : VRE.BirdTrack.worker)({ width: sky.width, across: Math.round(across()), aspect: vh / vw, lead: B.lead });
         const saved = keepCal && keepCal.learnt ? keepCal : store('vrSkyCal-' + sky.shape, null); if (saved) sky.bt.calibration = saved;
         sky.prim = null; K.n = 0; past.length = 0;
@@ -38,12 +40,12 @@
       function look(video, nowMs) {
         const src = sky.source || video; if (!src || !(src.videoWidth || src.width)) return [];
         const shape = (src.videoWidth || src.width) >= (src.videoHeight || src.height) ? 'landscape' : 'portrait';
-        if (!sky.bt || shape !== sky.shape) make(src);
+        if (!sky.bt || shape !== sky.shape || sky.remake) { sky.remake = false; make(src); sky.msList.length = 0; }
         else if (Math.abs(across() - sky.guess) > 3) make(src, true); /* (the camera's width changed under it, as when the zoom eases back to 1: start afresh, not from a width learnt for the other) */
         const t0 = performance.now(); sky.bt.frame(src, nowMs); const ms = sky.bt.inWorker ? sky.bt.lookMs || 0 : performance.now() - t0; sky.looks++; /* (2.99.4: in a background thread the view does not wait for the look; its own time is what counts for spacing the looks and for the report) */
         sky.msList.push(ms); if (sky.msList.length > 20) sky.msList.shift(); sky.ms = median(sky.msList);
         // a slower phone: at 320 across instead of 640, once, if a look takes over 80 ms (what was learnt is kept)
-        if (!sky.slowed && sky.msList.length >= 10 && sky.ms > 80) { sky.slowed = true; sky.width = 320; make(src); sky.msList.length = 0; }
+        if (!sky.res && !sky.slowed && sky.msList.length >= 10 && sky.ms > 80) { sky.slowed = true; make(src); sky.msList.length = 0; } /* (only on Auto: a width chosen by hand is kept) */
         // the one followed: the same as before while it lasts; else the one seen most
         const ts = sky.bt.targets(nowMs); let p = ts.find((x) => x.id === sky.prim) || null;
         if (!p && ts.length) { p = ts[0]; sky.prim = p.id; sky.primHits = 0; past.length = 0; }
@@ -71,7 +73,12 @@
       B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
       B.start = () => { const was = B.on; plainStart(); if (!was && sky.bt) { const c = sky.bt.calibration; if (sky.bt.stop) sky.bt.stop(); sky.bt = null; if (c.learnt) keep('vrSkyCal-' + sky.shape, c); } }; // (a fresh start: no old picture to compare with)
       const plainStop = B.stop; B.stop = () => { plainStop(); if (sky.bt && sky.bt.stop) { const c = sky.bt.calibration; sky.bt.stop(); sky.bt = null; if (c.learnt) keep('vrSkyCal-' + sky.shape, c); } }; // (2.99.4: the tracker closed: its background thread is ended)
-      sky.report = () => { if (!sky.bt) return 'sky tracker not started'; const c = sky.bt.calibration; return 'sky tracker BirdTrack ' + VRE.BirdTrack.version + ', ' + sky.looks + ' looks of ' + Math.round(sky.ms) + ' ms at ' + sky.width + ' across' + (sky.slowed ? ' (slowed down)' : '') + ', camera ' + (c.learnt ? c.across + ' degrees across and ' + c.delayMs + ' ms late, learnt' : 'not yet learnt (turn the head a little)') + (sky.bt.turnFix ? ', motion sensor put right in ' + sky.bt.turnFix.used + ' of ' + sky.bt.turnFix.tried + ' looks' : ''); }; /* (2.99.3: how often the pictures corrected the sensor's turn: often means the phone's sensor is off) */
+      sky.report = () => { if (!sky.bt) return 'sky tracker not started'; const c = sky.bt.calibration; return 'sky tracker BirdTrack ' + VRE.BirdTrack.version + ', ' + sky.looks + ' looks of ' + Math.round(sky.ms) + ' ms at ' + sky.width + ' across' + (sky.res ? ' (chosen)' : sky.slowed ? ' (Auto, slowed down)' : ' (Auto)') + ', camera ' + (c.learnt ? c.across + ' degrees across and ' + c.delayMs + ' ms late, learnt' : 'not yet learnt (turn the head a little)') + (sky.bt.turnFix ? ', motion sensor put right in ' + sky.bt.turnFix.used + ' of ' + sky.bt.turnFix.tried + ' looks' : ''); }; /* (2.99.3: how often the pictures corrected the sensor's turn: often means the phone's sensor is off) */
+      // (2.99.6) the width the tracker looks at, chosen by hand: Auto, 320, 640, 960, 1280 small pixels across. Wider sees smaller things
+      // and takes longer; in a background thread the view does not wait, but looks come less often. What was learnt is kept.
+      sky.setRes = (r) => { sky.res = RES.indexOf(+r) >= 0 ? +r : 0; keep('vrSkyRes', sky.res); sky.slowed = false; sky.remake = true; return sky.res; };
+      sky.nextRes = () => sky.setRes(RES[(RES.indexOf(sky.res) + 1) % RES.length]);
+      sky.resLabel = () => (sky.res ? String(sky.res) : 'Auto' + (sky.bt ? ' (' + sky.width + ')' : ''));
       B.sky = sky;
       return B;
     };

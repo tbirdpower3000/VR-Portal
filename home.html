@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.99.5"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.99.6"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -363,6 +363,7 @@
           wins.text(x, W, BIRDS.note ? [BIRDS.note] : !drones && T.loading ? ['Getting the recogniser (once, about 7 MB)...'] : !drones && T.err ? ['It could not start: ' + T.err] : !b.on ? ['Starting...'] : t ? [(t.name.charAt(0).toUpperCase() + t.name.slice(1)) + (t.lost ? ': lost, following its course' : ': ' + Math.round(t.score * 100) + '% sure'), way(t), 'The ring is where it should be in ' + b.lead + ' s.'] : drones ? ['Looking for a drone: a small dark speck moving on the sky.', 'It cannot tell a drone from a high bird.'] : ['Looking for ' + what + '.', b.follow === 'animals' ? 'It knows bird, cat, dog, horse, sheep, cow, elephant, bear, zebra and giraffe.' : 'Point your head at the sky or the trees. A box is drawn on what is found.'], { px: 60, y: 10, x: 40, w: W - 80 }); },
         spots: [
           { id: 'lead', x: 40, y: 300, w: 500, h: 96, label: () => 'Ahead: ' + b.lead + ' s', select() { const L = [0.5, 1, 2]; b.setLead(L[(L.indexOf(b.lead) + 1) % L.length]); VRE.store.set('vrBirdLead', b.lead); again(); } },
+          { id: 'res', x: 40, y: 410, w: 500, h: 96, hide: () => !(b.sky && b.follow === 'drones'), label: () => 'Resolution: ' + (b.sky ? b.sky.resLabel() : 'Auto'), select() { if (b.sky) { b.sky.nextRes(); BIRDS.resChanges++; } again(); } }, /* (2.99.6: the width the sky tracker looks at; with Follow: drones) */
           { id: 'any', x: 560, y: 300, w: 500, h: 96, label: () => 'Follow: ' + (b.follow === 'any' ? 'anything' : b.follow), select() { const F = ['birds', 'animals', 'any', 'drones']; b.setFollow(F[(F.indexOf(b.follow) + 1) % F.length]); VRE.store.set('vrBirdFollow', b.follow); if (b.follow !== 'drones' && !T.ready && !T.loading) T.load().then(again, again); if (b.follow === 'drones' && !b.on) go(); /* (the recogniser could not start, so the tracker never did: the speck finder can start it now) */ /* (from drones to anything else: the recogniser is fetched now, if it was not before) */ again(); } },
         ] });
       { const D2 = Math.PI / 180, f = new THREE.Vector3(); sh.camera.getWorldDirection(f); win.yaw = Math.atan2(f.x, -f.z); win.pitch = -32 * D2; win.s = 1; wins.place(win); } /* (low down, out of the sky) */
@@ -604,7 +605,7 @@
   const BIRDS = { b: null, t: VRE.things({ key: 'vrTrackScratch', every: 250, min: 0.3, max: 6, share: THINGS }), opened: 0, note: '', dial: null, drawn: 0, found: 0,
     /* the speck finder for "Follow: drones" (VRE.speck: no recogniser, nothing to fetch); the angle across the see-through picture had when the
        tracker opened (across), so it can be divided by the camera's zoom and put back after; the highest zoom reached, for the report */
-    s: VRE.speck ? VRE.speck({ w: 320 }) : null, /* (2.96.0: 320 small pixels across, not 160: in the drone simulator a 0.38 m drone 30 m off was one faint small pixel at 160 and never found; at 320 it was found) */ across: null, zoomTop: 1, unzoom: 0 };
+    s: VRE.speck ? VRE.speck({ w: 320 }) : null, /* (2.96.0: 320 small pixels across, not 160: in the drone simulator a 0.38 m drone 30 m off was one faint small pixel at 160 and never found; at 320 it was found) */ across: null, zoomTop: 1, unzoom: 0, resChanges: 0 };
   // the camera's zoom and focus (what the phone allows; made when the camera first goes live, again if the camera is changed)
   const ZOOM = { z: null, tr: null, get() { const tr = sh.S.stream && sh.S.stream.getVideoTracks()[0]; if (!tr) { this.z = null; this.tr = null; return null; } if (!this.z || this.tr !== tr) { this.tr = tr; this.z = VRE.camZoom ? VRE.camZoom(tr) : null; if (this.z) this.z.probe(); } return this.z; } };
   /* The bird tracker's zoom (all of it here, so it can be read in one place):

@@ -2134,3 +2134,14 @@ The owner: "can we get rid off the close up window". BIRDS.openZoom, BIRDS.drawZ
 are removed from home.html; the camera's zoom (Follow: birds and the rest) is kept. Quick check of Follow: drones now
 expects only the tracker's window. Quick 63/63, full 250/250.
 Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply)
+
+## 2.99.6 (5 Dec 2026): a Resolution choice in the Bird tracker
+
+The owner: "can we push the tracker with different toggable resolutions". Part 43: sky.res (0 Auto, 320, 640, 960,
+1280; kept in vrSkyRes), sky.setRes / nextRes / resLabel; the tracker is remade at the next look at that width, never
+wider than the source picture, keeping its calibration; Auto keeps the drop to 320 over 80 ms, a chosen width does not.
+home.html: a 'res' spot in the Bird tracker window, shown with Follow: drones; BIRDS.resChanges. Desktop browser,
+worker: look 32 / 48 / 82 / 150 ms at 320 / 640 / 960 / 1280, 60 pictures a second at each. Quick 63/63 (the drones
+check steps all five; the clamp to the picture's width is one line, not separately checked).
+Grade: 94% (asked 20, safe 20, smooth 15, owner 10, clear 5, rules 5, house 10; body does not apply). Clear half: a new
+button not yet read in the lenses.
