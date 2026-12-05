@@ -3,7 +3,7 @@
   // it; on the PC, OBS's Virtual Camera turns that page into a webcam other programs can choose. To find each other, the
   // two use PeerJS's public introduction service with a six-figure code (kept, so a PC set up once finds the phone again);
   // the picture itself goes between the two directly, not through that service. Nothing is fetched until Start.
-  //   const s = VRE.streamer({ camera: () => mediaStream, canvas: () => drawingCanvas, stereo: () => bool })
+  //   const s = VRE.streamer({ camera: () => mediaStream, canvas: () => drawingCanvas, stereo: () => bool, turn: () => degrees })
   //   s.start()  s.stop()  s.setShow('camera' | 'view')   view: what the wearer sees (both eyes; the PC shows the left one)
   //   s.state: 'off' | 'loading' | 'waiting' | 'sending' | 'error'   s.code ('123456')   s.show   s.err   s.viewers (how many times a PC joined)
   {
@@ -21,7 +21,8 @@
         if (show === 'view') { const cv = o.canvas && o.canvas(); if (!cv || !cv.captureStream) return null; if (!viewTrack || viewTrack.readyState === 'ended') viewTrack = cv.captureStream(VIEW_FPS).getVideoTracks()[0] || null; return viewTrack; }
         const st = o.camera && o.camera(); return (st && st.getVideoTracks()[0]) || null;
       };
-      const info = () => ({ show: s.show, stereo: s.show === 'view' && !!(o.stereo && o.stereo()) });
+      const info = () => ({ show: s.show, stereo: s.show === 'view' && !!(o.stereo && o.stereo()), turn: (o.turn && +o.turn()) || 0 }); // (2.98.1, turn: how far the camera's picture is turned from the room, in degrees, so the PC can turn it upright)
+      let lastInfo = '', watch = 0;
       const send = (pc) => { // a PC has joined: call it with the picture
         const tr = trackFor(s.show); if (!tr) { conn.send({ note: s.show === 'view' ? 'The view cannot be sent from this browser.' : 'The camera is off on the phone.' }); return; }
         if (call) try { call.close(); } catch (e) {}
@@ -31,6 +32,7 @@
         // keep the picture's full size and let the frame rate give way instead (a webcam that goes blurry is worse than one that is a little slower); up to 4 Mbit/s
         setTimeout(() => { try { const sd = call && call.peerConnection && call.peerConnection.getSenders().find((x) => x.track && x.track.kind === 'video'); if (!sd) return; const p = sd.getParameters(); p.degradationPreference = 'maintain-resolution'; if (p.encodings && p.encodings[0]) { p.encodings[0].maxBitrate = 4e6; p.encodings[0].maxFramerate = 15; } /* (15 a second is plenty for a webcam, and half the work of 30 for the phone) */ sd.setParameters(p).catch(() => {}); } catch (e) {} }, 500);
         s.state = 'sending'; s.viewers++; changed();
+        lastInfo = JSON.stringify(info()); clearInterval(watch); watch = setInterval(() => { const i = JSON.stringify(info()); if (i !== lastInfo && conn && conn.open) { lastInfo = i; conn.send(info()); } }, 1000); // (the phone turned round: the PC is told)
       };
       const open = () => {
         peer = new window.Peer(PREFIX + code, { debug: 0 });
@@ -53,7 +55,7 @@
         return load().then(() => { if (s.state === 'loading') open(); return s.state; }, (e) => { fail(e.message); return s.state; });
       };
       s.stop = () => {
-        s.state = 'off'; s.err = '';
+        s.state = 'off'; s.err = ''; clearInterval(watch);
         [call, conn].forEach((x) => { if (x) try { x.close(); } catch (e) {} }); call = conn = null;
         if (peer) try { peer.destroy(); } catch (e) {} peer = null;
         if (viewTrack) { viewTrack.stop(); viewTrack = null; } // (the view's own track; the camera's is the home's and is never stopped here)

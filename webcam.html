@@ -31,6 +31,7 @@
   <p>On the phone, open the Webcam tile in VR Portal and press Start. Then type the six-figure code it shows.</p>
   <form id="f"><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123456" aria-label="The code shown on the phone" /><button>Connect</button></form>
   <div id="status" role="status">Not connected.</div>
+  <p style="margin:10px 0 0"><button type="button" id="rot">Rotate</button> <span id="rotNote" style="color:#8795a3;font-size:14px">The picture is turned automatically; Rotate (or the R key) turns it a quarter more.</span></p>
   <ol>
     <li>To use it as a webcam: in OBS Studio, add a <strong>Browser</strong> source with the address <code id="addr">this page's address with ?code=</code>, width 1280, height 720.</li>
     <li>Press <strong>Start Virtual Camera</strong> in OBS. Other programs can now choose <strong>OBS Virtual Camera</strong>.</li>
@@ -42,7 +43,12 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id), vid = $('v'), cv = $('c'), g = cv.getContext('2d'), panel = $('panel');
-  let peer = null, conn = null, mode = { show: 'camera', stereo: false }, code = '', tries = 0, timer = 0, hideAt = 0;
+  let peer = null, conn = null, mode = { show: 'camera', stereo: false, turn: 0 }, code = '', tries = 0, timer = 0, receiving = false, hideT = 0;
+  // the code box: shown until the picture comes, then put away; moving the mouse brings it back for three seconds
+  const showPanel = () => { panel.classList.remove('away'); clearTimeout(hideT); if (receiving) hideT = setTimeout(() => panel.classList.add('away'), 3000); };
+  // which way round: Rotate's choice for this code if one was made; else the phone's own turn of its camera picture; else a picture taller than wide is laid on its side
+  const rotKey = () => 'vrWebcamRot-' + code, getRot = () => { try { const v = localStorage.getItem(rotKey()); return v == null ? null : +v; } catch (e) { return null; } };
+  const turnNow = (vw, vh) => { const m = getRot(); if (m != null) return m; if (mode.show === 'camera' && mode.turn) return ((-mode.turn % 360) + 360) % 360; return vh > vw ? 90 : 0; };
   const say = (t) => { $('status').textContent = t; };
   const clean = (t) => String(t || '').replace(/\D/g, '').slice(0, 6);
   function connect(c) {
@@ -52,15 +58,15 @@
     say('Connecting to the phone...');
     const go = () => {
       conn = peer.connect('vrportal-cam-' + code, { reliable: true });
-      conn.on('data', (d) => { if (d && d.show) mode = { show: d.show, stereo: !!d.stereo }; if (d && d.note) say(d.note); });
-      conn.on('close', () => { say('The phone stopped sending. Waiting for it to start again...'); again(); });
+      conn.on('data', (d) => { if (d && d.show) mode = { show: d.show, stereo: !!d.stereo, turn: +d.turn || 0 }; if (d && d.note) say(d.note); });
+      conn.on('close', () => { receiving = false; showPanel(); say('The phone stopped sending. Waiting for it to start again...'); again(); });
     };
     if (!peer || peer.destroyed) {
       peer = new Peer({ debug: 0 });
       peer.on('open', go);
-      peer.on('call', (call) => { call.answer(); if (call.metadata && call.metadata.show) mode = { show: call.metadata.show, stereo: !!call.metadata.stereo };
-        call.on('stream', (st) => { vid.srcObject = st; vid.play().catch(() => {}); tries = 0; say('Receiving from the phone.'); hideAt = performance.now() + 4000; });
-        call.on('close', () => { say('The phone stopped sending. Waiting for it to start again...'); again(); }); });
+      peer.on('call', (call) => { call.answer(); if (call.metadata && call.metadata.show) mode = { show: call.metadata.show, stereo: !!call.metadata.stereo, turn: +call.metadata.turn || 0 };
+        call.on('stream', (st) => { vid.srcObject = st; vid.play().catch(() => {}); tries = 0; say('Receiving from the phone.'); receiving = true; showPanel(); });
+        call.on('close', () => { receiving = false; showPanel(); say('The phone stopped sending. Waiting for it to start again...'); again(); }); });
       peer.on('error', (e) => { if (e && e.type === 'peer-unavailable') { say('No phone with code ' + code + ' is sending yet. Trying again...'); again(); } else { say('Connection problem: ' + ((e && (e.message || e.type)) || 'unknown') + '. Trying again...'); try { peer.destroy(); } catch (x) {} peer = null; again(true); } });
       peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     } else go();
@@ -73,11 +79,15 @@
     const W = innerWidth, H = innerHeight; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
     const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw || !vh) return;
-    const sw = mode.show === 'view' && mode.stereo ? vw / 2 : vw, s = Math.min(W / sw, H / vh), dw = sw * s, dh = vh * s;
-    g.drawImage(vid, 0, 0, sw, vh, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    panel.classList.toggle('away', !!hideAt && now > hideAt);
+    const sw = mode.show === 'view' && mode.stereo ? vw / 2 : vw, r = turnNow(sw, vh), side = r === 90 || r === 270;
+    const ow = side ? vh : sw, oh = side ? sw : vh, s = Math.min(W / ow, H / oh); // (the picture as shown, turned: fitted with black bars)
+    g.save(); g.translate(W / 2, H / 2); g.rotate((r * Math.PI) / 180); g.drawImage(vid, 0, 0, sw, vh, (-sw * s) / 2, (-vh * s) / 2, sw * s, vh * s); g.restore();
+    window.__shown = { r, w: Math.round(ow * s), h: Math.round(oh * s) }; // (for checking by script)
   }
-  addEventListener('mousemove', () => { if (vid.srcObject) hideAt = performance.now() + 3000; panel.classList.remove('away'); });
+  const rotate = () => { const r = (turnNow(vid.videoWidth, vid.videoHeight) + 90) % 360; try { localStorage.setItem(rotKey(), String(r)); } catch (e) {} showPanel(); };
+  $('rot').onclick = rotate;
+  addEventListener('keydown', (e) => { if ((e.key === 'r' || e.key === 'R') && document.activeElement !== $('code')) rotate(); });
+  addEventListener('mousemove', showPanel);
   requestAnimationFrame(draw);
   const q = clean(new URLSearchParams(location.search).get('code'));
   $('addr').textContent = location.origin + location.pathname + '?code=' + (q || '123456');

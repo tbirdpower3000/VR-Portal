@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.98.0"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.98.1"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -250,7 +250,7 @@
     webcam: () => {
       if (!VRE.streamer) return null;
       if (wins.get('webcam')) return wins.get('webcam');
-      const S = CAM.s || (CAM.s = VRE.streamer({ camera: () => sh.S.stream, canvas: () => sh.renderer.domElement, stereo: () => !!sh.STEREO }));
+      const S = CAM.s || (CAM.s = VRE.streamer({ camera: () => sh.S.stream, canvas: () => sh.renderer.domElement, stereo: () => !!sh.STEREO, turn: () => (pass && pass.view ? pass.view.turn || 0 : 0) }));
       S.onChange = () => { const w = wins.get('webcam'); if (w) w.redraw(); };
       const WORD = { off: 'Sends the phone camera, or what you see, to a PC as a webcam.', loading: 'Starting...', waiting: 'Ready: waiting for the PC.', sending: 'Sending to the PC.', error: 'Could not start.' };
       return wins.open({ id: 'webcam', title: 'Webcam', w: 1.3, h: 1.0, onClose() { setTimeout(tidy, 0); },

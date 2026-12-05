@@ -21,7 +21,7 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
     setInterval(() => { t++; g.fillStyle = '#204060'; g.fillRect(0, 0, 640, 360); g.fillStyle = '#f0c040'; g.fillRect(20 + (t * 4) % 260, 150, 40, 40); g.fillStyle = '#40c080'; g.fillRect(340 + (t * 4) % 260, 150, 40, 40); }, 40);
     const VRE = { store: { get: (k, d) => d, set() {} } }; new Function('VRE', src)(VRE);
     const cam = cv.captureStream(24); // (a stand-in for the camera: a stream of its own)
-    window.S = VRE.streamer({ camera: () => cam, canvas: () => cv, stereo: () => true });
+    window.S = VRE.streamer({ camera: () => cam, canvas: () => cv, stereo: () => true, turn: () => window.__turn || 0 });
     await S.start(); for (let i = 0; i < 60 && S.state !== 'waiting'; i++) await new Promise((r) => setTimeout(r, 250));
     return S.state === 'waiting' ? S.code : 'state ' + S.state + ' ' + S.err;
   }, part);
@@ -30,6 +30,15 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   await recv.goto(base + '/webcam.html?code=' + code);
   const got = await recv.evaluate(async () => { const v = document.getElementById('v'); for (let i = 0; i < 120 && !(v.videoWidth > 0); i++) await new Promise((r) => setTimeout(r, 250)); for (let i = 0; i < 40 && v.videoWidth < 640; i++) await new Promise((r) => setTimeout(r, 250)); /* (a connection starts small and grows: up to 10 s for full size) */ const a = v.currentTime; await new Promise((r) => setTimeout(r, 1500)); return { w: v.videoWidth, h: v.videoHeight, moving: v.currentTime > a, status: document.getElementById('status').textContent }; });
   ok('the receiver page gets the picture, 640 by 360, and it keeps moving', got.w === 640 && got.h === 360 && got.moving, JSON.stringify(got));
+  const hid = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 4000)); return { away: document.getElementById('panel').classList.contains('away'), opacity: getComputedStyle(document.getElementById('panel')).opacity }; });
+  ok('2.98.1: once the picture is coming, the code box goes away', hid.away && +hid.opacity < 0.05, JSON.stringify(hid));
+  const shown0 = await recv.evaluate(() => window.__shown);
+  await send.evaluate(() => { window.__turn = 90; }); // (the phone's camera picture turned a quarter from the room)
+  const shown1 = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 2500)); return window.__shown; });
+  ok('2.98.1: a landscape picture is shown level (0), and when the phone says its picture is turned 90 degrees the PC turns it back (270), on its side', shown0.r === 0 && shown0.w > shown0.h && shown1.r === 270 && shown1.h > shown1.w, JSON.stringify([shown0, shown1]));
+  const shown2 = await recv.evaluate(async () => { document.getElementById('rot').click(); await new Promise((r) => setTimeout(r, 300)); return [window.__shown.r, localStorage.getItem('vrWebcamRot-' + new URLSearchParams(location.search).get('code'))]; });
+  ok('2.98.1: Rotate turns it a quarter more (to 0) and the choice is kept for this code', shown2[0] === 0 && shown2[1] === '0', JSON.stringify(shown2));
+  await recv.evaluate(() => { localStorage.clear(); }); await send.evaluate(() => { window.__turn = 0; });
   const st = await send.evaluate(() => ({ state: S.state, viewers: S.viewers }));
   ok('the sender says it is sending, to one PC', st.state === 'sending' && st.viewers === 1, JSON.stringify(st));
   await send.evaluate(() => S.setShow('view'));

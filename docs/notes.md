@@ -2057,3 +2057,14 @@ OBS to set up on the PC. Clear half: a new window, not yet read in the lenses. U
 `webcam-tile` for the owner's word.
 Pushed under 85% at the owner's word (4 Dec 2026): "put it live so I can test it". To be re-graded after the phone
 and OBS trial; if it falls short there, it is fixed or taken out.
+
+## 2.98.1 (4 Dec 2026): the webcam picture turned upright; the code box goes away
+
+The owner, trying 2.98.0: "can we flip the orientation to horizontal and the page asking for the code doesn't
+disappear". The phone now sends its camera picture's turn (pass.view.turn) with the picture and again when it changes;
+the PC page turns the picture back (a picture taller than wide, with no turn said, is laid on its side), and a Rotate
+button (R) is remembered per code. The code box was hidden only from the drawing loop's clock; it now has a timer of its
+own: away 3 s after the picture comes, back for 3 s on a mouse move. tests/webcam-live.cjs: three new checks, all pass.
+Which way is right on the owner's phone is not known until tried: Rotate is there for that.
+Grade: 93% (asked 20, safe 20, owner 10, clear 5, house 10; smooth, body and rules do not apply: the phone sends one
+small message more, once a second only when something changed)
