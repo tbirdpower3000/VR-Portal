@@ -1,0 +1,16 @@
+{
+  "url": "/examples/microscope-sim/index.html",
+  "ready": "window.__mic && window.__mic.ready",
+  "gpu": true, "fullscreen": true,
+  "steps": [
+    { "wait": 400 }, { "shot": "start" },
+    { "click": "[data-go=down]" }, { "wait": 900 }, { "eval": "({dz: __mic.dz, hit: __mic.hit, status: document.getElementById('status').innerText})" },
+    { "click": "[data-by='-10']" }, { "wait": 600 }, { "eval": "({dz: __mic.dz, hit: __mic.hit})" }, { "shot": "below-lowest" },
+    { "click": "[data-view=side]" }, { "click": "[data-go=up]" }, { "wait": 1200 }, { "eval": "({dz: __mic.dz, hit: __mic.hit})" }, { "shot": "side-highest" },
+    { "key": "ArrowUp" }, { "wait": 400 }, { "eval": "({dz: __mic.dz, hit: __mic.hit})" },
+    { "click": "[data-view=corner]" }, { "click": "#play" },
+    { "until": "__mic.step === 'Focus step 3 of 5'", "timeout": 20000 }, { "shot": "routine-focus" },
+    { "measure": "playing", "ms": 3000 },
+    { "until": "__mic.mode === 'hold'", "timeout": 20000 }, { "eval": "({dz: __mic.dz, step: __mic.step, err: __mic.err || ''})" }
+  ]
+}
