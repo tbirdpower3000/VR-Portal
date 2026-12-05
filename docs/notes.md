@@ -2127,3 +2127,10 @@ turning camera: worst gap 67 -> 17 ms, view's time a look 46 -> 0.1 ms; page's p
 confirms the worker).
 Grade: 94% (asked 20, safe 20, smooth 15, owner 10, rules 5, house 10; body and clear do not apply). Smooth full: it is
 what the change is for, and measured; the phone's own figure is to come.
+
+## 2.99.5 (5 Dec 2026): the Close up window is gone
+
+The owner: "can we get rid off the close up window". BIRDS.openZoom, BIRDS.drawZoom and the window logic in BIRDS.roll
+are removed from home.html; the camera's zoom (Follow: birds and the rest) is kept. Quick check of Follow: drones now
+expects only the tracker's window. Quick 63/63, full 250/250.
+Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply)

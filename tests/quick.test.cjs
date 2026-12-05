@@ -303,7 +303,7 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
   });
   ok('the camera zoom: asked to go from 1 to 3 in steps of 16 milliseconds it eases (between 2 and 3 after one second, never above 3), never asks the camera more than 4 times in any second, and its line names "1 to 15" and "focus: not offered"',
     zm.at1s > 2 && zm.at1s <= 3 && zm.max <= 3 + 1e-9 && zm.calls > 0 && zm.worst <= 4 && zm.refused === 0 && zm.line.includes('1 to 15') && zm.line.includes('focus: not offered'), JSON.stringify(zm));
-  // the home: Follow: drones is kept; a stand-in speck gives a target and opens the close-up; closing the tracker closes it
+  // the home: Follow: drones is kept; a stand-in sky gives a target, and no close-up window opens (2.99.5: the close-up is gone)
   const dr = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), B = K.BIRDS, out = {};
     let tick = 0; const savedLook = B.s.look, savedZoomGet = K.ZOOM.get, savedZ = K.ZOOM.z, was = VRE.store.get('vrBirdFollow', null), across0 = K.pass.view.across;
@@ -318,17 +318,17 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
       const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360; const cg = cv.getContext('2d'); let x = 200;
       const paint = () => { cg.fillStyle = '#cfe3f5'; cg.fillRect(0, 0, 640, 360); cg.fillStyle = '#1d2630'; cg.fillRect(Math.round(x), 120, 4, 4); x += 1.5; };
       paint(); B.b.sky.source = cv; tick = setInterval(paint, 50); out.sky = !!B.b.sky;
-      for (let i = 0; i < 20 && !(B.b.target && K.wins.get('birdzoom')); i++) await wait(200);
+      for (let i = 0; i < 20 && !B.b.target; i++) await wait(200); await wait(600);
       out.target = B.b.target && B.b.target.name; out.zoomWin = !!K.wins.get('birdzoom'); out.report = B.b.sky.report(); out.worker = !!(B.b.sky.bt && B.b.sky.bt.inWorker); clearInterval(tick); B.b.sky.source = null;
-      w.close(); for (let i = 0; i < 20 && (K.wins.get("birdzoom") || K.pass.view.across !== across0); i++) await wait(250); out.afterClose = !!K.wins.get("birdzoom"); out.across = [across0, K.pass.view.across];
+      out.wins = K.wins.list.map((x) => x.id).join(','); w.close(); for (let i = 0; i < 20 && K.pass.view.across !== across0; i++) await wait(250); out.afterClose = !!K.wins.get('birds'); out.across = [across0, K.pass.view.across];
     } finally {
       clearInterval(tick); if (B.b && B.b.sky) B.b.sky.source = null; B.s.look = savedLook; K.ZOOM.get = savedZoomGet; K.ZOOM.z = savedZ; try { VRE.store.set('vrBirdFollow', was == null ? 'birds' : was); } catch (e) {}
-      const bz = K.wins.get('birdzoom'); if (bz) bz.close(); const bw = K.wins.get('birds'); if (bw) bw.close();
+      const bw = K.wins.get('birds'); if (bw) bw.close();
     }
     return out;
   });
-  ok('the Bird tracker: its follow spot reaches "Follow: drones" and keeps it in vrBirdFollow; with a dark dot moving across a stand-in sky (followed by BirdTrack, 2.97.0, in a background thread since 2.99.4), the tracker gets a target named drone? and the close-up window opens; closing the tracker closes it and the view is as wide as before',
-    dr.worker === true /* (2.99.4: looked for in a background thread) */ && dr.follow === 'drones' && dr.label === 'Follow: drones' && dr.stored === 'drones' && dr.target === 'drone?' && dr.zoomWin === true && dr.afterClose === false && dr.across[0] === dr.across[1], JSON.stringify(dr));
+  ok('the Bird tracker: its follow spot reaches "Follow: drones" and keeps it in vrBirdFollow; with a dark dot moving across a stand-in sky (followed by BirdTrack, 2.97.0, in a background thread since 2.99.4), the tracker gets a target named drone? and no close-up window opens (2.99.5); closing the tracker closes it and the view is as wide as before',
+    dr.worker === true /* (2.99.4: looked for in a background thread) */ && dr.follow === 'drones' && dr.label === 'Follow: drones' && dr.stored === 'drones' && dr.target === 'drone?' && dr.zoomWin === false && dr.wins === 'birds' && dr.afterClose === false && dr.across[0] === dr.across[1], JSON.stringify(dr));
   // (2.95.0) the self-test: a bot runs every scene, the 3D viewer, the wind tunnel, Paint and the drone finder, measures each, and puts everything back
   const st = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)); K.wins.list.slice().forEach((w) => w.close()); await wait(300);
