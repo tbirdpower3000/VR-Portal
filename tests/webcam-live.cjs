@@ -39,7 +39,7 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   const refusedSays = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 1500)); return document.getElementById('status').textContent; });
   ok('2.99.1: the refused PC is told so, and stops trying', /refused this PC/.test(refusedSays), refusedSays);
   await recv.evaluate(() => localStorage.removeItem('vrWebcamPc')); await recv.reload(); // (a new PC identity: the refused one stays refused)
-  await waitAsk(send); await send.evaluate(() => { window.__asks = 0; const prev = S.onAsk; S.onAsk = (x) => { window.__asks++; if (prev) prev(x); }; S.allow(); });
+  await waitAsk(send); await send.evaluate(() => { window.__asks = 0; window.__recvId = S.asking && S.asking.id; const prev = S.onAsk; S.onAsk = (x) => { window.__asks++; if (prev) prev(x); }; S.allow(); }); /* (__recvId: this PC's kept name, for the two-copies check, 2.99.12) */
   const asksAfter = await send.evaluate(async () => { await new Promise((r) => setTimeout(r, 20000)); return { asks: window.__asks, asking: !!S.asking, state: S.state }; });
   ok('2.99.1: once allowed, the phone is not asked again (20 seconds)', asksAfter.asks === 0 && !asksAfter.asking && asksAfter.state === 'sending', JSON.stringify(asksAfter));
   await recv.evaluate(() => document.getElementById('f').requestSubmit()); // (the PC's connection drops and it joins again)
@@ -75,6 +75,15 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   const esc = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 300)); return { away: document.getElementById('panel').classList.contains('away'), says: document.getElementById('status').textContent, pic: !!document.getElementById('v').srcObject }; });
   const escPhone = await send.evaluate(async () => { for (let i = 0; i < 40 && S.state === 'sending'; i++) await new Promise((r) => setTimeout(r, 250)); await new Promise((r) => setTimeout(r, 6000)); return { state: S.state, asking: !!S.asking }; });
   ok('2.99.2: Esc stops watching: the box is back, it says so, the picture is gone, and the phone goes back to waiting (no trying again)', !esc.away && /Stopped watching/.test(esc.says) && !esc.pic && escPhone.state === 'waiting' && !escPhone.asking, JSON.stringify([esc, escPhone]));
+  // ---- (2.99.12) a second copy of the PC page sharing the first one's store, and so its kept name, as two OBS browser
+  // sources do: it waited without a word ("Connecting to the phone..."), 5 Dec 2026. It must say the name is in use, then
+  // take a name of its own and reach the phone. (The first copy still holds the name: Esc stops watching, not its name.)
+  { const firstId = await send.evaluate(() => window.__recvId); await send.evaluate((id) => localStorage.setItem('vrWebcamPc', id), firstId);
+    const recv2 = await ctx.newPage(), seen = []; await recv2.goto(base + '/webcam.html?code=' + code);
+    let reached = false; for (let i = 0; i < 160 && !reached; i++) { const said = await recv2.evaluate(() => document.getElementById('status').textContent); if (!seen.includes(said)) seen.push(said); reached = await send.evaluate(() => !!S.asking); if (!reached) await new Promise((r) => setTimeout(r, 250)); }
+    const askId = await send.evaluate(() => S.asking && S.asking.id);
+    ok('2.99.12: a second copy of the PC page with the same kept name says the name is in use, then takes one of its own and reaches the phone', reached && seen.some((t) => /still in use/.test(t)) && !!askId && askId !== firstId, JSON.stringify({ seen, own: askId !== firstId }));
+    await send.evaluate(() => S.refuse()); await recv2.close(); }
   await send.evaluate(() => S.stop());
   const nc = await send.evaluate(() => { const a = S.code, b = S.newCode(); return { a, b, now: S.code }; });
   ok('newCode gives a different six-figure code', /^\d{6}$/.test(nc.b) && nc.b !== nc.a && nc.now === nc.b, JSON.stringify(nc));

@@ -45,8 +45,11 @@
   'use strict';
   const $ = (id) => document.getElementById(id), vid = $('v'), cv = $('c'), g = cv.getContext('2d'), panel = $('panel');
   // (2.99.1) this PC's own name on the introduction service, kept, so when it joins again the phone knows it is the PC it already allowed
-  const myId = (() => { let id = null; try { id = localStorage.getItem('vrWebcamPc'); } catch (e) {} if (!/^vrportal-pc-[0-9a-f]{16}$/.test(id || '')) { const b = new Uint8Array(8); crypto.getRandomValues(b); id = 'vrportal-pc-' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('vrWebcamPc', id); } catch (e) {} } return id; })();
-  let refusedHere = false, idWait = 0;
+  let myId = (() => { let id = null; try { id = localStorage.getItem('vrWebcamPc'); } catch (e) {} if (!/^vrportal-pc-[0-9a-f]{16}$/.test(id || '')) { const b = new Uint8Array(8); crypto.getRandomValues(b); id = 'vrportal-pc-' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('vrWebcamPc', id); } catch (e) {} } return id; })();
+  let refusedHere = false, idWait = 0, ownName = false;
+  // (2.99.12) a name of its own for this copy of the page, not kept: when the kept one is held by another copy that is open
+  // (two OBS browser sources share one store, and so one name; the second waited without a word, 5 Dec 2026)
+  const freshId = () => { const b = new Uint8Array(8); crypto.getRandomValues(b); return 'vrportal-pc-' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); };
   let peer = null, conn = null, mode = { show: 'camera', stereo: false, turn: 0 }, code = '', tries = 0, timer = 0, receiving = false, hideT = 0;
   // the code box: shown until the picture comes, then put away; moving the mouse brings it back for three seconds
   const showPanel = () => { panel.classList.remove('away'); clearTimeout(hideT); if (receiving) hideT = setTimeout(() => panel.classList.add('away'), 3000); };
@@ -62,6 +65,7 @@
     clearTimeout(timer); if (conn) try { conn.close(); } catch (e) {}
     say('Connecting to the phone...');
     const go = () => {
+      say(ownName ? 'Connecting to the phone. This copy of the page uses a name of its own, so the phone will ask you to allow it.' : 'Connecting to the phone...');
       const mine = conn = peer.connect('vrportal-cam-' + code, { reliable: true });
       conn.on('data', (d) => { if (d && d.show) mode = { show: d.show, stereo: !!d.stereo, turn: +d.turn || 0 }; if (d && d.note) { say(d.note); if (d.refused) refusedHere = true; } });
       conn.on('close', () => { if (conn !== mine || stopped) return; /* (an older connection, already replaced: nothing to do) */ receiving = false; showPanel();
@@ -69,12 +73,15 @@
         say('The phone stopped sending. Waiting for it to start again...'); again(); });
     };
     if (!peer || peer.destroyed) {
+      say('Reaching the introduction service...'); /* (2.99.12: each stage says where it is) */
       peer = new Peer(myId, { debug: 0 });
       peer.on('open', go);
       peer.on('call', (call) => { if (stopped) { try { call.close(); } catch (e) {} return; } curCall = call; call.answer(); if (call.metadata && call.metadata.show) mode = { show: call.metadata.show, stereo: !!call.metadata.stereo, turn: +call.metadata.turn || 0 };
         call.on('stream', (st) => { vid.srcObject = st; vid.play().catch(() => {}); tries = 0; say('Receiving from the phone.'); receiving = true; showPanel(); });
         call.on('close', () => { if (refusedHere || stopped) return; receiving = false; showPanel(); say('The phone stopped sending. Waiting for it to start again...'); again(); }); });
-      peer.on('error', (e) => { if (e && e.type === 'unavailable-id' && idWait < 6) { idWait++; try { peer.destroy(); } catch (x) {} peer = null; clearTimeout(timer); timer = setTimeout(() => connect(code), 4000); return; } /* (this PC's name is still held from a moment ago, as after a reload: wait for it) */ if (e && e.type === 'peer-unavailable') { say('No phone with code ' + code + ' is sending yet. Trying again...'); again(); } else { say('Connection problem: ' + ((e && (e.message || e.type)) || 'unknown') + '. Trying again...'); try { peer.destroy(); } catch (x) {} peer = null; again(true); } });
+      peer.on('error', (e) => { if (e && e.type === 'unavailable-id') { idWait++; try { peer.destroy(); } catch (x) {} peer = null; clearTimeout(timer); /* (this PC's name is held: by this page a moment ago, after a reload, so wait for it; or by another copy of this page that is open, so after three waits take a name of its own) */
+        if (idWait <= 3) { say("This PC's name is still in use, by a page reloaded a moment ago or by another copy of this page (another OBS source, or another tab). Waiting a moment..."); timer = setTimeout(() => connect(code), 4000); return; }
+        myId = freshId(); ownName = true; idWait = 0; timer = setTimeout(() => connect(code), 300); return; } if (e && e.type === 'peer-unavailable') { say('No phone with code ' + code + ' is sending yet. Trying again...'); again(); } else { say('Connection problem: ' + ((e && (e.message || e.type)) || 'unknown') + '. Trying again...'); try { peer.destroy(); } catch (x) {} peer = null; again(true); } });
       peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     } else go();
   }

@@ -2204,3 +2204,17 @@ Also on GitHub: 2.99.10's games job red (Skeet driver timeout), green on a rerun
 Zombie Siege's known unreliable checks (health gone, steady shot), rerun asked.
 Grade: 93% (asked 15, safe 20, owner 10, clear 10, rules 5, house 10; smooth and body do not apply: a page of its own).
 Asked half: the owner agreed a switch in the home; a test page was built instead, for the reason above.
+
+## 2.99.12 (5 Dec 2026): the webcam page with two copies open
+
+The owner, with a photograph of OBS: webcam.html in a Browser source, the code typed, stuck at "Connecting to the
+phone...". The phone's report (the rebuild's, 0.9.0) showed the Webcam itself working: a PC asked, was allowed and joined
+three times. Read: the page's status stays at "Connecting to the phone..." only while its own name is not yet on the
+introduction service; a phone not sending says "No phone with code ... is sending yet". The name is kept in localStorage
+(vrWebcamPc, 2.99.1), and two OBS browser sources share one store, so one name. Reproduced: a second copy, same store,
+"Connecting to the phone..." for 18 s and more (unavailable-id, waited up to six times, silently). Now: each stage says
+where it is; a held name is waited for three times with a plain message (a reload can leave it held a few seconds); then
+the copy takes a name of its own (not kept) and the phone asks to allow it. Two copies both asking take turns at the
+phone (one PC at a time), so one Browser source with this page is the way to set it up. tests/webcam-live.cjs: 29 of 29,
+one new check; not proven by a break (paused). Quick set before the push.
+Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply: the PC page)
