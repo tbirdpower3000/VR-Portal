@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.99.7"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.99.8"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -127,7 +127,7 @@
       'Camera story: ' + ((LOG.camStory || []).join('; ') || 'nothing recorded') + '; asked for at Start: ' + (sh.S.camAsked ? 'yes' : 'no (the box was not ticked)') + (sh.S.camErr ? '; the phone said: ' + sh.S.camErr : ''),
       VID.log.opened ? 'Video screen: opened ' + VID.log.opened + ' times; players ready ' + VID.log.ready + '; ' + (VID.log.played ? 'it played' : 'it did not play') + '; ' + 'Sharpen ' + (VID.sharp ? 'on, rested at the edge of the view ' + (VID.log.rests || 0) + ' times' : 'off') + '; ' + (VID.log.list || 'no playlist read') + '; wall opened ' + (VID.log.wall || 0) + ' times, pictures on it loaded ' + (VID.log.thumbs || 0) + ', refused ' + (VID.log.thumbsBad || 0) + '; picture ' + VID.W + ' by ' + VID.H + (VID.sharp ? ', sharpened' : '') + '; times one eye was held for an advert or loading: ' + (VID.log.adverts || 0) + '; jumps to get back in step: ' + (VID.log.jumps || 0) + '; left margin taken off the players ' + (VID.notch || 0) + ' points, and Edge ' + (VID.edge || 0) + ' more (the phone gives left, right, top, bottom: ' + (VID.margins || []).join(', ') + '); sound ' + (VID.log.sound || 'not asked for') + (VID.log.err ? '; ' + VID.log.err : '') + '; profile of ' + REC.T.pool.length + ' videos; auto-play ' + (!REC.on() ? 'from the profile only (no key): moved on ' + (VID.log.auto || 0) + ' times' : 'on: moved on ' + (VID.log.auto || 0) + ' times, asked YouTube ' + REC.st.calls + ' times, ' + REC.summary() + (REC.st.err ? ' Last trouble: ' + REC.st.err : '')) : 'Video screen: not opened',
       'Head: ' + (sh.head.motion ? 'motion sensors' : 'no sensors answered') + ' (asked: ' + sh.S.motion + ')',
-      'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
+      'Camera: ' + (sh.info.cam ? sh.info.cam + ', ' + (sh.info.camFps || '?') + ' a second, ' + (LOG.cam || '?') + ', lens asked ' + (sh.info.camLens || '?') + ', widest ' + (sh.info.camWide || '?') + '; picture asked ' + (CAMRES.hd ? '1080p' : '720p') + (CAMRES.got ? ', given ' + CAMRES.got : '') + (CAMRES.switched ? ', switched ' + CAMRES.switched + ' times' : '') : 'none' + (sh.S.why ? ' (' + sh.S.why + ')' : '')),
       'Camera zoom: ' + (ZOOM.z ? ZOOM.z.line() : 'not looked at'),
       (() => { const t = sh.hand.tally, n = t[0] + t[1] + t[2], p = (k) => (n ? Math.round((100 * t[k]) / n) : 0); return 'Hands in view (home and games together, ' + n + ' looks): none ' + p(0) + '%, one ' + p(1) + '%, two ' + p(2) + '%'; })(),
       'Hand finder: ' + (sh.S.hands ? (sh.handControl() ? '' : 'switched off at home; ') + (hs.on === 'GPU' ? 'graphics chip' : 'processor') + (hs.err ? ' (' + hs.err + ')' : '') + '; home looked ' + sh.hand.looks + ' times, found a hand in ' + (sh.hand.looks ? Math.round((100 * sh.hand.found) / sh.hand.looks) : 0) + '%; a hand was in sight ' + (LOG.frames ? Math.round((100 * LOG.seenFrames) / LOG.frames) : 0) + '% of the time; a look takes ' + (sh.hand.lookMs || 0).toFixed(0) + ' ms; camera reopened ' + (sh.S.camRestarts || 0) + ' times' : 'off'),
@@ -200,7 +200,7 @@
     // its state by where its knob is and by its colour. (Each still answers label() with the words it used to show,
     // for the checks and the report.)
     settings: () => {
-      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [80, 188, 368, 476, 656, 764, 872, 980, 1088], HEADY = [38, 326, 614];
+      const again = () => { const w = wins.get('settings'); if (w) w.redraw(); }, X = [30, 505], ROWY = [80, 188, 368, 476, 656, 764, 872, 980, 1088, 1196], HEADY = [38, 326, 614];
       const SW = (id, col, row, name, isOn, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, name, toggle: isOn, label: () => name + ': ' + (isOn() ? 'on' : 'off'), select() { fn(); again(); } });
       const BT = (id, col, row, label, fn) => ({ id, x: X[col], y: ROWY[row], w: 455, h: 96, label, select() { fn(); again(); } });
       const sp = {
@@ -218,14 +218,15 @@
         finger: SW('set14', 0, 3, 'Finger brush', () => paint.S.aim === 'finger', () => { paint.aim(paint.S.aim === 'finger' ? 'spread' : 'finger'); }),
         tryout: BT('set19', 1, 7, 'Try-out', () => APPS.tryout()), /* (2.75.0: what is new, one thing at a time, with an answer to each) */
         handm: SW('set18', 0, 7, 'Show my hand', () => HANDM.on, () => { HANDM.on = !HANDM.on; VRE.store.set('vrHomeHandModel', HANDM.on); }), /* (2.58.0: the drawn hand over the tiles) */
+        hd: BT('set22', 0, 9, () => 'Camera picture: ' + (CAMRES.hd ? '1080p' : '720p'), () => { CAMRES.hd = !CAMRES.hd; VRE.store.set('vrHomeCam1080', CAMRES.hd); CAMRES.switched++; CAMRES.apply(true); }), /* (2.99.8: the camera's picture at 1280 by 720 or 1920 by 1080) */
         self: BT('set21', 1, 8, 'Self-test', () => APPS.selftest()), /* (2.95.0: a bot runs the home's scenes and simulations on this phone and measures them) */
         lead: SW('set20', 0, 8, 'Lead the search', () => LEADS.on, () => { LEADS.on = !LEADS.on; VRE.store.set('vrHomeLead', LEADS.on); }), /* (2.90.0: the hand finder looks where the hand is going) */
         two: SW('set04', 1, 0, 'Two hands', () => TWOH.on, () => { TWOH.on = !TWOH.on; VRE.store.set('vrHomeTwoHands', TWOH.on); }),
         depth: SW('set03', 1, 2, 'Depth', () => DEPTH.on, () => { DEPTH.on = !DEPTH.on; VRE.store.set('vrHomeDepth', DEPTH.on); DEPTH.apply(); }),
       };
-      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 1.29, /* (0.96 until the Tuning button, 1.07 until Show my hand, 1.18 until Lead the search: one more row each) */ sections: ['Controls', 'Things to try', 'Look and about'],
+      return wins.open({ id: 'settings', title: 'Settings', w: 1.0, h: 1.40, /* (2.99.8: 1.40 for the Camera picture button; 0.96 until the Tuning button, 1.07 until Show my hand, 1.18 until Lead the search: one more row each) */ sections: ['Controls', 'Things to try', 'Look and about'],
         draw(x) { x.fillStyle = VRE.style.win.ink; x.globalAlpha = 0.7; x.font = VRE.type.font(600, 60); VRE.type.track(x, 0.08); x.textAlign = 'left'; x.textBaseline = 'middle'; ['Controls', 'Things to try', 'Look and about'].forEach((s, k) => x.fillText(s.toUpperCase(), 34, HEADY[k])); VRE.type.track(x, 0); x.globalAlpha = 1; /* (60 points: 2.3 degrees, the least that reads through the lenses) */ },
-        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning, sp.rest, sp.handm, sp.tryout, sp.lead, sp.self] }); },
+        spots: [sp.hands, sp.dev, sp.cam, sp.status, sp.about, sp.floor, sp.gest, sp.style, sp.finger, sp.two, sp.depth, sp.layout, sp.tuning, sp.rest, sp.handm, sp.tryout, sp.lead, sp.self, sp.hd] }); },
     // ---- Try-out: what is new, one thing at a time, with the owner's answer to each (2.75.0) ----
     // The things waiting to be judged are listed in tryout.json (written from the project's memory). The window shows
     // one: what it is, how to turn it on, what to look for. Go and try it, come back, and answer; the next comes up.
@@ -592,6 +593,15 @@
   /* the block table: one, made when first asked for */
   const BLOCKS = { b: null, opened: 0, sure: 0, n: 0 };
   /* the webcam sender (2.98.0): made when its tile is first opened */
+  /* (2.99.8) the camera's picture size, 720p or 1080p, chosen in Settings and kept. Asked of the camera that is open, without opening it
+     again (applyConstraints), each time a camera is opened, and once a second if a new one has been. A bigger picture shows smaller things
+     (the Bird tracker, the Webcam), at a cost: every picture is sent to the graphics chip for the room behind (30 a second) and read by the
+     hand finder, and 1080p is 2.25 times the pixels of 720p. The phone may give less than is asked: the report says what it gave. */
+  const CAMRES = { hd: !!VRE.store.get('vrHomeCam1080', false), tr: null, switched: 0, got: '', at: 0,
+    apply(force) { const tr = sh && sh.S.stream && sh.S.stream.getVideoTracks()[0]; if (!tr || (!force && tr === this.tr)) return; this.tr = tr;
+      const st = tr.getSettings ? tr.getSettings() : {}, tall = st.height > st.width, L = this.hd ? 1920 : 1280, S = this.hd ? 1080 : 720; /* (a phone held upright reports its picture taller than wide: asked the same way round) */
+      tr.applyConstraints({ width: { ideal: tall ? S : L }, height: { ideal: tall ? L : S } }).then(() => { const g = tr.getSettings(); this.got = g.width + 'x' + g.height; LOG.cam = this.got; }, (e) => { this.got = 'refused (' + ((e && e.name) || 'error') + ')'; }); },
+    tick(now) { if (now - this.at < 1000) return; this.at = now; this.apply(false); } };
   const CAM = { frames: 0, late: 0, s: null, starts: 0, sign: null, dot: null, t0: 0, still: null, tick: null,
     snap(inFrame) { // (one still of what is being sent, taken when Allow is picked on the phone: nothing before that, nothing per frame)
       if (CAM.s.show === 'view' && !inFrame) { requestAnimationFrame(() => { CAM.snap(true); const w = wins.get('webcam'); if (w) w.redraw(); }); return; } /* (the view: read in the next picture, just after the home has drawn it; at any other moment the drawing has already been cleared and the still is black) */
@@ -779,7 +789,7 @@
         if ((BIRDS.b && BIRDS.b.on) || BIRDS.unzoom) BIRDS.roll(now); /* (the camera's zoom eased toward the target's size, the see-through angle kept in step, the close-up window) */
         if (BLOCKS.b && BLOCKS.b.on) { BLOCKS.b.update(now); if (BLOCKS.b.count() !== BLOCKS.n) { BLOCKS.n = BLOCKS.b.count(); const w = wins.get('blocks'); if (w) w.redraw(); } }
         if (lastNow) {
-          const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; if (gap > 25) LOG.slow++; if (BIRDS.b && BIRDS.b.on) { BIRDS.frames++; if (gap > 25) BIRDS.late++; } if (CAM.s && CAM.s.state === 'sending') { CAM.frames++; if (gap > 25) CAM.late++; } /* (2.99.7: how smooth the view was while each of these was at work, for the report) */ if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
+          const gap = now - lastNow; fps += (1000 / Math.max(1, gap) - fps) * 0.05; LOG.frames++; CAMRES.tick(now); if (gap > 25) LOG.slow++; if (BIRDS.b && BIRDS.b.on) { BIRDS.frames++; if (gap > 25) BIRDS.late++; } if (CAM.s && CAM.s.state === 'sending') { CAM.frames++; if (gap > 25) CAM.late++; } /* (2.99.7: how smooth the view was while each of these was at work, for the report) */ if (gap < 2000 && gap > LOG.worstMs) LOG.worstMs = gap;
           if (gap < 2000) { LOG.tAcc[0]++; LOG.tAcc[1] += gap; if (LOG.tAcc[0] >= 120) { if (LOG.trend.length < 600) LOG.trend.push([LOG.tAcc[1] / 120, sh.dev.figures().ms]); LOG.tAcc = [0, 0]; } } // (every 120 pictures: how long a picture and a look for the hand are taking now, to see whether the phone slows as it warms)
           if (gap < 22) LOG.quick++; if (LOG.gaps.length < 4000 && gap < 2000) LOG.gaps.push(gap); // (how many pictures came at the full 60 a second, and every gap, for the middle one)
           if (gap < 2000) { LOG.sumMs += gap; const k = sh.hand.looks !== LOG.lastLooks ? LOG.withLook : LOG.without; k[0]++; k[1] += gap; } // was the hand looked for in this picture?
@@ -847,7 +857,7 @@
     if (VRE.wheel) LAYOUT.wh = VRE.wheel(home);
     if (VRE.wall) { LAYOUT.w = VRE.wall(home, { recent: LAYOUT.recent }); } LAYOUT.apply(); /* (an engine from before 2.46.0 has no wall: rows only) */
     VRE.type.ready.then(() => { if (home) home.restyle(); if (LAYOUT.w) LAYOUT.w.restyle(); if (dock && dock.restyle) dock.restyle(); if (wins) wins.restyle(); LOG.type = VRE.type.loaded ? 'Inter' : 'the phone\'s own (' + (VRE.type.failed || 'not loaded') + ')'; }); /* (the lettering has arrived, or will not: whatever was drawn before it is drawn again) */
-    window.__home = { SELF, LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, CAM, ZOOM, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
+    window.__home = { SELF, LEADS, sh, wins, pass, home, dock, APPS, list, SCREEN, LOG, report, paint, ROOM, FLOOR, floor, DEPTH, THINGS, GEST, TWOH, SCENE, LAYOUT, MODELS, FLOW, TRYOUT, SITE, SIM, BENCH, BLOCKS, BIRDS, CAM, CAMRES, ZOOM, TUNING, HANDM, ARMS, get WATER() { return WATER; } };
   }
   $('go').onclick = async () => {
     if (sh) return sh.start();

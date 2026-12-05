@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.99.7', v2: true };
+  const VRE = { version: '2.99.8', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -6742,7 +6742,7 @@
     const D = Math.PI / 180, plainBirds = VRE.birds;
     VRE.birds = function (o) {
       if (!o.speck || o.birdtrack === false) return plainBirds(o);
-      const RES = [0, 320, 640, 960, 1280]; // (2.99.6: the picture widths that can be chosen; 0 is Auto: 640, and 320 on a slow phone)
+      const RES = [0, 320, 640, 960, 1280, 1920]; /* (2.99.8: 1920, for a 1080p camera picture) */ // (2.99.6: the picture widths that can be chosen; 0 is Auto: 640, and 320 on a slow phone)
       const res0 = (() => { try { return +VRE.store.get('vrSkyRes', 0) || 0; } catch (e) { return 0; } })(), sky = { res: RES.indexOf(res0) >= 0 ? res0 : 0, remake: false, on: false, bt: null, width: 640, ms: 0, msList: [], slowed: false, shape: '', looks: 0, source: null, prim: null, primHits: 0, primLast: -1e9, savedAt: 0, guess: 0 };
       const q = new THREE.Quaternion(), qz = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1), V = { across: 68, turn: 0, zoom: 1 }, past = [];
       const store = (k, d) => { try { return VRE.store.get(k, d); } catch (e) { return d; } }, keep = (k, v) => { try { VRE.store.set(k, v); } catch (e) {} };

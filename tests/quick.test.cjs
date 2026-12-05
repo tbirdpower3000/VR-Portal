@@ -321,7 +321,7 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
       for (let i = 0; i < 20 && !B.b.target; i++) await wait(200); await wait(600);
       out.target = B.b.target && B.b.target.name; out.zoomWin = !!K.wins.get('birdzoom'); out.report = B.b.sky.report(); out.worker = !!(B.b.sky.bt && B.b.sky.bt.inWorker); clearInterval(tick); B.b.sky.source = null;
       // (2.99.6) the Resolution spot: shown with Follow: drones; it steps Auto, 320, 640, 960, 1280, and the tracker looks at that width (never wider than the picture: here 640)
-      const rs = w.spec.spots.find((x) => x.id === 'res'), seq = []; for (let i = 0; i < 5; i++) { rs.select(); await wait(700); seq.push(rs.label() + '=' + B.b.sky.width); }
+      const rs = w.spec.spots.find((x) => x.id === 'res'), seq = []; for (let i = 0; i < 6; i++) { rs.select(); await wait(700); seq.push(rs.label() + '=' + B.b.sky.width); }
       out.res = { shown: !rs.hide(), seq: seq.join('|'), kept: VRE.store.get('vrSkyRes', -1) };
       out.wins = K.wins.list.map((x) => x.id).join(','); w.close(); for (let i = 0; i < 20 && K.pass.view.across !== across0; i++) await wait(250); out.afterClose = !!K.wins.get('birds'); out.across = [across0, K.pass.view.across];
     } finally {
@@ -330,8 +330,15 @@ const tryIt = (fn) => { try { return fn(); } catch (e) { return 'ERROR ' + e.mes
     }
     return out;
   });
-  ok('the Bird tracker: its follow spot reaches "Follow: drones" and keeps it in vrBirdFollow; with a dark dot moving across a stand-in sky (followed by BirdTrack, 2.97.0, in a background thread since 2.99.4), the tracker gets a target named drone? and no close-up window opens (2.99.5); its Resolution spot steps Auto, 320, 640, 960, 1280 and the tracker looks at that width, kept (2.99.6); closing the tracker closes it and the view is as wide as before',
-    dr.res && dr.res.shown && dr.res.seq === 'Resolution: 320=320|Resolution: 640=640|Resolution: 960=960|Resolution: 1280=1280|Resolution: Auto (640)=640' /* (the stand-in camera here is 1280 wide) */ && dr.res.kept === 0 && dr.worker === true /* (2.99.4: looked for in a background thread) */ && dr.follow === 'drones' && dr.label === 'Follow: drones' && dr.stored === 'drones' && dr.target === 'drone?' && dr.zoomWin === false && dr.wins === 'birds' && dr.afterClose === false && dr.across[0] === dr.across[1], JSON.stringify(dr));
+  ok('the Bird tracker: its follow spot reaches "Follow: drones" and keeps it in vrBirdFollow; with a dark dot moving across a stand-in sky (followed by BirdTrack, 2.97.0, in a background thread since 2.99.4), the tracker gets a target named drone? and no close-up window opens (2.99.5); its Resolution spot steps Auto, 320, 640, 960, 1280, 1920 and the tracker looks at that width, never wider than the camera picture (1920 gives 1280 here), kept (2.99.6, 2.99.8); closing the tracker closes it and the view is as wide as before',
+    dr.res && dr.res.shown && dr.res.seq === 'Resolution: 320=320|Resolution: 640=640|Resolution: 960=960|Resolution: 1280=1280|Resolution: 1920=1280|Resolution: Auto (640)=640' /* (the stand-in camera here is 1280 wide) */ && dr.res.kept === 0 && dr.worker === true /* (2.99.4: looked for in a background thread) */ && dr.follow === 'drones' && dr.label === 'Follow: drones' && dr.stored === 'drones' && dr.target === 'drone?' && dr.zoomWin === false && dr.wins === 'birds' && dr.afterClose === false && dr.across[0] === dr.across[1], JSON.stringify(dr));
+  // (2.99.8) Settings > Camera picture: 720p and 1080p, asked of the open camera without opening it again, kept, and said in the report
+  const hd = await pg.evaluate(async () => { const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)), was = VRE.store.get('vrHomeCam1080', false), out = {};
+    try { const w = K.APPS.settings ? K.APPS.settings() : null; const set = (w || K.wins.get('settings')).spec.spots.find((x) => x.id === 'set22'); out.label0 = set.label();
+      set.select(); await wait(2500); out.label1 = set.label(); out.size1 = K.sh.vid.videoWidth + 'x' + K.sh.vid.videoHeight; out.kept = VRE.store.get('vrHomeCam1080', null);
+      set.select(); await wait(2500); out.size2 = K.sh.vid.videoWidth + 'x' + K.sh.vid.videoHeight; out.label2 = set.label(); const sw = K.wins.get('settings'); if (sw) sw.close();
+    } finally { VRE.store.set('vrHomeCam1080', was); } return out; });
+  ok('Settings, Camera picture (2.99.8): 720p, then 1080p (the camera gives 1920 by 1080 and it is kept), then 720p again (1280 by 720)', hd.label0 === 'Camera picture: 720p' && hd.label1 === 'Camera picture: 1080p' && hd.size1 === '1920x1080' && hd.kept === true && hd.size2 === '1280x720' && hd.label2 === 'Camera picture: 720p', JSON.stringify(hd));
   // (2.95.0) the self-test: a bot runs every scene, the 3D viewer, the wind tunnel, Paint and the drone finder, measures each, and puts everything back
   const st = await pg.evaluate(async () => {
     const K = window.__home, wait = (ms) => new Promise((r) => setTimeout(r, ms)); K.wins.list.slice().forEach((w) => w.close()); await wait(300);

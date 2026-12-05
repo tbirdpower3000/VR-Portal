@@ -2154,3 +2154,17 @@ Webcam: started once, a PC joined 4 times, sending the view; whether Allow was a
 waiting rows judged unclear. Fix the report before the feature: Webcam asks / allows / refuses and late pictures while
 sending; late pictures while the Bird tracker is open. webcam-live checks the Webcam line. Quick 63/63, full 250/250.
 Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply: report lines only)
+
+## 2.99.8 (5 Dec 2026): a 1080p camera picture, chosen in Settings
+
+The owner: "could we bump up the resolution to 1080p or 1080i". v1's camera request (1280 by 720) is shared and not
+changed (v1 only grows): the home asks the open track with applyConstraints (CAMRES, kept in vrHomeCam1080), the right
+way round for an upright phone, and again on any new track. Settings grew a row (h 1.40); Bird tracker Resolution adds
+1920. Desktop (RTX 3060, fake camera): 1920x1080 given, 60 pictures a second at 720p and 1080p alike. Quick 64/64
+(a new check of the button), full 250/250 (three Settings checks updated for the new row).
+Also measured, at the owner's question, Rust against JavaScript for the tracker's heaviest loop at higher widths
+(Node): 1280 across JS 100 ms, Rust 81, Rust with SIMD 61 (1.6x); 1920 across JS 369 ms, Rust 326, SIMD 189 (1.9x).
+The cost grows faster than the pixels because the line-up allowance (NB) grows with the width: 25, 81, 169 values a
+pixel. A cheaper algorithm for that search would help both languages more than Rust does.
+Grade: 86% (asked 20, safe 20, smooth 7.5, owner 10, clear 5, rules 5, house 10; body does not apply). Smooth half:
+off by default, the phone's cost of 1080p unknown; clear half: a new button not read in the lenses.
