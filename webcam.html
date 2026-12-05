@@ -32,6 +32,7 @@
   <form id="f"><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123456" aria-label="The code shown on the phone" /><button>Connect</button></form>
   <div id="status" role="status">Not connected.</div>
   <p style="margin:10px 0 0"><button type="button" id="rot">Rotate</button> <span id="rotNote" style="color:#8795a3;font-size:14px">The picture is turned automatically; Rotate (or the R key) turns it a quarter more.</span></p>
+  <p style="margin:8px 0 0;color:#b9c4cf;font-size:15px">This box goes away once the picture is showing. Press <strong>Esc</strong> to stop watching and bring it back.</p>
   <ol>
     <li>To use it as a webcam: in OBS Studio, add a <strong>Browser</strong> source with the address <code id="addr">this page's address with ?code=</code>, width 1280, height 720.</li>
     <li>Press <strong>Start Virtual Camera</strong> in OBS. Other programs can now choose <strong>OBS Virtual Camera</strong>.</li>
@@ -49,6 +50,7 @@
   let peer = null, conn = null, mode = { show: 'camera', stereo: false, turn: 0 }, code = '', tries = 0, timer = 0, receiving = false, hideT = 0;
   // the code box: shown until the picture comes, then put away; moving the mouse brings it back for three seconds
   const showPanel = () => { panel.classList.remove('away'); clearTimeout(hideT); if (receiving) hideT = setTimeout(() => panel.classList.add('away'), 3000); };
+  let stopped = false, curCall = null; // (2.99.2: stopped by Esc: no trying again until Connect is pressed)
   // which way round: Rotate's choice for this code if one was made; else the phone's own turn of its camera picture; else a picture taller than wide is laid on its side
   const rotKey = () => 'vrWebcamRot-' + code, getRot = () => { try { const v = localStorage.getItem(rotKey()); return v == null ? null : +v; } catch (e) { return null; } };
   const turnNow = (vw, vh) => { const m = getRot(); if (m != null) return m; if (mode.show === 'camera' && mode.turn) return ((-mode.turn % 360) + 360) % 360; return vh > vw ? 90 : 0; };
@@ -62,22 +64,22 @@
     const go = () => {
       const mine = conn = peer.connect('vrportal-cam-' + code, { reliable: true });
       conn.on('data', (d) => { if (d && d.show) mode = { show: d.show, stereo: !!d.stereo, turn: +d.turn || 0 }; if (d && d.note) { say(d.note); if (d.refused) refusedHere = true; } });
-      conn.on('close', () => { if (conn !== mine) return; /* (an older connection, already replaced: nothing to do) */ receiving = false; showPanel();
+      conn.on('close', () => { if (conn !== mine || stopped) return; /* (an older connection, already replaced: nothing to do) */ receiving = false; showPanel();
         if (refusedHere) { say('The phone refused this PC. To try again, stop and start sending on the phone (or press New code), then reload this page.'); return; }
         say('The phone stopped sending. Waiting for it to start again...'); again(); });
     };
     if (!peer || peer.destroyed) {
       peer = new Peer(myId, { debug: 0 });
       peer.on('open', go);
-      peer.on('call', (call) => { call.answer(); if (call.metadata && call.metadata.show) mode = { show: call.metadata.show, stereo: !!call.metadata.stereo, turn: +call.metadata.turn || 0 };
+      peer.on('call', (call) => { if (stopped) { try { call.close(); } catch (e) {} return; } curCall = call; call.answer(); if (call.metadata && call.metadata.show) mode = { show: call.metadata.show, stereo: !!call.metadata.stereo, turn: +call.metadata.turn || 0 };
         call.on('stream', (st) => { vid.srcObject = st; vid.play().catch(() => {}); tries = 0; say('Receiving from the phone.'); receiving = true; showPanel(); });
-        call.on('close', () => { if (refusedHere) return; receiving = false; showPanel(); say('The phone stopped sending. Waiting for it to start again...'); again(); }); });
+        call.on('close', () => { if (refusedHere || stopped) return; receiving = false; showPanel(); say('The phone stopped sending. Waiting for it to start again...'); again(); }); });
       peer.on('error', (e) => { if (e && e.type === 'unavailable-id' && idWait < 6) { idWait++; try { peer.destroy(); } catch (x) {} peer = null; clearTimeout(timer); timer = setTimeout(() => connect(code), 4000); return; } /* (this PC's name is still held from a moment ago, as after a reload: wait for it) */ if (e && e.type === 'peer-unavailable') { say('No phone with code ' + code + ' is sending yet. Trying again...'); again(); } else { say('Connection problem: ' + ((e && (e.message || e.type)) || 'unknown') + '. Trying again...'); try { peer.destroy(); } catch (x) {} peer = null; again(true); } });
       peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     } else go();
   }
-  function again(fresh) { clearTimeout(timer); tries++; timer = setTimeout(() => connect(code), Math.min(15000, 3000 + tries * 1000)); }
-  $('f').onsubmit = (e) => { e.preventDefault(); tries = 0; refusedHere = false; connect($('code').value); };
+  function again(fresh) { if (stopped) return; clearTimeout(timer); tries++; timer = setTimeout(() => connect(code), Math.min(15000, 3000 + tries * 1000)); }
+  $('f').onsubmit = (e) => { e.preventDefault(); tries = 0; refusedHere = false; stopped = false; connect($('code').value); };
   // the picture, fitted to the window with black bars; the view from a headset is two eyes side by side, so the left one is shown
   function draw(now) {
     requestAnimationFrame(draw);
@@ -89,10 +91,11 @@
     g.save(); g.translate(W / 2, H / 2); g.rotate((r * Math.PI) / 180); g.drawImage(vid, 0, 0, sw, vh, (-sw * s) / 2, (-vh * s) / 2, sw * s, vh * s); g.restore();
     window.__shown = { r, w: Math.round(ow * s), h: Math.round(oh * s) }; // (for checking by script)
   }
-  const rotate = () => { const r = (turnNow(vid.videoWidth, vid.videoHeight) + 90) % 360; try { localStorage.setItem(rotKey(), String(r)); } catch (e) {} showPanel(); };
+  const rotate = () => { const r = (turnNow(vid.videoWidth, vid.videoHeight) + 90) % 360; try { localStorage.setItem(rotKey(), String(r)); } catch (e) {} if (!receiving) showPanel(); }; /* (while watching, turning it does not bring the box back) */
   $('rot').onclick = rotate;
-  addEventListener('keydown', (e) => { if ((e.key === 'r' || e.key === 'R') && document.activeElement !== $('code')) rotate(); });
-  addEventListener('mousemove', showPanel);
+  // (2.99.2) the box is not brought back by moving the mouse: in a game or in OBS a moving cursor made it flash over the picture. Esc stops watching.
+  const stopWatching = () => { stopped = true; clearTimeout(timer); clearTimeout(hideT); receiving = false; if (curCall) try { curCall.close(); } catch (e) {} curCall = null; if (conn) try { conn.close(); } catch (e) {} conn = null; vid.srcObject = null; panel.classList.remove('away'); say('Stopped watching. Press Connect to watch again.'); };
+  addEventListener('keydown', (e) => { if (document.activeElement === $('code')) return; if (e.key === 'Escape') { stopWatching(); return; } if (e.key === 'r' || e.key === 'R') rotate(); });
   requestAnimationFrame(draw);
   const q = clean(new URLSearchParams(location.search).get('code'));
   $('addr').textContent = location.origin + location.pathname + '?code=' + (q || '123456');

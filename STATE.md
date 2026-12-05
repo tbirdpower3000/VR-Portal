@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.99.1, v1 engine 1.27.0. Nineteen tiles: seven games, seven tools, five of the home's own.
+- Home and v2 engine 2.99.2, v1 engine 1.27.0. Nineteen tiles: seven games, seven tools, five of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -100,6 +100,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - The v1 engine and the windows in home.html are not yet split into modules.
 - Timing in three older checks failed on GitHub and passed when run again (2.47.0, 2.49.0); two were made to wait properly, one ("the hand is looked for at most 30 times a second") is known to fail about one run in ten.
 - Flaky on GitHub's first split run (3 Dec), green on the next: Copper Creek's walk, Hands "lead the search", Quick "Water vial". To be soak-tested.
+- Hands "lead the search" red again on 2.99.1 (5 Dec: 75% of looks found with the lead on, 90% asked), green on a rerun of the same commit; 2.99.1 touched only the webcam. Twice now: worth a soak test.
 - Copper Creek: a passer-by can block the cowboy in the cinematic camera's shot (its clear-line ray skips moving people); the livery's alien shard is only a glint from the saloon step; the Technicolor sky is cooler but not deep blue.
 
 ## Strikes

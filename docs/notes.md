@@ -2093,3 +2093,12 @@ ignores closes of replaced connections, and a refused PC is told and stops tryin
 pass; quick set 63/63. A strike in STATE.md if the owner still sees it.
 Grade: 90% (asked 15, safe 20, owner 10, clear 5, house 10; smooth, body and rules do not apply). Asked half: the
 repeat was not reproduced, so this fixes the likeliest cause, not a proven one.
+
+## 2.99.2 (5 Dec 2026): the PC page stays out of the way; Esc stops watching
+
+The owner: "when ever you move the mouse or ingame cursor the page to turn the phone stream on flashes. after the
+intial push can we just make it a key board comand to exit streaming." webcam.html: no mousemove reveal; Esc stops
+watching (closes the call and the connection, no retries until Connect) and shows the box; R no longer shows it
+while watching. Only the PC page changed; the version moves so the home and the page stay in step. webcam-live: two
+new checks, all pass.
+Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply: the PC page only)

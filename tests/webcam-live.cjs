@@ -54,6 +54,9 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   ok('the receiver page gets the picture, 640 by 360, and it keeps moving', got.w === 640 && got.h === 360 && got.moving, JSON.stringify(got));
   const hid = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 4000)); return { away: document.getElementById('panel').classList.contains('away'), opacity: getComputedStyle(document.getElementById('panel')).opacity }; });
   ok('2.98.1: once the picture is coming, the code box goes away', hid.away && +hid.opacity < 0.05, JSON.stringify(hid));
+  await recv.mouse.move(200, 200); await recv.mouse.move(400, 300);
+  const afterMouse = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 600)); return document.getElementById('panel').classList.contains('away'); });
+  ok('2.99.2: moving the mouse does not bring the code box back (no flashing over the picture)', afterMouse === true, afterMouse);
   const shown0 = await recv.evaluate(() => window.__shown);
   await send.evaluate(() => { window.__turn = 90; }); // (the phone's camera picture turned a quarter from the room)
   const shown1 = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 2500)); return window.__shown; });
@@ -68,6 +71,10 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
     // (with the view, two eyes side by side, only the left one is shown: the yellow square's colour, never the green one's)
     let yellow = 0, green = 0; const d = g.getImageData(0, 0, W, H).data; for (let i = 0; i < d.length; i += 16) { if (d[i] > 200 && d[i + 1] > 160 && d[i + 2] < 100) yellow++; if (d[i] < 100 && d[i + 1] > 160 && d[i + 2] > 100) green++; } return { yellow, green }; });
   ok('switched to the view (two eyes side by side): the receiver shows the left eye only', mode.yellow > 0 && mode.green === 0, JSON.stringify(mode));
+  await recv.keyboard.press('Escape');
+  const esc = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 300)); return { away: document.getElementById('panel').classList.contains('away'), says: document.getElementById('status').textContent, pic: !!document.getElementById('v').srcObject }; });
+  const escPhone = await send.evaluate(async () => { for (let i = 0; i < 40 && S.state === 'sending'; i++) await new Promise((r) => setTimeout(r, 250)); await new Promise((r) => setTimeout(r, 6000)); return { state: S.state, asking: !!S.asking }; });
+  ok('2.99.2: Esc stops watching: the box is back, it says so, the picture is gone, and the phone goes back to waiting (no trying again)', !esc.away && /Stopped watching/.test(esc.says) && !esc.pic && escPhone.state === 'waiting' && !escPhone.asking, JSON.stringify([esc, escPhone]));
   await send.evaluate(() => S.stop());
   const nc = await send.evaluate(() => { const a = S.code, b = S.newCode(); return { a, b, now: S.code }; });
   ok('newCode gives a different six-figure code', /^\d{6}$/.test(nc.b) && nc.b !== nc.a && nc.now === nc.b, JSON.stringify(nc));
