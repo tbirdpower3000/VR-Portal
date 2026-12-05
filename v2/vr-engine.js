@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.99.2', v2: true };
+  const VRE = { version: '2.99.3', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -6315,7 +6315,7 @@
     T.lines = () => (T.results.length ? ['Self-test (' + T.when + ', ' + T.results.length + ' steps' + (T.stopped ? ', stopped early' : '') + '):'].concat(T.results.map((r) => '  ' + r.name + ': ' + r.fps + ' pictures a second, ' + r.late + '% late, worst gap ' + r.worst + ' ms' + (r.extra ? '; ' + r.extra : '') + (r.err ? '; ERROR ' + r.err : ''))) : ['Self-test: not run']);
     return T;
   };
-  // ---------- BirdTrack 0.4.1: the sky tracker, from the Bird-Tracking repository (made by scripts/sync-birdtrack.cjs; do not edit here) ----------
+  // ---------- BirdTrack 0.5.0: the sky tracker, from the Bird-Tracking repository (made by scripts/sync-birdtrack.cjs; do not edit here) ----------
   // Finds small things in the sky in camera pictures, allowing for the camera's own turn, and follows each with a Kalman filter.
   // Used by part 43 (VRE.birds, Follow: drones). Its own description and checks are in that repository.
   {
@@ -6368,6 +6368,10 @@
      *     (place from the most precise, surer, named), count twice towards belief, and each target says which methods saw it
      *     (methods) and what it was called most (name). A target seen by the spot finder alone is believed once it has moved
      *     1 degree in the sky. Option spots turns the spot finder off.
+     * 12. The turn put right from the pictures (0.5.0): the motion sensor's turn between two pictures is corrected by the
+     *     small extra turn that best lines up the sky's edges (up to about 1 degree), when that is clearly better. Option
+     *     refine: false turns it off; bt.turnFix says what it did. (Steadying the head's turn itself the same way was tried
+     *     and measured worse in the simulator, so sightings are still placed with the sensor's own reading.)
      * 10. Matching (0.3.0): each target's window grows with how far it can have gone (its speed, or any plausible speed up
      *     to maxRate degrees a second while it is new); pairs are scored as a share of the window; believed targets choose
      *     first; a target lost in the last 2 s takes back a sighting just where it should be.
@@ -6453,13 +6457,38 @@
           cal.pairs++; let best = 0; for (let c = 1; c < score.length; c++) if (score[c] < score[best]) best = c;
           if (cal.pairs >= CAL_MIN) { cal.delayMs = LAGS[Math.floor(best / ACROSS.length)]; cal.across = ACROSS[best % ACROSS.length]; cal.learnt = true; }
         }
+        // (0.5.0) the turn between two pictures, put right from the pictures themselves. The motion sensor's turn is a little off
+        // (a reading stamped a few milliseconds early or late, a slow drift), and then the sky's edges (clouds, a treeline) do not
+        // line up and the finder must skip them or mistake them. Small extra turns, across and up, are tried on the edges of this
+        // picture (2 small pixels apart up to 6 either way, then 1 round the best), and the one that lines them up best is used,
+        // if it is clearly better than none. Too few edges (a plain sky): nothing to put right, and nothing to mistake.
+        const fixSamp = new Int32Array(1200), fix = { across: 0, up: 0, used: 0, tried: 0, ok: false, a: 0, b: 0 };
+        const mul3 = (A, B) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]));
+        const small = (a, b) => { const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b); return mul3([ca, 0, sa, 0, 1, 0, -sa, 0, ca], [1, 0, 0, 0, cb, -sb, 0, sb, cb]); }; // (a turn about the camera's up, then about its across)
+        function refine(cur, R, k, aspect) {
+          let n = 0; for (let y = 3; y < H - 3 && n < fixSamp.length; y += 2) for (let x = 3 + ((y >> 1) & 1); x < W - 3 && n < fixSamp.length; x += 2) { const i = y * W + x, gx = cur[i + 1] - cur[i - 1], gy = cur[i + W] - cur[i - W]; if (gx * gx + gy * gy > 100) fixSamp[n++] = i; }
+          fix.tried++; fix.ok = false; fix.a = fix.b = 0; if (n < 120) return R;
+          const cost = (M) => { let sum = 0, cnt = 0; for (let s = 0; s < n; s++) { const i = fixSamp[s], x = i % W, y = (i / W) | 0, rx = ((x + 0.5) / W - 0.5) * k, ry = (0.5 - (y + 0.5) / H) * k * aspect;
+              const ax = M[0] * rx + M[1] * ry - M[2], ay = M[3] * rx + M[4] * ry - M[5], az = M[6] * rx + M[7] * ry - M[8]; if (az > -1e-3) continue;
+              const px = (ax / -az / k + 0.5) * W - 0.5, py = (0.5 - ay / -az / (k * aspect)) * H - 0.5; if (px < 0 || py < 0 || px >= W - 1 || py >= H - 1) continue;
+              sum += Math.abs(cur[i] - bil(prev, px, py)); cnt++; } return cnt > n / 2 ? sum / cnt : 1e9; };
+          const px1 = Math.atan(k / W), base = cost(R); let best = base, bi = 0, bj = 0;
+          for (let i = -6; i <= 6; i += 2) for (let j = -6; j <= 6; j += 2) { if (!i && !j) continue; const c = cost(mul3(small(i * px1, j * px1), R)); if (c < best) { best = c; bi = i; bj = j; } }
+          const ci = bi, cj = bj, C = {}; C[ci + ',' + cj] = best; for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { if (i === ci && j === cj) continue; const c = !i && !j ? base : cost(mul3(small(i * px1, j * px1), R)); C[i + ',' + j] = c; if (c < best) { best = c; bi = i; bj = j; } }
+          fix.ok = true; // (there were edges enough to measure the turn from the pictures)
+          if (best > base * 0.95 || (!bi && !bj)) { fix.across = fix.up = 0; fix.a = fix.b = 0; return R; } // (not clearly better: the sensor's turn is kept)
+          // a part of a small pixel, from the costs either side of the best (a parabola through three), where all three were measured
+          const sub = (m, c0, p) => (m == null || p == null || m + p - 2 * c0 <= 0 ? 0 : Math.max(-0.5, Math.min(0.5, (m - p) / (2 * (m + p - 2 * c0)))));
+          const fa = bi + sub(C[(bi - 1) + ',' + bj], best, C[(bi + 1) + ',' + bj]), fb = bj + sub(C[bi + ',' + (bj - 1)], best, C[bi + ',' + (bj + 1)]);
+          fix.used++; fix.a = fa * px1; fix.b = fb * px1; fix.across = fix.a / D; fix.up = fix.b / D; return mul3(small(fix.a, fix.b), R);
+        }
         function restore(saved) { if (!saved || !saved.learnt) return; const near = (L, v) => L.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(L[b] - v) ? i : b), 0), li = near(LAGS, saved.delayMs), ai = near(ACROSS, saved.across); if (Math.abs(ACROSS[ai] - saved.across) > 4 || Math.abs(LAGS[li] - saved.delayMs) > 10) return; /* (the nearest width and delay on the lists; a calibration far outside them is not used) */ score.fill(30); score[li * ACROSS.length + ai] = 0; Object.assign(cal, { across: ACROSS[ai], delayMs: LAGS[li], learnt: true, pairs: CAL_MIN }); }
         function look(pic, t, headAt, aspect, near) {
           const cur = pic.lum, out = [];
           if (W !== pic.W || H !== pic.H) { W = pic.W; H = pic.H; prev = null; mask = new Uint8Array(W * H); diff = new Uint8Array(W * H); stack = new Int32Array(W * H); sumI = new Float64Array((W + 1) * (H + 1)); }
           if (prev && o.learn !== false) learn(cur, t, headAt, aspect);
           if (prev) {
-            const k = camK(cal.across), R = rel(headAt(t - cal.delayMs), headAt(prevT - cal.delayMs)), NB = Math.max(1, Math.round(W / 320)); let n = 0; mask.fill(0); /* (NB: how far round the lined-up place the last picture is searched; the same angle, 1 pixel of 320, at any width) */
+            const k = camK(cal.across), R0 = rel(headAt(t - cal.delayMs), headAt(prevT - cal.delayMs)), R = o.refine === false ? R0 : refine(cur, R0, k, aspect), NB = Math.max(1, Math.round(W / 320)); let n = 0; mask.fill(0); /* (NB: how far round the lined-up place the last picture is searched; the same angle, 1 pixel of 320, at any width) */
             for (let y = 1; y < H - 1; y++) { const ry = (0.5 - (y + 0.5) / H) * k * aspect;
               for (let x = 1; x < W - 1; x++) { const rx = ((x + 0.5) / W - 0.5) * k, ax = R[0] * rx + R[1] * ry - R[2], ay = R[3] * rx + R[4] * ry - R[5], az = R[6] * rx + R[7] * ry - R[8]; if (az > -1e-3) continue;
                 const ix = Math.round((ax / -az / k + 0.5) * W - 0.5), iy = Math.round((0.5 - ay / -az / (k * aspect)) * H - 0.5); if (ix < NB || iy < NB || ix >= W - NB || iy >= H - NB) continue;
@@ -6501,7 +6530,7 @@
           }
           return out;
         }
-        return { look, spots, cal, restore };
+        return { look, spots, cal, restore, fix };
       }
 
       // ---------- a target: its centre and two vectors from it, kept by a Kalman filter ----------
@@ -6555,7 +6584,7 @@
             const tp = t - delay(), qp = heads.at(tp), ts = tp / 1000;
             const near = tracks.filter((k) => ok(k) && ts - k.f.last < o.coast).map((k) => picFromDir(k.f.at(ts), qp, across(), o.aspect)).filter(Boolean);
             const seen = finder.look(pic, t, (m) => heads.at(m), o.aspect, near);
-            const qNow = heads.at(t - delay()), sky = Math.sin(o.minElevation * D), raw = seen.map((s) => ({ s, dir: dirFromPic(s.cx, s.cy, qNow, across(), o.aspect), methods: ['motion'] })).filter((d) => !d.s.faint || d.dir[1] > sky);
+            const qNow = qp, sky = Math.sin(o.minElevation * D), raw = seen.map((s) => ({ s, dir: dirFromPic(s.cx, s.cy, qNow, across(), o.aspect), methods: ['motion'] })).filter((d) => !d.s.faint || d.dir[1] > sky);
             const spotList = o.stills || o.spots ? finder.spots(pic) : []; /* (faint sightings only above the horizon: on the ground and the treeline a finer picture shows texture that shimmers) */
             // still things: a small dark spot that stays at one place in the sky while the camera turns is in the world (a mark on
             // the lens turns with the camera, so it does not stay put in the sky); after 4 sightings over 0.75 s, with the
@@ -6616,13 +6645,14 @@
           get calibration() { return { across: finder.cal.across, delayMs: finder.cal.delayMs, learnt: finder.cal.learnt }; },
           set calibration(c) { finder.restore(c); },
           get picture() { return lastPic; },
+          get turnFix() { return Object.assign({}, finder.fix); }, /* (0.5.0: the last correction of the sensor's turn, in degrees, and how often one was used) */
           get sightings() { return lastSeen.map((d) => ({ dir: d.dir, cx: d.s.cx, cy: d.s.cy, score: d.s.score, moved: d.s.moved })); }, /* (the last picture's raw sightings, for checking) */
           get rawSightings() { return lastRaw.slice(); }, /* (each method's own sightings of the last picture, before they were merged: { dir, method, score, name }) */
           get tracks() { return tracks.map((k) => ({ id: k.id, hits: k.hits, last: k.f.last })); },
         };
         return bt;
       }
-      return { create, HeadHistory, dirFromPic, picFromDir, Follower, version: '0.4.1' };
+      return { create, HeadHistory, dirFromPic, picFromDir, Follower, version: '0.5.0' };
     });
     VRE.BirdTrack = self.BirdTrack;
   }
@@ -6697,7 +6727,7 @@
       B.setFollow = (what) => { const f = plainFollow(what); B.k = f === 'drones' ? K : leadK; sky.on = f === 'drones'; return f; };
       B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
       B.start = () => { const was = B.on; plainStart(); if (!was && sky.bt) { const c = sky.bt.calibration; sky.bt = null; if (c.learnt) keep('vrSkyCal-' + sky.shape, c); } }; // (a fresh start: no old picture to compare with)
-      sky.report = () => { if (!sky.bt) return 'sky tracker not started'; const c = sky.bt.calibration; return 'sky tracker BirdTrack ' + VRE.BirdTrack.version + ', ' + sky.looks + ' looks of ' + Math.round(sky.ms) + ' ms at ' + sky.width + ' across' + (sky.slowed ? ' (slowed down)' : '') + ', camera ' + (c.learnt ? c.across + ' degrees across and ' + c.delayMs + ' ms late, learnt' : 'not yet learnt (turn the head a little)'); };
+      sky.report = () => { if (!sky.bt) return 'sky tracker not started'; const c = sky.bt.calibration; return 'sky tracker BirdTrack ' + VRE.BirdTrack.version + ', ' + sky.looks + ' looks of ' + Math.round(sky.ms) + ' ms at ' + sky.width + ' across' + (sky.slowed ? ' (slowed down)' : '') + ', camera ' + (c.learnt ? c.across + ' degrees across and ' + c.delayMs + ' ms late, learnt' : 'not yet learnt (turn the head a little)') + (sky.bt.turnFix ? ', motion sensor put right in ' + sky.bt.turnFix.used + ' of ' + sky.bt.turnFix.tried + ' looks' : ''); }; /* (2.99.3: how often the pictures corrected the sensor's turn: often means the phone's sensor is off) */
       B.sky = sky;
       return B;
     };

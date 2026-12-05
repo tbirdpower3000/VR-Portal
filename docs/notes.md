@@ -2102,3 +2102,13 @@ watching (closes the call and the connection, no retries until Connect) and show
 while watching. Only the PC page changed; the version moves so the home and the page stay in step. webcam-live: two
 new checks, all pass.
 Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply: the PC page only)
+
+## 2.99.3 (5 Dec 2026): BirdTrack 0.5.0 in the Bird tracker
+
+The owner asked for BirdTrack 0.5.0 to be brought in (synced by scripts/sync-birdtrack.cjs; part 43's report line adds
+"motion sensor put right in N of M looks"). In the Bird-Tracking simulator with a realistic sensor error (the library on
+its own): false 5.4 -> 0.8 per 100 looks, ring 3.5 -> 1.9 degrees, right unchanged, no added time. VR Portal's own path in
+the simulator gets the exact head, so its sensor error could not be measured there; with the exact head over 48
+flights: right 48.7% -> 47.9% (no clear change), box +0.08 degrees (clear, small). Quick set 63/63.
+Grade: 88% (asked 20, safe 10, smooth 15, owner 10, rules 5, house 10; body and clear do not apply). Safe half: the small
+measured cost with an exact sensor; the gain it pays for is measured only in the library with a simulated sensor error.

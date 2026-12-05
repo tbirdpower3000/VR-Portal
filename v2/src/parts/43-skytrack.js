@@ -69,7 +69,7 @@
       B.setFollow = (what) => { const f = plainFollow(what); B.k = f === 'drones' ? K : leadK; sky.on = f === 'drones'; return f; };
       B.setAny = (on) => B.setFollow(on ? 'any' : 'birds') === 'any';
       B.start = () => { const was = B.on; plainStart(); if (!was && sky.bt) { const c = sky.bt.calibration; sky.bt = null; if (c.learnt) keep('vrSkyCal-' + sky.shape, c); } }; // (a fresh start: no old picture to compare with)
-      sky.report = () => { if (!sky.bt) return 'sky tracker not started'; const c = sky.bt.calibration; return 'sky tracker BirdTrack ' + VRE.BirdTrack.version + ', ' + sky.looks + ' looks of ' + Math.round(sky.ms) + ' ms at ' + sky.width + ' across' + (sky.slowed ? ' (slowed down)' : '') + ', camera ' + (c.learnt ? c.across + ' degrees across and ' + c.delayMs + ' ms late, learnt' : 'not yet learnt (turn the head a little)'); };
+      sky.report = () => { if (!sky.bt) return 'sky tracker not started'; const c = sky.bt.calibration; return 'sky tracker BirdTrack ' + VRE.BirdTrack.version + ', ' + sky.looks + ' looks of ' + Math.round(sky.ms) + ' ms at ' + sky.width + ' across' + (sky.slowed ? ' (slowed down)' : '') + ', camera ' + (c.learnt ? c.across + ' degrees across and ' + c.delayMs + ' ms late, learnt' : 'not yet learnt (turn the head a little)') + (sky.bt.turnFix ? ', motion sensor put right in ' + sky.bt.turnFix.used + ' of ' + sky.bt.turnFix.tried + ' looks' : ''); }; /* (2.99.3: how often the pictures corrected the sensor's turn: often means the phone's sensor is off) */
       B.sky = sky;
       return B;
     };
