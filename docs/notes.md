@@ -2179,3 +2179,12 @@ Chromium gives only SwiftShader): the step identical pixel for pixel; whole look
 (2e-6 degrees), 21/128/429 -> 13/40/85 ms at 640/1280/1920. Engine drawing stays on WebGL (three.js r128).
 Grade: 91% (asked 20, safe 20, smooth 7.5, owner 10, rules 5, house 10; body and clear do not apply). Smooth half: on the
 phone the graphics chip also draws the view; the report will show how they share it.
+
+## 2.99.10 (5 Dec 2026): the report keeps what the sky tracker did; the iOS version
+
+Phone report 5 Dec 18:02 (2.99.9, 185 s): WebGPU available (apple) on the page and in a worker; camera 1080x1920 when
+asked; Follow: drones, 4 openings, 323 looks, 36 sightings; pictures 49 a second, 27% late (the same while the tracker
+was open), the phone warming (hand look 21 -> 30 ms). The sky tracker's line was missing: sky.bt is nulled on stop,
+and the home printed it only while sky.bt lived. Now sky.last keeps it. The Browser line read "iOS 18.7" (owner: iOS
+27.2.1): Safari 26 on freezes the OS version in the user agent. Both waiting rows judged unclear. Quick 64/64, full 250/250.
+Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply: report lines only)

@@ -162,6 +162,22 @@
    "was": "unclear"
   },
   {
+   "id": "camera-picture-1080p-2-99-8",
+   "thing": "Camera picture 1080p (2.99.8)",
+   "how": "Settings > Camera picture: 1080p",
+   "look": "does the report's Camera line say 1920x1080 given; is the view still smooth (pictures a second, late share); does the Bird tracker find smaller things at Resolution 1280 or 1920; is the Webcam sharper",
+   "since": "2026-12-05",
+   "was": "unclear"
+  },
+  {
+   "id": "bird-tracker-on-the-graphics-chip-2-99-9",
+   "thing": "Bird tracker on the graphics chip (2.99.9)",
+   "how": "Bird tracker, Follow: drones; try Resolution 1280 (and 1920 with Settings > Camera picture: 1080p)",
+   "look": "the report's WebGPU line (offered on the page and in a background thread?), the sky tracker line (looking on the graphics chip? ms a look), pictures late while it was open",
+   "since": "2026-12-05",
+   "was": "unclear"
+  },
+  {
    "id": "sky-viewer-0-4-0",
    "thing": "Sky viewer 0.4.0",
    "how": "Sky tile",
