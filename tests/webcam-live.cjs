@@ -133,6 +133,19 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   const sending = await fps();
   ok('switched to what you see: the PC page shows the home drawing (not black)', view.size !== '0x0' && view.lit > 0.3, JSON.stringify(view));
   console.log('note measured: ' + sending + ' a second while sending what you see');
+  // ---- (2.99.14) a game playing inside the home: what you see is the game. The view was the home's own drawing, which
+  // stops while a game has the phone, so the PC was sent a still of the home (5 Dec 2026, measured: no change at all).
+  { const snap = () => pc.evaluate(async () => { await new Promise((r) => setTimeout(r, 2500)); const v = document.getElementById('v'), c = document.createElement('canvas'); c.width = 32; c.height = 18; const g = c.getContext('2d'); g.drawImage(v, 0, 0, 32, 18); return Array.from(g.getImageData(0, 0, 32, 18).data); });
+    const diff = (a, b) => { let t = 0; for (let i = 0; i < a.length; i++) t += Math.abs(a[i] - b[i]); return +(t / a.length).toFixed(1); };
+    const before = await snap();
+    await home.evaluate((u) => window.__home.sh.play(u), base + '/apps/sail/index.html'); /* (this server does not give a folder's own page) */
+    await home.waitForFunction(() => window.__home.sh.S.game && window.__home.sh.S.game.shown, null, { timeout: 30000 }).catch(() => {});
+    const during = await snap(), light = (a) => { let t = 0; for (let i = 0; i < a.length; i += 4) t += (a[i] + a[i + 1] + a[i + 2]) / 3; return Math.round(t / (a.length / 4)); }; /* (a game's 3D drawing cannot be read back once shown, so it is judged by its look: Sailing is a light paper page, the home is dark) */
+    ok('2.99.14: while a game plays, what you see sent to the PC is the game, not a still of the home', diff(before, during) > 40 && light(during) > 170 && light(before) < 90, JSON.stringify({ fromHome: diff(before, during), lightHome: light(before), lightGame: light(during) }));
+    await home.evaluate(() => window.VRE_HOST && window.VRE_HOST.back()); await home.waitForTimeout(1500);
+    const after = await snap();
+    ok('2.99.14: back home, the PC is sent the home again', diff(after, during) > 40 && diff(after, before) < diff(after, during) / 3, JSON.stringify({ fromGame: diff(after, during), fromHome: diff(after, before) }));
+  }
   await home.evaluate(() => window.__home.CAM.s.stop());
   ok('the home: the sign goes away after stop', await home.evaluate(() => window.__home.CAM.sign.visible === false));
   const line = await home.evaluate(() => { window.__home.report(); return document.getElementById('report').textContent; }).then((t) => t.split(String.fromCharCode(10)).find((l) => l.startsWith('Webcam:')) || '');

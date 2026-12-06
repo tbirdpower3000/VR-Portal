@@ -2232,3 +2232,15 @@ cannot get through and to put both on the same home Wi-Fi, and keeps trying. tes
 given no route says so within 20 s; the phone is never asked); not proven by a break (paused).
 Grade: 86% (asked 10: it says where it stops, it does not yet make OBS work; safe 20, owner 10, clear 10, house 10;
 smooth, body and rules do not apply: the PC page)
+
+## 2.99.14 (5 Dec 2026): streaming the games
+
+The owner: "can we check to make sure we can stream the games too". Measured before changing anything: the home sending
+"what you see", Sailing started inside it; the PC page's picture did not change at all and was the home with its
+Webcam window, because the view is the home's own drawing, which stops while a game has the phone. Now the game's page
+gives its picture (G.canvas: the largest canvas showing in it) and the home's streamer is handed that while a game is
+showing; the streamer (part 44) follows a change of canvas within a second by replacing the track it sends, on the same
+connection. Back home it is the home again. The rebuild (VR-Portal-WebGpu 0.15.0) does the same with its own copy of
+part 44. tests/webcam-live.cjs: 32 of 32 (two new); not proven by a break (paused).
+Grade: 93% (asked 20, safe 20, smooth 7.5 phone: one more picture read back while a game plays and sends, body 10,
+owner 10, clear 10, rules 5, house 10)

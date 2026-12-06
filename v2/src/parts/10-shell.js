@@ -324,6 +324,8 @@
         fr.allow = 'camera; microphone; gyroscope; accelerometer; magnetometer; xr-spatial-tracking; autoplay; fullscreen; screen-wake-lock';
         fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;opacity:0;pointer-events:none';
         const G = (S.game = { frame: fr, url, shown: false, t0: performance.now(), lookDown: true }); // (lookDown: does looking at your feet go home from this page; see VRE_HOST.lookDown)
+        // (2.99.14) the game's own picture: the largest canvas showing in its page, for the Webcam's "what you see" while it plays
+        G.canvas = () => { try { let best = null, area = 0; fr.contentDocument.querySelectorAll('canvas').forEach((c) => { const r = c.getBoundingClientRect(), a = r.width * r.height; if (a > area && c.width > 0 && getComputedStyle(c).display !== 'none') { area = a; best = c; } }); return best; } catch (e) { return null; } };
         // The way home from inside a game, without taking the viewer off, the same in every game and at any moment:
         // look down at your feet and keep looking for a second and a half, or hold the viewer's button for as long.
         // A card in each eye says so when the game starts, and fills while you do either. (After a round a game waits

@@ -57,7 +57,7 @@
   <p class="muted">The camera picture is processed on your phone and is never sent, recorded or saved. The phone follows which way your head is turned; it cannot follow your eyes or where you walk. <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/PRIVACY.md">Privacy policy</a> · <a href="https://github.com/tbirdpower3000/VR-Portal/blob/main/DISCLAIMER.md">Safety and disclaimer</a> · <a href="./">Back to the portal</a></p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="v2/vr-engine.js?v=2.99.13"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
+<script src="v2/vr-engine.js?v=2.99.14"></script><!-- (v: the engine this page was made for; scripts/build-v2.cjs keeps it in step. A new address each version, so the phone cannot pair a new page with an engine it kept from before) -->
 <script>
 (function () {
   'use strict';
@@ -253,7 +253,7 @@
     webcam: () => {
       if (!VRE.streamer) return null;
       if (wins.get('webcam')) return wins.get('webcam');
-      const S = CAM.s || (CAM.s = VRE.streamer({ camera: () => sh.S.stream, canvas: () => sh.renderer.domElement, stereo: () => !!sh.STEREO, turn: () => (pass && pass.view ? pass.view.turn || 0 : 0) }));
+      const S = CAM.s || (CAM.s = VRE.streamer({ camera: () => sh.S.stream, canvas: () => (sh.S.game && sh.S.game.shown && sh.S.game.canvas && sh.S.game.canvas()) || sh.renderer.domElement, /* (2.99.14: while a game plays, what you see is the game) */ stereo: () => !!sh.STEREO, turn: () => (pass && pass.view ? pass.view.turn || 0 : 0) }));
       if (!CAM.sign) { // (one plane, drawn once: a dark pill with the word; its red dot is its own small mesh so only the dot's opacity and the pill's scale move per frame)
         const c = document.createElement('canvas'); c.width = 512; c.height = 136; const g = c.getContext('2d');
         g.fillStyle = 'rgba(14,16,22,0.88)'; g.beginPath(); g.moveTo(68, 4); g.lineTo(444, 4); g.arc(444, 68, 64, -Math.PI / 2, Math.PI / 2); g.lineTo(68, 132); g.arc(68, 68, 64, Math.PI / 2, Math.PI * 1.5); g.closePath(); g.fill();

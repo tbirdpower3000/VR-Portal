@@ -34,7 +34,7 @@
   if (!window.THREE) { console.error('vr-engine: three.js must be loaded first'); return; }
   const $ = (id) => document.getElementById(id);
   const D = Math.PI / 180;
-  const VRE = { version: '2.99.13', v2: true };
+  const VRE = { version: '2.99.14', v2: true };
 
   // ---------- running inside the VR Portal home ----------
   // The home screen can run a game inside itself, in a frame that fills the screen, so that going into a game is not a
@@ -3056,6 +3056,8 @@
         fr.allow = 'camera; microphone; gyroscope; accelerometer; magnetometer; xr-spatial-tracking; autoplay; fullscreen; screen-wake-lock';
         fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:60;background:#000;opacity:0;pointer-events:none';
         const G = (S.game = { frame: fr, url, shown: false, t0: performance.now(), lookDown: true }); // (lookDown: does looking at your feet go home from this page; see VRE_HOST.lookDown)
+        // (2.99.14) the game's own picture: the largest canvas showing in its page, for the Webcam's "what you see" while it plays
+        G.canvas = () => { try { let best = null, area = 0; fr.contentDocument.querySelectorAll('canvas').forEach((c) => { const r = c.getBoundingClientRect(), a = r.width * r.height; if (a > area && c.width > 0 && getComputedStyle(c).display !== 'none') { area = a; best = c; } }); return best; } catch (e) { return null; } };
         // The way home from inside a game, without taking the viewer off, the same in every game and at any moment:
         // look down at your feet and keep looking for a second and a half, or hold the viewer's button for as long.
         // A card in each eye says so when the game starts, and fills while you do either. (After a round a game waits
@@ -6901,6 +6903,8 @@
   // two use PeerJS's public introduction service with a six-figure code (kept, so a PC set up once finds the phone again);
   // the picture itself goes between the two directly, not through that service. Nothing is fetched until Start.
   //   const s = VRE.streamer({ camera: () => mediaStream, canvas: () => drawingCanvas, stereo: () => bool, turn: () => degrees })
+  //   canvas() may name a different canvas from one moment to the next (2.99.14: a game's own, while it plays inside the
+  //   home): within a second, what is sent follows it.
   //   s.start()  s.stop()  s.setShow('camera' | 'view')   view: what the wearer sees (both eyes; the PC shows the left one)
   //   s.newCode() (a fresh code, kept)   s.allow() / s.refuse() (a PC that asks to watch waits until the phone says which)   s.asking ({ id, at } or null)   s.onAsk(asking)
   //   s.state: 'off' | 'loading' | 'waiting' | 'sending' | 'error'   s.code ('123456')   s.show   s.err   s.viewers (how many times a PC joined)
@@ -6913,12 +6917,12 @@
       const get = (k, d) => { try { return VRE.store.get(k, d); } catch (e) { return d; } }, set = (k, v) => { try { VRE.store.set(k, v); } catch (e) {} };
       let code = String(get('vrStreamCode', '') || ''); if (!/^\d{6}$/.test(code)) { code = makeCode(); set('vrStreamCode', code); }
       const s = { state: 'off', code, show: get('vrStreamShow', 'camera') === 'view' ? 'view' : 'camera', err: '', viewers: 0, onChange: null, asking: null, onAsk: null, asks: 0, allows: 0, refuses: 0 }; // (2.99.7: asks, allows, refuses: counted for the report)
-      let peer = null, conn = null, pending = null, refused = new Set(), allowed = new Set(), call = null, viewTrack = null, retry = 0;
+      let peer = null, conn = null, pending = null, refused = new Set(), allowed = new Set(), call = null, viewTrack = null, viewFrom = null, retry = 0;
       const changed = () => { if (s.onChange) try { s.onChange(s); } catch (e) {} };
       const closeAsk = () => { if (pending) try { pending.close(); } catch (e) {} pending = null; s.asking = null; refused.clear(); allowed.clear(); };
       const fail = (m) => { s.state = 'error'; s.err = m; changed(); };
       const trackFor = (show) => {
-        if (show === 'view') { const cv = o.canvas && o.canvas(); if (!cv || !cv.captureStream) return null; if (!viewTrack || viewTrack.readyState === 'ended') viewTrack = cv.captureStream(VIEW_FPS).getVideoTracks()[0] || null; return viewTrack; }
+        if (show === 'view') { const cv = o.canvas && o.canvas(); if (!cv || !cv.captureStream) return null; if (!viewTrack || viewTrack.readyState === 'ended' || viewFrom !== cv) { viewTrack = cv.captureStream(VIEW_FPS).getVideoTracks()[0] || null; viewFrom = cv; } return viewTrack; }
         const st = o.camera && o.camera(); return (st && st.getVideoTracks()[0]) || null;
       };
       const info = () => ({ show: s.show, stereo: s.show === 'view' && !!(o.stereo && o.stereo()), turn: (o.turn && +o.turn()) || 0 }); // (2.98.1, turn: how far the camera's picture is turned from the room, in degrees, so the PC can turn it upright)
@@ -6932,7 +6936,9 @@
         // keep the picture's full size and let the frame rate give way instead (a webcam that goes blurry is worse than one that is a little slower); up to 4 Mbit/s
         setTimeout(() => { try { const sd = call && call.peerConnection && call.peerConnection.getSenders().find((x) => x.track && x.track.kind === 'video'); if (!sd) return; const p = sd.getParameters(); p.degradationPreference = 'maintain-resolution'; if (p.encodings && p.encodings[0]) { p.encodings[0].maxBitrate = 4e6; p.encodings[0].maxFramerate = 15; } /* (15 a second is plenty for a webcam, and half the work of 30 for the phone) */ sd.setParameters(p).catch(() => {}); } catch (e) {} }, 500);
         s.state = 'sending'; s.viewers++; changed();
-        lastInfo = JSON.stringify(info()); clearInterval(watch); watch = setInterval(() => { const i = JSON.stringify(info()); if (i !== lastInfo && conn && conn.open) { lastInfo = i; conn.send(info()); } }, 1000); // (the phone turned round: the PC is told)
+        lastInfo = JSON.stringify(info()); clearInterval(watch); watch = setInterval(() => { const i = JSON.stringify(info()); if (i !== lastInfo && conn && conn.open) { lastInfo = i; conn.send(info()); }
+          if (s.show === 'view' && call && call.peerConnection) { const cv = o.canvas && o.canvas(); if (cv && cv !== viewFrom) { const old = viewTrack, tr = trackFor('view'), sd = call.peerConnection.getSenders().find((x) => x.track && x.track.kind === 'video'); if (tr && sd) sd.replaceTrack(tr).then(() => { if (old && old !== tr) old.stop(); }, () => {}); } } /* (2.99.14) the canvas changed (a game started or ended): the PC is sent the new one */
+        }, 1000); // (the phone turned round: the PC is told)
       };
       const open = () => {
         peer = new window.Peer(PREFIX + code, { debug: 0 });
@@ -6969,7 +6975,7 @@
         s.state = 'off'; s.err = ''; clearInterval(watch); closeAsk();
         [call, conn].forEach((x) => { if (x) try { x.close(); } catch (e) {} }); call = conn = null;
         if (peer) try { peer.destroy(); } catch (e) {} peer = null;
-        if (viewTrack) { viewTrack.stop(); viewTrack = null; } // (the view's own track; the camera's is the home's and is never stopped here)
+        if (viewTrack) { viewTrack.stop(); viewTrack = null; } viewFrom = null; // (the view's own track; the camera's is the home's and is never stopped here)
         changed();
       };
       s.setShow = (v) => {
