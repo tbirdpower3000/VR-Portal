@@ -5,7 +5,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 
 ## Now
 
-- Home and v2 engine 2.99.12, v1 engine 1.27.0. Nineteen tiles: seven games, seven tools, five of the home's own.
+- Home and v2 engine 2.99.13, v1 engine 1.27.0. Nineteen tiles: seven games, seven tools, five of the home's own.
 - The games in repositories of their own, each with a driver, all played on GitHub against this engine: Skeet-Game, VR-FruitSlicer, Zombie-Siege-VR. Also the atlas, and Sky (apps/sky, another agent's).
 - More than one session works here at once (30 Nov: two of the owner's sessions pushed 2.52 to 2.57 between them). The gate's "main has moved" refusal is real: fetch, read what came, and put the change on top under the next number.
 - The owner tests on one phone in a 2015 Cardboard viewer. Nothing below counts as tried until they say so.
@@ -104,6 +104,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 - Timing in three older checks failed on GitHub and passed when run again (2.47.0, 2.49.0); two were made to wait properly, one ("the hand is looked for at most 30 times a second") is known to fail about one run in ten.
 - Flaky on GitHub's first split run (3 Dec), green on the next: Copper Creek's walk, Hands "lead the search", Quick "Water vial". To be soak-tested.
 - Hands "lead the search" red again on 2.99.1 (5 Dec: 75% of looks found with the lead on, 90% asked), green on a rerun of the same commit; 2.99.1 touched only the webcam. Twice now: worth a soak test. Red a third time on 2.99.6 (5 Dec, a Bird tracker change: nothing it touches); rerun asked. Three times by chance: it needs the soak tester before it is trusted to stop a push.
+- Webcam in OBS stuck at "Connecting to the phone..." (5 Dec, the owner's OBS, one Browser source at a time). 2.99.12 (a name clash between two copies) is untried; 2.99.13 makes the page say where it stops, with a details line. Next: the owner's screenshot of the page with that line, or the phone's report, before any more fixing.
 - Copper Creek: a passer-by can block the cowboy in the cinematic camera's shot (its clear-line ray skips moving people); the livery's alien shard is only a glint from the saloon step; the Technicolor sky is cooler but not deep blue.
 
 ## Strikes
@@ -111,6 +112,7 @@ the history. Kept true with `node .claude/skills/project-state/state.cjs` (see t
 | Problem | Strikes | What was tried | Last |
 |---|---|---|---|
 | Copper Creek cinematic camera lost the cowboy (solved 3 Dec) | 1 | Moving the framing numbers (strike 1); the real cause was the camera facing away (a wrong sign in its yaw), and its check now requires him in front of the camera | 2026-12-03 |
+| Webcam in OBS stuck at "Connecting to the phone..." | 0 | 2.99.12 (name clash; untried, its tries came before it). 2.99.13 is a measurement, not a fix | 2026-12-05 |
 | Water slosh check red on GitHub's slower machine | 1 | 1 Dec: threshold 0.05 to 0.02 (red again 4 Dec at 0.020) | 2026-12-04 |
 
 ## Dead ends and lessons

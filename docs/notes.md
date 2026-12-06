@@ -2218,3 +2218,17 @@ the copy takes a name of its own (not kept) and the phone asks to allow it. Two 
 phone (one PC at a time), so one Browser source with this page is the way to set it up. tests/webcam-live.cjs: 29 of 29,
 one new check; not proven by a break (paused). Quick set before the push.
 Grade: 100% (asked 20, safe 20, owner 10, clear 10, house 10; smooth, body and rules do not apply: the PC page)
+
+## 2.99.13 (5 Dec 2026): the webcam page says when no route gets through
+
+Read again, with OBS's own log: the owner's OBS tries on 5 Dec (16:54 to 17:58) used one Browser source at a time, and
+all came before 2.99.12 went live (18:01), so 2.99.12 is untried, and the name clash it fixed needed two copies. The
+other way to stay at "Connecting to the phone...": the phone is found through the introduction service, but no direct
+connection opens (the phone asks to allow only once one is open, and says "Waiting for the phone to allow this PC" to the
+page then). Every earlier check ran both ends on one PC, where a route always exists. Not a fix: a measurement. While
+connecting the page now shows how long, the route-finding's state, and which addresses each side offered; on opening it
+says "Connected to the phone. Waiting for it to allow this PC."; after 20 s without, or a failure, it says the picture
+cannot get through and to put both on the same home Wi-Fi, and keeps trying. tests/webcam-live.cjs: 30 of 30 (a page
+given no route says so within 20 s; the phone is never asked); not proven by a break (paused).
+Grade: 86% (asked 10: it says where it stops, it does not yet make OBS work; safe 20, owner 10, clear 10, house 10;
+smooth, body and rules do not apply: the PC page)

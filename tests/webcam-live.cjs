@@ -75,6 +75,17 @@ let bad = 0; const ok = (what, cond, got) => { console.log((cond ? 'ok   ' : 'FA
   const esc = await recv.evaluate(async () => { await new Promise((r) => setTimeout(r, 300)); return { away: document.getElementById('panel').classList.contains('away'), says: document.getElementById('status').textContent, pic: !!document.getElementById('v').srcObject }; });
   const escPhone = await send.evaluate(async () => { for (let i = 0; i < 40 && S.state === 'sending'; i++) await new Promise((r) => setTimeout(r, 250)); await new Promise((r) => setTimeout(r, 6000)); return { state: S.state, asking: !!S.asking }; });
   ok('2.99.2: Esc stops watching: the box is back, it says so, the picture is gone, and the phone goes back to waiting (no trying again)', !esc.away && /Stopped watching/.test(esc.says) && !esc.pic && escPhone.state === 'waiting' && !escPhone.asking, JSON.stringify([esc, escPhone]));
+  // ---- (2.99.13) no route between the PC and the phone (different networks, a guest Wi-Fi): the phone is found through
+  // the introduction service, but no direct connection can open, so it never asks to allow. The page said only
+  // "Connecting to the phone..." for ever (OBS, 5 Dec 2026). Here its route-finding is given no way through; it must say
+  // so plainly within about 20 s, with a details line, and the phone must not have been asked.
+  { const asks0 = await send.evaluate(() => S.asks), recv3 = await ctx.newPage(), seen = [];
+    await recv3.addInitScript(() => { window.__webcamIce = { iceServers: [], iceTransportPolicy: 'relay' }; localStorage.removeItem('vrWebcamPc'); });
+    await recv3.goto(base + '/webcam.html?code=' + code);
+    let told = false; for (let i = 0; i < 140 && !told; i++) { const st = await recv3.evaluate(() => ({ s: document.getElementById('status').textContent, d: document.getElementById('detail').textContent, n: window.__noRoute || 0 })); if (!seen.includes(st.s)) seen.push(st.s); told = st.n > 0 && /cannot get through/.test(st.s) && /Route:/.test(st.d); if (!told) await new Promise((r) => setTimeout(r, 250)); }
+    const det = await recv3.evaluate(() => document.getElementById('detail').textContent), asks1 = await send.evaluate(() => ({ asks: S.asks, asking: !!S.asking }));
+    ok('2.99.13: with no route between them, the PC page says the picture cannot get through, with a details line, and the phone was never asked', told && asks1.asks === asks0 && !asks1.asking, JSON.stringify({ seen, det, asks: asks1.asks - asks0 }));
+    await recv3.close(); await new Promise((r) => setTimeout(r, 1500)); }
   // ---- (2.99.12) a second copy of the PC page sharing the first one's store, and so its kept name, as two OBS browser
   // sources do: it waited without a word ("Connecting to the phone..."), 5 Dec 2026. It must say the name is in use, then
   // take a name of its own and reach the phone. (The first copy still holds the name: Esc stops watching, not its name.)

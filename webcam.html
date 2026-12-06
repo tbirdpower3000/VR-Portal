@@ -31,6 +31,7 @@
   <p>On the phone, open the Webcam tile in VR Portal and press Start. Then type the six-figure code it shows.</p>
   <form id="f"><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123456" aria-label="The code shown on the phone" /><button>Connect</button></form>
   <div id="status" role="status">Not connected.</div>
+  <div id="detail" style="font-size:13px;color:#8795a3;min-height:1.2em;margin-top:4px"></div>
   <p style="margin:10px 0 0"><button type="button" id="rot">Rotate</button> <span id="rotNote" style="color:#8795a3;font-size:14px">The picture is turned automatically; Rotate (or the R key) turns it a quarter more.</span></p>
   <p style="margin:8px 0 0;color:#b9c4cf;font-size:15px">This box goes away once the picture is showing. Press <strong>Esc</strong> to stop watching and bring it back.</p>
   <ol>
@@ -58,6 +59,14 @@
   const rotKey = () => 'vrWebcamRot-' + code, getRot = () => { try { const v = localStorage.getItem(rotKey()); return v == null ? null : +v; } catch (e) { return null; } };
   const turnNow = (vw, vh) => { const m = getRot(); if (m != null) return m; if (mode.show === 'camera' && mode.turn) return ((-mode.turn % 360) + 360) % 360; return vh > vw ? 90 : 0; };
   const say = (t) => { $('status').textContent = t; };
+  // (2.99.13) the details of a connection being made, in small letters under the status, so a picture of the page says
+  // where it stopped: the phone asks to allow a PC only once a direct connection to it is open, and until then the page
+  // said only "Connecting to the phone..." (OBS, 5 Dec 2026). ICE: the route-finding's own word for how far it got.
+  const detail = (t) => { $('detail').textContent = t; };
+  const ICE = window.__webcamIce || null; /* (for the checks: a route-finding that can find no route) */
+  const KIND = { host: 'its own address', srflx: 'its internet address', prflx: 'an address seen on the way', relay: 'the relay' };
+  const offered = (stats, which) => { const k = new Set(); stats.forEach((r) => { if (r.type === which) k.add((KIND[r.candidateType] || r.candidateType) + (/\.local$/.test(r.address || '') ? ' (hidden)' : '')); }); return k.size ? [...k].join(', ') : 'nothing yet'; };
+  let noRoute = 0, routeWatch = 0;
   const clean = (t) => String(t || '').replace(/\D/g, '').slice(0, 6);
   function connect(c) {
     code = clean(c); if (code.length !== 6) { say('The code has six figures.'); return; }
@@ -66,7 +75,21 @@
     say('Connecting to the phone...');
     const go = () => {
       say(ownName ? 'Connecting to the phone. This copy of the page uses a name of its own, so the phone will ask you to allow it.' : 'Connecting to the phone...');
-      const mine = conn = peer.connect('vrportal-cam-' + code, { reliable: true });
+      const mine = conn = peer.connect('vrportal-cam-' + code, { reliable: true }), t0 = Date.now();
+      if (noRoute) say('Trying again to reach the phone. Last time the picture could not get through (see the note below).');
+      clearInterval(routeWatch);
+      routeWatch = setInterval(async () => { /* (2.99.13) until the connection opens: how far the route-finding got, and after 20 s, or a failure, said plainly */
+        if (conn !== mine || mine.open || stopped) { clearInterval(routeWatch); return; }
+        const pc = mine.peerConnection, st = pc ? pc.iceConnectionState : 'not started', secs = Math.round((Date.now() - t0) / 1000);
+        let mineOff = 'nothing yet', theirs = 'nothing yet'; try { if (pc) { const r = await pc.getStats(); mineOff = offered(r, 'local-candidate'); theirs = offered(r, 'remote-candidate'); } } catch (e) {}
+        detail('Reaching the phone: ' + secs + ' s. Route: ' + st + '. This computer offered ' + mineOff + '; the phone offered ' + theirs + '.');
+        if (st === 'failed' || secs >= 20) {
+          clearInterval(routeWatch); noRoute++; window.__noRoute = noRoute;
+          say('The phone answered, but the picture cannot get through between the phone and this computer. Most often they are on different networks: the phone on mobile data, or on a guest Wi-Fi that keeps devices apart. Put both on the same home Wi-Fi; this page keeps trying.');
+          const was = mine; conn = null; try { was.close(); } catch (e) {} again();
+        } }, 1000);
+      mine.on('open', () => { if (conn !== mine) return; clearInterval(routeWatch); noRoute = 0; detail(''); say('Connected to the phone. Waiting for it to allow this PC.'); });
+      mine.on('error', (e) => { if (conn !== mine) return; detail('Connection error: ' + ((e && (e.message || e.type)) || 'unknown') + '.'); });
       conn.on('data', (d) => { if (d && d.show) mode = { show: d.show, stereo: !!d.stereo, turn: +d.turn || 0 }; if (d && d.note) { say(d.note); if (d.refused) refusedHere = true; } });
       conn.on('close', () => { if (conn !== mine || stopped) return; /* (an older connection, already replaced: nothing to do) */ receiving = false; showPanel();
         if (refusedHere) { say('The phone refused this PC. To try again, stop and start sending on the phone (or press New code), then reload this page.'); return; }
@@ -74,10 +97,11 @@
     };
     if (!peer || peer.destroyed) {
       say('Reaching the introduction service...'); /* (2.99.12: each stage says where it is) */
-      peer = new Peer(myId, { debug: 0 });
+      peer = new Peer(myId, ICE ? { debug: 0, config: ICE } : { debug: 0 });
+      const asked = Date.now(); clearInterval(routeWatch); routeWatch = setInterval(() => { if (!peer || peer.open || stopped) { clearInterval(routeWatch); return; } const secs = Math.round((Date.now() - asked) / 1000); if (secs >= 12) detail('The introduction service (PeerJS) has not answered for ' + secs + ' s. Check that this computer is on the internet.'); }, 1000);
       peer.on('open', go);
       peer.on('call', (call) => { if (stopped) { try { call.close(); } catch (e) {} return; } curCall = call; call.answer(); if (call.metadata && call.metadata.show) mode = { show: call.metadata.show, stereo: !!call.metadata.stereo, turn: +call.metadata.turn || 0 };
-        call.on('stream', (st) => { vid.srcObject = st; vid.play().catch(() => {}); tries = 0; say('Receiving from the phone.'); receiving = true; showPanel(); });
+        call.on('stream', (st) => { vid.srcObject = st; vid.play().catch(() => {}); tries = 0; noRoute = 0; detail(''); say('Receiving from the phone.'); receiving = true; showPanel(); });
         call.on('close', () => { if (refusedHere || stopped) return; receiving = false; showPanel(); say('The phone stopped sending. Waiting for it to start again...'); again(); }); });
       peer.on('error', (e) => { if (e && e.type === 'unavailable-id') { idWait++; try { peer.destroy(); } catch (x) {} peer = null; clearTimeout(timer); /* (this PC's name is held: by this page a moment ago, after a reload, so wait for it; or by another copy of this page that is open, so after three waits take a name of its own) */
         if (idWait <= 3) { say("This PC's name is still in use, by a page reloaded a moment ago or by another copy of this page (another OBS source, or another tab). Waiting a moment..."); timer = setTimeout(() => connect(code), 4000); return; }
@@ -101,7 +125,7 @@
   const rotate = () => { const r = (turnNow(vid.videoWidth, vid.videoHeight) + 90) % 360; try { localStorage.setItem(rotKey(), String(r)); } catch (e) {} if (!receiving) showPanel(); }; /* (while watching, turning it does not bring the box back) */
   $('rot').onclick = rotate;
   // (2.99.2) the box is not brought back by moving the mouse: in a game or in OBS a moving cursor made it flash over the picture. Esc stops watching.
-  const stopWatching = () => { stopped = true; clearTimeout(timer); clearTimeout(hideT); receiving = false; if (curCall) try { curCall.close(); } catch (e) {} curCall = null; if (conn) try { conn.close(); } catch (e) {} conn = null; vid.srcObject = null; panel.classList.remove('away'); say('Stopped watching. Press Connect to watch again.'); };
+  const stopWatching = () => { stopped = true; clearTimeout(timer); clearInterval(routeWatch); detail(''); clearTimeout(hideT); receiving = false; if (curCall) try { curCall.close(); } catch (e) {} curCall = null; if (conn) try { conn.close(); } catch (e) {} conn = null; vid.srcObject = null; panel.classList.remove('away'); say('Stopped watching. Press Connect to watch again.'); };
   addEventListener('keydown', (e) => { if (document.activeElement === $('code')) return; if (e.key === 'Escape') { stopWatching(); return; } if (e.key === 'r' || e.key === 'R') rotate(); });
   requestAnimationFrame(draw);
   const q = clean(new URLSearchParams(location.search).get('code'));
