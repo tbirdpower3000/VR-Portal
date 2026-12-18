@@ -71,11 +71,11 @@ place, and stop if you feel dizzy, unwell or tired. See [DISCLAIMER.md](DISCLAIM
 
 ## Recent versions
 
+- **2.99.15** (18 Dec 2026): a new model in the 3D viewer, the microscope with its lift motor: a NEMA 17 on the foot and a belt that lifts the arm.
 - **2.99.14** (5 Dec 2026): the Webcam's "what you see" sends the game while one is playing, and the home again after.
 - **2.99.13** (5 Dec 2026): the webcam page on the PC says plainly when the phone is found but the picture cannot get through between them, with a short line of details.
 - **2.99.12** (5 Dec 2026): the webcam page on the PC says what it is doing while it connects, and works when two copies of it are open (two OBS sources).
 - **2.99.11** (5 Dec 2026): a drawing test page that measures WebGL against WebGPU on the phone, before the home is moved to WebGPU.
-- **2.99.10** (5 Dec 2026): the home's report keeps the Bird tracker's details after it is closed, and no longer misreports the iOS version.
 
 The full history, with what was confirmed on a phone and what was not, is in [CHANGELOG.md](CHANGELOG.md).
 

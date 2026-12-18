@@ -2244,3 +2244,17 @@ connection. Back home it is the home again. The rebuild (VR-Portal-WebGpu 0.15.0
 part 44. tests/webcam-live.cjs: 32 of 32 (two new); not proven by a break (paused).
 Grade: 93% (asked 20, safe 20, smooth 7.5 phone: one more picture read back while a game plays and sends, body 10,
 owner 10, clear 10, rules 5, house 10)
+
+## 2.99.15 (18 Dec 2026): the microscope with its lift motor
+
+The owner added a NEMA 17 mount to the foot in Fusion ("micrscope base" v19; exported read-only to STL, the design
+untouched) and asked for the assembled model with it. New folder models/robotic-microscope-nema17: build.cjs copies the
+older model's placed pieces (that model is not changed), puts the Fusion foot in the old foot's place (it is the kit's
+part-01 exactly, plus a plate at the back edge), and adds stand-ins for the motor, pulley, belt, idler and clamp.
+Measured from the export: plate 40 x 54 x 7.5 mm, centre hole 24.4 mm at 34 mm over the desk, screw holes 4 mm, 32 mm
+apart (a NEMA 17 is 31 mm). Drive from the owner: 1000 full steps, about 200 mm, so 0.2 mm a step (GT2, 20 teeth).
+The motor is behind the plate: in front the rail is in the way. Zero: block bottom at 75 mm (scope tip 5 mm over the
+desk); the block meets the idler after 168 mm here, so the by-eye heights are about 30 mm short of the real stand.
+
+Quick set 64 of 64 (the new model is shown, pulled apart and picked). Not tried on a phone.
+Grade: 90% (asked 20, safe 20, smooth 7.5: about 70 000 more triangles while this model is on show, not measured on the phone, owner 10, house 10; body, clear and rules do not apply)

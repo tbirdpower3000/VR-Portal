@@ -1,0 +1,537 @@
+{
+ "title": "Microscope with lift motor",
+ "unit": "mm",
+ "size": 0.55,
+ "parts": [
+  {
+   "id": "base",
+   "name": "Forked foot with motor plate",
+   "colour": "#5f7fa3",
+   "move": [
+    0,
+    -70,
+    0
+   ],
+   "about": "The owner's new foot from Fusion: the forked foot with a square plate at its back for a NEMA 17. The plate's four screw holes are 32 mm apart; a NEMA 17's are 31.",
+   "spec": "plate 40 x 54 x 7.5 mm; centre hole 24.4 mm",
+   "shapes": [
+    {
+     "stl": "base.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "column-left",
+   "name": "Column, left (343 mm)",
+   "colour": "#8a939e",
+   "move": [
+    -70,
+    0,
+    0
+   ],
+   "about": "A tube of 33 mm bore that stands over the foot's boss.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "column-left.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "column-right",
+   "name": "Column, right (343 mm)",
+   "colour": "#8a939e",
+   "move": [
+    70,
+    0,
+    0
+   ],
+   "about": "The second column. The carriage rides between the two.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "column-right.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bridge",
+   "name": "Bridge plate with rail post",
+   "colour": "#5f7fa3",
+   "move": [
+    0,
+    90,
+    0
+   ],
+   "about": "Across the tops of the columns: two bosses go down into them, two show above for the supports. The square post hanging from it carries the rail.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "bridge.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "support-left",
+   "name": "Support, left (100 mm)",
+   "colour": "#8a939e",
+   "move": [
+    -70,
+    150,
+    0
+   ],
+   "about": "A short tube over the bridge's upper boss, holding up the crown.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "support-left.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "support-right",
+   "name": "Support, right (100 mm)",
+   "colour": "#8a939e",
+   "move": [
+    70,
+    150,
+    0
+   ],
+   "about": "The second support. It was the one missing in the owner's photograph.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "support-right.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crown",
+   "name": "Forked crown",
+   "colour": "#5f7fa3",
+   "move": [
+    0,
+    230,
+    0
+   ],
+   "about": "The large forked plate, turned over on top of the supports, its legs reaching forward above the foot's.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "crown.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rail",
+   "name": "Linear rail, 343 mm (bought part)",
+   "colour": "#b8bec6",
+   "move": [
+    0,
+    40,
+    -110
+   ],
+   "about": "Stand-in shapes, not prints: the steel rail running up between the columns and through the bridge, and its sliding carriage, which sits in the block's stepped slot.",
+   "spec": "not printed; 343 mm long",
+   "shapes": [
+    {
+     "box": [
+      12,
+      343,
+      8
+     ],
+     "at": [
+      0,
+      211.5,
+      11.5
+     ]
+    },
+    {
+     "box": [
+      27,
+      40,
+      12
+     ],
+     "at": [
+      0,
+      97.5,
+      19.5
+     ],
+     "colour": "#7d858f"
+    }
+   ]
+  },
+  {
+   "id": "motor",
+   "name": "Lift motor, NEMA 17 (bought part)",
+   "colour": "#2b2f35",
+   "move": [
+    0,
+    -30,
+    -90
+   ],
+   "about": "A stand-in shape, not a print: the Y motor, behind the plate, its shaft forward through the centre hole. Zero is the block at the bottom.",
+   "spec": "0.2 mm a full step, 5 steps a mm (full steps)",
+   "shapes": [
+    {
+     "box": [
+      42.3,
+      42.3,
+      48
+     ],
+     "at": [
+      1.32,
+      34,
+      -61.24
+     ]
+    },
+    {
+     "box": [
+      36.3,
+      36.3,
+      1
+     ],
+     "at": [
+      1.32,
+      34,
+      -85.74
+     ],
+     "colour": "#9aa3ad"
+    },
+    {
+     "cylinder": [
+      11,
+      2
+     ],
+     "at": [
+      1.32,
+      34,
+      -36.24
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "colour": "#9aa3ad"
+    },
+    {
+     "cylinder": [
+      2.5,
+      24
+     ],
+     "at": [
+      1.32,
+      34,
+      -25.24
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "colour": "#c9ced4"
+    },
+    {
+     "box": [
+      16,
+      10,
+      8
+     ],
+     "at": [
+      1.32,
+      60.15,
+      -81.24
+     ],
+     "colour": "#e8e2d4"
+    }
+   ]
+  },
+  {
+   "id": "belt",
+   "name": "Belt drive, GT2 (bought parts)",
+   "colour": "#1c1c1c",
+   "move": [
+    0,
+    0,
+    -60
+   ],
+   "about": "Stand-in shapes: a 20-tooth pulley on the motor shaft, a 6 mm GT2 belt up to an idler under the bridge, and a clamp tying one side of the belt to the rail block. The other side passes the block: it needs a slot there.",
+   "spec": "40 mm a turn; travel 188 mm",
+   "shapes": [
+    {
+     "cylinder": [
+      6.366197723675814,
+      7
+     ],
+     "at": [
+      1.32,
+      34,
+      -18.74
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "colour": "#c9ced4"
+    },
+    {
+     "cylinder": [
+      8.366197723675814,
+      1
+     ],
+     "at": [
+      1.32,
+      34,
+      -14.74
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "colour": "#c9ced4"
+    },
+    {
+     "cylinder": [
+      8.366197723675814,
+      1
+     ],
+     "at": [
+      1.32,
+      34,
+      -22.74
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "colour": "#c9ced4"
+    },
+    {
+     "cylinder": [
+      8,
+      7
+     ],
+     "at": [
+      1.32,
+      296,
+      -18.74
+     ],
+     "turn": [
+      90,
+      0,
+      0
+     ],
+     "colour": "#c9ced4"
+    },
+    {
+     "box": [
+      24,
+      10,
+      12
+     ],
+     "at": [
+      1.32,
+      305,
+      -18.74
+     ],
+     "colour": "#5f7fa3"
+    },
+    {
+     "box": [
+      1.4,
+      262,
+      6
+     ],
+     "at": [
+      -5.75,
+      165,
+      -18.74
+     ]
+    },
+    {
+     "box": [
+      1.4,
+      262,
+      6
+     ],
+     "at": [
+      8.38,
+      165,
+      -18.74
+     ]
+    },
+    {
+     "box": [
+      12,
+      16,
+      14
+     ],
+     "at": [
+      -8.75,
+      97.5,
+      -18.74
+     ],
+     "colour": "#c2703a"
+    }
+   ]
+  },
+  {
+   "id": "carriage",
+   "name": "Rail block (carries the arm)",
+   "colour": "#c2703a",
+   "move": [
+    0,
+    -40,
+    90
+   ],
+   "about": "Lies front to back between the columns, the rail in the stepped slot at its front end. The belt clamp lifts it; shown 0 mm up from the bottom.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "carriage.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "arm",
+   "name": "Arm link, 209 mm",
+   "colour": "#c2703a",
+   "move": [
+    0,
+    0,
+    200
+   ],
+   "about": "Reaches forward from the carriage, flat face up. The microscope sits in the square hole at its tip.",
+   "spec": "",
+   "shapes": [
+    {
+     "stl": "arm.stl",
+     "turn": [
+      -90,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scope",
+   "name": "Digital microscope (bought part)",
+   "colour": "#22262c",
+   "move": [
+    0,
+    60,
+    300
+   ],
+   "about": "A stand-in shape, not a print: the 4.3 inch LCD microscope the arm holds. Its screen sits on the arm, its barrel goes down through the square hole to look at the sample.",
+   "spec": "not printed",
+   "shapes": [
+    {
+     "box": [
+      105,
+      20,
+      78
+     ],
+     "at": [
+      0,
+      130,
+      211.5030975341797
+     ]
+    },
+    {
+     "box": [
+      88,
+      1,
+      52
+     ],
+     "at": [
+      0,
+      140.5,
+      205.5030975341797
+     ],
+     "colour": "#0b0d10"
+    },
+    {
+     "cylinder": [
+      16,
+      95
+     ],
+     "at": [
+      0,
+      72.5,
+      211.5030975341797
+     ]
+    },
+    {
+     "cylinder": [
+      17.5,
+      22
+     ],
+     "at": [
+      0,
+      62,
+      211.5030975341797
+     ],
+     "colour": "#b8bec6"
+    },
+    {
+     "cylinder": [
+      15,
+      20
+     ],
+     "at": [
+      0,
+      15,
+      211.5030975341797
+     ],
+     "colour": "#cfe3f5",
+     "opacity": 0.5
+    }
+   ]
+  }
+ ]
+}

@@ -25,6 +25,11 @@
     "url": "robotic-microscope-assembled/model.json"
   },
   {
+    "id": "robotic-microscope-nema17",
+    "title": "Microscope with lift motor",
+    "url": "robotic-microscope-nema17/model.json"
+  },
+  {
     "id": "example-hvac-central-air",
     "title": "HVAC: central air",
     "url": "example-hvac/central-air.json"
