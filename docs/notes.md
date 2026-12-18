@@ -2258,3 +2258,14 @@ desk); the block meets the idler after 168 mm here, so the by-eye heights are ab
 
 Quick set 64 of 64 (the new model is shown, pulled apart and picked). Not tried on a phone.
 Grade: 90% (asked 20, safe 20, smooth 7.5: about 70 000 more triangles while this model is on show, not measured on the phone, owner 10, house 10; body, clear and rules do not apply)
+
+## 2.99.16 (18 Dec 2026): the motor plate's holes on a 31 mm square
+
+The owner: "Can we fix the hole spacing?" The four screw holes were on a 32 mm square (x +-16, and 6 and 38 mm up the
+plate); a NEMA 17 is 31 mm. Fusion could not take a copy (its document limit is reached) and the design itself was not
+to be changed, so the exported foot was fixed as a mesh: blender_fix_holes.py (Blender 4.3, headless) fills each old
+hole with a 2.3 mm plug and cuts 4 mm holes at x +-15.5, 6.5 and 37.5 mm up, about the 24.4 mm centre hole. Exact
+booleans worked near the origin for precision; seams under 0.01 mm merged after. Measured after: holes 4.00 mm at
++-15.50 / 6.50 and 37.50, no open edges, volume 257.68 cm3 as before. Quick set run before the push. Not tried on a phone.
+Grade: 92% (asked 20, safe 20, smooth 15: the same number of pictures, the foot 2 600 triangles more, owner 10, house 10; body, clear and rules do not apply)
+

@@ -18,8 +18,10 @@ const PULLEY_R = TEETH * PITCH / Math.PI / 2; /* (pitch radius, 6.37 mm) */
 
 // The new foot, as exported from Fusion: the old foot's shape exactly (Body12 there = the kit's part-01, 230.9 x 187.6 x 42)
 // with a plate 40 wide, 54 tall and 7.5 thick standing at its back edge. Its holes, measured from the export: a 24.4 mm
-// centre hole 34 mm above the desk, and four 4 mm holes 32 mm apart (a NEMA 17's are 31 mm apart).
-const foot = read(path.join(HERE, 'foot-with-motor-plate.fusion.stl')), fb = box(foot), oldFoot = box(read(path.join(OLD, 'base.stl')));
+// centre hole 34 mm above the desk, and four 4 mm holes on a 32 mm square. A NEMA 17's are on a 31 mm square, so the
+// holes were moved (18 Dec 2026, the owner: "can we fix the hole spacing"): blender_fix_holes.py fills them and cuts them
+// again at 15.5 mm either way of the centre hole. The Fusion design itself is unchanged; this file is the fixed copy.
+const foot = read(path.join(HERE, 'foot-with-motor-plate.31mm.stl')), fb = box(foot), oldFoot = box(read(path.join(OLD, 'base.stl')));
 const DX = oldFoot.mid[0] - fb.mid[0], DY = oldFoot.hi[1] - 944.48, DZ = -fb.lo[2]; /* (944.48: the Fusion y of the foot's own back edge, where the plate starts) */
 write('base', move(foot, (x, y, z) => [x + DX, y + DY, z + DZ]));
 const PLATE_X = 1011.21 + DX, PLATE_FRONT = 944.48 + DY, PLATE_BACK = 951.98 + DY, HOLE_Z = 22 + DZ;
@@ -49,7 +51,7 @@ const strand = (x) => ({ box: [1.4, IDLER_Z - HOLE_Z, 6], at: at(x, BELT_Y, (HOL
 const CLAMP_X = PLATE_X - PULLEY_R - 0.7, BLOCK_MID_Z = BLOCK_LOW + SHOWN + 22.5;
 const stl = (f) => ({ stl: f + '.stl', turn: [-90, 0, 0] });
 const model = { title: 'Microscope with lift motor', unit: 'mm', size: 0.55, parts: [
-  { id: 'base', name: 'Forked foot with motor plate', colour: '#5f7fa3', move: [0, -70, 0], about: 'The owner\'s new foot from Fusion: the forked foot with a square plate at its back for a NEMA 17. The plate\'s four screw holes are 32 mm apart; a NEMA 17\'s are 31.', spec: 'plate 40 x 54 x 7.5 mm; centre hole 24.4 mm', shapes: [stl('base')] },
+  { id: 'base', name: 'Forked foot with motor plate', colour: '#5f7fa3', move: [0, -70, 0], about: 'The owner\'s new foot from Fusion: the forked foot with a square plate at its back for a NEMA 17. Its four screw holes are on a 31 mm square, as a NEMA 17\'s are (moved from 32 mm in Fusion).', spec: 'plate 40 x 54 x 7.5 mm; centre hole 24.4 mm', shapes: [stl('base')] },
   part('column-left'), part('column-right'), part('bridge'), part('support-left'), part('support-right'), part('crown'), rail,
   { id: 'motor', name: 'Lift motor, NEMA 17 (bought part)', colour: '#2b2f35', move: [0, -30, -90], about: 'A stand-in shape, not a print: the Y motor, behind the plate, its shaft forward through the centre hole. Zero is the block at the bottom.', spec: `${MM_PER_STEP} mm a full step, ${1 / MM_PER_STEP} steps a mm (full steps)`, shapes: [
     { box: [MOTOR, MOTOR, MOTOR_L], at: at(PLATE_X, PLATE_BACK + MOTOR_L / 2, HOLE_Z) },
